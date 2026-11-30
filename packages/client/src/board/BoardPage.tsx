@@ -341,6 +341,7 @@ export function BoardPage(): React.JSX.Element {
             suggestions={{ ...suggestions, items: availableItems }}
             today={board.data.today}
             language={language}
+            narrow={narrow}
           />
         )
       ) : listProps.rows.length === 0 ? (
