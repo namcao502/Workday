@@ -444,3 +444,20 @@ body {
   --tw-ring-offset-shadow: 0 0 #0000;
   outline: none;
 }
+
+/* A field's focus ring is drawn inside its edge: drawn outside, a scroll pane or card flush with the field
+   (the file filter, the ticket search) clips it. */
+:is(
+  .input,
+  .textarea,
+  .input-group,
+  .search-field__group,
+  .number-field__group,
+  .date-input-group,
+  .color-input-group,
+  .select__trigger,
+  .combo-box__trigger,
+  .input-otp__slot
+) {
+  --tw-ring-inset: inset;
+}
