@@ -253,6 +253,26 @@ describe('AgentSession', () => {
     expect(agent.last().sent).toEqual(['start'])
     expect(session.state.working).toBe(false)
   })
+
+  it('a guarded analysis turn decides its tool calls itself: reads run, writes are refused, nobody is asked', async () => {
+    const { session, agent } = build({ mode: () => 'bypassPermissions' })
+    session.send('analyze the thread', [], true)
+    await settle()
+    const read = agent.last().toolCall('Bash', { command: 'git log -5' })
+    const push = agent.last().toolCall('Bash', { command: 'git push' })
+    await expect(read.decision).resolves.toEqual({ kind: 'allow' })
+    await expect(push.decision).resolves.toMatchObject({ kind: 'deny' })
+    expect(session.state.requests).toEqual([])
+  })
+
+  it('once the user prompts in a guarded turn, a tool call asks the user again', async () => {
+    const { session, agent } = build({ mode: () => 'bypassPermissions' })
+    session.send('analyze the thread', [], true)
+    await settle()
+    session.send('and fix the bug')
+    agent.last().toolCall('Bash', { command: 'git log -5' })
+    expect(session.state.requests).toHaveLength(1)
+  })
 })
 
 function settle(): Promise<void> {

@@ -17,6 +17,7 @@ import {
   type ChatRequest,
   type ClaudeAgent,
 } from '@workday/core'
+import { analysisDecision } from './analysisToolPolicy.js'
 import { WorkspaceStartError } from './workspaceStartError.js'
 
 export interface SessionDirectory {
@@ -127,7 +128,8 @@ export class AgentSession {
     }
   }
 
-  // A Teams analysis could carry an injected instruction: in default mode any tool beyond a read asks the user.
+  // A Teams analysis could carry an injected instruction: it runs in default mode, where every tool call
+  // beyond a plain read reaches onToolCall and the analysis policy decides it.
   private async sendGuarded(
     handle: AgentSessionHandle,
     text: string,
@@ -358,6 +360,10 @@ export class AgentSession {
   private onToolCall(call: AgentToolCall, signal: AbortSignalLike): Promise<AgentDecision> {
     if (signal.aborted) {
       return Promise.resolve(CANCELLED)
+    }
+    // A guarded turn only the app prompted has nobody to ask: it decides by itself, reads only.
+    if (this.guardedFrom !== null && !this.loud) {
+      return Promise.resolve(analysisDecision(call))
     }
     return new Promise((resolve) => {
       const item: PendingRequest = { request: toChatRequest(call), call, resolve }
