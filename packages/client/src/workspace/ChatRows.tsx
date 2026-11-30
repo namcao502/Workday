@@ -15,6 +15,16 @@ type Row =
   | { readonly kind: 'steps'; readonly tools: readonly ChatMessage[] }
   | { readonly kind: 'analysis'; readonly messages: readonly ChatMessage[] }
   | { readonly kind: 'analyses'; readonly turns: readonly (readonly ChatMessage[])[] }
+  | { readonly kind: 'summary'; readonly message: ChatMessage }
+
+// The prompt Claude Code sends itself after a compaction: the summary of the earlier conversation.
+const COMPACT_SUMMARY_START = 'This session is being continued from a previous conversation'
+
+function isCompactSummary(message: ChatMessage): boolean {
+  return (
+    message.role === 'user' && (message.text ?? '').trimStart().startsWith(COMPACT_SUMMARY_START)
+  )
+}
 
 // The line the server sends for an automatic Teams analysis (teamsAnalysis.ts, analysisLine).
 const ANALYSIS_PROMPT =
@@ -122,6 +132,9 @@ export function groupRows(messages: readonly ChatMessage[], foldAnalysis = true)
   for (const message of messages) {
     if (message.role === 'tool') {
       run.push(message)
+    } else if (isCompactSummary(message)) {
+      flush()
+      rows.push({ kind: 'summary', message })
     } else {
       flush()
       rows.push({ kind: 'message', message })
@@ -376,6 +389,24 @@ function RowList({
                       rows={row.turns.map((turn): Row => ({ kind: 'analysis', messages: turn }))}
                       onRewind={onRewind}
                     />
+                  </Disclosure.Body>
+                </Disclosure.Content>
+              </Disclosure>
+            )
+          case 'summary':
+            return (
+              <Disclosure key={row.message.id}>
+                <Disclosure.Heading>
+                  <Disclosure.Trigger className="flex items-center gap-1 text-xs text-muted">
+                    {t('workspace.compactSummary')}
+                    <Disclosure.Indicator />
+                  </Disclosure.Trigger>
+                </Disclosure.Heading>
+                <Disclosure.Content>
+                  <Disclosure.Body className="pt-1">
+                    <div className="max-h-96 overflow-auto rounded-lg bg-surface-secondary px-3 py-2 text-xs whitespace-pre-wrap wrap-anywhere text-muted">
+                      {row.message.text}
+                    </div>
                   </Disclosure.Body>
                 </Disclosure.Content>
               </Disclosure>

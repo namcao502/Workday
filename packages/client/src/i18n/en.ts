@@ -1035,6 +1035,7 @@ export const en = {
     slimDocs: 'Slim docs',
     source: 'Source',
     steps: '{length} steps',
+    compactSummary: 'Summary of the earlier conversation',
     teamsAnalysis: 'Teams analysis',
     teamsAnalyses: '{count} Teams analyses',
     teamsAnalysisIssues: 'Teams analysis: {total} issue(s), {open} open',

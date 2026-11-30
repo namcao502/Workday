@@ -1033,6 +1033,7 @@ export const vi: Messages = {
     slimDocs: 'Thu gọn tài liệu',
     source: 'Mã nguồn',
     steps: '{length} bước',
+    compactSummary: 'Tóm tắt phần hội thoại trước',
     teamsAnalysis: 'Phân tích Teams',
     teamsAnalyses: '{count} lượt phân tích Teams',
     teamsAnalysisIssues: 'Phân tích Teams: {total} vấn đề, {open} chưa xử lý',

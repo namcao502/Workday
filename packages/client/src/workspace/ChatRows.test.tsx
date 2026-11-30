@@ -89,3 +89,22 @@ it('folds back-to-back analysis turns into one line with their count', () => {
   expect(screen.getAllByRole('button', { name: /^Teams analysis/ })).toHaveLength(3)
   expect(screen.getByText('mine')).toBeInTheDocument()
 })
+
+it('folds the summary Claude Code sends after a compaction into one line that opens on demand', () => {
+  const summary =
+    'This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion.\n\nSummary: ship MDP-1'
+  render(
+    <ChatRows
+      messages={[
+        message('notice', 'Conversation compacted', false, 1),
+        message('user', summary, false, 2),
+        message('assistant', 'Continuing.', false, 3),
+      ]}
+    />,
+  )
+  expect(screen.getByText(/Summary: ship MDP-1/)).not.toBeVisible()
+  const fold = screen.getByRole('button', { name: /Summary of the earlier conversation/ })
+  fireEvent.click(fold)
+  expect(screen.getByText(/Summary: ship MDP-1/)).toBeVisible()
+  expect(screen.getByText('Continuing.')).toBeInTheDocument()
+})
