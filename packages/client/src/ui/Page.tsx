@@ -29,9 +29,7 @@ export function PageHeading({
   const narrow = useNarrow()
   // On a phone the tab bar already names the page, so the title is kept for screen readers only.
   const titleElement = (
-    <h1 className={narrow ? 'sr-only' : 'shrink-0 truncate text-2xl font-semibold tracking-tight'}>
-      {title}
-    </h1>
+    <h1 className={narrow ? 'sr-only' : 'heading-page shrink-0 truncate'}>{title}</h1>
   )
   if (slot === null) {
     return (

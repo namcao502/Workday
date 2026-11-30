@@ -18,7 +18,6 @@ it('draws the backdrop behind the panes and the particles over them, taking no c
   render(<SeasonLayer season="winter" level="full" dark={false} />)
   const layer = screen.getByTestId('season-layer')
   expect(layer).toHaveClass('season-backdrop', '-z-10', 'pointer-events-none')
-  expect(layer).not.toHaveAttribute('data-still')
   const canvas = screen.getByTestId('season-canvas')
   expect(layer).not.toContainElement(canvas)
   expect(canvas.parentElement).toHaveClass('z-20', 'pointer-events-none')
@@ -30,17 +29,17 @@ it('hangs nothing along the edges, festivals included', () => {
   expect(container.querySelector('.season-garland')).toBeNull()
 })
 
-it('keeps a still backdrop but no particles when the system asks for reduced motion', () => {
+it('keeps the backdrop but no particles when the system asks for reduced motion', () => {
   stubMatchMedia(true)
   render(<SeasonLayer season="christmas" level="full" dark={false} />)
-  expect(screen.getByTestId('season-layer')).toHaveAttribute('data-still', 'true')
+  expect(screen.getByTestId('season-layer')).toBeInTheDocument()
   expect(screen.queryByTestId('season-canvas')).toBeNull()
 })
 
-it('the light level keeps the particles but stills the sky', () => {
+it('the light level keeps the backdrop and the particles', () => {
   stubMatchMedia(false)
   render(<SeasonLayer season="tet" level="light" dark={false} />)
-  expect(screen.getByTestId('season-layer')).toHaveAttribute('data-still', 'true')
+  expect(screen.getByTestId('season-layer')).toBeInTheDocument()
   expect(screen.getByTestId('season-canvas')).toBeInTheDocument()
 })
 

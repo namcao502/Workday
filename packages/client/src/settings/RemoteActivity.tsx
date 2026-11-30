@@ -20,7 +20,7 @@ export function RemoteActivity({
     entry.status >= ERROR_STATUS ? 'text-danger' : 'text-muted'
   return (
     <>
-      <h3 className="text-sm font-semibold">{t('settings.activity')}</h3>
+      <h3 className="heading-sub">{t('settings.activity')}</h3>
       {activity.length === 0 ? (
         <p className="text-sm text-muted">{t('settings.noRemoteChangesYet')}</p>
       ) : narrow ? (

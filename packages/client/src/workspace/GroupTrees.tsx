@@ -42,10 +42,10 @@ function GroupSection({
   const Chevron = collapsed ? ChevronRight : ChevronDown
   return (
     <section>
-      <h3 className="mb-1 mt-2 text-sm font-semibold">
+      <h3 className="heading-sub mb-1 mt-2">
         <button
           type="button"
-          className="press-flat flex w-full cursor-pointer items-center gap-1 rounded-lg px-1 py-0.5 text-left hover:bg-surface-secondary"
+          className="list-row press-flat flex w-full items-center gap-1 px-1 py-0.5"
           aria-expanded={!collapsed}
           onClick={() => {
             setCollapsed(!collapsed)

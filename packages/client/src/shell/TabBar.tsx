@@ -28,6 +28,7 @@ export function TabBar({
         const dot = attention && page === 'timesheet'
         const count = page === 'workspace' ? workspaceBadge : 0
         return (
+          // 11px, under the type scale: five labels share a phone's width, and at 12px "Workspace" in Vietnamese is cut short.
           <button
             key={page}
             type="button"

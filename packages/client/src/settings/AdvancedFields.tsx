@@ -90,7 +90,7 @@ export function AdvancedFields({ form, onChange }: AdvancedFieldsProps): React.J
           onChange({ developerStatuses: value })
         }}
       />
-      <h4 className="pt-2 text-sm font-semibold">{t('settings.suggestions')}</h4>
+      <h4 className="heading-sub pt-2">{t('settings.suggestions')}</h4>
       <TextField
         id="jira-suggestions-epic-jql"
         label={t('settings.epicQueryJql')}

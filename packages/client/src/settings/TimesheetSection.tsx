@@ -143,7 +143,7 @@ export function TimesheetSection({
 
   return (
     <Section title={t('settings.timesheet2')}>
-      <h3 className="text-sm font-semibold">{t('settings.autoLog2')}</h3>
+      <h3 className="heading-sub">{t('settings.autoLog2')}</h3>
       <TextField
         id="timesheet-log-time"
         label={t('settings.logTime')}
@@ -154,7 +154,7 @@ export function TimesheetSection({
           change({ logTime: value })
         }}
       />
-      <h3 className="text-sm font-semibold">HRM</h3>
+      <h3 className="heading-sub">HRM</h3>
       <TextField
         id="hrm-mcp-url"
         label={t('settings.hrmMcpUrl')}
@@ -199,7 +199,7 @@ export function TimesheetSection({
         </Button>
       </div>
       <StatusText status={hrmStatus} />
-      <h3 className="text-sm font-semibold">TSC</h3>
+      <h3 className="heading-sub">TSC</h3>
       <TextField
         id="tsc-share-url"
         label={t('settings.tscShareUrl')}

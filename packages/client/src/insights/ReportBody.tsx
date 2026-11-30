@@ -95,7 +95,7 @@ export function ReportBody({ report, urlFor }: ReportBodyProps): React.JSX.Eleme
       {selected === null ? null : (
         <Card aria-label={selected.ticketKey}>
           <Card.Header>
-            <Card.Title className="text-base font-semibold" render={(props) => <h2 {...props} />}>
+            <Card.Title className="heading-card" render={(props) => <h2 {...props} />}>
               {selected.ticketKey}
             </Card.Title>
           </Card.Header>

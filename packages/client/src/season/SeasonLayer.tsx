@@ -132,7 +132,6 @@ export function SeasonLayer({ season, level, dark }: SeasonLayerProps): React.JS
     return null
   }
   const reduced = prefersReducedMotion()
-  const still = level !== 'full' || reduced
   const moving = level !== 'off' && !reduced && seasonStyles(season, dark).length !== 0
   return (
     <>
@@ -140,7 +139,6 @@ export function SeasonLayer({ season, level, dark }: SeasonLayerProps): React.JS
         key={season}
         aria-hidden="true"
         className="season-backdrop season-fade-in pointer-events-none fixed inset-0 -z-10"
-        data-still={still ? 'true' : undefined}
         data-testid="season-layer"
       />
       {moving ? (

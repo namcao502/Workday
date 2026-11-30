@@ -156,7 +156,7 @@ export function ReportTable({
                     text={formatTokens(totalTokens(row.tokens))}
                     value={totalTokens(row.tokens)}
                     max={maxTokens}
-                    fill="bg-violet-500"
+                    fill="bg-chart-2"
                   />
                 </td>
                 <td className={num}>{numberCell(row.commits?.commits ?? 0)}</td>

@@ -87,7 +87,7 @@ export function RemotePairing({
 
   return (
     <>
-      <h3 className="text-sm font-semibold">{t('settings.pairADevice')}</h3>
+      <h3 className="heading-sub">{t('settings.pairADevice')}</h3>
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="primary"

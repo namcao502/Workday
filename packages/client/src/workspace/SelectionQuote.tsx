@@ -72,11 +72,7 @@ export function SelectionQuote({
         event.preventDefault()
       }}
     >
-      <ButtonGroup
-        size="sm"
-        variant="secondary"
-        className="rounded-[calc(var(--radius)*3)] shadow-overlay"
-      >
+      <ButtonGroup size="sm" variant="secondary" className="rounded-lg shadow-overlay">
         <Button
           onPress={() => {
             onQuote(offer.text)

@@ -41,7 +41,7 @@ function CheckDot({ check }: { readonly check: TicketCheck | undefined }): React
   if (check.isMine === false) {
     return (
       <Tip
-        className="w-2 flex-none text-center font-bold text-warning"
+        className="w-2 flex-none text-center font-semibold text-warning"
         content={t('timesheet.notYourTicket')}
       >
         !

@@ -59,7 +59,7 @@ export function HolidaysSection({
             return (
               <li
                 key={holiday.date}
-                className="flex items-center gap-1 rounded-full bg-surface-secondary py-1 pl-3 pr-1 text-sm"
+                className="flex items-center gap-1 rounded-lg bg-surface-secondary py-1 pl-3 pr-1 text-sm"
               >
                 {label}
                 <CloseButton

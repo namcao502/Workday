@@ -1,10 +1,11 @@
 import { Folder } from '@gravity-ui/icons'
-import { Button, Modal, Spinner } from '@heroui/react'
+import { Button, Modal } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { getFolders } from '../api/workspaceApi.js'
 import { t } from '../i18n.js'
 import { Tip } from '../ui/Tip.js'
+import { SkeletonRows } from '../ui/Skeleton.js'
 
 interface FolderPickerDialogProps {
   readonly startPath: string | null // null = the home folder
@@ -67,7 +68,7 @@ export function FolderPickerDialog({
               {listing.isError ? (
                 <p className="text-sm text-danger">{t('workspace.theFolderCouldNotBeRead')}</p>
               ) : current === undefined ? (
-                <Spinner size="sm" aria-label={t('workspace.loading')} />
+                <SkeletonRows label={t('workspace.loading')} rows={4} />
               ) : current.folders.length === 0 ? (
                 <p className="text-sm text-muted">{t('workspace.noSubfolders')}</p>
               ) : (
@@ -75,7 +76,7 @@ export function FolderPickerDialog({
                   <button
                     key={folder.path}
                     type="button"
-                    className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-surface-secondary"
+                    className="list-row flex items-center gap-2 px-3 py-2 text-sm"
                     onClick={() => {
                       setPath(folder.path)
                     }}

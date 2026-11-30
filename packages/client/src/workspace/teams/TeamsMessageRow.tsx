@@ -60,7 +60,7 @@ export function TeamsMessageRow({
           )}
         </header>
         {message.subject === null || message.subject === '' ? null : (
-          <h3 className="my-0.5 text-sm font-semibold">{message.subject}</h3>
+          <h3 className="heading-sub my-0.5">{message.subject}</h3>
         )}
         <div
           className="teams-content text-sm"
@@ -94,7 +94,7 @@ export function TeamsMessageRow({
                   reaction.userMris.some((mri) => sameId(mri, myId)) ? 'secondary' : 'outline'
                 }
                 size="sm"
-                className="h-6 min-w-0 gap-1 rounded-full px-2"
+                className="h-6 min-w-0 gap-1 rounded-md px-2"
                 isDisabled={locked || !canReact(message, reaction.key)}
                 onPress={() => {
                   onReact(reaction.key)
@@ -107,7 +107,7 @@ export function TeamsMessageRow({
           </div>
         )}
       </div>
-      <div className="absolute right-1.5 top-1.5 hidden items-center gap-0.5 rounded-full bg-overlay shadow-overlay group-focus-within:flex group-hover:flex">
+      <div className="absolute right-1.5 top-1.5 hidden items-center gap-0.5 rounded-lg bg-overlay shadow-overlay group-focus-within:flex group-hover:flex">
         {QUICK_REACTION_KEYS.map((key) => (
           <Button
             key={key}

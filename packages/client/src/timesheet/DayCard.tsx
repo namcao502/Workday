@@ -230,9 +230,7 @@ function offReason(day: LogDayView): string {
 }
 
 function OffBody({ day }: { readonly day: LogDayView }): React.JSX.Element {
-  return (
-    <p className="text-sm font-medium text-violet-700 dark:text-violet-300">{offReason(day)}</p>
-  )
+  return <p className="text-sm font-medium text-leave">{offReason(day)}</p>
 }
 
 function Body({ props }: { readonly props: DayCardProps }): React.JSX.Element | null {
@@ -258,12 +256,12 @@ const STATE_COLOR = {
   empty: 'warning',
 } as const
 
-// Off days get their own violet chip with an icon, apart from the grey "not yet".
-const OFF_CHIP = 'bg-violet-500/15 text-violet-700 dark:text-violet-300'
+// Off days get their own leave-colored chip with an icon, apart from the grey "not yet".
+const OFF_CHIP = 'bg-leave-fill/15 text-leave'
 // Diagonal stripes, as calendars draw a day nobody works.
 // Important: the season glass sets its own background image and, in rain, a tile size on every card.
 const OFF_CARD =
-  'border border-dashed border-violet-400/70 bg-[image:repeating-linear-gradient(135deg,transparent_0_10px,rgb(139_92_246/0.12)_10px_20px)]! bg-auto!'
+  'border border-dashed border-leave-fill/60 bg-[image:repeating-linear-gradient(135deg,transparent_0_10px,color-mix(in_oklab,var(--leave-fill)_12%,transparent)_10px_20px)]! bg-auto!'
 
 // The picked day: a light tint, so its text keeps its contrast (a full accent fill read as a disabled card).
 // Today keeps the plain surface: its outline and Today chip already mark it.
@@ -305,7 +303,7 @@ export function DayCard(props: DayCardProps): React.JSX.Element {
           {header}
         </button>
         {today ? (
-          <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
+          <span className="rounded bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
             {t('timesheet.today')}
           </span>
         ) : null}

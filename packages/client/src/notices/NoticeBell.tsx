@@ -52,7 +52,7 @@ function NoticeItem({
     <li>
       <button
         type="button"
-        className={`flex w-full cursor-pointer gap-2 rounded-lg p-2 text-left hover:bg-default ${TONE_TEXT[notice.tone]}`}
+        className={`list-row flex w-full gap-2 p-2 ${TONE_TEXT[notice.tone]}`}
         onClick={() => {
           onOpen(notice)
         }}
@@ -84,8 +84,8 @@ function RunningWork({ labels }: { readonly labels: readonly string[] }): React.
     return null
   }
   return (
-    <section className="mb-2 rounded-xl bg-surface-secondary p-2" aria-live="polite">
-      <h3 className="m-0 pb-1 text-sm font-semibold">{t('notices.runningNow')}</h3>
+    <section className="mb-2 rounded-2xl bg-surface-secondary p-2" aria-live="polite">
+      <h3 className="heading-sub m-0 pb-1">{t('notices.runningNow')}</h3>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {labels.map((label) => (
           <li key={label} className="flex items-start gap-2 text-sm text-muted">

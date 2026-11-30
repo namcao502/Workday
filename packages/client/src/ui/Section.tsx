@@ -35,7 +35,7 @@ export function Section({
       <section className="animate-fade-in flex flex-col gap-3 py-5">
         <div className="flex flex-row items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <h2 className="text-base font-semibold">{title}</h2>
+            <h2 className="heading-card">{title}</h2>
             {description === undefined ? null : <p className="text-sm text-muted">{description}</p>}
           </div>
           {actions}
@@ -49,7 +49,7 @@ export function Section({
     <Card className="animate-fade-in">
       <Card.Header className="flex-row items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <Card.Title className="text-base font-semibold" render={(props) => <h2 {...props} />}>
+          <Card.Title className="heading-card" render={(props) => <h2 {...props} />}>
             {title}
           </Card.Title>
           {description === undefined ? null : <Card.Description>{description}</Card.Description>}

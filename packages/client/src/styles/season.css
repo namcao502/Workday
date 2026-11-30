@@ -30,7 +30,7 @@ html:root[data-season] .app-shell {
   background: transparent;
 }
 
-/* Accents, one per season; dark mode takes a lighter step so it reads on the dark glass. */
+/* Accents, one per season; dark mode takes a lighter step so it reads on the dark paper. */
 html:root[data-season='winter'] {
   --accent: oklch(0.58 0.13 240);
 }
@@ -62,70 +62,9 @@ html:root[data-season='autumn'][data-theme='dark'] {
   --accent: oklch(0.74 0.14 55);
 }
 
-/* Backdrops: soft light pools over a two-tone wash, no images to load. */
-html[data-season='winter'] .season-backdrop {
-  background:
-    radial-gradient(1100px 600px at 8% -10%, #ffffff 0%, transparent 60%),
-    radial-gradient(900px 700px at 100% 105%, #c4d8f2 0%, transparent 60%),
-    linear-gradient(170deg, #d5e4f6 0%, #e8f0fa 50%, #cfdff2 100%);
-}
-html[data-season='winter'][data-theme='dark'] .season-backdrop {
-  background:
-    radial-gradient(1000px 600px at 10% -10%, #1f3a63 0%, transparent 60%),
-    radial-gradient(900px 700px at 100% 105%, #122a46 0%, transparent 60%),
-    linear-gradient(170deg, #0a1322 0%, #0f1c31 100%);
-}
-
-html[data-season='christmas'] .season-backdrop {
-  background:
-    radial-gradient(900px 600px at 0% 0%, #f2c9c9 0%, transparent 60%),
-    radial-gradient(900px 700px at 100% 100%, #c6e3d1 0%, transparent 60%),
-    linear-gradient(170deg, #e8e0d8 0%, #efe9e3 50%, #e3ddd5 100%);
-}
-html[data-season='christmas'][data-theme='dark'] .season-backdrop {
-  background:
-    radial-gradient(900px 600px at 0% 0%, #441419 0%, transparent 60%),
-    radial-gradient(900px 700px at 100% 100%, #10301f 0%, transparent 60%),
-    linear-gradient(170deg, #130c0e 0%, #0c1410 100%);
-}
-
-html[data-season='spring'] .season-backdrop {
-  background:
-    radial-gradient(900px 600px at 0% 0%, #ffd6e4 0%, transparent 60%),
-    radial-gradient(900px 700px at 100% 100%, #dcf2d2 0%, transparent 60%),
-    linear-gradient(170deg, #fcf0f4 0%, #f2f7ee 100%);
-}
-html[data-season='spring'][data-theme='dark'] .season-backdrop {
-  background:
-    radial-gradient(900px 600px at 0% 0%, #3a1a2a 0%, transparent 60%),
-    radial-gradient(900px 700px at 100% 100%, #15291c 0%, transparent 60%),
-    linear-gradient(170deg, #160f13 0%, #0f1511 100%);
-}
-
-html[data-season='summer'] .season-backdrop {
-  background:
-    radial-gradient(900px 600px at 92% -5%, #ffe39a 0%, transparent 60%),
-    radial-gradient(1000px 700px at 0% 105%, #bfeaf3 0%, transparent 60%),
-    linear-gradient(170deg, #fff6e2 0%, #e6f6fa 100%);
-}
-html[data-season='summer'][data-theme='dark'] .season-backdrop {
-  background:
-    radial-gradient(900px 600px at 92% -5%, #3b3112 0%, transparent 60%),
-    radial-gradient(1000px 700px at 0% 105%, #0d2d36 0%, transparent 60%),
-    linear-gradient(170deg, #12110b 0%, #0a1619 100%);
-}
-
-html[data-season='autumn'] .season-backdrop {
-  background:
-    radial-gradient(900px 600px at 95% 0%, #ffd2a6 0%, transparent 60%),
-    radial-gradient(900px 700px at 0% 100%, #efc3a0 0%, transparent 60%),
-    linear-gradient(170deg, #fbf0e4 0%, #f3e3d4 100%);
-}
-html[data-season='autumn'][data-theme='dark'] .season-backdrop {
-  background:
-    radial-gradient(900px 600px at 95% 0%, #3d230f 0%, transparent 60%),
-    radial-gradient(900px 700px at 0% 100%, #2b170c 0%, transparent 60%),
-    linear-gradient(170deg, #15100b 0%, #110d0a 100%);
+/* Backdrop: one flat tint of the season's accent over the paper; no gradients, no images. */
+html[data-season] .season-backdrop {
+  background: color-mix(in oklab, var(--accent) 10%, var(--paper));
 }
 
 html:root[data-season='tet'] {
@@ -133,19 +72,6 @@ html:root[data-season='tet'] {
 }
 html:root[data-season='tet'][data-theme='dark'] {
   --accent: oklch(0.72 0.17 40);
-}
-
-html[data-season='tet'] .season-backdrop {
-  background:
-    radial-gradient(900px 600px at 95% -5%, #ffe08a 0%, transparent 60%),
-    radial-gradient(900px 700px at 0% 105%, #ffc9b8 0%, transparent 60%),
-    linear-gradient(170deg, #fff4dc 0%, #fde7dc 100%);
-}
-html[data-season='tet'][data-theme='dark'] .season-backdrop {
-  background:
-    radial-gradient(900px 600px at 95% -5%, #3a2a08 0%, transparent 60%),
-    radial-gradient(900px 700px at 0% 105%, #3b0f10 0%, transparent 60%),
-    linear-gradient(170deg, #160d08 0%, #140a0a 100%);
 }
 
 /* Switching season fades the new backdrop in, and the accent eases over instead of jumping. */
@@ -172,31 +98,7 @@ html:root {
   }
 }
 
-/* Summer day: slow light rays from the sun in the top corner. A summer night has fireflies instead. */
-html[data-season='summer']:not([data-theme='dark']) .season-backdrop::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-conic-gradient(
-    from 200deg at 94% -8%,
-    rgba(255, 236, 170, 0) 0deg 5deg,
-    rgba(255, 236, 170, 0.45) 5deg 8deg
-  );
-  -webkit-mask-image: radial-gradient(circle at 94% -8%, #000 0%, transparent 70%);
-  mask-image: radial-gradient(circle at 94% -8%, #000 0%, transparent 70%);
-  animation: sun-shimmer 9s ease-in-out infinite alternate;
-}
-
-@keyframes sun-shimmer {
-  from {
-    opacity: 0.55;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* Mid-Autumn: a full moon over dusk (or night), lantern glows rising. */
+/* Mid-Autumn. */
 html:root[data-season='midautumn'] {
   --accent: oklch(0.62 0.16 58);
 }
@@ -204,72 +106,12 @@ html:root[data-season='midautumn'][data-theme='dark'] {
   --accent: oklch(0.76 0.14 70);
 }
 
-html[data-season='midautumn'] .season-backdrop {
-  background:
-    radial-gradient(
-      circle at 84% 16%,
-      #fffbe6 0 64px,
-      rgba(255, 238, 180, 0.7) 66px,
-      transparent 170px
-    ),
-    radial-gradient(900px 700px at 0% 105%, #f4c9a8 0%, transparent 60%),
-    linear-gradient(170deg, #fbe9cf 0%, #eadcf0 100%);
-}
-html[data-season='midautumn'][data-theme='dark'] .season-backdrop {
-  background:
-    radial-gradient(
-      circle at 84% 16%,
-      #fff6d6 0 60px,
-      rgba(255, 220, 140, 0.35) 64px,
-      transparent 190px
-    ),
-    radial-gradient(900px 700px at 0% 105%, #3a1c14 0%, transparent 60%),
-    linear-gradient(170deg, #0e1230 0%, #1b1640 100%);
-}
-
-/* Rain (picked by hand): a grey sky, slanting streaks, drops beaded on the glass. */
+/* Rain (picked by hand). */
 html:root[data-season='rain'] {
   --accent: oklch(0.55 0.08 240);
 }
 html:root[data-season='rain'][data-theme='dark'] {
   --accent: oklch(0.72 0.08 230);
-}
-
-html[data-season='rain'] .season-backdrop {
-  background:
-    radial-gradient(1200px 500px at 50% -10%, #b9c3cf 0%, transparent 65%),
-    linear-gradient(175deg, #d9e0e8 0%, #c6d0db 100%);
-}
-html[data-season='rain'][data-theme='dark'] .season-backdrop {
-  background:
-    radial-gradient(1200px 500px at 50% -10%, #1f2a36 0%, transparent 65%),
-    linear-gradient(175deg, #0d1218 0%, #151d27 100%);
-}
-
-html[data-season='rain'] :is(.card, .surface, .bg-surface) {
-  background-image:
-    radial-gradient(
-      circle at 22% 30%,
-      rgba(255, 255, 255, 0.6) 0 1.4px,
-      rgba(110, 135, 165, 0.22) 2.4px,
-      transparent 3.4px
-    ),
-    radial-gradient(
-      circle at 70% 64%,
-      rgba(255, 255, 255, 0.5) 0 1px,
-      rgba(110, 135, 165, 0.2) 2px,
-      transparent 3px
-    ),
-    radial-gradient(
-      circle at 45% 12%,
-      rgba(255, 255, 255, 0.55) 0 1.8px,
-      rgba(110, 135, 165, 0.2) 2.8px,
-      transparent 4px
-    );
-  background-size:
-    92px 108px,
-    134px 150px,
-    176px 190px;
 }
 
 /* The bell piece hugs the round rim from its left side to just before the top, clear of the unread
@@ -291,9 +133,9 @@ html[data-season='christmas']:not([data-season-effects='off']) .notice-bell::aft
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M10.4 25.8 C5.6 21.1 2.8 17.3 3.7 13.6 C6.7 6.7 19.7 1.8 27.9 10.1 Z' fill='%23d63a3a'/%3E%3Cpath d='M10.8 26.6 A19.5 19.5 0 0 1 28.6 10.5' fill='none' stroke='%23e3e3e3' stroke-width='5.6' stroke-linecap='round'/%3E%3Cpath d='M10.8 26.6 A19.5 19.5 0 0 1 28.6 10.5' fill='none' stroke='%23fff' stroke-width='4.4' stroke-linecap='round'/%3E%3Ccircle cx='3.7' cy='13.6' r='3.2' fill='%23fff' stroke='%23e3e3e3' stroke-width='0.8'/%3E%3C/svg%3E");
 }
 
-/* Winter: a blue knit beanie with a pompom, worn askew on the bell. */
+/* Winter: a blue knit mitten with a white cuff by the bell, two snowflakes around it. */
 html[data-season='winter']:not([data-season-effects='off']) .notice-bell::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M10.6 27 C7.5 17 13.5 6.5 23 5.8 C27.5 5.5 29.5 8 29.6 10.6 Z' fill='%233e78c2'/%3E%3Cpath d='M12.3 20 C16 13 21 9.5 28.6 9' stroke='%23fff' stroke-width='2' fill='none' opacity='.85'/%3E%3Cpath d='M10.8 26.8 A19.5 19.5 0 0 1 29.2 10.4' fill='none' stroke='%23c9d8ea' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M10.8 26.8 A19.5 19.5 0 0 1 29.2 10.4' fill='none' stroke='%23eef3fa' stroke-width='4.6' stroke-linecap='round' stroke-dasharray='1.6 1.4'/%3E%3Ccircle cx='21' cy='5' r='3.8' fill='%23fff' stroke='%23c9d8ea' stroke-width='.8'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(17 15) rotate(-35)'%3E%3Cpath d='M-4.6 -1 V-6.4 Q-4.6 -10 -1 -10 Q2.4 -10 2.6 -6.4 V-4 Q4.2 -5.6 5.6 -4.2 Q6.6 -2.8 4.4 -0.6 L2.6 1.2 V2.4 H-4.6 Z' fill='%233e78c2' stroke='%232b5fa3' stroke-width='.7'/%3E%3Crect x='-5.4' y='2.2' width='8.8' height='3.6' rx='1.2' fill='%23eef3fa' stroke='%23c9d8ea' stroke-width='.7'/%3E%3Cpath d='M-3.4 -6 h4 M-3.4 -3.6 h4' stroke='%23fff' stroke-width='.9' stroke-dasharray='1 .8' opacity='.8'/%3E%3C/g%3E%3Cg transform='translate(26 9) scale(0.8)'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%237fb2e5' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%237fb2e5' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%237fb2e5' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(9.5 24) scale(0.7)'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%237fb2e5' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%237fb2e5' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%237fb2e5' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
 }
 
 /* Spring: three cherry blossoms on the bell. */
@@ -326,14 +168,8 @@ html[data-season='rain']:not([data-season-effects='off']) .notice-bell::after {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(17 14) rotate(-24)'%3E%3Cpath d='M-14 0 Q0 -17 14 0 Q10.5 -3.2 7 0 Q3.5 -3.2 0 0 Q-3.5 -3.2 -7 0 Q-10.5 -3.2 -14 0 Z' fill='%233f7fd0' stroke='%232b5fa3' stroke-width='.8'/%3E%3Cpath d='M-7 0 Q-3.5 -15 0 -8.6 M7 0 Q3.5 -15 0 -8.6' fill='none' stroke='%23ffd23f' stroke-width='1.2'/%3E%3Cpath d='M0 -8.6 V-10.6' stroke='%232b5fa3' stroke-width='1.2'/%3E%3Cpath d='M0 0 V7 q0 2.4 -2.2 2.4' fill='none' stroke='%236b4a36' stroke-width='1.4' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
 }
 
-/* The light level and reduced motion keep the sky still. */
-.season-backdrop[data-still]::before {
-  animation: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .season-fade-in,
-  .season-backdrop::before {
+  .season-fade-in {
     animation: none;
   }
   html:root {

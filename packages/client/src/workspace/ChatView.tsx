@@ -19,6 +19,7 @@ import {
   pendingEchoes,
   useEchoes,
 } from './promptEchoes.js'
+import { SkeletonRows } from '../ui/Skeleton.js'
 
 const BOTTOM_SLACK_PX = 24
 
@@ -224,7 +225,7 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
     mode === 'bypassPermissions'
   const statusInfo = !hasStatus ? null : (
     <span className="flex flex-col gap-0.5 text-left text-xs">
-      {branch === null ? null : <span className="text-purple-500">{branch}</span>}
+      {branch === null ? null : <span className="text-accent">{branch}</span>}
       {added === 0 && removed === 0 ? null : (
         <span>
           <span className="text-success">+{added}</span>{' '}
@@ -354,9 +355,7 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
               </p>
             ) : null}
             {chat.data === undefined ? (
-              <p className="text-center text-sm text-muted" role="status">
-                {t('workspace.loadingTheConversation')}
-              </p>
+              <SkeletonRows label={t('workspace.loadingTheConversation')} rows={4} />
             ) : null}
             {empty ? (
               <p className="m-auto max-w-sm text-center text-sm text-muted" role="status">

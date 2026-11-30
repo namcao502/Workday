@@ -22,7 +22,7 @@ export function CopyPath({ text }: { readonly text: string }): React.JSX.Element
     <Tip className="block min-w-0 flex-1" content={`${text}\n${t('ui.clickToCopy')}`}>
       <button
         type="button"
-        className="w-full cursor-pointer truncate rounded-lg px-2 py-1 text-left text-sm text-muted hover:bg-surface-secondary hover:text-foreground"
+        className="list-row w-full truncate px-2 py-1 text-sm text-muted hover:text-foreground"
         onClick={() => {
           navigator.clipboard.writeText(text).then(
             () => {

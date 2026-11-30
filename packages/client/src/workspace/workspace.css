@@ -100,7 +100,7 @@
 
 .teams-content code {
   background: var(--surface-tertiary);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-small);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.9em;
   padding: 0.1em 0.4em;
@@ -108,7 +108,7 @@
 
 .teams-content pre {
   background: var(--surface-tertiary);
-  border-radius: 1rem;
+  border-radius: var(--radius-block);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.875em;
   margin: 0.25rem 0;
@@ -125,7 +125,7 @@
 /* A quote, and the quoted message of a reply: set apart by its tinted block. */
 .teams-content blockquote {
   background: var(--surface-secondary);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-block);
   color: var(--muted);
   margin: 0.25rem 0;
   padding: 0.25rem 0.75rem;
@@ -143,7 +143,7 @@
 .teams-mention {
   background: var(--accent-soft);
   color: var(--accent);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-small);
   padding: 0 4px;
 }
 

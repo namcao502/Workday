@@ -113,7 +113,7 @@ export function PairPage({
 
   return (
     <main className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('remote.pairThisDevice')}</h1>
+      <h1 className="heading-page">{t('remote.pairThisDevice')}</h1>
       {phase.kind === 'waiting' ? (
         <WaitingView
           requestId={phase.requestId}

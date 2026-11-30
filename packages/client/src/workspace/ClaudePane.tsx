@@ -43,9 +43,9 @@ export function ClaudePane({
         {tab.sessions.map((name, index) => (
           <div
             key={name}
-            className={`flex h-8 items-center rounded-full pl-3.5 text-sm transition-colors duration-150 ${
+            className={`flex h-8 items-center rounded-lg pl-3.5 text-sm transition-colors duration-150 ${
               index === 0 ? 'pr-3' : 'pr-1'
-            }${name === selected ? ' bg-surface shadow-sm' : ' hover:bg-surface-secondary'}`}
+            }${name === selected ? ' bg-surface shadow-surface' : ' hover:bg-surface-secondary'}`}
           >
             <button
               type="button"

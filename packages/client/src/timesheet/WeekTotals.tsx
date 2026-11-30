@@ -28,7 +28,7 @@ export function WeekTotals({
   return (
     <Card>
       <Card.Header>
-        <Card.Title className="text-base font-semibold" render={(props) => <h2 {...props} />}>
+        <Card.Title className="heading-card" render={(props) => <h2 {...props} />}>
           {t('timesheet.thisWeekByTicket')}
         </Card.Title>
       </Card.Header>

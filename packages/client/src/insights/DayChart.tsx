@@ -32,7 +32,7 @@ export function DayChart({ days }: DayChartProps): React.JSX.Element {
     <Card>
       <Card.Content className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="m-0 text-sm font-semibold">{t('insights.byDay')}</h2>
+          <h2 className="heading-sub m-0">{t('insights.byDay')}</h2>
           <span className="flex items-center gap-3 text-xs text-muted">
             {withHours ? (
               <span className="flex items-center gap-1">
@@ -41,7 +41,7 @@ export function DayChart({ days }: DayChartProps): React.JSX.Element {
               </span>
             ) : null}
             <span className="flex items-center gap-1">
-              <span className="size-2.5 rounded-sm bg-violet-500" aria-hidden="true" />
+              <span className="size-2.5 rounded-sm bg-chart-2" aria-hidden="true" />
               tokens
             </span>
           </span>
@@ -72,16 +72,16 @@ export function DayChart({ days }: DayChartProps): React.JSX.Element {
                     />
                   )}
                   <span
-                    className="w-3 rounded-t bg-violet-500"
+                    className="w-3 rounded-t bg-chart-2"
                     style={{ height: heightOf(day.tokens, maxTokens) }}
                   />
                 </span>
-                <span className="whitespace-nowrap text-[11px] text-muted">
+                <span className="whitespace-nowrap text-xs text-muted">
                   {full ? label : day.day.slice(8).replace(/^0/, '')}
                 </span>
                 {full ? (
                   // No room on a phone: the tooltip has them.
-                  <span className="whitespace-nowrap text-[11px] tabular-nums max-[719px]:hidden">
+                  <span className="whitespace-nowrap text-xs tabular-nums max-[719px]:hidden">
                     {values.join(' · ')}
                   </span>
                 ) : null}

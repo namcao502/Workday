@@ -60,7 +60,7 @@ export function GuideSection(): React.JSX.Element {
           id={`guide-${section.id}`}
           className="flex scroll-mt-20 flex-col gap-2 rounded-2xl bg-surface-secondary p-4"
         >
-          <h3 className="text-base font-semibold">{section.title}</h3>
+          <h3 className="heading-card">{section.title}</h3>
           <GuideMarkdown text={section.body} />
         </section>
       ))}

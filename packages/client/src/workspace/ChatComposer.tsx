@@ -312,7 +312,7 @@ export function ChatComposer({
                 type="button"
                 role="option"
                 aria-selected={index === current}
-                className={`flex w-full items-baseline gap-2 rounded-lg px-3 py-1.5 text-left text-sm ${index === current ? 'bg-accent-soft' : 'hover:bg-surface-secondary'}`}
+                className="list-row flex w-full items-baseline gap-2 px-3 py-1.5 text-sm"
                 onMouseDown={(event) => {
                   event.preventDefault()
                   choose(suggestion)
@@ -348,7 +348,7 @@ export function ChatComposer({
                 src={`data:${image.mediaType};base64,${image.data}`}
               />
               <CloseButton
-                className="absolute -right-1 -top-1 size-5 bg-surface shadow-sm hover:bg-danger hover:text-danger-foreground"
+                className="absolute -right-1 -top-1 size-5 bg-surface shadow-surface hover:bg-danger hover:text-danger-foreground"
                 aria-label={t('workspace.removeImage')}
                 onPress={() => {
                   setImages((current) => current.filter((item) => item.id !== image.id))

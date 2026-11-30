@@ -25,10 +25,10 @@ interface WeekMatrixProps {
 }
 
 const TONE: Record<CellTone, string> = {
-  ok: 'bg-success/15 text-success',
-  miss: 'bg-danger/15 text-danger',
+  ok: 'bg-success-soft text-success',
+  miss: 'bg-danger-soft text-danger',
   wait: 'border border-dashed border-default-foreground/25 text-muted',
-  off: 'bg-violet-500/10 text-violet-700 dark:text-violet-300 bg-[repeating-linear-gradient(135deg,transparent_0_6px,rgb(139_92_246/0.08)_6px_12px)]',
+  off: 'bg-leave-fill/10 text-leave bg-[repeating-linear-gradient(135deg,transparent_0_6px,color-mix(in_oklab,var(--leave-fill)_8%,transparent)_6px_12px)]',
   none: 'text-muted',
 }
 
@@ -57,7 +57,7 @@ function Cell({
   )
 }
 
-// HRM and TSC for each day of the week at a glance: green done, red a past day still short, violet off.
+// HRM and TSC for each day of the week at a glance: green done, red a past day still short, leave color off.
 export function WeekMatrix(props: WeekMatrixProps): React.JSX.Element | null {
   const { days, coverage, today, language } = props
   if (coverage === null) {
@@ -143,7 +143,7 @@ export function WeekMatrix(props: WeekMatrixProps): React.JSX.Element | null {
         </p>
       )}
       {needs === null ? null : (
-        <p className="rounded-lg bg-warning/10 px-3 py-2 text-sm">
+        <p className="rounded-lg bg-warning-soft px-3 py-2 text-sm">
           {t('timesheet.todayNeeds', { what: needs, time: clockText(props.logTime) })}
         </p>
       )}

@@ -38,7 +38,7 @@ export function ConnectionStatus(): React.JSX.Element | null {
     <div
       role="status"
       aria-live="polite"
-      className={`flex items-center gap-2 rounded-full bg-default px-3 py-1 text-xs ${lost ? 'text-danger' : 'text-muted'}`}
+      className={`flex items-center gap-2 rounded-lg bg-default px-3 py-1 text-xs ${lost ? 'text-danger' : 'text-muted'}`}
     >
       {lost ? null : (
         <span aria-hidden="true">

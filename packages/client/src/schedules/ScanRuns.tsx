@@ -63,7 +63,7 @@ export function ScanRuns({ runs, timeZone }: ScanRunsProps): React.JSX.Element {
           <li key={run.id}>
             <button
               type="button"
-              className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-sm hover:bg-surface-secondary aria-[current=true]:bg-accent-soft"
+              className="list-row flex h-8 w-full items-center gap-2 px-2.5 text-sm"
               aria-current={run.id === selected.id ? 'true' : undefined}
               onClick={() => {
                 setPickedId(run.id)
