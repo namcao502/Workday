@@ -1,12 +1,14 @@
-import { Button } from '@heroui/react'
+import { Button, ButtonGroup } from '@heroui/react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { t } from '../i18n.js'
+import { selectionTextWithMarkers } from '../ui/copyListMarkers.js'
 
 const ABOVE_PX = 40 // the button sits this far above the selection's top
 
 interface Offer {
   readonly text: string
+  readonly copyText: string // with the list numbers and bullets the page draws
   readonly top: number
   readonly left: number
 }
@@ -27,10 +29,12 @@ function offerFor(list: HTMLElement | null): Offer | null {
     typeof range.getBoundingClientRect === 'function'
       ? range.getBoundingClientRect()
       : { top: 0, left: 0, width: 0 }
-  return { text, top: Math.max(box.top - ABOVE_PX, 0), left: box.left + box.width / 2 }
+  const copyText = selectionTextWithMarkers(list, selection) ?? text
+  return { text, copyText, top: Math.max(box.top - ABOVE_PX, 0), left: box.left + box.width / 2 }
 }
 
-// Selecting text in the chat offers Quote, as claude.ai's reply does: it hands the text to the prompt box.
+// Selecting text in the chat offers Quote, as claude.ai's reply does (it hands the text to the prompt box),
+// and Copy.
 export function SelectionQuote({
   list,
   onQuote,
@@ -39,11 +43,13 @@ export function SelectionQuote({
   readonly onQuote: (text: string) => void
 }): React.JSX.Element | null {
   const [offer, setOffer] = useState<Offer | null>(null)
+  const [copied, setCopied] = useState<'copied' | 'failed' | null>(null)
 
   useEffect(() => {
     const element = list.current
     function update(): void {
       setOffer(offerFor(list.current))
+      setCopied(null)
     }
     document.addEventListener('selectionchange', update)
     // The selection moves with the list; place the button again rather than leave it behind.
@@ -66,18 +72,40 @@ export function SelectionQuote({
         event.preventDefault()
       }}
     >
-      <Button
+      <ButtonGroup
         size="sm"
         variant="secondary"
-        className="shadow-overlay"
-        onPress={() => {
-          onQuote(offer.text)
-          window.getSelection()?.removeAllRanges()
-          setOffer(null)
-        }}
+        className="rounded-[calc(var(--radius)*3)] shadow-overlay"
       >
-        {t('workspace.quote')}
-      </Button>
+        <Button
+          onPress={() => {
+            onQuote(offer.text)
+            window.getSelection()?.removeAllRanges()
+            setOffer(null)
+          }}
+        >
+          {t('workspace.quote')}
+        </Button>
+        <ButtonGroup.Separator />
+        <Button
+          onPress={() => {
+            navigator.clipboard.writeText(offer.copyText).then(
+              () => {
+                setCopied('copied')
+              },
+              () => {
+                setCopied('failed')
+              },
+            )
+          }}
+        >
+          {copied === 'copied'
+            ? t('ui.copied')
+            : copied === 'failed'
+              ? t('ui.couldNotCopy')
+              : t('ui.copy')}
+        </Button>
+      </ButtonGroup>
     </div>,
     document.body,
   )
