@@ -40,6 +40,18 @@ it('moves the actions under the top bar on a phone when the page asks for it', (
   expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument()
 })
 
+it('hides the title on a phone, where the tab bar names the page, but keeps it for screen readers', () => {
+  stubMatchMedia(true)
+  renderInShell(false)
+  expect(screen.getByRole('heading', { level: 1, name: 'Insights' })).toHaveClass('sr-only')
+})
+
+it('shows the title on a wide screen', () => {
+  stubMatchMedia(false)
+  renderInShell(false)
+  expect(screen.getByRole('heading', { level: 1, name: 'Insights' })).not.toHaveClass('sr-only')
+})
+
 it('leaves the actions in the top bar on a phone by default', () => {
   stubMatchMedia(true)
   const slot = renderInShell(false)
