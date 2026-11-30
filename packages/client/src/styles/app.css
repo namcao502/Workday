@@ -213,7 +213,7 @@ body {
     background-color: var(--accent-soft);
   }
 
-  table:not(.calendar__grid) tbody tr:hover > :is(td, th) {
+  table:not(.diff-view, .calendar__grid) tbody tr:hover > :is(td, th) {
     background-color: var(--surface-secondary);
   }
 
@@ -225,12 +225,12 @@ body {
     box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--foreground) 7%, transparent);
   }
 
-  table:not(.calendar__grid) tbody tr > :is(td, th):first-child {
+  table:not(.diff-view, .calendar__grid) tbody tr > :is(td, th):first-child {
     border-top-left-radius: 0.75rem;
     border-bottom-left-radius: 0.75rem;
   }
 
-  table:not(.calendar__grid) tbody tr > :is(td, th):last-child {
+  table:not(.diff-view, .calendar__grid) tbody tr > :is(td, th):last-child {
     border-top-right-radius: 0.75rem;
     border-bottom-right-radius: 0.75rem;
   }
@@ -362,6 +362,11 @@ body {
 
   .markdown-view tbody td {
     background: var(--surface-tertiary);
+  }
+
+  /* The shared row hover is a light fill, which matches the page behind a markdown cell; tint it with the accent. */
+  .markdown-view table tbody tr:hover > td {
+    background: color-mix(in oklab, var(--accent) 14%, var(--paper-fill));
   }
 
   .markdown-view input[type='checkbox'] {

@@ -27,6 +27,14 @@
   background: color-mix(in srgb, var(--danger) 18%, transparent);
 }
 
+/* Hover darkens the row over its own added/removed color instead of replacing it. */
+.diff-view tbody tr:not(.diff-gap):hover > td {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--foreground) 8%, transparent),
+    color-mix(in srgb, var(--foreground) 8%, transparent)
+  );
+}
+
 /* Left, not centered: a wide diff would center the note off screen. */
 .diff-gap td {
   color: var(--muted);
