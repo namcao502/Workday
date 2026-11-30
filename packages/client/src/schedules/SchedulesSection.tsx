@@ -1,8 +1,10 @@
+import { t } from '../i18n.js'
 import { useSettings } from '../api/useSettings.js'
 import { actionErrorText } from '../api/useWork.js'
 import { JobsCard } from './JobsCard.js'
 import { ScanCard } from './ScanCard.js'
 import { REFRESH_MS, useMarkSeenOnOpen, useSchedulesView } from './useSchedules.js'
+import { SkeletonRows } from '../ui/Skeleton.js'
 
 export function SchedulesSection(): React.JSX.Element {
   const schedules = useSchedulesView(true, REFRESH_MS)
@@ -17,7 +19,11 @@ export function SchedulesSection(): React.JSX.Element {
           {actionErrorText(schedules.error)}
         </p>
       )}
-      {view === undefined ? null : (
+      {view === undefined ? (
+        schedules.error === null ? (
+          <SkeletonRows label={t('settings.loading')} rows={4} />
+        ) : null
+      ) : (
         <>
           <ScanCard
             scan={view.scan}

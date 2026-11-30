@@ -9,6 +9,7 @@ import { t } from '../i18n.js'
 import { Section } from '../ui/Section.js'
 import { TextField } from '../ui/TextField.js'
 import { dbReviewIncomplete, formFromTeams, teamsFromForm, type TeamsForm } from './teamsForm.js'
+import { Skeleton } from '../ui/Skeleton.js'
 
 const STATUS_KEY = ['teams', 'status'] as const
 
@@ -143,7 +144,9 @@ export function TeamsSection({ settings }: { readonly settings: SettingsView }):
           {t('settings.signInToTeams')}
         </Button>
       </div>
-      {teamsStatus.data === undefined ? null : (
+      {teamsStatus.data === undefined ? (
+        <Skeleton className="h-4 w-48" />
+      ) : (
         <p className="text-sm text-muted">
           {statusText(teamsStatus.data.configured, teamsStatus.data.signedIn)}
         </p>

@@ -12,6 +12,7 @@ import {
   verdictColor,
   verdictText,
 } from './cleanupText.js'
+import { SkeletonRows } from '../ui/Skeleton.js'
 
 interface CleanupDialogProps {
   readonly onClose: () => void
@@ -125,7 +126,7 @@ export function CleanupDialog({ onClose }: CleanupDialogProps): React.JSX.Elemen
   if (cleanup.isError) {
     body = <p className="text-sm text-danger">{t('workspace.theListCouldNotBeLoaded')}</p>
   } else if (rows === undefined) {
-    body = <p className="text-sm text-muted">{t('workspace.loading')}</p>
+    body = <SkeletonRows label={t('workspace.loading')} rows={3} />
   } else if (rows.length === 0) {
     body = <p className="text-sm text-muted">{t('workspace.nothingToCleanUpIfYou')}</p>
   } else {

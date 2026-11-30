@@ -13,6 +13,7 @@ import {
   orderedFields,
   type DiffPart,
 } from './ticketUpdateText.js'
+import { SkeletonRows } from '../ui/Skeleton.js'
 
 interface TicketUpdateDialogProps {
   readonly ticketKey: string
@@ -120,7 +121,7 @@ export function TicketUpdateDialog({
       </p>
     )
   } else if (query.data === undefined) {
-    body = <p className="text-sm text-muted">{t('board.loading')}</p>
+    body = <SkeletonRows label={t('board.loading')} rows={3} />
   } else if (update === null) {
     body = <p className="text-sm text-muted">{t('board.nothingChanged')}</p>
   } else {

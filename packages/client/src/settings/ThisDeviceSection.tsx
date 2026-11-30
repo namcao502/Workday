@@ -8,6 +8,7 @@ import { sendTestPush } from '../api/remoteApi.js'
 import { t } from '../i18n.js'
 import { Section } from '../ui/Section.js'
 import { pushSupported, subscribePush, unsubscribePush } from '../remote/pushSubscription.js'
+import { SkeletonRows } from '../ui/Skeleton.js'
 
 async function turnOff(): Promise<null> {
   await unsubscribePush()
@@ -84,7 +85,7 @@ export function ThisDeviceSection(): React.JSX.Element {
   return (
     <Section title={t('remote.device')}>
       {device === null ? (
-        <p className="text-sm text-muted">{t('remote.loading')}</p>
+        <SkeletonRows label={t('remote.loading')} rows={2} />
       ) : (
         <div className="flex flex-col gap-3">
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">

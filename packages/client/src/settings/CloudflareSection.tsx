@@ -9,6 +9,7 @@ import { TextField } from '../ui/TextField.js'
 import { Tip } from '../ui/Tip.js'
 import { formFromRemote, remoteFromForm, type RemoteForm } from './remoteForm.js'
 import { TokenField } from './TokenField.js'
+import { Skeleton } from '../ui/Skeleton.js'
 
 function tunnelText(status: RemoteStatusView): string {
   switch (status.tunnel) {
@@ -139,7 +140,9 @@ function CloudflareBody({ settings }: { readonly settings: SettingsView }): Reac
           {message.text}
         </p>
       )}
-      {remote.data === undefined ? null : (
+      {remote.data === undefined ? (
+        <Skeleton className="h-4 w-48" />
+      ) : (
         <p className={remote.data.tunnel === 'failed' ? 'text-sm text-danger' : 'status'}>
           <Tip content={remote.data.tunnelDetail}>{tunnelText(remote.data)}</Tip>
         </p>

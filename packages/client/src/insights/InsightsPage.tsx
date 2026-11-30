@@ -7,6 +7,7 @@ import { formatClock, getLanguage, t } from '../i18n.js'
 import { ReportBody } from './ReportBody.js'
 import { ReportActions, ReportHeader, ReportRange, ReportStatus } from './ReportHeader.js'
 import { useInsights } from './useInsights.js'
+import { SkeletonRows } from '../ui/Skeleton.js'
 
 const UTF8_BOM = '\uFEFF'
 
@@ -100,7 +101,11 @@ export function InsightsPage(): React.JSX.Element {
           {actionErrorText(insights.error)}
         </p>
       )}
-      {view === null ? null : <ReportBody report={view.report} urlFor={urlFor} />}
+      {view !== null ? (
+        <ReportBody report={view.report} urlFor={urlFor} />
+      ) : insights.error === null ? (
+        <SkeletonRows label={t('insights.readingTheReport')} rows={6} />
+      ) : null}
     </Page>
   )
 }

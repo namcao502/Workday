@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useDiff } from '../api/useWorkspace.js'
 import { t } from '../i18n.js'
+import { SkeletonRows } from '../ui/Skeleton.js'
 import { copyNewSide } from './diffCopy.js'
 import { changeRuns, measureOverview } from './diffOverview.js'
 import { highlightRows } from './diffHighlight.js'
@@ -48,7 +49,7 @@ export function DiffView({ tabId, group, path, onOverview }: DiffViewProps): Rea
     return <p className="text-sm text-danger">{t('workspace.couldNotLoadTheDiff')}</p>
   }
   if (data === undefined) {
-    return <p className="text-sm text-muted">{t('workspace.loading')}</p>
+    return <SkeletonRows label={t('workspace.loading')} rows={6} />
   }
   if (data.kind === 'binary') {
     return <p className="text-sm text-muted">{t('workspace.binaryOrTooLargeToShow')}</p>

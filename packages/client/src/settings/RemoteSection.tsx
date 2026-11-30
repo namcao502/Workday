@@ -6,6 +6,7 @@ import { Section } from '../ui/Section.js'
 import { RemoteActivity } from './RemoteActivity.js'
 import { RemoteDevices, type RunRemote } from './RemoteDevices.js'
 import { RemotePairing } from './RemotePairing.js'
+import { SkeletonRows } from '../ui/Skeleton.js'
 
 // Pairing, the paired devices and their activity; VPN and Cloudflare have their own cards.
 function RemoteBody({ settings }: { readonly settings: SettingsView }): React.JSX.Element {
@@ -28,7 +29,11 @@ function RemoteBody({ settings }: { readonly settings: SettingsView }): React.JS
           {t('settings.couldNotReachTheWorkdayServer2')}
         </p>
       ) : null}
-      {remote.data === undefined ? null : (
+      {remote.data === undefined ? (
+        failed ? null : (
+          <SkeletonRows label={t('settings.loading')} rows={3} />
+        )
+      ) : (
         <>
           <RemotePairing
             pairing={remote.data.pairing}

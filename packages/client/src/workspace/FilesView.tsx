@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useFileContent, useFiles, useRefreshTabFiles } from '../api/useWorkspace.js'
 import { openInVsCode } from '../api/workspaceApi.js'
 import { t } from '../i18n.js'
+import { SkeletonRows } from '../ui/Skeleton.js'
 import { CopyPath } from '../ui/CopyPath.js'
 import { FindablePane } from '../ui/FindablePane.js'
 import { SplitView } from '../ui/SplitView.js'
@@ -50,7 +51,7 @@ function OpenFile({
     return <p className="text-sm text-danger">{t('workspace.couldNotReadTheFile')}</p>
   }
   if (data === undefined) {
-    return <p className="text-sm text-muted">{t('workspace.loading')}</p>
+    return <SkeletonRows label={t('workspace.loading')} rows={6} />
   }
   return (
     <div ref={shown}>

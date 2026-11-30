@@ -29,6 +29,7 @@ import { TeamsPostCard } from './TeamsPostCard.js'
 import { outcomeOf, type SendAction } from './teamsSend.js'
 import { TeamsThread } from './TeamsThread.js'
 import { useMarkTeamsSeen, useTeamsRead } from './useTeams.js'
+import { SkeletonRows } from '../../ui/Skeleton.js'
 
 // "Name is waiting since 3:05 PM" while the newest message is someone else's.
 function waitingLineOf(
@@ -120,9 +121,11 @@ export function TeamsView({
   if (view === undefined) {
     return (
       <div className="flex h-full min-h-0 flex-col">
-        <p className={isError ? 'py-2 text-sm text-danger' : 'py-2 text-sm text-muted'}>
-          {isError ? t('teams.couldNotReadTeams') : t('teams.loading')}
-        </p>
+        {isError ? (
+          <p className="py-2 text-sm text-danger">{t('teams.couldNotReadTeams')}</p>
+        ) : (
+          <SkeletonRows label={t('teams.loading')} rows={4} className="py-2" />
+        )}
       </div>
     )
   }
