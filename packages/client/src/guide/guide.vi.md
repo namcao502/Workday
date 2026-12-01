@@ -5,7 +5,8 @@ Workday gom ticket Jira, pull request, Claude và thread Teams của bạn vào 
 
 ## Đi lại trong app
 
-- **Thanh bên**: Ticket, Không gian làm việc, Bảng công, Thống kê, Cài đặt. Nút ☰ thu nó lại còn icon.
+- **Thanh bên**: Ticket, Không gian làm việc, Bảng công, Thống kê, Cài đặt. Nút ☰ thu nó lại còn icon. **Alt+1** đến
+  **Alt+5** mở từng trang theo thứ tự đó.
 - **Thanh trên cùng**: các nút của trang đang mở.
 - **Chuông** (góc phải): mọi thông báo. Có việc chạy nền thì chuông xoay, việc đó nằm ở mục **Đang chạy**.
 - **Esc** xóa ô đang gõ. Rê chuột lên gần như mọi thứ để xem chi tiết.

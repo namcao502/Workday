@@ -292,3 +292,13 @@ it('a failed workspace read shows the error and retries', async () => {
     expect(screen.queryByText(/Could not load this page/)).toBeNull()
   })
 })
+
+it('with no tabs open the page says how to start one and links to Tickets', async () => {
+  stubWorkspace(view({ tabs: [], sessions: [] }))
+  renderWithQuery(<WorkspacePage />)
+  expect(
+    await screen.findByText('No open tabs. Start a ticket from Tickets, or open a folder with +'),
+  ).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Open Tickets' }))
+  expect(window.location.hash).toBe('#/tickets')
+})

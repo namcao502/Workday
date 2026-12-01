@@ -5,7 +5,8 @@ Workday puts your Jira tickets, pull requests, Claude and Teams threads in one w
 
 ## Getting around
 
-- **Sidebar**: Tickets, Workspace, Timesheet, Insights, Settings. The ☰ button shrinks it to icons.
+- **Sidebar**: Tickets, Workspace, Timesheet, Insights, Settings. The ☰ button shrinks it to icons. **Alt+1** to **Alt+5**
+  open them in that order.
 - **Top bar**: the buttons of the page you are on.
 - **Bell** (top right): every notice. While a job runs in the background the bell spins and the job sits under **Running
   now**.

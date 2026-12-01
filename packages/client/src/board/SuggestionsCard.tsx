@@ -301,6 +301,7 @@ export function SuggestionsCard({
         <ConfirmDialog
           message={t('board.take', { taking })}
           confirmLabel={t('board.take2')}
+          tone="primary"
           onConfirm={() => {
             const key = taking
             setTaking(null)

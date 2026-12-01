@@ -1,3 +1,4 @@
+import { PlugConnection, SquareDashed } from '@gravity-ui/icons'
 import type { SessionView, WorkspaceTab } from '@workday/core'
 import { Alert, Button } from '@heroui/react'
 import { useEffect, useRef, useState } from 'react'
@@ -29,6 +30,7 @@ import {
 import { requestNoticePermission } from './useClaudeNotices.js'
 import { tabLabel, WorkspaceTabs } from './WorkspaceTabs.js'
 import './workspace.css'
+import { EmptyState } from '../ui/EmptyState.js'
 import { LoadError } from '../ui/LoadError.js'
 import { SkeletonRows } from '../ui/Skeleton.js'
 
@@ -160,17 +162,16 @@ export function WorkspacePage(): React.JSX.Element {
   if (!view.configured) {
     return (
       <Page title={t('workspace.workspace')}>
-        <p className="text-sm text-muted">{t('workspace.setTheDevRepoInSettings')}</p>
-        <div>
-          <Button
-            variant="primary"
-            onPress={() => {
+        <EmptyState
+          icon={<PlugConnection aria-hidden="true" />}
+          message={t('workspace.setTheDevRepoInSettings')}
+          action={{
+            label: t('workspace.openSettings'),
+            onPress: () => {
               navigateTo('settings')
-            }}
-          >
-            {t('workspace.openSettings')}
-          </Button>
-        </div>
+            },
+          }}
+        />
       </Page>
     )
   }
@@ -251,7 +252,16 @@ export function WorkspacePage(): React.JSX.Element {
       )}
       {tab?.kind === 'ticket' ? <TicketInfoBar ticketKey={tab.id} /> : null}
       {tab === null || session === null ? (
-        <p className="text-sm text-muted">{t('workspace.noOpenTabs')}</p>
+        <EmptyState
+          icon={<SquareDashed aria-hidden="true" />}
+          message={t('workspace.noOpenTabs')}
+          action={{
+            label: t('workspace.openTickets'),
+            onPress: () => {
+              navigateTo('tickets')
+            },
+          }}
+        />
       ) : (
         <SplitView
           className="flex-1"

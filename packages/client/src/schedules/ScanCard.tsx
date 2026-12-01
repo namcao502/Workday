@@ -74,6 +74,7 @@ export function ScanCard({ scan, timeZone, onRefresh }: ScanCardProps): React.JS
         <ConfirmDialog
           message={t('schedules.runTheKnowledgeScanNowIt')}
           confirmLabel={t('schedules.runNow')}
+          tone="primary"
           onConfirm={() => {
             void start()
           }}

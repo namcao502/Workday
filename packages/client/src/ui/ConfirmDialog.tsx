@@ -4,6 +4,8 @@ import { t } from '../i18n.js'
 interface ConfirmDialogProps {
   readonly message: string
   readonly confirmLabel: string
+  // danger for what is hard to undo (delete, stop, revoke); primary for a confirm that only guards a step.
+  readonly tone?: 'danger' | 'primary'
   readonly onConfirm: () => void
   readonly onCancel: () => void
 }
@@ -11,6 +13,7 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({
   message,
   confirmLabel,
+  tone = 'danger',
   onConfirm,
   onCancel,
 }: ConfirmDialogProps): React.JSX.Element {
@@ -34,7 +37,7 @@ export function ConfirmDialog({
             <Button variant="secondary" onPress={onCancel}>
               {t('ui.cancel')}
             </Button>
-            <Button variant="danger" onPress={onConfirm}>
+            <Button variant={tone} onPress={onConfirm}>
               {confirmLabel}
             </Button>
           </AlertDialog.Footer>

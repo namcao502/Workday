@@ -267,15 +267,18 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
         timeZone={timeZone}
         reading={reading}
       />
-      <WeekMatrix
-        days={days}
-        coverage={week?.coverage ?? null}
-        today={clock.date}
-        selected={date}
-        language={language}
-        logTime={view.logTime}
-        onSelect={setDate}
-      />
+      {/* Until both are connected the table is all red 0h cells; the banners above say what to connect. */}
+      {canLog ? (
+        <WeekMatrix
+          days={days}
+          coverage={week?.coverage ?? null}
+          today={clock.date}
+          selected={date}
+          language={language}
+          logTime={view.logTime}
+          onSelect={setDate}
+        />
+      ) : null}
       <div
         ref={gridRef}
         // Rows share one height, so a day alone on the last row lines up with the rest. Reading dims each
@@ -299,6 +302,7 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
               : t('timesheet.removeEverythingFromTheQueue')
           }
           confirmLabel={confirming === 'off' ? t('timesheet.logOff2') : t('timesheet.clearQueue2')}
+          tone={confirming === 'off' ? 'primary' : 'danger'}
           onCancel={() => {
             setConfirming(null)
           }}

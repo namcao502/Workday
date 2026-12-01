@@ -454,3 +454,10 @@ it('a failed add says why, not just that the request failed', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Add to queue' }))
   expect(await screen.findByText('The Workday server hit an error (500)')).toBeInTheDocument()
 })
+
+it('the week table and its missing-hours warnings wait until TSC and HRM are connected', async () => {
+  backend(timesheetView({ hrmConnected: false }))
+  renderWithQuery(<TimesheetPage />)
+  await screen.findByRole('textbox', { name: 'Tickets' })
+  expect(screen.queryByRole('table', { name: 'HRM and TSC this week' })).toBeNull()
+})

@@ -50,6 +50,7 @@ export function useReadyToTest(): ReadyToTestFlow {
       <ConfirmDialog
         message={t('board.move', { key: pending.key, steps: pending.steps.join(' -> ') })}
         confirmLabel={t('board.move2')}
+        tone="primary"
         onConfirm={() => {
           setPending(null)
           void move(pending)

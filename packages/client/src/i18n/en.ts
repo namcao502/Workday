@@ -989,7 +989,7 @@ export const en = {
     noChanges: 'No changes',
     noConversationYetSendAMessage: 'No conversation yet. Send a message to start one.',
     noEarlierChats: 'No earlier chats in this folder',
-    noOpenTabs: 'No open tabs',
+    noOpenTabs: 'No open tabs. Start a ticket from Tickets, or open a folder with +',
     noSubfolders: 'No subfolders',
     noWorktree: 'No worktree',
     notMergedNothingToMineYet: 'not merged, nothing to mine yet',
@@ -1000,6 +1000,7 @@ export const en = {
     openInFiles: 'Open in Files',
     openInVsCode: 'Open in VS Code',
     openSettings: 'Open Settings',
+    openTickets: 'Open Tickets',
     other: 'Other',
     pastedImage: 'Pasted image',
     putFileSBackToHow:

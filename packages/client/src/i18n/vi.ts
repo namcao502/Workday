@@ -989,7 +989,7 @@ export const vi: Messages = {
     noChanges: 'Không có thay đổi',
     noConversationYetSendAMessage: 'Chưa có cuộc trò chuyện. Gửi một tin nhắn để bắt đầu.',
     noEarlierChats: 'Thư mục này chưa có cuộc trò chuyện nào trước đó',
-    noOpenTabs: 'Chưa có thẻ nào',
+    noOpenTabs: 'Chưa có thẻ nào. Bắt đầu một ticket ở trang Ticket, hoặc mở thư mục bằng nút +',
     noSubfolders: 'Không có thư mục con',
     noWorktree: 'Không có worktree',
     notMergedNothingToMineYet: 'chưa merge, chưa cần mine',
@@ -1000,6 +1000,7 @@ export const vi: Messages = {
     openInFiles: 'Mở trong Files',
     openInVsCode: 'Mở trong VS Code',
     openSettings: 'Mở Cài đặt',
+    openTickets: 'Mở Ticket',
     other: 'Khác',
     pastedImage: 'Ảnh đã dán',
     putFileSBackToHow:
