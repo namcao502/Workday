@@ -934,6 +934,7 @@ export const en = {
     checkingWhatWouldChange: 'Checking what would change...',
     chooseAFolder: 'Choose a folder',
     chooseAnotherFolder: 'Choose another folder...',
+    removeFolderFromList: 'Remove {name} from the list',
     chooseThisFolder: 'Choose this folder',
     claudeHasAPlan: 'Claude has a plan',
     claudeHasAQuestion: 'Claude has a question',

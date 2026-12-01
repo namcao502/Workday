@@ -203,6 +203,18 @@ export class WorkspaceService {
     })
   }
 
+  // Drops a folder from the add-tab menu; an open tab in it stays open.
+  forgetRecentFolder(folder: string): Promise<void> {
+    return this.enqueue(() => {
+      const recentFolders = this.state.recentFolders.filter(
+        (item) => item.toLowerCase() !== folder.toLowerCase(),
+      )
+      return recentFolders.length === this.state.recentFolders.length
+        ? Promise.resolve()
+        : this.commit({ ...this.state, recentFolders }, true)
+    })
+  }
+
   // For the ticket Start / Open flow: a no-op when the tab is already open.
   async openTicketTab(key: string): Promise<void> {
     await this.enqueue(() => this.commit({ ...this.state, ...openTicket(this.state, key) }, true))

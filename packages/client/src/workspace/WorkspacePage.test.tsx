@@ -78,6 +78,31 @@ it('asks before closing a tab with a running session, then deletes it', async ()
   })
 })
 
+it('a middle click on a tab closes it like its close button, asking first', async () => {
+  const fetchMock = stubWorkspace(view())
+  renderWithQuery(<WorkspacePage />)
+  const tab = await findWorkspaceTab('MDP-2')
+  const pressed = fireEvent.mouseDown(tab, { button: 1 })
+  expect(pressed).toBe(false) // no autoscroll cursor
+  fireEvent(tab, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }))
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close MDP-2' }))
+  await waitFor(() => {
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/workspace/tabs/MDP-2',
+      expect.objectContaining({ method: 'DELETE' }),
+    )
+  })
+})
+
+it('a right click on a tab does not close it', async () => {
+  stubWorkspace(view())
+  renderWithQuery(<WorkspacePage />)
+  const tab = await findWorkspaceTab('MDP-2')
+  fireEvent(tab, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 2 }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
 it('the + menu adds a terminal for the dev repo', async () => {
   const fetchMock = stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)
@@ -89,6 +114,30 @@ it('the + menu adds a terminal for the dev repo', async () => {
       expect.objectContaining({ method: 'POST', body: JSON.stringify({ folder: null }) }),
     )
   })
+})
+
+it('the + menu forgets a recent folder without opening it; the dev repo has no remove', async () => {
+  const fetchMock = stubWorkspace(view())
+  renderWithQuery(<WorkspacePage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'New terminal' }))
+  expect(screen.queryByRole('button', { name: 'Remove Dev repo from the list' })).toBeNull()
+  // The whole press a real pointer makes, so the menu item would see it if the X let it through.
+  const remove = screen.getByRole('button', { name: 'Remove Notes from the list' })
+  fireEvent.pointerDown(remove, { button: 0, pointerId: 1, pointerType: 'mouse' })
+  fireEvent.mouseDown(remove, { button: 0 })
+  fireEvent.pointerUp(remove, { button: 0, pointerId: 1, pointerType: 'mouse' })
+  fireEvent.mouseUp(remove, { button: 0 })
+  fireEvent.click(remove, { button: 0 })
+  await waitFor(() => {
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/workspace/recent-folders',
+      expect.objectContaining({
+        method: 'DELETE',
+        body: JSON.stringify({ folder: 'C:\\Work\\Notes' }),
+      }),
+    )
+  })
+  expect(fetchMock.mock.calls.some(([url]) => url === '/api/workspace/terminals')).toBe(false)
 })
 
 it('the workspace page renders no terminal and no .legacy-page', async () => {

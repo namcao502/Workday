@@ -227,6 +227,9 @@ export function WorkspacePage(): React.JSX.Element {
               onAddTerminal={(folder) => {
                 void actions.addTerminal(folder)
               }}
+              onForgetFolder={(folder) => {
+                void actions.forgetRecentFolder(folder)
+              }}
               onMove={(id, index) => {
                 void actions.moveTab(id, index)
               }}

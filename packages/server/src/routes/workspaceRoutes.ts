@@ -56,6 +56,16 @@ export function registerWorkspaceRoutes(app: FastifyInstance, workspace: Workspa
     return workspace.view()
   })
 
+  // The folder may be gone from disk by now, so only its shape is checked.
+  app.delete('/api/workspace/recent-folders', async (request, response) => {
+    const folder = isRecord(request.body) ? request.body['folder'] : undefined
+    if (typeof folder !== 'string' || folder === '') {
+      return response.code(400).send({ error: 'Body must be { folder: string }' })
+    }
+    await workspace.forgetRecentFolder(folder)
+    return workspace.view()
+  })
+
   // A refusal is a 200 with ok: false, like the other outcomes; only a malformed key is a 400.
   const outcomeReply = (outcome: StartOutcome | OpenOutcome, response: FastifyReply): unknown =>
     !outcome.ok && 'error' in outcome && outcome.error.code === 'invalidKey'

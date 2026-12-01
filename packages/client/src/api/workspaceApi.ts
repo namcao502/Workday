@@ -45,6 +45,10 @@ export function addTerminal(folder: string | null): Promise<void> {
   return expectOk('POST', '/api/workspace/terminals', { folder })
 }
 
+export function forgetRecentFolder(folder: string): Promise<void> {
+  return expectOk('DELETE', '/api/workspace/recent-folders', { folder })
+}
+
 export function closeTab(id: string): Promise<void> {
   return expectOk('DELETE', `/api/workspace/tabs/${encodeURIComponent(id)}`)
 }

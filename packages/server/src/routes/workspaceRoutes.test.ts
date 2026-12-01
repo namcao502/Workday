@@ -58,6 +58,29 @@ describe('workspace routes', () => {
     expect((await postTerminal(app, null)).status).toBe(200)
   })
 
+  it('DELETE recent-folders forgets a folder, ignoring case; a bad body is 400', async () => {
+    const { app } = await localApp()
+    const first = mkdtempSync(join(tmpdir(), 'workday-folder-'))
+    const second = mkdtempSync(join(tmpdir(), 'workday-folder-'))
+    await postTerminal(app, first)
+    await postTerminal(app, second)
+    const removed = await app.inject({
+      method: 'DELETE',
+      url: '/api/workspace/recent-folders',
+      headers: LOOPBACK_HEADERS,
+      payload: { folder: first.toUpperCase() },
+    })
+    expect(removed.statusCode).toBe(200)
+    expect(removed.json<WorkspaceView>().recentFolders).toEqual([second])
+    const bad = await app.inject({
+      method: 'DELETE',
+      url: '/api/workspace/recent-folders',
+      headers: LOOPBACK_HEADERS,
+      payload: { folder: 3 },
+    })
+    expect(bad.statusCode).toBe(400)
+  })
+
   it('DELETE a tab closes it; an unknown tab is 404', async () => {
     const { app } = await localApp()
     await postTerminal(app, null)

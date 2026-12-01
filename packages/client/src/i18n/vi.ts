@@ -934,6 +934,7 @@ export const vi: Messages = {
     checkingWhatWouldChange: 'Đang kiểm tra những gì sẽ đổi...',
     chooseAFolder: 'Chọn thư mục',
     chooseAnotherFolder: 'Chọn thư mục khác...',
+    removeFolderFromList: 'Xóa {name} khỏi danh sách',
     chooseThisFolder: 'Chọn thư mục này',
     claudeHasAPlan: 'Claude có một kế hoạch',
     claudeHasAQuestion: 'Claude có câu hỏi',

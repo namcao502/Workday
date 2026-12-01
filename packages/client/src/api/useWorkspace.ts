@@ -15,6 +15,7 @@ import {
   addTerminal,
   closeSession,
   closeTab,
+  forgetRecentFolder,
   getChanges,
   getChat,
   getDiff,
@@ -40,6 +41,7 @@ export function useWorkspace(): UseQueryResult<WorkspaceView> {
 
 export interface WorkspaceActions {
   readonly addTerminal: (folder: string | null) => Promise<void>
+  readonly forgetRecentFolder: (folder: string) => Promise<void>
   readonly closeTab: (id: string) => Promise<void>
   readonly moveTab: (id: string, index: number) => Promise<void>
   readonly addSession: (tabId: string) => Promise<void>
@@ -61,6 +63,7 @@ export function useWorkspaceActions(): WorkspaceActions {
     }
     return {
       addTerminal: then(addTerminal),
+      forgetRecentFolder: then(forgetRecentFolder),
       closeTab: then(closeTab),
       moveTab: then(moveTab),
       addSession: then(addSession),

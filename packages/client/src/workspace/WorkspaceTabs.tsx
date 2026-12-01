@@ -18,12 +18,17 @@ export function tabLabel(tab: WorkspaceTab): string {
   return tab.kind === 'ticket' ? tab.id : folderName(tab.folder)
 }
 
+function stopPropagation(event: React.SyntheticEvent): void {
+  event.stopPropagation()
+}
+
 interface AddMenuProps {
   readonly recentFolders: readonly string[]
   readonly onAdd: (folder: string | null) => void
+  readonly onForget: (folder: string) => void
 }
 
-function AddTerminalMenu({ recentFolders, onAdd }: AddMenuProps): React.JSX.Element {
+function AddTerminalMenu({ recentFolders, onAdd, onForget }: AddMenuProps): React.JSX.Element {
   const [picking, setPicking] = useState(false)
 
   function pick(folder: string | null): void {
@@ -31,10 +36,6 @@ function AddTerminalMenu({ recentFolders, onAdd }: AddMenuProps): React.JSX.Elem
     onAdd(folder)
   }
 
-  const folders: readonly { readonly id: string; readonly folder: string | null }[] = [
-    { id: 'dev-repo', folder: null },
-    ...recentFolders.map((folder) => ({ id: `recent:${folder}`, folder })),
-  ]
   return (
     <div className="flex items-center gap-1">
       <Dropdown>
@@ -43,16 +44,45 @@ function AddTerminalMenu({ recentFolders, onAdd }: AddMenuProps): React.JSX.Elem
         </Button>
         <Dropdown.Popover>
           <Dropdown.Menu>
-            {folders.map((item) => (
+            <Dropdown.Item
+              id="dev-repo"
+              textValue={folderName(null)}
+              onAction={() => {
+                pick(null)
+              }}
+            >
+              {folderName(null)}
+            </Dropdown.Item>
+            {recentFolders.map((folder) => (
               <Dropdown.Item
-                key={item.id}
-                id={item.id}
-                textValue={folderName(item.folder)}
+                key={folder}
+                id={`recent:${folder}`}
+                className="group"
+                textValue={folderName(folder)}
                 onAction={() => {
-                  pick(item.folder)
+                  pick(folder)
                 }}
               >
-                {folderName(item.folder)}
+                <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                  <span className="truncate">{folderName(folder)}</span>
+                  {/* The menu item would take the X's pointer events as a pick and open the folder, so they stop here. */}
+                  <span
+                    className="contents"
+                    onPointerDown={stopPropagation}
+                    onPointerUp={stopPropagation}
+                    onMouseDown={stopPropagation}
+                    onMouseUp={stopPropagation}
+                    onClick={stopPropagation}
+                  >
+                    <CloseButton
+                      aria-label={t('workspace.removeFolderFromList', { name: folderName(folder) })}
+                      className="size-6 shrink-0 bg-transparent opacity-0 group-hover:opacity-100 group-data-[focused=true]:opacity-100 hover:bg-danger hover:text-danger-foreground focus-visible:opacity-100 pointer-coarse:size-9 pointer-coarse:opacity-100"
+                      onPress={() => {
+                        onForget(folder)
+                      }}
+                    />
+                  </span>
+                </span>
               </Dropdown.Item>
             ))}
             <Dropdown.Item
@@ -88,6 +118,7 @@ interface WorkspaceTabsProps {
   readonly onSelect: (tabId: string) => void
   readonly onClose: (tab: WorkspaceTab) => void
   readonly onAddTerminal: (folder: string | null) => void
+  readonly onForgetFolder: (folder: string) => void
   readonly onMove: (tabId: string, index: number) => void // drag a tab onto another to take its place
 }
 
@@ -143,6 +174,18 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
                 setDragging(null)
                 setOver(null)
               }}
+              // A middle click closes the tab, as in a browser; mousedown is held so no autoscroll starts.
+              onMouseDown={(event) => {
+                if (event.button === 1) {
+                  event.preventDefault()
+                }
+              }}
+              onAuxClick={(event) => {
+                if (event.button === 1) {
+                  event.preventDefault()
+                  props.onClose(tab)
+                }
+              }}
               className={`flex h-8 pointer-coarse:h-10 shrink-0 items-center min-[720px]:w-40 min-[720px]:min-w-24 min-[720px]:shrink rounded-lg pl-3.5 pr-1 text-sm transition-colors duration-150${
                 over === tab.id ? ' bg-default' : ''
               }${dragging === tab.id ? ' opacity-50' : ''}${
@@ -184,7 +227,11 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
           )
         })}
       </div>
-      <AddTerminalMenu recentFolders={props.recentFolders} onAdd={props.onAddTerminal} />
+      <AddTerminalMenu
+        recentFolders={props.recentFolders}
+        onAdd={props.onAddTerminal}
+        onForget={props.onForgetFolder}
+      />
     </div>
   )
 }
