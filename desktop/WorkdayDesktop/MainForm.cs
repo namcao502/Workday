@@ -50,7 +50,7 @@ internal sealed class MainForm : Form
         _server = new ServerProcess(new NodeServerHost(_port), TimeSpan.FromSeconds(30), TimeSpan.FromMilliseconds(500));
 
         Text = "Workday";
-        BackColor = ColorTranslator.FromHtml(DesktopPaths.Theme(_dataDir) == "dark" ? "#18181b" : "#f4f4f5");
+        BackColor = ColorTranslator.FromHtml(DesktopPaths.Theme(_dataDir) == "dark" ? "#1f1e1d" : "#faf9f5");
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         ApplyBounds();
         Controls.Add(_webView);

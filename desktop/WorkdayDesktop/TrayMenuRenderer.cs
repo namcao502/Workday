@@ -61,7 +61,7 @@ internal sealed class TrayMenuRenderer : ToolStripProfessionalRenderer
     public static void ClipToRoundedCard(ContextMenuStrip menu)
     {
         var oldRegion = menu.Region;
-        using (var path = RoundedPath(new Rectangle(0, 0, menu.Width, menu.Height), Scale(menu, 10)))
+        using (var path = RoundedPath(new Rectangle(0, 0, menu.Width, menu.Height), Scale(menu, 8)))
         {
             menu.Region = new Region(path);
         }
@@ -73,7 +73,7 @@ internal sealed class TrayMenuRenderer : ToolStripProfessionalRenderer
     {
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
         var bounds = new Rectangle(0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
-        using var path = RoundedPath(bounds, Scale(e.ToolStrip, 10));
+        using var path = RoundedPath(bounds, Scale(e.ToolStrip, 8));
         using var pen = new Pen(Palette.Border, 1F);
         e.Graphics.DrawPath(pen, path);
     }
@@ -86,7 +86,7 @@ internal sealed class TrayMenuRenderer : ToolStripProfessionalRenderer
         {
             var inset = Scale(item.Owner, 4);
             var bounds = new Rectangle(inset, 0, item.Width - (2 * inset) - 1, item.Height - 1);
-            using var path = RoundedPath(bounds, Scale(item.Owner, 5));
+            using var path = RoundedPath(bounds, Scale(item.Owner, 4));
             using var brush = new SolidBrush(Palette.Hover);
             e.Graphics.FillPath(brush, path);
         }
