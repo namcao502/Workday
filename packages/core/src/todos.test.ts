@@ -3,6 +3,7 @@ import type { DbReviewApproval } from './api.js'
 import type { BoardState } from './board.js'
 import type { PrTracking, TrackedPr } from './prTracking.js'
 import type { StatusFlow } from './statusFlow.js'
+import type { TeamsAttentionItem } from './teams/teamsAttention.js'
 import type { TicketContent, TicketUpdate } from './ticket/ticketChanges.js'
 import { makeTicket } from './testing/ticketFixture.js'
 import type { BugFix } from './bugReply.js'
@@ -272,6 +273,36 @@ describe('dbReview todos', () => {
     const groups = groupTodos([...todos, comments])
     expect(groups[0]?.items.map((item) => item.kind)).toEqual(['dbReview', 'prComments'])
     expect(groups[0]?.neededNow).toBe(false)
+  })
+})
+
+describe('buildTodos Teams messages', () => {
+  const message = (ticketKey: string, sentAt: string): TeamsAttentionItem => ({
+    ticketKey,
+    conversationKey: `${ticketKey}|thread`,
+    chatId: null,
+    title: 'MDP > PR in the hole',
+    senderName: 'Teammate',
+    sentAt,
+    mentionsMe: true,
+    conversationId: 'thread',
+  })
+
+  it('drops a waiting Teams message older than 30 days; one from the last 30 days stays', () => {
+    const todos = buildTodos(
+      input({
+        commentAlerts: {},
+        teams: [
+          message('MDP-1', '2026-08-25T08:07:10.751Z'),
+          message('MDP-2', '2026-09-13T23:59:59.000Z'),
+          message('MDP-3', '2026-09-14T00:00:00.000Z'),
+          message('MDP-4', '2026-10-14T09:00:00.000Z'),
+        ],
+      }),
+    )
+    expect(
+      todos.map((todo) => (todo.kind === 'teamsMessage' ? todo.ticketKey : todo.kind)),
+    ).toEqual(['MDP-3', 'MDP-4'])
   })
 })
 

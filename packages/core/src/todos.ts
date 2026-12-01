@@ -117,6 +117,14 @@ const NEEDED_NOW: ReadonlySet<TodoKind> = new Set([
   'overdue',
 ])
 
+const TEAMS_TODO_DAYS = 30
+const DAY_MS = 24 * 60 * 60 * 1000
+
+// A Teams message unanswered for over 30 days is no longer a to-do; the Workspace still shows it.
+function isRecentTeamsMessage(item: TeamsAttentionItem, today: string): boolean {
+  return Date.parse(item.sentAt) >= Date.parse(today) - TEAMS_TODO_DAYS * DAY_MS
+}
+
 function compareText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0
 }
@@ -268,7 +276,8 @@ export function buildTodos(input: TodoInput): readonly TodoItem[] {
   todos.push(...commentTodos(input))
   todos.push(...updatedTodos(input))
   // Oldest first, like reviews: that message has waited longest.
-  for (const item of [...input.teams].sort((a, b) => compareText(a.sentAt, b.sentAt))) {
+  const recentTeams = input.teams.filter((item) => isRecentTeamsMessage(item, input.today))
+  for (const item of [...recentTeams].sort((a, b) => compareText(a.sentAt, b.sentAt))) {
     todos.push({ kind: 'teamsMessage', ticketKey: item.ticketKey, item })
   }
   // The approved schema change blocks the ticket's code until its SQL runs on dev; oldest first.
