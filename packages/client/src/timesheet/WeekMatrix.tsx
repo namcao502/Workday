@@ -99,7 +99,9 @@ export function WeekMatrix(props: WeekMatrixProps): React.JSX.Element | null {
         <caption className="sr-only">{t('timesheet.matrixCaption')}</caption>
         <thead>
           <tr>
-            <th scope="col" className="w-10 @xl:w-12" />
+            <th scope="col" className="w-10 @xl:w-12">
+              <span className="sr-only">{t('timesheet.matrixRowHeader')}</span>
+            </th>
             {days.map((day) => (
               <th
                 key={day.date}

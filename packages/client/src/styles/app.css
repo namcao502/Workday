@@ -81,9 +81,12 @@
   --paper-line: #e8e6dc;
   --paper-line-strong: #d1cfc5;
   --ink: #141413;
-  --ink-muted: #5e5d59;
+  --ink-muted: #57564f;
   --accent: oklch(0.47 0.085 250);
   --paper-raised: inset 0 0 0 1px var(--paper-line-strong), 0 6px 18px -6px rgba(60, 50, 30, 0.16);
+  --danger-text: #b8282c;
+  --warning-text: #975400;
+  --success-text: #137036;
 }
 
 :root[data-theme='dark'] {
@@ -94,10 +97,27 @@
   --paper-line: #3a3936;
   --paper-line-strong: #4a4945;
   --ink: #faf9f5;
-  --ink-muted: #a6a39b;
+  --ink-muted: #afaca4;
   --accent: oklch(0.72 0.085 245);
   --accent-foreground: #1f1e1d;
   --paper-raised: inset 0 0 0 1px var(--paper-line-strong), 0 8px 22px -6px rgba(0, 0, 0, 0.5);
+  --danger-text: #ff8a8c;
+  --warning-text: var(--warning);
+  --success-text: var(--success);
+}
+
+/* HeroUI's status hues are fill colors and read at 2-3.5:1 as text on paper; text takes a deeper (light)
+   or lighter (dark) step. Fills (bg-danger, chips, buttons) keep HeroUI's. */
+@layer utilities {
+  .text-danger {
+    color: var(--danger-text);
+  }
+  .text-warning {
+    color: var(--warning-text);
+  }
+  .text-success {
+    color: var(--success-text);
+  }
 }
 
 :root,

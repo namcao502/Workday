@@ -90,7 +90,16 @@ export function PrPills({
   const worst = worstState(prs)
   const label = `PR ${String(prs.length)}`
   const comments = prs.reduce((total, ticketPr) => total + openComments(ticketPr.pr), 0)
-  const stateLabel = worst === undefined ? label : `${label}: ${worst.word}`
+  // The name holds the button's text as shown ("Waiting 2", "PR 3"), then the rest, so voice control can say
+  // what is on screen.
+  const commentsLabel = comments === 0 ? null : openCommentsText(comments)
+  const shown =
+    worst === undefined
+      ? [label, commentsLabel]
+      : showState
+        ? [[worst.word, commentsLabel].filter((part) => part !== null).join(' '), label]
+        : [`${label}: ${worst.word}`, commentsLabel]
+  const name = shown.filter((part) => part !== null).join(', ')
   const dot = (
     <span
       aria-hidden="true"
@@ -104,7 +113,7 @@ export function PrPills({
         size="sm"
         variant="secondary"
         className={`${className} align-middle`.trim()}
-        aria-label={comments === 0 ? stateLabel : `${stateLabel}, ${openCommentsText(comments)}`}
+        aria-label={name}
       >
         {showState ? (
           <Tip className="flex items-center gap-1.5" content={label}>
@@ -117,6 +126,8 @@ export function PrPills({
             {dot}
           </Tip>
         )}
+        {/* A space in the text (the flex gap draws the visible one), so the text reads "Waiting 2", as named. */}
+        {comments === 0 ? null : ' '}
         {comments === 0 ? null : (
           <Tip
             className="flex items-center gap-1 text-warning"

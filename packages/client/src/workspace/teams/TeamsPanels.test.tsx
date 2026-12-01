@@ -43,3 +43,10 @@ it('the waiting conversation carries a dot in the list', async () => {
   const open = screen.getByRole('option', { name: /PR in the hole/ })
   expect(open.querySelector('[aria-label="Unread"]')).toBeNull()
 })
+
+it("the trigger's name holds the conversation it shows", () => {
+  renderSelect([])
+  expect(
+    screen.getByRole('button', { name: /MDP > PR in the hole.*Conversation/ }),
+  ).toBeInTheDocument()
+})

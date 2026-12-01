@@ -121,6 +121,7 @@ export const en = {
   },
   board: {
     abandoned: 'Abandoned',
+    actions: 'Actions',
     actionsFor: 'Actions for {ticketKey}',
     add: 'Add {addableKey}',
     after: 'After',
@@ -804,6 +805,7 @@ export const en = {
     leaveApprovedInHrm: 'Approved in HRM',
     leaveDay: 'Day of leave',
     matrixCaption: 'HRM and TSC this week',
+    matrixRowHeader: 'System',
     weekColumn: 'Week',
     tscEmpty: 'Empty',
     offShort: 'Off',

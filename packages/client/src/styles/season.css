@@ -30,21 +30,22 @@ html:root[data-season] .app-shell {
   background: transparent;
 }
 
-/* Accents, one per season; dark mode takes a lighter step so it reads on the dark paper. */
+/* Accents, one per season. Light ones stay at L 0.48 or below so white button text and accent text on the
+   accent tint keep 4.5:1 (blue and teal hues sit lower, they read lighter); dark mode takes a lighter step so it reads on the dark paper. */
 html:root[data-season='winter'] {
-  --accent: oklch(0.58 0.13 240);
+  --accent: oklch(0.47 0.13 240);
 }
 html:root[data-season='christmas'] {
-  --accent: oklch(0.55 0.19 27);
+  --accent: oklch(0.47 0.19 27);
 }
 html:root[data-season='spring'] {
-  --accent: oklch(0.6 0.17 355);
+  --accent: oklch(0.48 0.17 355);
 }
 html:root[data-season='summer'] {
-  --accent: oklch(0.6 0.12 215);
+  --accent: oklch(0.46 0.12 215);
 }
 html:root[data-season='autumn'] {
-  --accent: oklch(0.6 0.15 48);
+  --accent: oklch(0.47 0.15 48);
 }
 html:root[data-season='winter'][data-theme='dark'] {
   --accent: oklch(0.72 0.12 235);
@@ -68,7 +69,7 @@ html[data-season] .season-backdrop {
 }
 
 html:root[data-season='tet'] {
-  --accent: oklch(0.57 0.2 30);
+  --accent: oklch(0.47 0.2 30);
 }
 html:root[data-season='tet'][data-theme='dark'] {
   --accent: oklch(0.72 0.17 40);
@@ -100,7 +101,7 @@ html:root {
 
 /* Mid-Autumn. */
 html:root[data-season='midautumn'] {
-  --accent: oklch(0.62 0.16 58);
+  --accent: oklch(0.47 0.16 58);
 }
 html:root[data-season='midautumn'][data-theme='dark'] {
   --accent: oklch(0.76 0.14 70);
@@ -108,7 +109,7 @@ html:root[data-season='midautumn'][data-theme='dark'] {
 
 /* Rain (picked by hand). */
 html:root[data-season='rain'] {
-  --accent: oklch(0.55 0.08 240);
+  --accent: oklch(0.47 0.08 240);
 }
 html:root[data-season='rain'][data-theme='dark'] {
   --accent: oklch(0.72 0.08 230);

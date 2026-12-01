@@ -119,7 +119,7 @@ it('on a wide screen the suggestions are a table like the other views', () => {
     />,
   )
   const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
-  expect(headers).toEqual(['Key', 'Summary', 'Type', 'Status', 'Due', 'Priority', ''])
+  expect(headers).toEqual(['Key', 'Summary', 'Type', 'Status', 'Due', 'Priority', 'Actions'])
   expect(screen.getAllByRole('row')).toHaveLength(3)
 })
 

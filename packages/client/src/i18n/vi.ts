@@ -123,6 +123,7 @@ export const vi: Messages = {
   },
   board: {
     abandoned: 'Đã hủy',
+    actions: 'Thao tác',
     actionsFor: 'Thao tác cho {ticketKey}',
     add: 'Thêm {addableKey}',
     after: 'Sau',
@@ -805,6 +806,7 @@ export const vi: Messages = {
     leaveApprovedInHrm: 'Đã được duyệt trên HRM',
     leaveDay: 'Ngày nghỉ phép',
     matrixCaption: 'HRM và TSC trong tuần',
+    matrixRowHeader: 'Hệ thống',
     weekColumn: 'Tuần',
     tscEmpty: 'Trống',
     offShort: 'Nghỉ',

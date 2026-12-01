@@ -122,3 +122,9 @@ it('Ctrl+A in an editable box inside the pane area keeps the browser select-all'
   // Not prevented: the browser selects the draft, not the thread.
   expect(event).toBe(true)
 })
+
+it('the scrolling content takes keyboard focus, so arrows and Page Down scroll it', () => {
+  renderPane()
+  const scroller = screen.getByText('alpha beta').closest('pre')?.parentElement
+  expect(scroller).toHaveAttribute('tabindex', '0')
+})

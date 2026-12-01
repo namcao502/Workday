@@ -37,7 +37,8 @@ export function ClaudePane({
     >
       <div
         className="flex flex-wrap items-center gap-1 pb-2"
-        role="tablist"
+        // A group, not a tablist: it also holds the close, new-session and chat toggle buttons.
+        role="group"
         aria-label={t('workspace.claudeSessions')}
       >
         {tab.sessions.map((name, index) => (
@@ -49,8 +50,7 @@ export function ClaudePane({
           >
             <button
               type="button"
-              role="tab"
-              aria-selected={name === selected}
+              aria-current={name === selected ? 'true' : undefined}
               onClick={() => {
                 onSelect(name)
               }}

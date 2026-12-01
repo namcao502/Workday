@@ -20,11 +20,11 @@
 }
 
 .diff-added {
-  background: color-mix(in srgb, var(--success) 18%, transparent);
+  background: color-mix(in srgb, var(--success) 12%, transparent);
 }
 
 .diff-removed {
-  background: color-mix(in srgb, var(--danger) 18%, transparent);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
 }
 
 /* Hover darkens the row over its own added/removed color instead of replacing it. */
@@ -147,17 +147,18 @@
   padding: 0 4px;
 }
 
-/* Code colours (highlight.js tokens) for Changes, Files and Teams code blocks; GitHub-like, light then dark. */
+/* Code colours (highlight.js tokens) for Changes, Files and Teams code blocks; GitHub-like, light then dark.
+   Comments, keywords and titles take a deeper (light) or lighter (dark) step to keep 4.5:1 on diff rows. */
 .hljs-comment,
 .hljs-quote {
-  color: #6e7781;
+  color: #59636e;
   font-style: italic;
 }
 
 .hljs-keyword,
 .hljs-selector-tag,
 .hljs-doctag {
-  color: #cf222e;
+  color: #b62324;
 }
 
 .hljs-string,
@@ -179,7 +180,7 @@
 .hljs-title.function_,
 .hljs-section,
 .hljs-meta {
-  color: #8250df;
+  color: #6f42c1;
 }
 
 .hljs-type,
@@ -199,13 +200,13 @@
 
 [data-theme='dark'] .hljs-comment,
 [data-theme='dark'] .hljs-quote {
-  color: #8b949e;
+  color: #a2abb6;
 }
 
 [data-theme='dark'] .hljs-keyword,
 [data-theme='dark'] .hljs-selector-tag,
 [data-theme='dark'] .hljs-doctag {
-  color: #ff7b72;
+  color: #ff9a93;
 }
 
 [data-theme='dark'] .hljs-string,

@@ -109,7 +109,8 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
     <div className="flex min-w-0 items-center gap-1">
       <div
         className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
-        role="tablist"
+        // A group of buttons, not a tablist: each tab carries a close button, which a tablist may not hold.
+        role="group"
         aria-label={t('workspace.workspaceTabs')}
       >
         {props.tabs.map((tab, index) => {
@@ -153,8 +154,7 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
               <Tip className="flex min-w-0 flex-1" content={tab.folder ?? tabLabel(tab)}>
                 <button
                   type="button"
-                  role="tab"
-                  aria-selected={selected}
+                  aria-current={selected ? 'true' : undefined}
                   className="flex w-full min-w-0 items-center gap-1.5"
                   onClick={() => {
                     props.onSelect(tab.id)

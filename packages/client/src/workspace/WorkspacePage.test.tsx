@@ -24,6 +24,16 @@ function view(overrides: Partial<WorkspaceView> = {}): WorkspaceView {
   }
 }
 
+// Workspace tabs are buttons in a labelled group: each carries its own close button, which a tablist may not hold.
+function workspaceTab(name: string): HTMLElement {
+  return within(screen.getByRole('group', { name: 'Workspace tabs' })).getByRole('button', { name })
+}
+
+async function findWorkspaceTab(name: string): Promise<HTMLElement> {
+  const group = await screen.findByRole('group', { name: 'Workspace tabs' })
+  return within(group).findByRole('button', { name })
+}
+
 function stubWorkspace(workspace: WorkspaceView): FetchMock {
   return stubFetch((url) => (url === '/api/workspace' ? jsonResponse(workspace) : jsonResponse({})))
 }
@@ -47,8 +57,8 @@ it('asks to set the dev repo when the workspace is not configured', async () => 
 it('shows both tabs and a dot only on the tab with a waiting session', async () => {
   stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)
-  const first = await screen.findByRole('tab', { name: 'MDP-1' })
-  const second = screen.getByRole('tab', { name: 'MDP-2' })
+  const first = await findWorkspaceTab('MDP-1')
+  const second = workspaceTab('MDP-2')
   expect(within(first).getByTestId('tab-dot')).toBeInTheDocument()
   expect(within(second).queryByTestId('tab-dot')).not.toBeInTheDocument()
 })
@@ -107,9 +117,9 @@ it('switching tabs back and forth leaves exactly one file pane', async () => {
   renderWithQuery(<WorkspacePage />)
   await screen.findByTestId('workspace-left')
   for (const id of ['MDP-2', 'MDP-3', 'MDP-1', 'MDP-3', 'MDP-2']) {
-    fireEvent.click(screen.getByRole('tab', { name: id }))
+    fireEvent.click(workspaceTab(id))
     await waitFor(() => {
-      expect(screen.getByRole('tab', { name: id })).toHaveAttribute('aria-selected', 'true')
+      expect(workspaceTab(id)).toHaveAttribute('aria-current', 'true')
     })
   }
   expect(screen.getAllByTestId('workspace-left')).toHaveLength(1)
@@ -119,15 +129,15 @@ it('each ticket keeps its own pane tab when switching between tickets', async ()
   stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)
   await screen.findByTestId('workspace-left')
-  fireEvent.click(screen.getByRole('tab', { name: 'MDP-1' }))
+  fireEvent.click(workspaceTab('MDP-1'))
   fireEvent.click(await screen.findByRole('tab', { name: 'Changes' }))
-  fireEvent.click(screen.getByRole('tab', { name: 'MDP-2' }))
+  fireEvent.click(workspaceTab('MDP-2'))
   fireEvent.click(await screen.findByRole('tab', { name: 'Teams' }))
-  fireEvent.click(screen.getByRole('tab', { name: 'MDP-1' }))
+  fireEvent.click(workspaceTab('MDP-1'))
   await waitFor(() => {
     expect(screen.getByRole('tab', { name: 'Changes' })).toHaveAttribute('aria-selected', 'true')
   })
-  fireEvent.click(screen.getByRole('tab', { name: 'MDP-2' }))
+  fireEvent.click(workspaceTab('MDP-2'))
   await waitFor(() => {
     expect(screen.getByRole('tab', { name: /^Teams/ })).toHaveAttribute('aria-selected', 'true')
   })
@@ -166,9 +176,9 @@ it('switching tickets keeps each Claude session mounted instead of remounting it
   renderWithQuery(<WorkspacePage />)
   const first = await screen.findByTestId('claude-session-MDP-1')
   for (const id of ['MDP-2', 'MDP-1', 'MDP-2']) {
-    fireEvent.click(screen.getByRole('tab', { name: id }))
+    fireEvent.click(workspaceTab(id))
     await waitFor(() => {
-      expect(screen.getByRole('tab', { name: id })).toHaveAttribute('aria-selected', 'true')
+      expect(workspaceTab(id)).toHaveAttribute('aria-current', 'true')
     })
   }
   expect(screen.getByTestId('claude-session-MDP-1')).toBe(first)
@@ -179,8 +189,8 @@ it('switching tickets keeps each Claude session mounted instead of remounting it
 it('dropping a tab onto another moves it to that place', async () => {
   const fetchMock = stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)
-  const first = (await screen.findByRole('tab', { name: 'MDP-1' })).parentElement as HTMLElement
-  const second = screen.getByRole('tab', { name: 'MDP-2' }).parentElement as HTMLElement
+  const first = (await findWorkspaceTab('MDP-1')).parentElement as HTMLElement
+  const second = workspaceTab('MDP-2').parentElement as HTMLElement
   const dataTransfer = { setData: vi.fn(), effectAllowed: '' }
   fireEvent.dragStart(second, { dataTransfer })
   fireEvent.dragOver(first, { dataTransfer })
@@ -201,8 +211,8 @@ it('opens on the tab the user left when the hash names none', async () => {
   )
   stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)
-  const second = await screen.findByRole('tab', { name: 'MDP-2' })
-  expect(second).toHaveAttribute('aria-selected', 'true')
+  const second = await findWorkspaceTab('MDP-2')
+  expect(second).toHaveAttribute('aria-current', 'true')
   localStorage.clear()
 })
 

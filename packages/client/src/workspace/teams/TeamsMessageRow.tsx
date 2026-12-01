@@ -60,7 +60,7 @@ export function TeamsMessageRow({
           )}
         </header>
         {message.subject === null || message.subject === '' ? null : (
-          <h3 className="heading-sub my-0.5">{message.subject}</h3>
+          <h2 className="heading-sub my-0.5">{message.subject}</h2>
         )}
         <div
           className="teams-content text-sm"

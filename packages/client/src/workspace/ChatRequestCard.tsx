@@ -221,7 +221,10 @@ function PermissionCard({ request, onAnswer, busy }: ChatRequestCardProps): Reac
   return (
     <>
       {request.detail === null ? null : (
-        <pre className="max-h-40 overflow-auto rounded-lg bg-surface-secondary p-2 font-mono text-xs whitespace-pre-wrap">
+        <pre
+          tabIndex={0}
+          className="max-h-40 overflow-auto rounded-lg bg-surface-secondary p-2 font-mono text-xs whitespace-pre-wrap"
+        >
           {request.detail}
         </pre>
       )}

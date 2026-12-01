@@ -67,7 +67,7 @@ export function nodeText(node: HastNode | undefined, depth = 0): string {
 export const COPY_BLOCKS: Components = {
   pre: ({ node, children }) => (
     <CopyBlock text={nodeText(node).replace(/\n$/, '')}>
-      <pre>{children}</pre>
+      <pre tabIndex={0}>{children}</pre>
     </CopyBlock>
   ),
   blockquote: ({ node, children }) => (

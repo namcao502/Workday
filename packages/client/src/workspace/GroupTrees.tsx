@@ -42,7 +42,7 @@ function GroupSection({
   const Chevron = collapsed ? ChevronRight : ChevronDown
   return (
     <section>
-      <h3 className="heading-sub mb-1 mt-2">
+      <h2 className="heading-sub mb-1 mt-2">
         <button
           type="button"
           className="list-row press-flat flex w-full items-center gap-1 px-1 py-0.5"
@@ -56,7 +56,7 @@ function GroupSection({
             {group.label}
           </Tip>
         </button>
-      </h3>
+      </h2>
       {collapsed ? null : (
         <>
           {group.error === null ? null : (

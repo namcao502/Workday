@@ -1,4 +1,4 @@
-import { Button, Header, ListBox, Select } from '@heroui/react'
+import { Button, Header, Label, ListBox, Select } from '@heroui/react'
 import type { TeamsOption, TeamsReadView } from '@workday/core'
 import { t } from '../../i18n.js'
 import { navigateTo } from '../../shell/pages.js'
@@ -43,7 +43,6 @@ export function ConversationSelect({
   )
   return (
     <Select
-      aria-label={t('teams.conversation')}
       // At least 16rem before the buttons beside it wrap below, so a phone never squeezes it to a column.
       className="min-w-0 max-w-full flex-1 basis-64"
       value={value}
@@ -53,6 +52,8 @@ export function ConversationSelect({
         }
       }}
     >
+      {/* A hidden label, not aria-label: the trigger's name then holds the conversation it shows too. */}
+      <Label className="sr-only">{t('teams.conversation')}</Label>
       <Select.Trigger>
         <Select.Value />
         {otherWaiting ? <UnreadDot label={t('teams.unreadInAnotherConversation')} /> : null}

@@ -132,7 +132,9 @@ function SuggestionTable({
             <th className={thCenter}>
               <Tip content={t('board.devPriority')}>{t('board.priority')}</Tip>
             </th>
-            <th className={th} />
+            <th className={th}>
+              <span className="sr-only">{t('board.actions')}</span>
+            </th>
           </tr>
         </thead>
         <tbody>

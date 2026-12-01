@@ -31,7 +31,7 @@ it('under a PR column the button names the worst state instead of repeating PR',
       showState
     />,
   )
-  const button = screen.getByRole('button', { name: 'PR 2: Build failed' })
+  const button = screen.getByRole('button', { name: 'Build failed, PR 2' })
   expect(button).toHaveTextContent('Build failed')
   expect(button).not.toHaveTextContent('PR')
 })
@@ -60,4 +60,15 @@ it('shows no comment count when nothing is open or the count is unknown', () => 
     <PrPills prs={[ticketPr('main', { openThreadCount: 0 }), ticketPr('dev')]} repoLabels={{}} />,
   )
   expect(screen.getByRole('button', { name: 'PR 2: Waiting' })).toBeInTheDocument()
+})
+
+it('with the state shown, the name starts with the visible state', () => {
+  render(
+    <PrPills
+      prs={[ticketPr('main', { openThreadCount: 2 }), ticketPr('dev')]}
+      repoLabels={{}}
+      showState
+    />,
+  )
+  expect(screen.getByRole('button', { name: 'Waiting 2 open comments, PR 2' })).toBeInTheDocument()
 })

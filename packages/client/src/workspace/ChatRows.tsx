@@ -245,7 +245,7 @@ function ToolLine({ message }: { readonly message: ChatMessage }): React.JSX.Ele
       )}
       {open && message.edit !== null ? <EditBlock edit={message.edit} /> : null}
       {open && message.output !== null ? (
-        <pre className="max-h-64 overflow-auto whitespace-pre-wrap text-foreground">
+        <pre tabIndex={0} className="max-h-64 overflow-auto whitespace-pre-wrap text-foreground">
           {message.output}
         </pre>
       ) : null}
@@ -328,7 +328,8 @@ function NoticeRow({
 function StepsRow({ tools }: { readonly tools: readonly ChatMessage[] }): React.JSX.Element {
   return (
     <Disclosure>
-      <Disclosure.Heading>
+      {/* Level 2 under the page's h1; sans and normal weight, not the serif h2 look. */}
+      <Disclosure.Heading level={2} className="font-sans font-normal">
         <Disclosure.Trigger className="flex items-center gap-1 text-xs text-muted">
           {t('workspace.steps', { length: String(tools.length) })}
           <Disclosure.Indicator />

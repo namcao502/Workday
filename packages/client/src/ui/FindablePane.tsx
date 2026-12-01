@@ -284,6 +284,8 @@ export function FindablePane({
       ) : null}
       <div
         ref={content}
+        // Focusable while it scrolls, so the keyboard can scroll it too.
+        tabIndex={scrolls ? 0 : undefined}
         className={
           scrolls
             ? 'min-h-0 flex-1 overflow-auto pr-2 [scrollbar-gutter:stable]'
