@@ -18,21 +18,21 @@ public class BorderlessFrameTests
     }
 
     [Fact]
-    public void MaximizedPlacement_IsTheWorkArea_WhenTheTaskbarIsAtTheBottom()
+    public void MaximizedRegion_StopsAtTheTaskbar_WhenTheTaskbarIsAtTheBottom()
     {
-        var monitor = new Rectangle(0, 0, 1920, 1080);
+        var window = Rectangle.FromLTRB(-8, -8, 1928, 1048);
         var workArea = new Rectangle(0, 0, 1920, 1040);
 
-        Assert.Equal(new Rectangle(0, 0, 1920, 1040), BorderlessFrame.MaximizedPlacement(monitor, workArea));
+        Assert.Equal(new Rectangle(8, 8, 1920, 1040), BorderlessFrame.MaximizedRegion(window, workArea));
     }
 
     [Fact]
-    public void MaximizedPlacement_IsRelativeToItsMonitor_WhenTheTaskbarIsOnTheLeftOfASecondMonitor()
+    public void MaximizedRegion_IsInWindowCoordinates_WhenTheTaskbarIsOnTheLeftOfASecondMonitor()
     {
-        var monitor = new Rectangle(1920, -200, 2560, 1440);
         var workArea = new Rectangle(1982, -200, 2498, 1440);
+        var window = Rectangle.FromLTRB(1974, -208, 4488, 1248);
 
-        Assert.Equal(new Rectangle(62, 0, 2498, 1440), BorderlessFrame.MaximizedPlacement(monitor, workArea));
+        Assert.Equal(new Rectangle(8, 8, 2498, 1440), BorderlessFrame.MaximizedRegion(window, workArea));
     }
 
     [Fact]

@@ -15,8 +15,9 @@ internal static class BorderlessFrame
     private const int HitBottom = 15;
     private const int HitBottomLeft = 16;
     private const int HitBottomRight = 17;
-    private const int WmGetMinMaxInfo = 0x0024;
+    private const int WmWindowPosChanged = 0x0047;
     private const uint MonitorDefaultToNearest = 2;
+    private const int RegionError = 0;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct NativeRect
@@ -25,23 +26,6 @@ internal static class BorderlessFrame
         public int Top;
         public int Right;
         public int Bottom;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct NativePoint
-    {
-        public int X;
-        public int Y;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MinMaxInfo
-    {
-        public NativePoint Reserved;
-        public NativePoint MaxSize;
-        public NativePoint MaxPosition;
-        public NativePoint MinTrackSize;
-        public NativePoint MaxTrackSize;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -64,6 +48,22 @@ internal static class BorderlessFrame
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern bool GetMonitorInfo(IntPtr monitorHandle, ref MonitorInfo monitorInfo);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr windowHandle, out NativeRect rectangle);
+
+    [DllImport("user32.dll")]
+    private static extern int GetWindowRgnBox(IntPtr windowHandle, out NativeRect rectangle);
+
+    // On success the window owns the region, so it is never deleted here.
+    [DllImport("user32.dll")]
+    private static extern int SetWindowRgn(IntPtr windowHandle, IntPtr region, bool isRedraw);
+
+    [DllImport("gdi32.dll")]
+    private static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
+
+    [DllImport("gdi32.dll")]
+    private static extern bool DeleteObject(IntPtr gdiObject);
 
     // Returns true when the message was handled and message.Result is set.
     public static bool TryHandle(ref Message message, Form form, int gripThickness)
@@ -134,37 +134,54 @@ internal static class BorderlessFrame
         return isBottom ? HitBottom : 0;
     }
 
-    // Runs after DefWindowProc filled WM_GETMINMAXINFO: maximize to the work area of the window's own monitor,
-    // not 8px past every edge, so no frame band lands on the taskbar.
-    public static void FitMaximizedToWorkArea(ref Message message)
+    // Windows keeps a maximized captioned window 8px past every monitor edge (it overrides MINMAXINFO and SetWindowPos),
+    // and the bottom band paints over the taskbar. A window region clips painting and hit-testing to the work area.
+    public static void ClipMaximizedToWorkArea(ref Message message)
     {
-        if (message.Msg != WmGetMinMaxInfo)
+        if (message.Msg != WmWindowPosChanged)
         {
+            return;
+        }
+
+        var windowHandle = message.HWnd;
+        var hasRegion = GetWindowRgnBox(windowHandle, out var currentBox) != RegionError;
+        if (!IsZoomed(windowHandle))
+        {
+            if (hasRegion)
+            {
+                SetWindowRgn(windowHandle, IntPtr.Zero, true);
+            }
+
             return;
         }
 
         var monitorInfo = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-        if (!GetMonitorInfo(MonitorFromWindow(message.HWnd, MonitorDefaultToNearest), ref monitorInfo))
+        if (!GetWindowRect(windowHandle, out var windowRectangle) ||
+            !GetMonitorInfo(MonitorFromWindow(windowHandle, MonitorDefaultToNearest), ref monitorInfo))
         {
             return;
         }
 
-        var placement = MaximizedPlacement(ToRectangle(monitorInfo.Monitor), ToRectangle(monitorInfo.WorkArea));
-        var minMaxInfo = Marshal.PtrToStructure<MinMaxInfo>(message.LParam);
-        minMaxInfo.MaxPosition = new NativePoint { X = placement.X, Y = placement.Y };
-        minMaxInfo.MaxSize = new NativePoint { X = placement.Width, Y = placement.Height };
-        minMaxInfo.MaxTrackSize = new NativePoint
+        var region = MaximizedRegion(ToRectangle(windowRectangle), ToRectangle(monitorInfo.WorkArea));
+        // SetWindowRgn sends WM_WINDOWPOSCHANGED again; an unchanged region ends that loop.
+        if (region.IsEmpty || (hasRegion && ToRectangle(currentBox) == region))
         {
-            X = Math.Max(minMaxInfo.MaxTrackSize.X, placement.Width),
-            Y = Math.Max(minMaxInfo.MaxTrackSize.Y, placement.Height),
-        };
-        Marshal.StructureToPtr(minMaxInfo, message.LParam, false);
+            return;
+        }
+
+        var regionHandle = CreateRectRgn(region.Left, region.Top, region.Right, region.Bottom);
+        if (SetWindowRgn(windowHandle, regionHandle, true) == 0)
+        {
+            DeleteObject(regionHandle);
+        }
     }
 
-    // MINMAXINFO wants the maximized position relative to the monitor's top-left corner.
-    public static Rectangle MaximizedPlacement(Rectangle monitor, Rectangle workArea)
+    // The work area in window coordinates (relative to the window's top-left corner), as SetWindowRgn wants it.
+    public static Rectangle MaximizedRegion(Rectangle window, Rectangle workArea)
     {
-        return new Rectangle(workArea.X - monitor.X, workArea.Y - monitor.Y, workArea.Width, workArea.Height);
+        var visible = Rectangle.Intersect(window, workArea);
+        visible.Offset(-window.X, -window.Y);
+        return visible;
     }
 
     public static Rectangle ClampToWorkArea(Rectangle rectangle, Rectangle workArea)
@@ -172,7 +189,7 @@ internal static class BorderlessFrame
         return Rectangle.Intersect(rectangle, workArea);
     }
 
-    // Backstop for a maximize that skipped WM_GETMINMAXINFO: keep the client inside its monitor's work area.
+    // The maximized client is the window's monitor work area, which also covers a taskbar on any edge.
     private static void ClampMaximizedClientToWorkArea(IntPtr parametersPointer, Form form)
     {
         if (!IsZoomed(form.Handle))
