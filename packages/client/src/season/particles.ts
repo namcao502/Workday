@@ -2,7 +2,7 @@ import type { Season } from '@workday/core'
 
 // What falls (or drifts) behind the panes in each season; the canvas draws, this only moves numbers.
 export type ParticleShape =
-  'flake' | 'petal' | 'leaf' | 'star' | 'blossom' | 'firefly' | 'glow' | 'raindrop'
+  'flake' | 'petal' | 'leaf' | 'star' | 'blossom' | 'firefly' | 'glow' | 'raindrop' | 'mote'
 
 export interface Particle {
   readonly x: number
@@ -29,13 +29,13 @@ export interface ParticleStyle {
   readonly drift?: number // steady sideways px per second (slanting rain)
 }
 
-// Fireflies and lantern glows float up; everything else falls.
-const RISING: ReadonlySet<ParticleShape> = new Set<ParticleShape>(['firefly', 'glow'])
+// Fireflies, lantern glows and sun motes float up; everything else falls.
+const RISING: ReadonlySet<ParticleShape> = new Set<ParticleShape>(['firefly', 'glow', 'mote'])
 
 const SNOW: ParticleStyle = {
   shape: 'flake',
-  areaPerParticle: 6000,
-  maxCount: 220,
+  areaPerParticle: 14600,
+  maxCount: 90,
   size: [2, 6],
   speed: [18, 55],
   sway: [6, 22],
@@ -89,6 +89,18 @@ const FIREFLIES: ParticleStyle = {
   colors: ['rgba(214,255,120,1)', 'rgba(255,240,140,1)'],
 }
 
+// Warm specks of sunlight drifting up on a summer day, gold enough to show on the ivory page.
+const SUN_MOTES: ParticleStyle = {
+  shape: 'mote',
+  areaPerParticle: 29000,
+  maxCount: 40,
+  size: [1.6, 3],
+  speed: [5, 14],
+  sway: [10, 30],
+  spin: 0,
+  colors: ['rgba(236,170,30,0.75)', 'rgba(246,196,70,0.7)', 'rgba(255,214,110,0.8)'],
+}
+
 const LANTERN_GLOWS: ParticleStyle = {
   shape: 'glow',
   areaPerParticle: 60000,
@@ -116,18 +128,18 @@ function rain(dark: boolean): ParticleStyle {
   }
 }
 
-// One or more layers per season, drawn in order. A summer day has none (sun rays are CSS), a summer night
-// has fireflies; Christmas is snow with gold stars, Tet mai flowers with peach petals.
+// One or more layers per season, drawn in order. A summer day has sun motes, a summer night
+// fireflies; Christmas is snow with gold stars, Tet mai flowers with peach petals.
 export function seasonStyles(season: Season, dark: boolean): readonly ParticleStyle[] {
   switch (season) {
     case 'winter':
       return [SNOW]
     case 'christmas':
-      return [{ ...SNOW, areaPerParticle: 8000, maxCount: 170 }, STARS]
+      return [{ ...SNOW, areaPerParticle: 17000, maxCount: 80 }, STARS]
     case 'spring':
       return [PETALS]
     case 'summer':
-      return dark ? [FIREFLIES] : []
+      return dark ? [FIREFLIES] : [SUN_MOTES]
     case 'autumn':
       return [LEAVES]
     case 'tet':
@@ -197,13 +209,17 @@ export function createParticles(
   )
 }
 
-// How bright a particle is now: a star twinkles, a firefly blinks on and off, the rest stay solid.
+// How bright a particle is now: a star twinkles, a firefly blinks on and off, a sun mote shimmers slowly
+// without going out, the rest stay solid.
 export function particleAlpha(shape: ParticleShape, particle: Particle): number {
   if (shape === 'star') {
     return 0.35 + 0.65 * Math.abs(Math.sin(particle.phase * 2))
   }
   if (shape === 'firefly') {
     return Math.max(0, Math.sin(particle.phase * 1.5)) ** 2
+  }
+  if (shape === 'mote') {
+    return 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(particle.phase * 0.8))
   }
   return 1
 }

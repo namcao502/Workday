@@ -259,7 +259,7 @@ const STATE_COLOR = {
 // Off days get their own leave-colored chip with an icon, apart from the grey "not yet".
 const OFF_CHIP = 'bg-leave-fill/15 text-leave'
 // Diagonal stripes, as calendars draw a day nobody works.
-// Important: the season glass sets its own background image and, in rain, a tile size on every card.
+// The ! keeps the stripes over the card's own background.
 const OFF_CARD =
   'border border-dashed border-leave-fill/60 bg-[image:repeating-linear-gradient(135deg,transparent_0_10px,color-mix(in_oklab,var(--leave-fill)_12%,transparent)_10px_20px)]! bg-auto!'
 

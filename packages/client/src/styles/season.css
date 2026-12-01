@@ -1,91 +1,7 @@
-/* Seasonal looks, switched by data-season on <html> (App.tsx). A season repaints the accent and the page,
-   and turns cards into frosted glass over a drawn backdrop. "html:root" outranks the plain theme rules. */
+/* Seasonal decorations, switched by data-season on <html> (App.tsx): the particles fade in, the notice bell
+   wears a seasonal piece, and the cursors change. A season does not recolor the page or the accent. */
 
-/* Glass: a translucent surface, blurred backdrop, a lit top edge. glass.css (loaded after) thins these
-   values and glasses the floating layers. */
-html:root[data-season] {
-  --surface: color-mix(in oklab, var(--white) 66%, transparent);
-  --surface-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 0 0 1px rgba(255, 255, 255, 0.5),
-    0 10px 30px -12px rgba(15, 23, 42, 0.25);
-  --surface-shadow-raised:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.7),
-    0 14px 34px -10px rgba(15, 23, 42, 0.32);
-}
-
-html:root[data-season][data-theme='dark'] {
-  --surface: color-mix(in oklab, oklch(0.21 0.006 286) 60%, transparent);
-  --surface-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.07),
-    0 12px 32px -12px rgba(0, 0, 0, 0.6);
-  --surface-shadow-raised:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.12),
-    0 16px 36px -10px rgba(0, 0, 0, 0.7);
-}
-
-/* Body and shell let the backdrop through; the panes on it are the glass. index.html gives <html> a
-   color, so the body's own background would otherwise paint over the backdrop's negative z-index. */
-html:root[data-season] body,
-html:root[data-season] .app-shell {
-  background: transparent;
-}
-
-/* Accents, one per season. Light ones stay at L 0.48 or below so white button text and accent text on the
-   accent tint keep 4.5:1 (blue and teal hues sit lower, they read lighter); dark mode takes a lighter step so it reads on the dark paper. */
-html:root[data-season='winter'] {
-  --accent: oklch(0.47 0.13 240);
-}
-html:root[data-season='christmas'] {
-  --accent: oklch(0.47 0.19 27);
-}
-html:root[data-season='spring'] {
-  --accent: oklch(0.48 0.17 355);
-}
-html:root[data-season='summer'] {
-  --accent: oklch(0.46 0.12 215);
-}
-html:root[data-season='autumn'] {
-  --accent: oklch(0.47 0.15 48);
-}
-html:root[data-season='winter'][data-theme='dark'] {
-  --accent: oklch(0.72 0.12 235);
-}
-html:root[data-season='christmas'][data-theme='dark'] {
-  --accent: oklch(0.68 0.18 25);
-}
-html:root[data-season='spring'][data-theme='dark'] {
-  --accent: oklch(0.74 0.14 355);
-}
-html:root[data-season='summer'][data-theme='dark'] {
-  --accent: oklch(0.74 0.11 210);
-}
-html:root[data-season='autumn'][data-theme='dark'] {
-  --accent: oklch(0.74 0.14 55);
-}
-
-/* Backdrop: one flat tint of the season's accent over the paper; no gradients, no images. */
-html[data-season] .season-backdrop {
-  background: color-mix(in oklab, var(--accent) 10%, var(--paper));
-}
-
-html:root[data-season='tet'] {
-  --accent: oklch(0.47 0.2 30);
-}
-html:root[data-season='tet'][data-theme='dark'] {
-  --accent: oklch(0.72 0.17 40);
-}
-
-/* Switching season fades the new backdrop in, and the accent eases over instead of jumping. */
-@property --accent {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: oklch(0.6204 0.195 253.83);
-}
-
-html:root {
-  transition: --accent 800ms ease-out;
-}
-
+/* Switching season fades the particles in. */
 .season-fade-in {
   animation: season-fade 900ms ease-out;
 }
@@ -99,29 +15,13 @@ html:root {
   }
 }
 
-/* Mid-Autumn. */
-html:root[data-season='midautumn'] {
-  --accent: oklch(0.47 0.16 58);
-}
-html:root[data-season='midautumn'][data-theme='dark'] {
-  --accent: oklch(0.76 0.14 70);
-}
-
-/* Rain (picked by hand). */
-html:root[data-season='rain'] {
-  --accent: oklch(0.47 0.08 240);
-}
-html:root[data-season='rain'][data-theme='dark'] {
-  --accent: oklch(0.72 0.08 230);
-}
-
-/* The bell piece hugs the round rim from its left side to just before the top, clear of the unread
-   count on the right. The frame is 60px, centered on the 36px button. */
+/* The bell piece hugs the button's top-left corner, clear of the unread count on the right. The frame
+   is 60px, centered on the 36px button, 2px lower so the piece fits the gap above the header. */
 html[data-season]:not([data-season-effects='off']) .notice-bell::after {
   content: '';
   position: absolute;
   left: -12px;
-  top: -12px;
+  top: -10px;
   width: 60px;
   height: 60px;
   pointer-events: none;
@@ -129,52 +29,54 @@ html[data-season]:not([data-season-effects='off']) .notice-bell::after {
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
 }
 
-/* A Santa hat worn askew on the notice bell; the unread badge keeps the other corner. */
+/* The unread count stays above the piece. */
+html[data-season]:not([data-season-effects='off']) .notice-bell > .badge {
+  z-index: 1;
+}
+
+/* A Santa hat worn askew on the notice bell. */
 html[data-season='christmas']:not([data-season-effects='off']) .notice-bell::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M10.4 25.8 C5.6 21.1 2.8 17.3 3.7 13.6 C6.7 6.7 19.7 1.8 27.9 10.1 Z' fill='%23d63a3a'/%3E%3Cpath d='M10.8 26.6 A19.5 19.5 0 0 1 28.6 10.5' fill='none' stroke='%23e3e3e3' stroke-width='5.6' stroke-linecap='round'/%3E%3Cpath d='M10.8 26.6 A19.5 19.5 0 0 1 28.6 10.5' fill='none' stroke='%23fff' stroke-width='4.4' stroke-linecap='round'/%3E%3Ccircle cx='3.7' cy='13.6' r='3.2' fill='%23fff' stroke='%23e3e3e3' stroke-width='0.8'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(15.6 15.6) rotate(-35) scale(.9) translate(-30 -12)'%3E%3Cpath d='M20.4 14.4 C21 5.6 31.6 0.8 40.6 5 C44.2 6.8 45.4 10 44.6 13.4 L39.6 14.4 C36.6 11.4 24.6 11 20.4 14.4Z' fill='%23d63a3a'/%3E%3Cpath d='M19.4 15.8 A18 18 0 0 1 40.6 15.8' stroke='%23f2f2f2' stroke-width='5' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='44.6' cy='13.8' r='3.4' fill='%23f7f7f7'/%3E%3C/g%3E%3C/svg%3E");
 }
 
-/* Winter: a blue knit mitten with a white cuff by the bell, two snowflakes around it. */
+/* Winter: a soft snow cap on the bell, two short icicles. */
 html[data-season='winter']:not([data-season-effects='off']) .notice-bell::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(17 15) rotate(-35)'%3E%3Cpath d='M-4.6 -1 V-6.4 Q-4.6 -10 -1 -10 Q2.4 -10 2.6 -6.4 V-4 Q4.2 -5.6 5.6 -4.2 Q6.6 -2.8 4.4 -0.6 L2.6 1.2 V2.4 H-4.6 Z' fill='%233e78c2' stroke='%232b5fa3' stroke-width='.7'/%3E%3Crect x='-5.4' y='2.2' width='8.8' height='3.6' rx='1.2' fill='%23eef3fa' stroke='%23c9d8ea' stroke-width='.7'/%3E%3Cpath d='M-3.4 -6 h4 M-3.4 -3.6 h4' stroke='%23fff' stroke-width='.9' stroke-dasharray='1 .8' opacity='.8'/%3E%3C/g%3E%3Cg transform='translate(26 9) scale(0.8)'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%237fb2e5' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%237fb2e5' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%237fb2e5' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(9.5 24) scale(0.7)'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%237fb2e5' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%237fb2e5' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M0 -4 V4 M-1.3 -2.9 L0 -1.8 L1.3 -2.9 M-1.3 2.9 L0 1.8 L1.3 2.9' stroke='%237fb2e5' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(15.6 15.6) rotate(-30) scale(.9) translate(-30 -12)'%3E%3Cpath d='M17 14.6 Q16.4 11 19.4 9.6 Q20.6 6.4 24.2 6.8 Q26.8 4.2 30.4 5.4 Q33.8 3.8 36.4 6.6 Q40.4 6.4 41.4 9.6 Q44 11 43 14.6 Q41.6 13.2 39.4 12.8 Q38.8 16.6 37.6 16.6 Q36.4 16.6 36.2 12.6 L27.2 12.6 Q27 18 25.6 18 Q24.2 18 24 12.8 Q20 12.8 17 14.6Z' fill='%23fdfeff' stroke='%23a9bdd1' stroke-width='.8' stroke-linejoin='round'/%3E%3Cpath d='M19 12.6 Q24 11 30 11.2 Q36 11 41 12.4' stroke='%23dbe6f1' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M22.4 8.6 Q25.4 7 28.4 7.4' stroke='%23ffffff' stroke-width='1.2' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
 }
 
-/* Spring: three cherry blossoms on the bell. */
+/* Spring: a peach blossom on a twig, a bud on each side. */
 html[data-season='spring']:not([data-season-effects='off']) .notice-bell::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Ccircle cx='11.3' cy='22.1' r='2.5' fill='%23f6a6c1'/%3E%3Ccircle cx='13.6' cy='23.9' r='2.5' fill='%23f6a6c1'/%3E%3Ccircle cx='12.7' cy='26.6' r='2.5' fill='%23f6a6c1'/%3E%3Ccircle cx='9.8' cy='26.6' r='2.5' fill='%23f6a6c1'/%3E%3Ccircle cx='8.9' cy='23.9' r='2.5' fill='%23f6a6c1'/%3E%3Ccircle cx='11.3' cy='24.6' r='1.4' fill='%23ffe27a'/%3E%3Ccircle cx='16.5' cy='13.1' r='2.9' fill='%23f9c2d4'/%3E%3Ccircle cx='19.2' cy='15.1' r='2.9' fill='%23f9c2d4'/%3E%3Ccircle cx='18.2' cy='18.3' r='2.9' fill='%23f9c2d4'/%3E%3Ccircle cx='14.7' cy='18.3' r='2.9' fill='%23f9c2d4'/%3E%3Ccircle cx='13.7' cy='15.1' r='2.9' fill='%23f9c2d4'/%3E%3Ccircle cx='16.5' cy='16.0' r='1.6' fill='%23ffe27a'/%3E%3Ccircle cx='25.3' cy='8.7' r='2.4' fill='%23f58fb1'/%3E%3Ccircle cx='27.6' cy='10.3' r='2.4' fill='%23f58fb1'/%3E%3Ccircle cx='26.7' cy='13.0' r='2.4' fill='%23f58fb1'/%3E%3Ccircle cx='23.9' cy='13.0' r='2.4' fill='%23f58fb1'/%3E%3Ccircle cx='23.0' cy='10.3' r='2.4' fill='%23f58fb1'/%3E%3Ccircle cx='25.3' cy='11.1' r='1.3' fill='%23ffe27a'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(15.6 15.6) rotate(-35) scale(.9) translate(-30 -12)'%3E%3Cpath d='M17 15.4 Q24 9.6 30 10.4 Q36 9.6 43 15.4' stroke='%237a5242' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='30.0' cy='3.4' r='3.8' fill='%23f49ab8'/%3E%3Ccircle cx='34.0' cy='6.3' r='3.8' fill='%23f49ab8'/%3E%3Ccircle cx='32.5' cy='11.0' r='3.8' fill='%23f49ab8'/%3E%3Ccircle cx='27.5' cy='11.0' r='3.8' fill='%23f49ab8'/%3E%3Ccircle cx='26.0' cy='6.3' r='3.8' fill='%23f49ab8'/%3E%3Ccircle cx='30' cy='7.6' r='2.5' fill='%23d8577f'/%3E%3Cg fill='%23fff3c4'%3E%3Ccircle cx='29' cy='6.6' r='.7'/%3E%3Ccircle cx='31.2' cy='7' r='.7'/%3E%3Ccircle cx='30.2' cy='8.8' r='.7'/%3E%3C/g%3E%3Cellipse cx='21' cy='11.6' rx='2.3' ry='2.8' transform='rotate(-30 21 11.6)' fill='%23f6aac3'/%3E%3Cellipse cx='39' cy='11.6' rx='2.3' ry='2.8' transform='rotate(30 39 11.6)' fill='%23f6aac3'/%3E%3Cpath d='M23.8 12 q1.6 -2.6 3.8 -2 q-1.2 2.4 -3.8 2Z M36.2 12 q-1.6 -2.6 -3.8 -2 q1.2 2.4 3.8 2Z' fill='%236aa354'/%3E%3C/g%3E%3C/svg%3E");
 }
 
-/* Summer: red-framed sunglasses on the bell. */
+/* Summer: a sun over the bell. */
 html[data-season='summer']:not([data-season-effects='off']) .notice-bell::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(18.3 15.0) rotate(-28)'%3E%3Cpath d='M-12 -3 H-1.5 Q-1 3 -4 4.6 Q-8 6 -11 4 Q-13 1 -12 -3Z M1.5 -3 H12 Q13 1 11 4 Q8 6 4 4.6 Q1 3 1.5 -3Z' fill='%23263544' stroke='%23e5484d' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M-1.5 -2 Q0 -3.4 1.5 -2' fill='none' stroke='%23e5484d' stroke-width='1.4'/%3E%3Cpath d='M-10 -1 L-6 -1 M3.5 -1 L7.5 -1' stroke='%23fff' stroke-opacity='0.75' stroke-width='1.2' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(18 15) rotate(0) scale(.9) translate(-30 -12)'%3E%3Cpath d='M30.0 0.6 L30.0 -2.0 M35.2 2.8 L37.1 0.9 M37.4 8.0 L40.0 8.0 M35.2 13.2 L37.1 15.1 M30.0 15.4 L30.0 18.0 M24.8 13.2 L22.9 15.1 M22.6 8.0 L20.0 8.0 M24.8 2.8 L22.9 0.9' stroke='%23f2b324' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='30' cy='8' r='5.6' fill='%23f8c63c' stroke='%23e9a21a' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E");
 }
 
-/* Autumn: three maple leaves on the bell. */
+/* Autumn: a pumpkin perched on the bell. */
 html[data-season='autumn']:not([data-season-effects='off']) .notice-bell::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(12.9 24.4) rotate(288) scale(1.0) translate(-5 -5)'%3E%3Cpolygon points='5,0 6,2.8 8.6,1.6 7.8,4.6 10,5.4 7.2,6.6 7.6,8.6 5.4,7.6 5,10 4.6,7.6 2.4,8.6 2.8,6.6 0,5.4 2.2,4.6 1.4,1.6 4,2.8' fill='%23e8a33a'/%3E%3C/g%3E%3Cg transform='translate(18.0 16.6) rotate(318) scale(1.25) translate(-5 -5)'%3E%3Cpolygon points='5,0 6,2.8 8.6,1.6 7.8,4.6 10,5.4 7.2,6.6 7.6,8.6 5.4,7.6 5,10 4.6,7.6 2.4,8.6 2.8,6.6 0,5.4 2.2,4.6 1.4,1.6 4,2.8' fill='%23d9622b'/%3E%3C/g%3E%3Cg transform='translate(26.3 12.4) rotate(348) scale(1.0) translate(-5 -5)'%3E%3Cpolygon points='5,0 6,2.8 8.6,1.6 7.8,4.6 10,5.4 7.2,6.6 7.6,8.6 5.4,7.6 5,10 4.6,7.6 2.4,8.6 2.8,6.6 0,5.4 2.2,4.6 1.4,1.6 4,2.8' fill='%23b8432f'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(15.6 15.6) rotate(-25) scale(.9) translate(-30 -12)'%3E%3Cellipse cx='24.6' cy='11' rx='5.6' ry='5.4' fill='%23e07a22'/%3E%3Cellipse cx='35.4' cy='11' rx='5.6' ry='5.4' fill='%23e07a22'/%3E%3Cellipse cx='30' cy='11' rx='5.4' ry='5.8' fill='%23f0913a'/%3E%3Cpath d='M27.2 6.4 Q26.4 11 27.4 15.8 M32.8 6.4 Q33.6 11 32.6 15.8' stroke='%23c9651a' stroke-width='.8' fill='none'/%3E%3Cpath d='M30 5.6 Q29.6 2.8 31.6 1.4' stroke='%235d7a32' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3Cpath d='M31.4 3.4 Q35.6 0.6 38 3 Q34.6 5.2 31.4 3.4Z' fill='%236f9a3a'/%3E%3C/g%3E%3C/svg%3E");
 }
 
-/* Tet: three apricot blossoms on the bell. */
+/* Tet: a red envelope tucked on the bell. */
 html[data-season='tet']:not([data-season-effects='off']) .notice-bell::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Ccircle cx='11.3' cy='22.2' r='2.4' fill='%23f7c531'/%3E%3Ccircle cx='13.5' cy='23.9' r='2.4' fill='%23f7c531'/%3E%3Ccircle cx='12.7' cy='26.6' r='2.4' fill='%23f7c531'/%3E%3Ccircle cx='9.8' cy='26.6' r='2.4' fill='%23f7c531'/%3E%3Ccircle cx='9.0' cy='23.9' r='2.4' fill='%23f7c531'/%3E%3Ccircle cx='11.3' cy='24.6' r='1.3' fill='%23e07b00'/%3E%3Ccircle cx='16.5' cy='13.1' r='2.9' fill='%23f9d34f'/%3E%3Ccircle cx='19.2' cy='15.1' r='2.9' fill='%23f9d34f'/%3E%3Ccircle cx='18.2' cy='18.3' r='2.9' fill='%23f9d34f'/%3E%3Ccircle cx='14.7' cy='18.3' r='2.9' fill='%23f9d34f'/%3E%3Ccircle cx='13.7' cy='15.1' r='2.9' fill='%23f9d34f'/%3E%3Ccircle cx='16.5' cy='16.0' r='1.6' fill='%23e07b00'/%3E%3Ccircle cx='25.3' cy='8.7' r='2.4' fill='%23f7c531'/%3E%3Ccircle cx='27.6' cy='10.3' r='2.4' fill='%23f7c531'/%3E%3Ccircle cx='26.7' cy='13.0' r='2.4' fill='%23f7c531'/%3E%3Ccircle cx='23.9' cy='13.0' r='2.4' fill='%23f7c531'/%3E%3Ccircle cx='23.0' cy='10.3' r='2.4' fill='%23f7c531'/%3E%3Ccircle cx='25.3' cy='11.1' r='1.3' fill='%23e07b00'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(15.6 15.6) rotate(-20) scale(.9) translate(-30 -12)'%3E%3Cg transform='rotate(-8 30 10)'%3E%3Crect x='23.4' y='1.2' width='13.2' height='16.4' rx='1.6' fill='%23d42f2a' stroke='%23b0221e' stroke-width='.6'/%3E%3Cpath d='M23.6 4.6 Q30 9.4 36.4 4.6' stroke='%23f5c542' stroke-width='1' fill='none'/%3E%3Ccircle cx='30' cy='11.2' r='2.8' fill='%23f5c542'/%3E%3Crect x='29.1' y='10.3' width='1.8' height='1.8' fill='%23d42f2a'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
 }
 
-/* Mid-Autumn: a star lantern on its stick by the bell. */
+/* Mid-Autumn: a star lantern by the bell. */
 html[data-season='midautumn']:not([data-season-effects='off']) .notice-bell::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M8 44 L15.5 15' stroke='%238a6a4a' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpolygon points='16,4.5 18.4,11.2 25.5,11.4 19.9,15.7 21.9,22.5 16,18.5 10.1,22.5 12.1,15.7 6.5,11.4 13.6,11.2' fill='%23e0453a' stroke='%23f5c542' stroke-width='1.1' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='14.5' r='2.6' fill='%23ffe08a'/%3E%3Cpath d='M16 22.6 l-1.2 3.4 M16 22.6 l1.2 3.4' stroke='%23f5c542' stroke-width='.9'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(18 15) rotate(0) scale(.9) translate(-30 -12)'%3E%3Cpolygon points='30.0,0.2 32.4,6.2 38.7,6.6 33.8,10.6 35.4,16.8 30.0,13.4 24.6,16.8 26.2,10.6 21.3,6.6 27.6,6.2' fill='%23e0453a' stroke='%23f5c542' stroke-width='1.1' stroke-linejoin='round'/%3E%3Ccircle cx='30' cy='10.2' r='2' fill='%23ffd98a'/%3E%3Cpath d='M30 16.4 V19.6' stroke='%23f5c542' stroke-width='1.2' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
 }
 
-/* Rain: an umbrella held over the bell. */
+/* Rain: a rain cloud over the bell. */
 html[data-season='rain']:not([data-season-effects='off']) .notice-bell::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(17 14) rotate(-24)'%3E%3Cpath d='M-14 0 Q0 -17 14 0 Q10.5 -3.2 7 0 Q3.5 -3.2 0 0 Q-3.5 -3.2 -7 0 Q-10.5 -3.2 -14 0 Z' fill='%233f7fd0' stroke='%232b5fa3' stroke-width='.8'/%3E%3Cpath d='M-7 0 Q-3.5 -15 0 -8.6 M7 0 Q3.5 -15 0 -8.6' fill='none' stroke='%23ffd23f' stroke-width='1.2'/%3E%3Cpath d='M0 -8.6 V-10.6' stroke='%232b5fa3' stroke-width='1.2'/%3E%3Cpath d='M0 0 V7 q0 2.4 -2.2 2.4' fill='none' stroke='%236b4a36' stroke-width='1.4' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(18 15) rotate(0) scale(.9) translate(-30 -12)'%3E%3Cpath d='M21 12.4 Q17.4 12.4 17.6 9.4 Q17.8 6.2 21.4 6.6 Q22.6 2.6 27 3 Q30.4 0.6 34 3.4 Q38.6 2.6 39.4 6.8 Q42.8 7.2 42.4 10 Q42 12.4 38.8 12.4Z' fill='%23cfd9e4' stroke='%23a7b6c6' stroke-width='.8'/%3E%3Cpath d='M24.6 15 v2.2 M30 15.6 v2.4 M35.4 15 v2.2' stroke='%234a86c5' stroke-width='1.6' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 @media (prefers-reduced-motion: reduce) {
   .season-fade-in {
     animation: none;
-  }
-  html:root {
-    transition: none;
   }
 }
 

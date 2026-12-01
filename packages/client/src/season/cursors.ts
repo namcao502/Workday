@@ -45,7 +45,7 @@ const MOVE =
   '16,3 21,8 18,8 18,14 24,14 24,11 29,16 24,21 24,18 18,18 18,24 21,24 16,29 11,24 14,24 14,18 ' +
   '8,18 8,21 3,16 8,11 8,14 14,14 14,8 11,8' // four arrows out of the middle
 
-// Close to each season's --accent in season.css, as hex because a cursor image cannot read CSS variables.
+// Each season's own color for its cursors, as hex because a cursor image cannot read CSS variables.
 const ACCENT: Readonly<Record<Season, string>> = {
   spring: '#d9578a',
   summer: '#1a94b0',

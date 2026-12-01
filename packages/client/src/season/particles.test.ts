@@ -34,21 +34,30 @@ function only(styles: readonly ParticleStyle[]): ParticleStyle {
 
 it('fewer particles on a small screen, capped on a big one', () => {
   const snow = only(seasonStyles('winter', false))
-  expect(particleCount(snow, 390, 844)).toBe(54)
+  expect(particleCount(snow, 390, 844)).toBe(22)
   expect(particleCount(snow, 3840, 2160)).toBe(snow.maxCount)
-  expect(createParticles(snow, 390, 844, 1, HALF)).toHaveLength(54)
+  expect(createParticles(snow, 390, 844, 1, HALF)).toHaveLength(22)
   // The light level keeps 40% of them.
-  expect(createParticles(snow, 390, 844, 0.4, HALF)).toHaveLength(21)
+  expect(createParticles(snow, 390, 844, 0.4, HALF)).toHaveLength(8)
 })
 
-it('each season draws its own layers; a summer day has none, a summer night fireflies', () => {
+it('snow stays a light fall on a laptop screen, not several times the other seasons', () => {
+  const [christmasSnow] = seasonStyles('christmas', false)
+  if (christmasSnow === undefined) {
+    throw new Error('expected a snow layer')
+  }
+  expect(particleCount(only(seasonStyles('winter', false)), 1280, 800)).toBe(70)
+  expect(particleCount(christmasSnow, 1280, 800)).toBe(60)
+})
+
+it('each season draws its own layers; a summer day has sun motes, a summer night fireflies', () => {
   const shapes = (season: Parameters<typeof seasonStyles>[0], dark = false): readonly string[] =>
     seasonStyles(season, dark).map((style) => style.shape)
   expect(shapes('christmas')).toEqual(['flake', 'star'])
   expect(shapes('tet')).toEqual(['blossom', 'petal'])
   expect(shapes('midautumn')).toEqual(['glow', 'star'])
   expect(shapes('rain')).toEqual(['raindrop'])
-  expect(shapes('summer')).toEqual([])
+  expect(shapes('summer')).toEqual(['mote'])
   expect(shapes('summer', true)).toEqual(['firefly'])
 })
 
@@ -57,6 +66,21 @@ it('a star twinkles, a firefly blinks fully off, other shapes stay solid', () =>
   expect(particleAlpha('star', { ...BASE, phase: Math.PI / 4 })).toBeCloseTo(1)
   expect(particleAlpha('firefly', { ...BASE, phase: Math.PI })).toBe(0)
   expect(particleAlpha('flake', BASE)).toBe(1)
+})
+
+it('a sun mote shimmers but never goes fully out', () => {
+  const alphas = [0, 0.5, 1, 1.5, 2, 2.5, 3].map((phase) =>
+    particleAlpha('mote', { ...BASE, phase }),
+  )
+  expect(Math.min(...alphas)).toBeGreaterThanOrEqual(0.3)
+  expect(Math.max(...alphas)).toBeGreaterThan(0.9)
+})
+
+it('sun motes drift up slowly, a light scatter on a laptop screen', () => {
+  const motes = only(seasonStyles('summer', false))
+  const [reborn] = stepParticles([{ ...BASE, y: 0, speed: 10 }], motes, 800, 600, 1, HALF)
+  expect(reborn?.y).toBeGreaterThan(600)
+  expect(particleCount(motes, 1280, 800)).toBe(35)
 })
 
 it('a flake falls and comes back at the top once it leaves the bottom', () => {

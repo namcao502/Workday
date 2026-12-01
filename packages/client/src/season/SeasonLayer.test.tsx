@@ -9,18 +9,16 @@ afterEach(() => {
 })
 
 it('draws nothing when no season is on', () => {
-  render(<SeasonLayer season={null} level="full" dark={false} />)
-  expect(screen.queryByTestId('season-layer')).toBeNull()
+  const { container } = render(<SeasonLayer season={null} level="full" dark={false} />)
+  expect(container).toBeEmptyDOMElement()
 })
 
-it('draws the backdrop behind the panes and the particles over them, taking no click', () => {
+it('draws the particles over the panes, taking no click, and no backdrop tint', () => {
   stubMatchMedia(false)
-  render(<SeasonLayer season="winter" level="full" dark={false} />)
-  const layer = screen.getByTestId('season-layer')
-  expect(layer).toHaveClass('season-backdrop', '-z-10', 'pointer-events-none')
+  const { container } = render(<SeasonLayer season="winter" level="full" dark={false} />)
   const canvas = screen.getByTestId('season-canvas')
-  expect(layer).not.toContainElement(canvas)
   expect(canvas.parentElement).toHaveClass('z-20', 'pointer-events-none')
+  expect(container.querySelector('.season-backdrop')).toBeNull()
 })
 
 it('hangs nothing along the edges, festivals included', () => {
@@ -29,33 +27,30 @@ it('hangs nothing along the edges, festivals included', () => {
   expect(container.querySelector('.season-garland')).toBeNull()
 })
 
-it('keeps the backdrop but no particles when the system asks for reduced motion', () => {
+it('draws nothing when the system asks for reduced motion', () => {
   stubMatchMedia(true)
-  render(<SeasonLayer season="christmas" level="full" dark={false} />)
-  expect(screen.getByTestId('season-layer')).toBeInTheDocument()
-  expect(screen.queryByTestId('season-canvas')).toBeNull()
+  const { container } = render(<SeasonLayer season="christmas" level="full" dark={false} />)
+  expect(container).toBeEmptyDOMElement()
 })
 
-it('the light level keeps the backdrop and the particles', () => {
+it('the light level keeps the particles', () => {
   stubMatchMedia(false)
   render(<SeasonLayer season="tet" level="light" dark={false} />)
-  expect(screen.getByTestId('season-layer')).toBeInTheDocument()
   expect(screen.getByTestId('season-canvas')).toBeInTheDocument()
 })
 
-it('a summer day has no particles but a summer night does', () => {
+it('summer has particles by day (sun motes) and by night (fireflies)', () => {
   stubMatchMedia(false)
   const { rerender } = render(<SeasonLayer season="summer" level="full" dark={false} />)
-  expect(screen.queryByTestId('season-canvas')).toBeNull()
+  expect(screen.getByTestId('season-canvas')).toBeInTheDocument()
   rerender(<SeasonLayer season="summer" level="full" dark />)
   expect(screen.getByTestId('season-canvas')).toBeInTheDocument()
 })
 
-it('effects off keeps the colors and backdrop but nothing that moves', () => {
+it('effects off draws nothing', () => {
   stubMatchMedia(false)
-  render(<SeasonLayer season="christmas" level="off" dark={false} />)
-  expect(screen.getByTestId('season-layer')).toBeInTheDocument()
-  expect(screen.queryByTestId('season-canvas')).toBeNull()
+  const { container } = render(<SeasonLayer season="christmas" level="off" dark={false} />)
+  expect(container).toBeEmptyDOMElement()
 })
 
 it('auto effects are full on a wide screen and light on a phone; a pick wins', () => {

@@ -125,31 +125,24 @@ interface SeasonLayerProps {
   readonly dark: boolean
 }
 
-// The season's backdrop behind every pane (it fades in when the season changes), its particles drifting
-// over the panes (sparse, and they take no click). Reduced motion keeps the backdrop and drops the particles.
+// The season's particles drifting over the panes (sparse, and they take no click). A season does not tint
+// the page or the accent; reduced motion or effects off draw nothing.
 export function SeasonLayer({ season, level, dark }: SeasonLayerProps): React.JSX.Element | null {
-  if (season === null) {
+  if (
+    season === null ||
+    level === 'off' ||
+    prefersReducedMotion() ||
+    seasonStyles(season, dark).length === 0
+  ) {
     return null
   }
-  const reduced = prefersReducedMotion()
-  const moving = level !== 'off' && !reduced && seasonStyles(season, dark).length !== 0
   return (
-    <>
-      <div
-        key={season}
-        aria-hidden="true"
-        className="season-backdrop season-fade-in pointer-events-none fixed inset-0 -z-10"
-        data-testid="season-layer"
-      />
-      {moving ? (
-        <div
-          key={`particles-${season}`}
-          aria-hidden="true"
-          className="season-fade-in pointer-events-none fixed inset-0 z-20"
-        >
-          <Particles season={season} dark={dark} density={level === 'full' ? 1 : LIGHT_DENSITY} />
-        </div>
-      ) : null}
-    </>
+    <div
+      key={`particles-${season}`}
+      aria-hidden="true"
+      className="season-fade-in pointer-events-none fixed inset-0 z-20"
+    >
+      <Particles season={season} dark={dark} density={level === 'full' ? 1 : LIGHT_DENSITY} />
+    </div>
   )
 }

@@ -9,6 +9,7 @@ const LEAF_VEIN = 'rgba(90, 40, 15, 0.55)'
 const STAR_POINTS = 4
 const BLOSSOM_PETALS = 5
 const CRYSTAL_ARMS = 6
+const MOTE_FADE = 'rgba(255,214,110,0)'
 
 // Draw in the particle's own frame: origin at its center, x along its angle.
 function inFrame(context: CanvasRenderingContext2D, p: Particle, draw: () => void): void {
@@ -134,13 +135,19 @@ function drawLeaf(context: CanvasRenderingContext2D, p: Particle): void {
   })
 }
 
-function drawGlow(context: CanvasRenderingContext2D, p: Particle, haloScale: number): void {
-  // A bright core fading into a soft halo: a firefly, or a lantern's light far off.
+// fade: the halo's outer color. A warm clear one for a sun mote, or the light page shows a grey ring.
+function drawGlow(
+  context: CanvasRenderingContext2D,
+  p: Particle,
+  haloScale: number,
+  fade = 'rgba(0,0,0,0)',
+): void {
+  // A bright core fading into a soft halo: a firefly, a lantern's light far off, or a speck of sun.
   const radius = p.size * haloScale
   const gradient = context.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius)
   gradient.addColorStop(0, p.color)
   gradient.addColorStop(0.25, p.color)
-  gradient.addColorStop(1, 'rgba(0,0,0,0)')
+  gradient.addColorStop(1, fade)
   context.fillStyle = gradient
   context.beginPath()
   context.arc(p.x, p.y, radius, 0, Math.PI * 2)
@@ -186,6 +193,9 @@ export function drawParticle(
       break
     case 'glow':
       drawGlow(context, p, 3)
+      break
+    case 'mote':
+      drawGlow(context, p, 3, MOTE_FADE)
       break
     case 'raindrop':
       drawRaindrop(context, p, slant)
