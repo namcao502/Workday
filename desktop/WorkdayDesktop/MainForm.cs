@@ -94,6 +94,7 @@ internal sealed class MainForm : Form
         }
 
         base.WndProc(ref message);
+        BorderlessFrame.FitMaximizedToWorkArea(ref message);
     }
 
     protected override void OnSizeChanged(EventArgs e)
