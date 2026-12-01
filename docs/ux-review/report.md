@@ -5,21 +5,50 @@ Method and scope: [plan.md](plan.md). Fixture harness, contact sheets and raw ou
 pairs, a keyboard walk per surface, phone touch targets, 768px shots, and 20 walkthroughs, including failing,
 slow and first-run cases.
 
+Re-scan on 2026-12-01, after the four waves: the same harness, with phone shots on a touch screen. axe ran on
+light/dark and on six theme/season pairs; the season accents were also checked on all nine light seasons. Wave 5
+then fixed the leftovers it found (21, 22, 23, 26), checked again with axe and 768px shots.
+
 ## Scores (0 to 4)
 
-| # | Heuristic | Score | Main gap |
-|---|---|---|---|
-| 1 | Visibility of status | 2 | A failed read shows skeletons forever; the bell spinner and disabled buttons cover slow actions well |
-| 2 | Match with the real world | 4 | Jira, HRM, TSC and PR terms as the user knows them |
-| 3 | User control | 3 | Esc closes every dialog and menu and focus returns; Done has Reopen; no undo toast |
-| 4 | Consistency | 3 | Every confirm is red, including Take and Move to Ready to Test |
-| 5 | Error prevention | 3 | Confirms on Take, Log off, Clear queue; Log now stays disabled until a key is typed |
-| 6 | Recognition over recall | 3 | Row actions sit in a menu; no visible shortcut hints |
-| 7 | Flexibility | 2 | No shortcut to switch pages or jump to the next waiting Claude |
-| 8 | Minimal design | 3 | First run Timesheet shows red "missing 8h" warnings before HRM is connected |
-| 9 | Error recovery | 1 | Three silent failures and two misleading messages (P1 below) |
-| 10 | Help | 3 | The Guide covers each area; first-run empty states point to Settings |
-| | **Total** | **27/40** | |
+| # | Heuristic | Before | After | Main gap now |
+|---|---|---|---|---|
+| 1 | Visibility of status | 2 | 4 | Every page's failed read says why with Retry; slow actions disable and spin the bell |
+| 2 | Match with the real world | 4 | 4 | Jira, HRM, TSC and PR terms as the user knows them |
+| 3 | User control | 3 | 3 | Esc closes every dialog and menu and focus returns; Done has Reopen; no undo toast |
+| 4 | Consistency | 3 | 4 | One confirm tone rule, one load-error card, one top-bar layout below 1024px |
+| 5 | Error prevention | 3 | 4 | Red only on hard-to-undo confirms; Log now stays disabled until a key is typed |
+| 6 | Recognition over recall | 3 | 3 | Row actions sit in a menu; the page shortcuts are listed in the Guide only |
+| 7 | Flexibility | 2 | 4 | Alt+1 to Alt+5 switch pages; Alt+W jumps to the next Claude session waiting on you |
+| 8 | Minimal design | 3 | 4 | The first-run Timesheet waits for TSC and HRM before it shows the week table |
+| 9 | Error recovery | 1 | 3 | Every failure checked says what happened; a bare server error (500) names no next step |
+| 10 | Help | 3 | 3 | The Guide covers each area; first-run empty states point to Settings or Tickets |
+| | **Total** | **27/40** | **36/40** | |
+
+## Status after the waves
+
+All 20 findings below and leftovers 21, 22, 23 and 26 are fixed, verified by tests and by the re-scan. Left open:
+one axe warning on the Teams conversation Select (24) and the 28px ticket keys (25). The status of each finding
+is in the Waves table at the end.
+
+| Check | Before | After |
+|---|---|---|
+| axe hits, light theme without a season | 26 (color contrast, `tablist`, names, headings, empty headers, scroll regions) | 1 (24) |
+| axe, light seasons | Winter 3.2:1, autumn 3.17:1 on the accent tint | None on the nine light seasons |
+| Phone controls under 24px | Workspace tabs 20px, "N steps" 16px, clear search 20px | None; ticket keys stay 28px (25) |
+| Failure walkthroughs | 3 silent, 2 misleading | Each says why; reads offer Retry |
+| 768px | Workspace unusable, ticket summary "B..." | Sidebar as icons, one Workspace pane, ticket cards, top-bar controls on their own wrapping row |
+
+### Found by the re-scan (P3)
+
+| # | Finding | Where | Fix | Status |
+|---|---|---|---|---|
+| 21 | A failed Insights read shows a red line with no Retry, unlike the `LoadError` card on the other pages | `insights/InsightsPage.tsx:99` | Use `LoadError` when there is no report yet | Fixed: `LoadError` with Retry; a kept report still shows the line above it |
+| 22 | At 768px the top bar crowds: the Tickets view switch and the Insights ranges scroll and cut their labels; workspace tab names show "MD..." | Page top bars | Move the view switch under the title below 1024px | Fixed: below 1024px the controls sit on a row under the title and wrap; workspace tab names still ellipsize, with the full name in a tooltip |
+| 23 | On the phone a markdown table in the chat breaks file names mid-word (`LabelServi ceTests.cs`) | Chat markdown tables | Let the table scroll sideways, and do not break inside code | Fixed: code in a cell stays whole, the table scrolls and takes keyboard focus |
+| 24 | axe still flags the Teams conversation Select (label-content-name-mismatch). Its name per the spec is the shown conversation plus "Conversation" (a test checks it); axe does not follow an `aria-labelledby` that points inside the trigger | `workspace/teams/TeamsPanels.tsx` | None needed; recheck after a HeroUI or axe update | Open (axe limitation) |
+| 25 | Ticket key chips are 28px tall on the phone | Board cards | Meets WCAG 2.2 AA (24px); grow with `pointer-coarse` if they prove hard to hit | Open (by choice) |
+| 26 | No key for the next waiting Claude session (left from 17) | Shell | `Alt+W` to the next session with a request | Fixed: Alt+W, listed in the Guide |
 
 ## Findings
 
@@ -73,9 +102,10 @@ slow and first-run cases.
 
 ## Waves
 
-| Wave | Findings | Notes |
+| Wave | Findings | Status |
 |---|---|---|
-| 1. Errors and feedback | 1, 2, 3, 6, 7 | Shared `PageError`; inline action errors |
-| 2. Accessibility | 4, 9, 11, 12, 13, 14, 15, 16 | Status text tokens, tab roles, season accents |
-| 3. Flows | 5, 17, 18, 19 | Confirm tone, shortcuts, first-run Timesheet |
-| 4. Phone and tablet | 8, 10, 20 | 768px layout, touch targets |
+| 1. Errors and feedback | 1, 2, 3, 6, 7 | Done: `LoadError` (reason and Retry), inline action errors, coded server errors kept |
+| 2. Accessibility | 4, 9, 11, 12, 13, 14, 15, 16 | Done: status text tokens, light accents at L 0.46-0.48, button groups with `aria-current` |
+| 3. Flows | 5, 17, 18, 19 | Done: confirm `tone`, Alt+1 to Alt+5, week table waits for TSC/HRM, empty-state cards |
+| 4. Phone and tablet | 8, 10, 20 | Done: compact layout below 1024px, `pointer-coarse` sizes, `sr-only` unread label |
+| 5. Leftovers | 21 to 26 | Done: 21, 22, 23, 26; 24 and 25 left open on purpose |
