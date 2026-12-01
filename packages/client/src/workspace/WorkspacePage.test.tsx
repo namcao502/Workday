@@ -302,3 +302,22 @@ it('with no tabs open the page says how to start one and links to Tickets', asyn
   fireEvent.click(screen.getByRole('button', { name: 'Open Tickets' }))
   expect(window.location.hash).toBe('#/tickets')
 })
+
+it('below 1024px the workspace shows one pane at a time, Claude first, with a Files button', async () => {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: query === '(max-width: 1023px)',
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  )
+  window.location.hash = '#/workspace/MDP-1'
+  stubWorkspace(view())
+  renderWithQuery(<WorkspacePage />)
+  // Every tab's Claude pane stays mounted (hidden by class); the first is the open MDP-1.
+  const [filesButton] = await screen.findAllByRole('button', { name: 'Files' })
+  fireEvent.click(filesButton as HTMLElement)
+  expect(await screen.findByTestId('workspace-left')).toBeInTheDocument()
+})

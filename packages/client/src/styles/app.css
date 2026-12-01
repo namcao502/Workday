@@ -465,6 +465,12 @@ body {
     vertical-align: top;
   }
 
+  /* A file name or symbol in a cell stays whole: the table scrolls sideways instead (phone width). */
+  .markdown-view :is(th, td) > code {
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+
   .markdown-view th {
     color: var(--muted);
     font-size: 0.85em;
@@ -571,4 +577,12 @@ body {
   .input-otp__slot
 ) {
   --tw-ring-inset: inset;
+}
+
+/* A finger needs about 40px: the search field's clear button grows on a touch screen only. */
+@media (pointer: coarse) {
+  .search-field__clear-button {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+  }
 }

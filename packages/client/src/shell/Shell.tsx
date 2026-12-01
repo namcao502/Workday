@@ -16,9 +16,10 @@ import { Sidebar } from './Sidebar.js'
 import { TabBar } from './TabBar.js'
 import { TopBar } from './TopBar.js'
 import { navigateTo, PAGE_IDS, type PageId } from './pages.js'
-import { useNarrow } from './useNarrow.js'
+import { usePageShortcuts } from './pageShortcuts.js'
+import { useCompact, useNarrow } from './useNarrow.js'
 import { useSidebarCollapsed } from './useSidebarCollapsed.js'
-import { zonedClock } from '@workday/core'
+import { zonedClock, type WorkspaceView } from '@workday/core'
 import { useIdlePreload } from './useIdlePreload.js'
 import { useAutoHideScrollbars } from './useAutoHideScrollbars.js'
 import { ErrorBoundary } from '../ui/ErrorBoundary.js'
@@ -79,17 +80,20 @@ function useTimesheetAttention(): boolean {
   return needsAttention(view, zonedClock(timeZone, now), timeZone)
 }
 
-function useWaitingSessions(): number {
-  const sessions = useWorkspace().data?.sessions ?? []
+function waitingSessions(workspace: WorkspaceView | undefined): number {
+  const sessions = workspace?.sessions ?? []
   return sessions.filter((session) => session.wait !== null).length
 }
 
 export function Shell({ page }: ShellProps): React.JSX.Element {
   const narrow = useNarrow()
-  const [collapsed, toggleCollapsed] = useSidebarCollapsed()
+  const compact = useCompact()
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed(compact)
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
   const attention = useTimesheetAttention()
-  const waiting = useWaitingSessions()
+  const workspace = useWorkspace().data
+  usePageShortcuts(workspace)
+  const waiting = waitingSessions(workspace)
   const todoAttention = useWork().data?.attention ?? 0
   const alerts = useNotices(page)
   const schedulesDot = useSchedulesView(true).data?.scan.unseenBad === true

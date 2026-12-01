@@ -72,7 +72,7 @@ function NoticeItem({
             {formatShortDate(new Date(notice.at), getLanguage(), timeZone)}
           </span>
         </span>
-        {notice.read ? null : <span className="visually-hidden">{t('notices.unread')}</span>}
+        {notice.read ? null : <span className="sr-only">{t('notices.unread')}</span>}
       </button>
     </li>
   )

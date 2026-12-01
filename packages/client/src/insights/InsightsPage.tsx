@@ -7,6 +7,7 @@ import { formatClock, getLanguage, t } from '../i18n.js'
 import { ReportBody } from './ReportBody.js'
 import { ReportActions, ReportHeader, ReportRange, ReportStatus } from './ReportHeader.js'
 import { useInsights } from './useInsights.js'
+import { LoadError } from '../ui/LoadError.js'
 import { SkeletonRows } from '../ui/Skeleton.js'
 
 const UTF8_BOM = '\uFEFF'
@@ -70,7 +71,7 @@ export function InsightsPage(): React.JSX.Element {
       wide
       phoneActionsBelow
       actions={
-        <div className="flex min-w-0 items-center gap-2 max-[719px]:flex-wrap">
+        <div className="flex min-w-0 items-center gap-2 max-[1023px]:flex-wrap">
           <ReportRange
             range={insights.range}
             onRange={(range) => {
@@ -96,16 +97,19 @@ export function InsightsPage(): React.JSX.Element {
           insights.setRange(range)
         }}
       />
-      {insights.error === null ? null : (
+      {/* With a report kept from an earlier read the error is a line above it; with none, the shared card. */}
+      {view !== null && insights.error !== null ? (
         <p className="text-sm text-danger" role="alert">
           {actionErrorText(insights.error)}
         </p>
-      )}
+      ) : null}
       {view !== null ? (
         <ReportBody report={view.report} urlFor={urlFor} />
       ) : insights.error === null ? (
         <SkeletonRows label={t('insights.readingTheReport')} rows={6} />
-      ) : null}
+      ) : (
+        <LoadError error={insights.error} onRetry={insights.reread} />
+      )}
     </Page>
   )
 }

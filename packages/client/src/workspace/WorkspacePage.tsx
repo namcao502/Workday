@@ -13,7 +13,7 @@ import {
 } from '../shell/pages.js'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
 import { currentHash } from '../shell/appHash.js'
-import { useNarrow } from '../shell/useNarrow.js'
+import { useCompact } from '../shell/useNarrow.js'
 import { Page, PageHeading } from '../ui/Page.js'
 import { SplitView } from '../ui/SplitView.js'
 import { useStoredSplit } from '../ui/useStoredSplit.js'
@@ -102,14 +102,15 @@ export function WorkspacePage(): React.JSX.Element {
 
   // Each tab keeps its own share and hidden pane, as in the WPF app.
   const split = useStoredSplit(tab?.id ?? '')
-  // A phone shows one pane at a time: Claude first, the files on request (not stored, the wide layout keeps its own).
-  const narrow = useNarrow()
+  // A phone or tablet shows one pane at a time: Claude first, the files on request (not stored, the wide
+  // layout keeps its own). Two panes below 1024px squeeze the chat to a word per line.
+  const onePane = useCompact()
   const [phonePane, setPhonePane] = useState<'claude' | 'files'>('claude')
-  const hidden = narrow ? (phonePane === 'claude' ? 'left' : 'right') : split.hidden
+  const hidden = onePane ? (phonePane === 'claude' ? 'left' : 'right') : split.hidden
   const showBoth = useRef(() => {})
   useEffect(() => {
     showBoth.current = () => {
-      if (narrow) {
+      if (onePane) {
         setPhonePane('files')
       } else {
         split.setHidden('none')
@@ -177,7 +178,7 @@ export function WorkspacePage(): React.JSX.Element {
   }
 
   function showBothNow(): void {
-    if (narrow) {
+    if (onePane) {
       setPhonePane(hidden === 'left' ? 'files' : 'claude')
     } else {
       split.setHidden('none')
@@ -280,7 +281,7 @@ export function WorkspacePage(): React.JSX.Element {
                 toggle={
                   hidden === 'right'
                     ? {
-                        label: narrow ? 'Claude' : t('workspace.showChat'),
+                        label: onePane ? 'Claude' : t('workspace.showChat'),
                         onPress: showBothNow,
                       }
                     : {
@@ -306,7 +307,7 @@ export function WorkspacePage(): React.JSX.Element {
                 toggle={
                   hidden === 'left'
                     ? {
-                        label: narrow ? t('workspace.files') : t('workspace.showPanel'),
+                        label: onePane ? t('workspace.files') : t('workspace.showPanel'),
                         onPress: showBothNow,
                       }
                     : {

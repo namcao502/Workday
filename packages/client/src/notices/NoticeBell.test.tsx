@@ -91,3 +91,9 @@ it('an urgent-ticket notice says which keys are no longer available to take', as
   fireEvent.click(await screen.findByRole('button', { name: /Notices/ }))
   expect(await screen.findByText('No longer available to take: MDP-10')).toBeInTheDocument()
 })
+
+it('an unread notice says so to a screen reader only, the dot shows it on screen', async () => {
+  renderNotices(<NoticeBell />, [notice(1)])
+  fireEvent.click(await screen.findByRole('button', { name: /Notices/ }))
+  expect(await screen.findByText('Unread')).toHaveClass('sr-only')
+})

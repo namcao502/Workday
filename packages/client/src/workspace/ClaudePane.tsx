@@ -44,12 +44,13 @@ export function ClaudePane({
         {tab.sessions.map((name, index) => (
           <div
             key={name}
-            className={`flex h-8 items-center rounded-lg pl-3.5 text-sm transition-colors duration-150 ${
+            className={`flex h-8 pointer-coarse:h-10 items-center rounded-lg pl-3.5 text-sm transition-colors duration-150 ${
               index === 0 ? 'pr-3' : 'pr-1'
             }${name === selected ? ' bg-surface shadow-surface' : ' hover:bg-surface-secondary'}`}
           >
             <button
               type="button"
+              className="self-stretch"
               aria-current={name === selected ? 'true' : undefined}
               onClick={() => {
                 onSelect(name)
@@ -59,7 +60,7 @@ export function ClaudePane({
             </button>
             {index === 0 ? null : (
               <CloseButton
-                className="ml-1 size-6 hover:bg-danger hover:text-danger-foreground"
+                className="ml-1 size-6 pointer-coarse:size-9 hover:bg-danger hover:text-danger-foreground"
                 aria-label={t('workspace.close2', { name: sessionLabel(name) })}
                 onPress={() => {
                   onClose(name)

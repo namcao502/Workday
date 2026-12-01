@@ -1,13 +1,13 @@
 import { useContext } from 'react'
 import { createPortal } from 'react-dom'
-import { useNarrow } from '../shell/useNarrow.js'
+import { useCompact, useNarrow } from '../shell/useNarrow.js'
 import { HeaderSlotContext } from './HeaderSlot.js'
 
 interface PageProps {
   readonly title: string
   readonly actions?: React.ReactNode // right of the title
   readonly wide?: boolean // Board / Insights tables use the full width
-  readonly phoneActionsBelow?: boolean // actions too wide for a phone's top bar go to a row under it
+  readonly phoneActionsBelow?: boolean // actions too wide for a phone's or tablet's top bar go to a row under it
   readonly className?: string
   readonly children: React.ReactNode
 }
@@ -19,7 +19,7 @@ interface PageHeadingProps {
 }
 
 // The title and actions sit in the TopBar next to the menu button when the shell provides a slot,
-// else on a row of the page body. phoneActionsBelow keeps only the title up there on a phone.
+// else on a row of the page body. phoneActionsBelow keeps only the title up there below 1024px.
 export function PageHeading({
   title,
   actions,
@@ -27,6 +27,7 @@ export function PageHeading({
 }: PageHeadingProps): React.JSX.Element {
   const slot = useContext(HeaderSlotContext)
   const narrow = useNarrow()
+  const compact = useCompact()
   // On a phone the tab bar already names the page, so the title is kept for screen readers only.
   const titleElement = (
     <h1 className={narrow ? 'sr-only' : 'heading-page shrink-0 truncate'}>{title}</h1>
@@ -39,7 +40,7 @@ export function PageHeading({
       </div>
     )
   }
-  if (phoneActionsBelow && narrow) {
+  if (phoneActionsBelow && compact) {
     return (
       <>
         {createPortal(titleElement, slot)}

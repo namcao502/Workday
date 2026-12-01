@@ -330,7 +330,7 @@ function StepsRow({ tools }: { readonly tools: readonly ChatMessage[] }): React.
     <Disclosure>
       {/* Level 2 under the page's h1; sans and normal weight, not the serif h2 look. */}
       <Disclosure.Heading level={2} className="font-sans font-normal">
-        <Disclosure.Trigger className="flex items-center gap-1 text-xs text-muted">
+        <Disclosure.Trigger className="flex items-center gap-1 text-xs text-muted pointer-coarse:min-h-10">
           {t('workspace.steps', { length: String(tools.length) })}
           <Disclosure.Indicator />
         </Disclosure.Trigger>
@@ -363,7 +363,7 @@ function RowList({
             return (
               <Disclosure key={row.messages[0]?.id}>
                 <Disclosure.Heading>
-                  <Disclosure.Trigger className="flex items-center gap-1 text-xs text-muted">
+                  <Disclosure.Trigger className="flex items-center gap-1 text-xs text-muted pointer-coarse:min-h-10">
                     {analysisTitle(row.messages)}
                     <Disclosure.Indicator />
                   </Disclosure.Trigger>
@@ -379,7 +379,7 @@ function RowList({
             return (
               <Disclosure key={row.turns[0]?.[0]?.id}>
                 <Disclosure.Heading>
-                  <Disclosure.Trigger className="flex items-center gap-1 text-xs text-muted">
+                  <Disclosure.Trigger className="flex items-center gap-1 text-xs text-muted pointer-coarse:min-h-10">
                     {t('workspace.teamsAnalyses', { count: String(row.turns.length) })}
                     <Disclosure.Indicator />
                   </Disclosure.Trigger>
@@ -398,7 +398,7 @@ function RowList({
             return (
               <Disclosure key={row.message.id}>
                 <Disclosure.Heading>
-                  <Disclosure.Trigger className="flex items-center gap-1 text-xs text-muted">
+                  <Disclosure.Trigger className="flex items-center gap-1 text-xs text-muted pointer-coarse:min-h-10">
                     {t('workspace.compactSummary')}
                     <Disclosure.Indicator />
                   </Disclosure.Trigger>

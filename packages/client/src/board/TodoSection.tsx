@@ -38,7 +38,7 @@ export function TodoSection({
         <button
           type="button"
           aria-expanded={open}
-          className="press-flat flex w-full cursor-pointer items-center gap-2 py-0.5 text-left text-sm font-semibold"
+          className="press-flat flex w-full cursor-pointer items-center gap-2 py-0.5 text-left text-sm font-semibold pointer-coarse:py-2.5"
           onClick={() => {
             setOpen(!open)
           }}

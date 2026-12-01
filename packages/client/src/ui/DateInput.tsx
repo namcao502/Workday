@@ -38,7 +38,7 @@ export function DateInput({
         <DateField.Group variant="secondary">
           <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
           <DateField.Suffix>
-            <DatePicker.Trigger>
+            <DatePicker.Trigger className="pointer-coarse:size-10">
               <DatePicker.TriggerIndicator />
             </DatePicker.Trigger>
           </DateField.Suffix>

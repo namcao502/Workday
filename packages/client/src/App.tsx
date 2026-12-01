@@ -20,7 +20,6 @@ import { SessionTakenOverlay } from './shell/SessionTakenOverlay.js'
 import { useNarrow } from './shell/useNarrow.js'
 import { pageFromHash, type PageId } from './shell/pages.js'
 import { Shell } from './shell/Shell.js'
-import { usePageShortcuts } from './shell/pageShortcuts.js'
 import { useSoftRefresh } from './shell/softRefresh.js'
 import { UpdateBanner } from './shell/UpdateBanner.js'
 
@@ -45,7 +44,6 @@ function useHashPage(): PageId {
 function AppContent({ socketFactory }: AppProps): React.JSX.Element | null {
   useEvents(socketFactory)
   useSoftRefresh()
-  usePageShortcuts()
   const page = useHashPage()
   const settings = useSettings()
   const theme = settings.data?.config.theme

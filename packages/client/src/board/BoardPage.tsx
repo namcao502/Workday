@@ -12,7 +12,7 @@ import { useWorkspace } from '../api/useWorkspace.js'
 import { errorText } from '../errors.js'
 import { formatClock, t, type Language } from '../i18n.js'
 import { navigateToSettings } from '../settings/settingsNav.js'
-import { useNarrow } from '../shell/useNarrow.js'
+import { useCompact } from '../shell/useNarrow.js'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
 import { Page } from '../ui/Page.js'
 import { Segmented } from '../ui/Segmented.js'
@@ -104,7 +104,8 @@ function PollStatus({
 }
 
 export function BoardPage(): React.JSX.Element {
-  const narrow = useNarrow()
+  // Cards on a phone or tablet: below 1024px the table squeezes the summary to a letter.
+  const narrow = useCompact()
   const queryClient = useQueryClient()
   const settings = useSettings()
   const access = useAccess()
@@ -209,9 +210,9 @@ export function BoardPage(): React.JSX.Element {
   }
 
   // Top bar, left to right: view switch, search (and the Add it offers), Check now, then the poll status.
-  // Wraps on a phone, where it sits under the top bar (phoneActionsBelow): the search then takes a line.
+  // Wraps below 1024px, where it sits under the top bar (phoneActionsBelow): the search then takes a line.
   const headerControls = (
-    <div className="flex min-w-0 items-center gap-2 max-[719px]:flex-wrap">
+    <div className="flex min-w-0 items-center gap-2 max-[1023px]:flex-wrap">
       {/* min-w-0 lets the switch shrink and scroll sideways before it pushes the search off the bar. */}
       <div className="flex min-w-0">
         <Segmented

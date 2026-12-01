@@ -1,24 +1,32 @@
-import { useSyncExternalStore } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 
 const NARROW_QUERY = '(max-width: 719px)'
+// A tablet or a half-screen window: the sidebar starts as icons, the Workspace shows one pane at a time.
+const COMPACT_QUERY = '(max-width: 1023px)'
 
 // An environment without matchMedia (a test DOM) is never narrow.
-function mediaList(): MediaQueryList | null {
-  return typeof window.matchMedia === 'function' ? window.matchMedia(NARROW_QUERY) : null
+function mediaList(query: string): MediaQueryList | null {
+  return typeof window.matchMedia === 'function' ? window.matchMedia(query) : null
 }
 
-function subscribe(onChange: () => void): () => void {
-  const media = mediaList()
-  media?.addEventListener('change', onChange)
-  return () => {
-    media?.removeEventListener('change', onChange)
-  }
-}
-
-function readNarrow(): boolean {
-  return mediaList()?.matches ?? false
+function useMedia(query: string): boolean {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const media = mediaList(query)
+      media?.addEventListener('change', onChange)
+      return () => {
+        media?.removeEventListener('change', onChange)
+      }
+    },
+    [query],
+  )
+  return useSyncExternalStore(subscribe, () => mediaList(query)?.matches ?? false)
 }
 
 export function useNarrow(): boolean {
-  return useSyncExternalStore(subscribe, readNarrow)
+  return useMedia(NARROW_QUERY)
+}
+
+export function useCompact(): boolean {
+  return useMedia(COMPACT_QUERY)
 }

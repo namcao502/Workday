@@ -364,3 +364,20 @@ it('without suggestions configured there is no Available view', async () => {
   await screen.findByText('Alpha work')
   expect(screen.queryByRole('radio', { name: /^Available/ })).not.toBeInTheDocument()
 })
+
+it('below 1024px the tickets show as cards, not a table squeezing the summary', async () => {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: query === '(max-width: 1023px)',
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  )
+  stubBackend({ board: TWO_VIEWS })
+  renderWithQuery(<BoardPage />)
+  await screen.findByText('Alpha work')
+  expect(screen.queryByRole('table')).toBeNull()
+  expect(screen.getAllByRole('listitem').length).toBeGreaterThan(0)
+})

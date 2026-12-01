@@ -79,4 +79,6 @@ export const COPY_BLOCKS: Components = {
       <blockquote>{children}</blockquote>
     </CopyBlock>
   ),
+  // The table scrolls sideways on a narrow screen (app.css), so the keyboard can reach it too.
+  table: ({ children }) => <table tabIndex={0}>{children}</table>,
 }

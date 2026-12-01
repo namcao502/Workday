@@ -184,3 +184,23 @@ it('the badge text caps at 99+', () => {
   expect(badgeText(99)).toBe('99')
   expect(badgeText(100)).toBe('99+')
 })
+
+it('from 720 to 1023px the sidebar starts as icons, and the menu button opens it without remembering', () => {
+  localStorage.clear()
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: query === '(max-width: 1023px)',
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  )
+  stubFetch(() => jsonResponse({}, 500))
+  renderWithQuery(<Shell page="timesheet" />)
+  const sidebar = screen.getByRole('navigation', { name: 'Pages' })
+  expect(within(sidebar).getByRole('button', { name: 'Timesheet' }).textContent).toBe('')
+  fireEvent.click(screen.getByRole('button', { name: 'Collapse or expand the menu' }))
+  expect(within(sidebar).getByRole('button', { name: 'Timesheet' }).textContent).toBe('Timesheet')
+  expect(localStorage.getItem('workday.sidebarCollapsed')).toBeNull()
+})

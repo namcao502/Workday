@@ -57,3 +57,19 @@ it('leaves the actions in the top bar on a phone by default', () => {
   const slot = renderInShell(false)
   expect(slot).toHaveTextContent('Refresh')
 })
+
+it('moves the actions under the top bar from 720 to 1023px too, keeping the title visible', () => {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: query === '(max-width: 1023px)',
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  )
+  const slot = renderInShell(true)
+  expect(slot).toHaveTextContent('Insights')
+  expect(slot).not.toHaveTextContent('Refresh')
+  expect(slot.querySelector('h1')).not.toHaveClass('sr-only')
+})

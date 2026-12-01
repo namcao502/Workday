@@ -196,3 +196,20 @@ it('keeps Refresh in the bar and puts Copy markdown and Export CSV in the action
   expect(await screen.findByRole('menuitem', { name: 'Copy markdown' })).toBeInTheDocument()
   expect(screen.getByRole('menuitem', { name: 'Export CSV...' })).toBeInTheDocument()
 })
+
+it('a failed first read shows the reason with Retry, like the other pages', async () => {
+  let ok = false
+  stubFetch((url) => {
+    if (url.startsWith('/api/insights')) {
+      return ok ? jsonResponse(view([row('MDP-1')])) : new Response('boom', { status: 500 })
+    }
+    return jsonResponse(settingsView())
+  })
+  renderWithQuery(<InsightsPage />)
+  expect(
+    await screen.findByText('Could not load this page: The Workday server hit an error (500)'),
+  ).toBeInTheDocument()
+  ok = true
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  expect(await screen.findByText('Summary of MDP-1')).toBeInTheDocument()
+})

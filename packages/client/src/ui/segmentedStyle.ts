@@ -2,7 +2,9 @@
 export const SEGMENT_GROUP =
   'flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-lg bg-surface-secondary p-0.5'
 
-const SEGMENT = 'flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm'
+// pointer-coarse: a finger needs about 40px; a mouse keeps the compact 28px.
+const SEGMENT =
+  'flex h-7 pointer-coarse:h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm'
 
 export function segmentClass(selected: boolean): string {
   return selected
