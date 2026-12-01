@@ -40,6 +40,7 @@ import { WeekHeader, WeekNav } from './WeekHeader.js'
 import { WeekMatrix } from './WeekMatrix.js'
 import { WeekTotals } from './WeekTotals.js'
 import { Tip } from '../ui/Tip.js'
+import { LoadError } from '../ui/LoadError.js'
 import { SkeletonRows } from '../ui/Skeleton.js'
 
 const WORKDAYS = 5
@@ -317,7 +318,13 @@ export function TimesheetPage(): React.JSX.Element {
   if (settings.data === undefined || view.data === undefined) {
     return (
       <Page title={t('timesheet.timesheet')} wide className="max-w-[1300px]">
-        <SkeletonRows label={t('timesheet.loading')} rows={4} />
+        {view.isError ? (
+          <LoadError error={view.error} onRetry={() => void view.refetch()} />
+        ) : settings.isError ? (
+          <LoadError error={settings.error} onRetry={() => void settings.refetch()} />
+        ) : (
+          <SkeletonRows label={t('timesheet.loading')} rows={4} />
+        )}
       </Page>
     )
   }

@@ -116,7 +116,10 @@ export function hasOkFlag(
 
 function expectView<T>(raw: RawResponse, path: string, isView: (value: unknown) => value is T): T {
   if (!raw.ok || !isView(raw.body)) {
-    throw new ApiError(raw.status, path)
+    // Keep the refusal the server named, so the message says why rather than just the status.
+    const error = isRecord(raw.body) ? raw.body['error'] : undefined
+    const code = isRecord(error) && isPlainCode(error['code']) ? error['code'] : null
+    throw new ApiError(raw.status, path, code)
   }
   return raw.body
 }

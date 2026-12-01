@@ -1,6 +1,12 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { hoverTip, renderRemote, renderWithQuery, stubMatchMedia } from '../testSupport.js'
+import {
+  hoverTip,
+  renderRemote,
+  renderWithQuery,
+  stubFetch,
+  stubMatchMedia,
+} from '../testSupport.js'
 import { TimesheetPage } from './TimesheetPage.js'
 import { backend, bodyOf, callsTo, queued, timesheetView } from './timesheetTestSupport.js'
 
@@ -426,4 +432,25 @@ it('Open Settings on a not-connected banner goes to the timesheet settings', asy
   renderWithQuery(<TimesheetPage />)
   fireEvent.click(await screen.findByRole('button', { name: 'Open Settings' }))
   expect(window.location.hash).toBe('#/settings/timesheet')
+})
+
+it('a failed timesheet read shows the error instead of the skeleton', async () => {
+  stubFetch(() => new Response('boom', { status: 500 }))
+  renderWithQuery(<TimesheetPage />)
+  expect(
+    await screen.findByText('Could not load this page: The Workday server hit an error (500)'),
+  ).toBeInTheDocument()
+})
+
+it('a failed add says why, not just that the request failed', async () => {
+  const inner = backend(timesheetView())
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+    url === '/api/timesheet/queue'
+      ? Promise.resolve(new Response('boom', { status: 500 }))
+      : inner(url, init),
+  )
+  renderWithQuery(<TimesheetPage />)
+  await typeTickets('MDP-1')
+  fireEvent.click(screen.getByRole('button', { name: 'Add to queue' }))
+  expect(await screen.findByText('The Workday server hit an error (500)')).toBeInTheDocument()
 })

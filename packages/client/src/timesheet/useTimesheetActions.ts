@@ -10,6 +10,7 @@ import {
   type LogTarget,
 } from '../api/client.js'
 import { useRefreshTimesheet } from '../api/useTimesheet.js'
+import { actionErrorText } from '../api/useWork.js'
 import { errorText } from '../errors.js'
 import { t, type Language } from '../i18n.js'
 import type { LogAction } from './LogInput.js'
@@ -58,8 +59,8 @@ export function useTimesheetActions(language: Language): TimesheetActions {
     setStatus(null)
     try {
       setStatus(await job())
-    } catch {
-      setStatus(failure(t('timesheet.theRequestFailed')))
+    } catch (error: unknown) {
+      setStatus(failure(actionErrorText(error)))
     } finally {
       setWorking(null)
       await refresh()

@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { AgentModel, AgentRewind, ChatAnswer, ChatMessage, UsageWindow } from '@workday/core'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { chatKey, useChat, useRefreshFilesAfterTurn } from '../api/useWorkspace.js'
+import { actionErrorText } from '../api/useWork.js'
 import { answerRequest, rewindFiles, setSessionModel } from '../api/workspaceApi.js'
 import { t } from '../i18n.js'
 import { ChatFileLinks } from './chatFileLinks.js'
@@ -187,6 +188,10 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
   const chat = useChat(session, shown)
   const queryClient = useQueryClient()
   const [answering, setAnswering] = useState(false)
+  const [answerError, setAnswerError] = useState<{
+    readonly id: string
+    readonly text: string
+  } | null>(null)
   const [rewind, setRewind] = useState<RewindState | null>(null)
   const queued = useEchoes(session)
   const listRef = useRef<HTMLDivElement>(null)
@@ -278,7 +283,7 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
     if (list !== null && atBottom.current) {
       list.scrollTop = list.scrollHeight
     }
-  }, [messages, working, requests, shown, echoed.length])
+  }, [messages, working, requests, shown, echoed.length, answerError])
 
   // The transcript took over the echoes its new user rows stand for; only the shown, loaded chat decides.
   useEffect(() => {
@@ -287,11 +292,13 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
     }
   }, [shown, messages, queued, session])
 
-  async function settle(action: () => Promise<void>): Promise<void> {
+  // The refetch shows the real state: a stale request card disappears, and its error with it.
+  async function settle(id: string, action: () => Promise<void>): Promise<void> {
+    setAnswerError(null)
     try {
       await action()
-    } catch {
-      // The refetch below shows the real state; a stale request card disappears with it.
+    } catch (error: unknown) {
+      setAnswerError({ id, text: actionErrorText(error) })
     }
     await queryClient.invalidateQueries({ queryKey: chatKey(session) })
   }
@@ -325,7 +332,7 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
 
   function answer(id: string, response: ChatAnswer): void {
     setAnswering(true)
-    void settle(() => answerRequest(session, id, response)).finally(() => {
+    void settle(id, () => answerRequest(session, id, response)).finally(() => {
       setAnswering(false)
     })
   }
@@ -385,14 +392,20 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
               </p>
             ) : null}
             {(requests ?? []).map((request) => (
-              <ChatRequestCard
-                key={request.id}
-                request={request}
-                busy={answering}
-                onAnswer={(response) => {
-                  answer(request.id, response)
-                }}
-              />
+              <div key={request.id} className="flex flex-col gap-1">
+                <ChatRequestCard
+                  request={request}
+                  busy={answering}
+                  onAnswer={(response) => {
+                    answer(request.id, response)
+                  }}
+                />
+                {answerError?.id === request.id ? (
+                  <p role="alert" className="px-1 text-sm text-danger">
+                    {answerError.text}
+                  </p>
+                ) : null}
+              </div>
             ))}
           </div>
           {awayFromBottom ? (

@@ -31,9 +31,12 @@ export function useRepoLabels(): Readonly<Record<string, string>> {
   return labels ?? {}
 }
 
+// An ApiError means the server answered; anything else (fetch's TypeError) means it could not be reached.
 export function actionErrorText(error: unknown): string {
-  if (error instanceof ApiError && error.code !== null) {
-    return errorText({ code: error.code })
+  if (error instanceof ApiError) {
+    return error.code === null
+      ? t('api.serverHitAnError', { status: String(error.status) })
+      : errorText({ code: error.code })
   }
   return t('api.couldNotReachTheWorkdayServer')
 }

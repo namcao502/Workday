@@ -264,3 +264,21 @@ it('a file link from the chat opens the file in the Files view of that tab', asy
   })
   expect(screen.getByRole('tab', { name: 'Files' })).toHaveAttribute('aria-selected', 'true')
 })
+
+it('a failed workspace read shows the error and retries', async () => {
+  let ok = false
+  stubFetch((url) =>
+    url === '/api/workspace' && !ok
+      ? new Response('boom', { status: 500 })
+      : jsonResponse(url === '/api/workspace' ? view() : {}),
+  )
+  renderWithQuery(<WorkspacePage />)
+  expect(
+    await screen.findByText('Could not load this page: The Workday server hit an error (500)'),
+  ).toBeInTheDocument()
+  ok = true
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  await waitFor(() => {
+    expect(screen.queryByText(/Could not load this page/)).toBeNull()
+  })
+})

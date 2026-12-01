@@ -162,6 +162,45 @@ it('Dismiss in the row menu calls the dismiss action', async () => {
   })
 })
 
+it('a failed row action says why', async () => {
+  stubFetch((url) => {
+    if (url === '/api/settings') {
+      return jsonResponse(connectedSettings())
+    }
+    if (url === '/api/work') {
+      return jsonResponse(workView())
+    }
+    if (url === '/api/board/MDP-1/dismiss') {
+      return jsonResponse({ error: { code: 'jiraUnreachable' } }, 502)
+    }
+    return jsonResponse(TWO_VIEWS)
+  })
+  renderWithQuery(<BoardPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Actions for MDP-1' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Dismiss' }))
+  expect(await screen.findByText('Jira could not be reached')).toBeInTheDocument()
+})
+
+it('a failed board read shows the error and retries', async () => {
+  let boardOk = false
+  stubFetch((url) => {
+    if (url === '/api/settings') {
+      return jsonResponse(connectedSettings())
+    }
+    if (url === '/api/work') {
+      return jsonResponse(workView())
+    }
+    return boardOk ? jsonResponse(TWO_VIEWS) : new Response('boom', { status: 500 })
+  })
+  renderWithQuery(<BoardPage />)
+  expect(
+    await screen.findByText('Could not load this page: The Workday server hit an error (500)'),
+  ).toBeInTheDocument()
+  boardOk = true
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  expect(await screen.findByText('Alpha work')).toBeInTheDocument()
+})
+
 it("an overdue ticket's due cell uses the overdue color, a done ticket's never does", async () => {
   const board = boardView([
     row('MDP-1', 'new', 'Late work', { dueDate: '2026-11-10' }, 'overdue'),

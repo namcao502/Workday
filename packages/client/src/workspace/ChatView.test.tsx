@@ -112,6 +112,29 @@ it('the chat shows transcript rows and a permission card that allows', async () 
   })
 })
 
+it('a failed answer to a request says why on its card', async () => {
+  stubChat(
+    {
+      requests: [
+        {
+          id: 'r1',
+          kind: 'permission',
+          toolName: 'Bash',
+          detail: 'npm test',
+          questions: [],
+          canAlwaysAllow: false,
+        },
+      ],
+    },
+    () => new Response('boom', { status: 500 }),
+  )
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Allow' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'The Workday server hit an error (500)',
+  )
+})
+
 it('Enter sends the prompt, Shift+Enter adds a line', async () => {
   const fetchMock = stubChat()
   renderWithQuery(<ChatView session="claude" tabId="claude" />)

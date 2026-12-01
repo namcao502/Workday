@@ -7,7 +7,7 @@ import { addTicket, boardAction, checkBoard, getBoard, queryKeys } from '../api/
 import { useAccess } from '../api/useMe.js'
 import { useSettings } from '../api/useSettings.js'
 import { useNow } from '../api/useTimesheet.js'
-import { useRepoLabels, useWork } from '../api/useWork.js'
+import { actionErrorText, useRepoLabels, useWork } from '../api/useWork.js'
 import { useWorkspace } from '../api/useWorkspace.js'
 import { errorText } from '../errors.js'
 import { formatClock, t, type Language } from '../i18n.js'
@@ -35,6 +35,7 @@ import {
   VIEW_IDS,
   type BoardViewId,
 } from './boardView.js'
+import { LoadError } from '../ui/LoadError.js'
 import { SkeletonRows } from '../ui/Skeleton.js'
 import { EmptyState } from '../ui/EmptyState.js'
 
@@ -290,6 +291,7 @@ export function BoardPage(): React.JSX.Element {
       {check.isError ? (
         <p className="text-sm text-danger">{errorText({ code: 'pollFailed' })}</p>
       ) : null}
+      {act.isError ? <p className="text-sm text-danger">{actionErrorText(act.error)}</p> : null}
       {addError === null ? null : <p className="text-sm text-danger">{addError}</p>}
       {launcher.error === null ? null : <p className="text-sm text-danger">{launcher.error}</p>}
       {launcher.recreateKey === null ? null : (
@@ -320,7 +322,9 @@ export function BoardPage(): React.JSX.Element {
           />
         </TodoSection>
       ) : null}
-      {board.data === undefined ? (
+      {board.data === undefined && board.isError ? (
+        <LoadError error={board.error} onRetry={() => void board.refetch()} />
+      ) : board.data === undefined ? (
         <SkeletonRows label={t('board.loading')} rows={4} className="[&>div:not(.sr-only)]:h-16" />
       ) : !board.data.connected ? (
         <EmptyState

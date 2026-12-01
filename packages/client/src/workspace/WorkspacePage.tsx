@@ -29,6 +29,7 @@ import {
 import { requestNoticePermission } from './useClaudeNotices.js'
 import { tabLabel, WorkspaceTabs } from './WorkspaceTabs.js'
 import './workspace.css'
+import { LoadError } from '../ui/LoadError.js'
 import { SkeletonRows } from '../ui/Skeleton.js'
 
 const DEFAULT_SHARE = 0.5
@@ -148,7 +149,11 @@ export function WorkspacePage(): React.JSX.Element {
   if (view === undefined) {
     return (
       <Page title={t('workspace.workspace')}>
-        <SkeletonRows label={t('workspace.loading')} rows={3} />
+        {workspace.isError ? (
+          <LoadError error={workspace.error} onRetry={() => void workspace.refetch()} />
+        ) : (
+          <SkeletonRows label={t('workspace.loading')} rows={3} />
+        )}
       </Page>
     )
   }
