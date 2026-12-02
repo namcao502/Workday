@@ -5,8 +5,9 @@ import type { AgentModel, AgentRewind, ChatAnswer, ChatMessage, UsageWindow } fr
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { chatKey, useChat, useRefreshFilesAfterTurn } from '../api/useWorkspace.js'
 import { actionErrorText } from '../api/useWork.js'
-import { answerRequest, rewindFiles, setSessionModel } from '../api/workspaceApi.js'
+import { answerRequest, rewindFiles, sendPrompt, setSessionModel } from '../api/workspaceApi.js'
 import { t } from '../i18n.js'
+import { ConfirmDialog } from '../ui/ConfirmDialog.js'
 import { ChatFileLinks } from './chatFileLinks.js'
 import { ChatComposer, type ChatQuoteRequest } from './ChatComposer.js'
 import { SelectionQuote } from './SelectionQuote.js'
@@ -204,6 +205,9 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
   const working = chat.data?.working === true
   useRefreshFilesAfterTurn(tabId, working)
   const [quote, setQuote] = useState<ChatQuoteRequest | null>(null)
+  const [infoOpen, setInfoOpen] = useState(false)
+  const [confirmingClear, setConfirmingClear] = useState(false)
+  const [commandError, setCommandError] = useState<string | null>(null)
   const background = chat.data?.background ?? []
   const model = chat.data?.model ?? null
   const running = chat.data?.running === true
@@ -264,7 +268,7 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
   // An icon, not the model name, so the composer keeps its width; the popup holds the picker and the status.
   const modelChip =
     picker === null ? null : (
-      <Popover>
+      <Popover isOpen={infoOpen} onOpenChange={setInfoOpen}>
         <Button isIconOnly size="sm" variant="secondary" aria-label={t('workspace.sessionInfo')}>
           <Cpu width={16} height={16} aria-hidden="true" />
         </Button>
@@ -272,6 +276,30 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
           <Popover.Dialog className="flex w-72 max-w-[92vw] flex-col items-start gap-2">
             {picker}
             {statusInfo}
+            <div className="flex w-full flex-wrap gap-2 border-t border-separator pt-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                isDisabled={working}
+                onPress={() => {
+                  sendCommand('/compact')
+                }}
+              >
+                {t('workspace.compactChat')}
+              </Button>
+              <Button
+                size="sm"
+                variant="danger-soft"
+                isDisabled={working}
+                onPress={() => {
+                  // The popup closes first: the question is its own dialog, outside the popup.
+                  setInfoOpen(false)
+                  setConfirmingClear(true)
+                }}
+              >
+                {t('workspace.clearChat')}
+              </Button>
+            </div>
           </Popover.Dialog>
         </Popover.Content>
       </Popover>
@@ -291,6 +319,17 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
       consumeEchoes(session, messages)
     }
   }, [shown, messages, queued, session])
+
+  // Compact and Clear go out as the typed commands would, echoed in the chat like any prompt.
+  function sendCommand(command: '/compact' | '/clear'): void {
+    setInfoOpen(false)
+    setCommandError(null)
+    addEcho(session, command, messages === undefined ? null : newestUserId(messages))
+    sendPrompt(session, command).catch((error: unknown) => {
+      dropEchoes(session)
+      setCommandError(actionErrorText(error))
+    })
+  }
 
   // The refetch shows the real state: a stale request card disappears, and its error with it.
   async function settle(id: string, action: () => Promise<void>): Promise<void> {
@@ -450,6 +489,24 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
             </span>
           </div>
         )}
+        {commandError === null ? null : (
+          <p role="alert" className="px-3 pb-1 text-xs text-danger">
+            {commandError}
+          </p>
+        )}
+        {confirmingClear ? (
+          <ConfirmDialog
+            message={t('workspace.clearChatQuestion')}
+            confirmLabel={t('workspace.clearChatConfirm')}
+            onConfirm={() => {
+              setConfirmingClear(false)
+              sendCommand('/clear')
+            }}
+            onCancel={() => {
+              setConfirmingClear(false)
+            }}
+          />
+        ) : null}
         <SelectionQuote
           list={listRef}
           onQuote={(text) => {

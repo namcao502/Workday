@@ -1099,6 +1099,11 @@ export const en = {
     stoppedByYou: 'Stopped by you',
     submit: 'Submit',
     suggestions: 'Suggestions',
+    clearChat: 'Clear...',
+    clearChatConfirm: 'Clear',
+    clearChatQuestion:
+      'Start a new conversation? Claude forgets everything in this one. It stays saved, and /resume opens it again.',
+    compactChat: 'Compact',
     sessionInfo: 'Session info',
     switchModel: 'Switch model',
     thatIsNotATicketKey: 'That is not a ticket key',

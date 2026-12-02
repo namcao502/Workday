@@ -561,3 +561,56 @@ it('selecting text in a reply offers Quote, which puts it in the prompt box to a
   expect(screen.getByRole('textbox')).toHaveValue('> Option two is safer.\n\n')
   expect(screen.queryByRole('button', { name: 'Quote' })).not.toBeInTheDocument()
 })
+
+it('Compact in the session popup sends /compact at once', async () => {
+  const fetchMock = stubChat({ model: 'claude-sonnet-5-5' })
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  const info = await openSessionInfo()
+  fireEvent.click(within(info).getByRole('button', { name: 'Compact' }))
+  await waitFor(() => {
+    expect(posts(fetchMock)).toEqual([
+      { url: '/api/workspace/sessions/claude/prompt', body: { text: '/compact', images: [] } },
+    ])
+  })
+})
+
+it('Clear asks first, and only a confirm sends /clear', async () => {
+  const fetchMock = stubChat({ model: 'claude-sonnet-5-5' })
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  fireEvent.click(within(await openSessionInfo()).getByRole('button', { name: 'Clear...' }))
+  const ask = await screen.findByRole('dialog', { name: 'Clear' })
+  expect(ask).toHaveTextContent('/resume')
+  fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }))
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog', { name: 'Clear' })).toBeNull()
+  })
+  expect(posts(fetchMock)).toEqual([])
+  fireEvent.click(within(await openSessionInfo()).getByRole('button', { name: 'Clear...' }))
+  fireEvent.click(
+    within(await screen.findByRole('dialog', { name: 'Clear' })).getByRole('button', {
+      name: 'Clear',
+    }),
+  )
+  await waitFor(() => {
+    expect(posts(fetchMock)).toEqual([
+      { url: '/api/workspace/sessions/claude/prompt', body: { text: '/clear', images: [] } },
+    ])
+  })
+})
+
+it('Compact and Clear wait while Claude works', async () => {
+  stubChat({ model: 'claude-sonnet-5-5', working: true })
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  const info = await openSessionInfo()
+  expect(within(info).getByRole('button', { name: 'Compact' })).toBeDisabled()
+  expect(within(info).getByRole('button', { name: 'Clear...' })).toBeDisabled()
+})
+
+it('a failed Compact says why', async () => {
+  stubChat({ model: 'claude-sonnet-5-5' }, () =>
+    jsonResponse({ ok: false, error: { code: 'worktreeMissing' } }, 409),
+  )
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  fireEvent.click(within(await openSessionInfo()).getByRole('button', { name: 'Compact' }))
+  expect(await screen.findByText('The ticket has no worktree yet')).toBeInTheDocument()
+})

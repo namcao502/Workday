@@ -1097,6 +1097,11 @@ export const vi: Messages = {
     stoppedByYou: 'Bạn đã dừng yêu cầu',
     submit: 'Gửi',
     suggestions: 'Gợi ý',
+    clearChat: 'Xóa ngữ cảnh...',
+    clearChatConfirm: 'Xóa ngữ cảnh',
+    clearChatQuestion:
+      'Bắt đầu cuộc trò chuyện mới? Claude sẽ quên toàn bộ ngữ cảnh hiện tại. Cuộc cũ vẫn được lưu, mở lại được bằng /resume.',
+    compactChat: 'Thu gọn',
     sessionInfo: 'Thông tin phiên',
     switchModel: 'Đổi model',
     thatIsNotATicketKey: 'Đó không phải mã ticket',
