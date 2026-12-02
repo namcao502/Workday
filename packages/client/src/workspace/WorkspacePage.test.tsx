@@ -143,6 +143,32 @@ it('the + menu forgets a recent folder without opening it; the dev repo has no r
   expect(fetchMock.mock.calls.some(([url]) => url === '/api/workspace/terminals')).toBe(false)
 })
 
+it('Delete on a focused recent folder forgets it; on the dev repo it does nothing', async () => {
+  const fetchMock = stubWorkspace(view())
+  renderWithQuery(<WorkspacePage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'New terminal' }))
+  fireEvent.keyDown(await screen.findByRole('menuitem', { name: 'Dev repo' }), { key: 'Delete' })
+  fireEvent.keyDown(screen.getByRole('menuitem', { name: /^Notes/ }), { key: 'Delete' })
+  // Focus moves on before the item goes, or the menu loses it and closes.
+  expect(document.activeElement).toBe(
+    screen.getByRole('menuitem', { name: 'Choose another folder...' }),
+  )
+  await waitFor(() => {
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/workspace/recent-folders',
+      expect.objectContaining({
+        method: 'DELETE',
+        body: JSON.stringify({ folder: 'C:\\Work\\Notes' }),
+      }),
+    )
+  })
+  const deletes = fetchMock.mock.calls.filter(
+    ([url, init]) => url === '/api/workspace/recent-folders' && init?.method === 'DELETE',
+  )
+  expect(deletes).toHaveLength(1)
+  expect(fetchMock.mock.calls.some(([url]) => url === '/api/workspace/terminals')).toBe(false)
+})
+
 it('a forgotten folder can be put back from the undo toast, at its old place', async () => {
   const fetchMock = stubWorkspace(view({ recentFolders: ['C:\\Work\\A', 'C:\\Work\\Notes'] }))
   renderWithQuery(

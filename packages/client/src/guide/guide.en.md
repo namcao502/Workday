@@ -35,7 +35,7 @@ Four views: **Working**, **Available**, **Done**, **Dismissed**.
 ## Workspace
 
 Each ticket you open is a tab. Close a tab with × or a middle click. The **+** after the tabs opens Claude in the dev repo,
-a folder you used before (× drops it from the list) or another folder.
+a folder you used before (× or **Delete** drops it from the list) or another folder.
 
 - **Tab header**: key, summary, status, due, ETA, hours logged, PR button, **Ready to Test**, **VS Code**.
 - **Right half** is Claude, **left half** is one of three views:

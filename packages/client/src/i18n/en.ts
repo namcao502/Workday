@@ -724,6 +724,7 @@ export const en = {
     previousOrNextImage: 'Previous or next image',
     reloadTheData: 'Reload the data, not the page (app window)',
     reloadThePage: 'Reload the page',
+    removeARecentFolder: 'Remove a recent folder (in the + menu)',
     resizeThePanes: 'Resize the panes (on the middle line)',
     selectThePane: 'Select the whole pane',
     send: 'Send',

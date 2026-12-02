@@ -31,6 +31,7 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
       { keys: ['Ctrl+A'], label: 'shortcuts.selectThePane' },
       { keys: ['Alt+↑', 'Alt+↓'], label: 'shortcuts.previousOrNextFile' },
       { keys: ['←', '→'], label: 'shortcuts.resizeThePanes' },
+      { keys: ['Delete'], label: 'shortcuts.removeARecentFolder' },
     ],
   },
   {

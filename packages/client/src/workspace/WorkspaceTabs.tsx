@@ -22,6 +22,8 @@ function stopPropagation(event: React.SyntheticEvent): void {
   event.stopPropagation()
 }
 
+const RECENT_PREFIX = 'recent:'
+
 interface AddMenuProps {
   readonly recentFolders: readonly string[]
   readonly onAdd: (folder: string | null) => void
@@ -36,8 +38,29 @@ function AddTerminalMenu({ recentFolders, onAdd, onForget }: AddMenuProps): Reac
     onAdd(folder)
   }
 
+  // Delete on a focused recent folder forgets it. A menu item takes no key handler, but the event reaches this div
+  // through the popover's portal, and the focused item carries its id in data-key.
+  function forgetOnDelete(event: React.KeyboardEvent): void {
+    if (event.key !== 'Delete' || !(event.target instanceof HTMLElement)) {
+      return
+    }
+    const item = event.target.closest('[data-key]')
+    const key = item?.getAttribute('data-key') ?? ''
+    if (item === null || !key.startsWith(RECENT_PREFIX)) {
+      return
+    }
+    event.preventDefault()
+    // Focus moves to a neighbour first: a focused item that disappears takes the focus with it and closes the menu.
+    // The last item ("Choose another folder") always follows a recent folder.
+    const neighbour = item.nextElementSibling ?? item.previousElementSibling
+    if (neighbour instanceof HTMLElement) {
+      neighbour.focus()
+    }
+    onForget(key.slice(RECENT_PREFIX.length))
+  }
+
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-1" onKeyDownCapture={forgetOnDelete}>
       <Dropdown>
         <Button isIconOnly variant="secondary" size="sm" aria-label={t('workspace.newTerminal')}>
           <Plus />
@@ -56,7 +79,7 @@ function AddTerminalMenu({ recentFolders, onAdd, onForget }: AddMenuProps): Reac
             {recentFolders.map((folder) => (
               <Dropdown.Item
                 key={folder}
-                id={`recent:${folder}`}
+                id={`${RECENT_PREFIX}${folder}`}
                 className="group"
                 textValue={folderName(folder)}
                 onAction={() => {

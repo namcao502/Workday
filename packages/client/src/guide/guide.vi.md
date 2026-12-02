@@ -33,7 +33,7 @@ Bốn view: **Đang làm**, **Có thể nhận**, **Xong**, **Đã bỏ qua**.
 ## Không gian làm việc
 
 Mỗi ticket bạn mở là một tab. Đóng tab bằng × hoặc chuột giữa. Nút **+** cuối dãy tab mở Claude trong dev repo, một thư
-mục từng dùng (× để xóa khỏi danh sách) hoặc thư mục khác.
+mục từng dùng (× hoặc **Delete** để xóa khỏi danh sách) hoặc thư mục khác.
 
 - **Dòng đầu tab**: mã, tóm tắt, trạng thái, hạn, ETA, giờ đã log, nút PR, **Ready to Test**, **VS Code**.
 - **Nửa phải** là Claude, **nửa trái** là một trong ba view:

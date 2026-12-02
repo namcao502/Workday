@@ -727,6 +727,7 @@ export const vi: Messages = {
     previousOrNextImage: 'Ảnh trước hoặc sau',
     reloadTheData: 'Tải lại dữ liệu, không tải lại trang (cửa sổ app)',
     reloadThePage: 'Tải lại trang',
+    removeARecentFolder: 'Xóa thư mục từng dùng (trong menu +)',
     resizeThePanes: 'Đổi độ rộng hai nửa (trên đường chia giữa)',
     selectThePane: 'Chọn hết nội dung nửa trái',
     send: 'Gửi',
