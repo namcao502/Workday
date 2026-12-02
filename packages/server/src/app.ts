@@ -82,6 +82,15 @@ export async function createApp(deps: AppDeps): Promise<FastifyInstance> {
   const app: FastifyInstance = vpn === undefined ? Fastify() : Fastify<Server>({ https: vpn.tls })
   const allowedHosts = allowedHostHeaders({ port: deps.port, dev: deps.dev })
 
+  // Blocks clickjacking: a page on another site could frame the app in a hidden iframe and steer the clicks.
+  // A route that sets its own CSP (the raw image sandbox) keeps it.
+  app.addHook('onSend', async (_request, reply) => {
+    void reply.header('x-frame-options', 'DENY').header('x-content-type-options', 'nosniff')
+    if (!reply.hasHeader('content-security-policy')) {
+      void reply.header('content-security-policy', "frame-ancestors 'none'")
+    }
+  })
+
   // Blocks DNS rebinding: a page on another domain pointed at 127.0.0.1 sends its own Host.
   app.addHook('onRequest', async (request, reply) => {
     const { host } = request.headers

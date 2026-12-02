@@ -54,6 +54,23 @@ describe('createApp', () => {
     expect(offline.body).toBe('<title>Offline</title>')
   })
 
+  it('every response forbids framing and MIME sniffing, the page and the api alike', async () => {
+    const app = await buildApp(true)
+    for (const url of ['/', '/board/today', '/api/health', '/api/nope']) {
+      const response = await app.inject({ url, headers: LOOPBACK_HEADERS })
+      expect(response.headers['x-frame-options']).toBe('DENY')
+      expect(response.headers['content-security-policy']).toBe("frame-ancestors 'none'")
+      expect(response.headers['x-content-type-options']).toBe('nosniff')
+    }
+  })
+
+  it('a refused request carries the framing headers too', async () => {
+    const app = await buildApp(true)
+    const response = await app.inject({ url: '/', headers: { host: 'evil.example' } })
+    expect(response.statusCode).toBe(403)
+    expect(response.headers['x-frame-options']).toBe('DENY')
+  })
+
   it('an unknown api route returns a JSON 404, never index.html', async () => {
     const app = await buildApp(true)
     const response = await app.inject({ url: '/api/nope', headers: LOOPBACK_HEADERS })
