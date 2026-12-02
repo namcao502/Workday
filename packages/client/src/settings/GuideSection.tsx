@@ -6,6 +6,7 @@ import guideEn from '../guide/guide.en.md?raw'
 import guideVi from '../guide/guide.vi.md?raw'
 import { INTRO_ID, splitGuide } from '../guide/guideSections.js'
 import { getLanguage, t } from '../i18n.js'
+import { openShortcuts } from '../shell/shortcuts.js'
 import { COPY_BLOCKS } from '../ui/markdownBlocks.js'
 import { Section } from '../ui/Section.js'
 
@@ -32,6 +33,9 @@ export function GuideSection(): React.JSX.Element {
   return (
     <Section title={t('settings.guide')}>
       {intro === undefined ? null : <GuideMarkdown text={intro.body} />}
+      <Button size="sm" variant="secondary" className="self-start" onPress={openShortcuts}>
+        {t('shortcuts.keyboardShortcuts')}
+      </Button>
       {/* Contents: a bar pinned to the top of the guide while the chapters scroll under it. */}
       <nav
         aria-label={t('settings.contents')}

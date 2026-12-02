@@ -7,8 +7,8 @@ Workday gom ticket Jira, pull request, Claude và thread Teams của bạn vào 
   **Alt+5** mở từng trang theo thứ tự đó; **Alt+W** nhảy tới phiên Claude kế tiếp đang chờ bạn.
 - **Thanh trên cùng**: các nút của trang đang mở.
 - **Chuông** (góc phải): mọi thông báo. Có việc chạy nền thì chuông xoay, việc đó nằm ở mục **Đang chạy**.
-- **Esc** xóa ô đang gõ. Trong cửa sổ app, **F5** tải lại dữ liệu chứ không tải lại trang. Rê
-  chuột lên gần như mọi thứ để xem chi tiết.
+- **?** hiện mọi phím tắt (hoặc nút **Phím tắt** ở trên). **Esc** xóa ô đang gõ. Trong cửa sổ app, **F5** tải lại dữ
+  liệu chứ không tải lại trang. Rê chuột lên gần như mọi thứ để xem chi tiết.
 
 ## Ticket
 

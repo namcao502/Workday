@@ -8,8 +8,8 @@ Workday puts your Jira tickets, pull requests, Claude and Teams threads in one w
 - **Top bar**: the buttons of the page you are on.
 - **Bell** (top right): every notice. While a job runs in the background the bell spins and the job sits under **Running
   now**.
-- **Esc** clears the field you are typing in. In the app window **F5** reloads the data, not the page. Hover almost
-  anything for details.
+- **?** lists every keyboard shortcut (also the **Keyboard shortcuts** button above). **Esc** clears the field you are
+  typing in. In the app window **F5** reloads the data, not the page. Hover almost anything for details.
 
 ## Tickets
 
