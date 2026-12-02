@@ -1,0 +1,54 @@
+import { SEASONS } from '@workday/core'
+import { render, screen } from '@testing-library/react'
+import { expect, it } from 'vitest'
+import { Sidebar } from '../shell/Sidebar.js'
+import { SeasonBadge } from './SeasonBadge.js'
+import { seasonScene, seasonTile } from './seasonScenes.js'
+
+it('draws nothing when no season is shown', () => {
+  const { container } = render(<SeasonBadge season={null} collapsed={false} moving={false} />)
+  expect(container).toBeEmptyDOMElement()
+})
+
+it('a wide sidebar gets the wide scene, named by its season', () => {
+  render(<SeasonBadge season="tet" collapsed={false} moving={false} />)
+  const badge = screen.getByTestId('season-badge')
+  expect(badge).toHaveAttribute('data-variant', 'wide')
+  expect(badge).toHaveAttribute('title', 'Lunar New Year')
+  expect(badge.querySelector('svg')).toHaveAttribute('viewBox', '0 0 184 64')
+})
+
+it('a collapsed sidebar gets the small tile', () => {
+  render(<SeasonBadge season="winter" collapsed moving={false} />)
+  const badge = screen.getByTestId('season-badge')
+  expect(badge).toHaveAttribute('data-variant', 'tile')
+  expect(badge.querySelector('svg')).toHaveAttribute('viewBox', '0 0 40 40')
+})
+
+it('the motifs sway only when the season effects are full', () => {
+  const { rerender } = render(<SeasonBadge season="autumn" collapsed={false} moving />)
+  expect(screen.getByTestId('season-badge')).toHaveClass('season-badge--moving')
+  rerender(<SeasonBadge season="autumn" collapsed={false} moving={false} />)
+  expect(screen.getByTestId('season-badge')).not.toHaveClass('season-badge--moving')
+})
+
+it('every season has its own scene and tile', () => {
+  expect(new Set(SEASONS.map(seasonScene)).size).toBe(SEASONS.length)
+  expect(new Set(SEASONS.map(seasonTile)).size).toBe(SEASONS.length)
+})
+
+it('the sidebar shows the season right above Settings', () => {
+  render(<Sidebar current="tickets" onSelect={() => {}} season="spring" seasonMoving={false} />)
+  const badge = screen.getByTestId('season-badge')
+  const settings = screen.getByRole('button', { name: 'Settings' })
+  expect(badge.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(badge.nextElementSibling?.contains(settings)).toBe(true)
+})
+
+it('Christmas is drawn as a red and white striped candy cane', () => {
+  for (const markup of [seasonScene('christmas'), seasonTile('christmas')]) {
+    expect(markup).toContain("data-motif='candy-cane'")
+    // Round caps would cover the white gaps between the stripes.
+    expect(markup).toContain("stroke-dasharray='1.4 1.4' stroke-linecap='butt'")
+  }
+})

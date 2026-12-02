@@ -1,39 +1,13 @@
-import {
-  SEASONS,
-  type Season,
-  type SeasonEffects,
-  type SeasonSetting,
-  type SettingsView,
-} from '@workday/core'
+import { SEASONS, type SeasonEffects, type SeasonSetting, type SettingsView } from '@workday/core'
 import { useSaveSettings } from '../api/useSettings.js'
 import { t, type Language } from '../i18n.js'
+import { seasonName } from '../season/seasonName.js'
 import { useActiveSeason } from '../season/useActiveSeason.js'
 import { Section } from '../ui/Section.js'
 import { Segmented } from '../ui/Segmented.js'
 
 type Theme = SettingsView['config']['theme']
 type OnOff = 'on' | 'off'
-
-export function seasonName(season: Season): string {
-  switch (season) {
-    case 'spring':
-      return t('settings.spring')
-    case 'summer':
-      return t('settings.summer')
-    case 'autumn':
-      return t('settings.autumn')
-    case 'winter':
-      return t('settings.winter')
-    case 'christmas':
-      return t('settings.christmas')
-    case 'tet':
-      return t('settings.tet')
-    case 'midautumn':
-      return t('settings.midAutumn')
-    case 'rain':
-      return t('settings.rain')
-  }
-}
 
 export function GeneralSection({
   settings,

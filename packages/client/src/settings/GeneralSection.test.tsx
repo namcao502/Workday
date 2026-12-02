@@ -2,7 +2,8 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { shuffledSeason } from '@workday/core'
 import { jsonResponse, renderWithQuery, sentJson, settingsView, stubFetch } from '../testSupport.js'
-import { GeneralSection, seasonName } from './GeneralSection.js'
+import { seasonName } from '../season/seasonName.js'
+import { GeneralSection } from './GeneralSection.js'
 
 afterEach(() => {
   vi.useRealTimers()

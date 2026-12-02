@@ -441,7 +441,7 @@ export const en = {
     couldNotSaveTheNoticeSettings: 'Could not save the notice settings',
     holidays: 'Public holidays',
     holidaysHint:
-      'Days off for everyone: no log reminder, and the week counts them as off. Lunar holidays (Tet 5 days, Hung Kings), the second National Day day and make-up days move each year; add them as dates.',
+      'Days off for everyone: no log reminder, and the week counts them as off. Lunar holidays (Lunar New Year 5 days, Hung Kings), the second National Day day and make-up days move each year; add them as dates.',
     holidayDate: 'Holiday date',
     holidayName: 'Name (optional)',
     everyYear: 'Every year',
@@ -627,7 +627,7 @@ export const en = {
     teamsMentions: 'Teams mentions',
     testPushFailed: 'Test push failed',
     testPushSent: 'Test push sent',
-    tet: 'Tet',
+    tet: 'Lunar New Year',
     theAddressOfTheHrmMcp: 'The address of the HRM MCP server',
     theAddressYouOpenJiraAt: 'The address you open Jira at, without a path',
     theAppAndItsApi: 'The app and its API',

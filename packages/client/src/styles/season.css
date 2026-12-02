@@ -74,8 +74,29 @@ html[data-season='rain']:not([data-season-effects='off']) .notice-bell::after {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(18 15) rotate(0) scale(.9) translate(-30 -12)'%3E%3Cpath d='M21 12.4 Q17.4 12.4 17.6 9.4 Q17.8 6.2 21.4 6.6 Q22.6 2.6 27 3 Q30.4 0.6 34 3.4 Q38.6 2.6 39.4 6.8 Q42.8 7.2 42.4 10 Q42 12.4 38.8 12.4Z' fill='%23cfd9e4' stroke='%23a7b6c6' stroke-width='.8'/%3E%3Cpath d='M24.6 15 v2.2 M30 15.6 v2.4 M35.4 15 v2.2' stroke='%234a86c5' stroke-width='1.6' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
 }
 
+/* The sidebar's season picture (SeasonBadge.tsx): at the full effect level each motif sways gently around its own
+   center, out of step with its neighbours (each has its own delay). */
+.season-badge--moving .season-motif {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: season-sway 4.2s ease-in-out infinite alternate;
+}
+
+@keyframes season-sway {
+  from {
+    transform: rotate(-7deg) translateY(-0.6px);
+  }
+  to {
+    transform: rotate(7deg) translateY(0.6px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .season-fade-in {
+    animation: none;
+  }
+
+  .season-badge--moving .season-motif {
     animation: none;
   }
 }

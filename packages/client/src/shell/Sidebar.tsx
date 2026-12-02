@@ -1,6 +1,8 @@
+import type { Season } from '@workday/core'
 import { Badge, buttonVariants } from '@heroui/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { t } from '../i18n.js'
+import { SeasonBadge } from '../season/SeasonBadge.js'
 import { PageIcon } from './pageIcons.js'
 import { PAGE_IDS, pageLabel, type PageId } from './pages.js'
 import { Tip } from '../ui/Tip.js'
@@ -14,6 +16,8 @@ interface NavProps {
   readonly boardBadge?: number // to-dos that need the user now
   readonly settingsBadge?: number // a knowledge scan ended badly and was not seen yet
   readonly collapsed?: boolean // icon rail: labels become tooltips, a badge becomes a dot
+  readonly season?: Season | null // its picture sits above Settings
+  readonly seasonMoving?: boolean
 }
 
 const PULSE_MS = 1200
@@ -116,6 +120,8 @@ export function Sidebar({
   boardBadge = 0,
   settingsBadge = 0,
   collapsed = false,
+  season = null,
+  seasonMoving = false,
 }: NavProps): React.JSX.Element {
   const mainPages = pages.filter((page) => page !== 'settings')
   const item = (page: PageId): React.JSX.Element => (
@@ -158,7 +164,10 @@ export function Sidebar({
           </div>
         ))}
       </div>
-      {pages.includes('settings') ? <div className="mt-auto">{item('settings')}</div> : null}
+      <div className="mt-auto">
+        <SeasonBadge season={season} collapsed={collapsed} moving={seasonMoving} />
+        {pages.includes('settings') ? item('settings') : null}
+      </div>
     </nav>
   )
 }

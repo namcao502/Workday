@@ -204,3 +204,25 @@ it('from 720 to 1023px the sidebar starts as icons, and the menu button opens it
   expect(within(sidebar).getByRole('button', { name: 'Timesheet' }).textContent).toBe('Timesheet')
   expect(localStorage.getItem('workday.sidebarCollapsed')).toBeNull()
 })
+
+function settingsWithSeason(seasonEffects: 'full' | 'off'): unknown {
+  const base = connectedSettings()
+  return { ...base, config: { ...base.config, season: 'midautumn', seasonEffects } }
+}
+
+it('the season shows above Settings, and not when its effects are off', async () => {
+  stubMatchMedia(false)
+  stubFetch((url) =>
+    url === '/api/settings' ? jsonResponse(settingsWithSeason('full')) : jsonResponse({}, 500),
+  )
+  const { unmount } = renderWithQuery(<Shell page="tickets" />)
+  expect(await screen.findByTestId('season-badge')).toHaveClass('season-badge--moving')
+  unmount()
+  stubFetch((url) =>
+    url === '/api/settings' ? jsonResponse(settingsWithSeason('off')) : jsonResponse({}, 500),
+  )
+  renderWithQuery(<Shell page="tickets" />)
+  await screen.findByRole('navigation', { name: 'Pages' })
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(screen.queryByTestId('season-badge')).toBeNull()
+})

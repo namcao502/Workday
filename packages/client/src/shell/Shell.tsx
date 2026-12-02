@@ -15,6 +15,7 @@ import { CommandPaletteHost } from './CommandPaletteHost.js'
 import { TicketUpdateHost } from '../board/TicketUpdateHost.js'
 import { useNotices } from '../notices/useNotices.js'
 import { ShellConfirmHost } from './ShellConfirmHost.js'
+import { useSeasonShown } from '../season/useSeasonShown.js'
 import { Sidebar } from './Sidebar.js'
 import { TabBar } from './TabBar.js'
 import { TopBar } from './TopBar.js'
@@ -100,6 +101,7 @@ export function Shell({ page }: ShellProps): React.JSX.Element {
   const todoAttention = useWork().data?.attention ?? 0
   const alerts = useNotices(page)
   const schedulesDot = useSchedulesView(true).data?.scan.unseenBad === true
+  const shownSeason = useSeasonShown()
   useIdlePreload(LAZY_PAGE_LOADERS)
   useAutoHideScrollbars()
   return (
@@ -114,6 +116,8 @@ export function Shell({ page }: ShellProps): React.JSX.Element {
           workspaceBadge={waiting}
           boardBadge={todoAttention}
           collapsed={collapsed}
+          season={shownSeason.level === 'off' ? null : shownSeason.season}
+          seasonMoving={shownSeason.level === 'full'}
         />
       )}
       <div
