@@ -82,6 +82,13 @@ html[data-season='rain']:not([data-season-effects='off']) .notice-bell::after {
   animation: season-sway 4.2s ease-in-out infinite alternate;
 }
 
+/* About four buttons high: on a short window the picture would crowd the pages out, so it goes. */
+@media (max-height: 600px) {
+  .season-badge {
+    display: none;
+  }
+}
+
 @keyframes season-sway {
   from {
     transform: rotate(-7deg) translateY(-0.6px);

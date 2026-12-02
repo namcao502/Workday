@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { Sidebar } from '../shell/Sidebar.js'
 import { SeasonBadge } from './SeasonBadge.js'
-import { seasonScene, seasonTile } from './seasonScenes.js'
+import { seasonScene, seasonStrip } from './seasonScenes.js'
 
 it('draws nothing when no season is shown', () => {
   const { container } = render(<SeasonBadge season={null} collapsed={false} moving={false} />)
@@ -15,14 +15,14 @@ it('a wide sidebar gets the wide scene, named by its season', () => {
   const badge = screen.getByTestId('season-badge')
   expect(badge).toHaveAttribute('data-variant', 'wide')
   expect(badge).toHaveAttribute('title', 'Lunar New Year')
-  expect(badge.querySelector('svg')).toHaveAttribute('viewBox', '0 0 184 64')
+  expect(badge.querySelector('svg')).toHaveAttribute('viewBox', '0 0 184 180')
 })
 
-it('a collapsed sidebar gets the small tile', () => {
+it('a collapsed sidebar gets a tall strip, about four buttons high like the wide scene', () => {
   render(<SeasonBadge season="winter" collapsed moving={false} />)
   const badge = screen.getByTestId('season-badge')
-  expect(badge).toHaveAttribute('data-variant', 'tile')
-  expect(badge.querySelector('svg')).toHaveAttribute('viewBox', '0 0 40 40')
+  expect(badge).toHaveAttribute('data-variant', 'strip')
+  expect(badge.querySelector('svg')).toHaveAttribute('viewBox', '0 0 40 180')
 })
 
 it('the motifs sway only when the season effects are full', () => {
@@ -32,9 +32,9 @@ it('the motifs sway only when the season effects are full', () => {
   expect(screen.getByTestId('season-badge')).not.toHaveClass('season-badge--moving')
 })
 
-it('every season has its own scene and tile', () => {
+it('every season has its own scene and strip', () => {
   expect(new Set(SEASONS.map(seasonScene)).size).toBe(SEASONS.length)
-  expect(new Set(SEASONS.map(seasonTile)).size).toBe(SEASONS.length)
+  expect(new Set(SEASONS.map(seasonStrip)).size).toBe(SEASONS.length)
 })
 
 it('the sidebar shows the season right above Settings', () => {
@@ -46,7 +46,7 @@ it('the sidebar shows the season right above Settings', () => {
 })
 
 it('Christmas is drawn as a red and white striped candy cane', () => {
-  for (const markup of [seasonScene('christmas'), seasonTile('christmas')]) {
+  for (const markup of [seasonScene('christmas'), seasonStrip('christmas')]) {
     expect(markup).toContain("data-motif='candy-cane'")
     // Round caps would cover the white gaps between the stripes.
     expect(markup).toContain("stroke-dasharray='1.4 1.4' stroke-linecap='butt'")
