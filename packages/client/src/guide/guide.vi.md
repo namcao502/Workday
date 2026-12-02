@@ -4,7 +4,8 @@ Workday gom ticket Jira, pull request, Claude và thread Teams của bạn vào 
 ## Đi lại trong app
 
 - **Thanh bên**: Ticket, Không gian làm việc, Bảng công, Thống kê, Cài đặt. Nút ☰ thu nó lại còn icon. **Alt+1** đến
-  **Alt+5** mở từng trang theo thứ tự đó; **Alt+W** nhảy tới phiên Claude kế tiếp đang chờ bạn.
+  **Alt+5** mở từng trang theo thứ tự đó; **Alt+W** nhảy tới phiên Claude kế tiếp đang chờ bạn. **Ctrl+K** đi tới ticket,
+  tab, trang hoặc mục cài đặt: gõ một phần tên rồi Enter.
 - **Thanh trên cùng**: các nút của trang đang mở.
 - **Chuông** (góc phải): mọi thông báo. Có việc chạy nền thì chuông xoay, việc đó nằm ở mục **Đang chạy**.
 - **?** hiện mọi phím tắt (hoặc nút **Phím tắt** ở trên). **Esc** xóa ô đang gõ. Trong cửa sổ app, **F5** tải lại dữ

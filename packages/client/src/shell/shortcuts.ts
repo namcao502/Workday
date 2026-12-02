@@ -17,6 +17,7 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
     items: [
       { keys: ['Alt+1 … Alt+5'], label: 'shortcuts.openAPage' },
       { keys: ['Alt+W'], label: 'shortcuts.nextWaitingSession' },
+      { keys: ['Ctrl+K'], label: 'shortcuts.goToAnything' },
       { keys: ['F5', 'Ctrl+R'], label: 'shortcuts.reloadTheData' },
       { keys: ['Ctrl+F5'], label: 'shortcuts.reloadThePage' },
       { keys: ['Ctrl+click'], label: 'shortcuts.openALink' },
@@ -86,6 +87,17 @@ function isEditable(target: EventTarget | null): boolean {
     target instanceof HTMLInputElement ||
     target instanceof HTMLTextAreaElement ||
     target instanceof HTMLSelectElement
+  )
+}
+
+// Ctrl+K anywhere, unless a text editor already took it (the Teams composer adds a link with it).
+export function isCommandPaletteKey(event: KeyboardEvent): boolean {
+  return (
+    (event.ctrlKey || event.metaKey) &&
+    !event.altKey &&
+    !event.shiftKey &&
+    event.key.toLowerCase() === 'k' &&
+    !event.defaultPrevented
   )
 }
 

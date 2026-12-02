@@ -15,6 +15,7 @@ export interface TicketLauncher {
   readonly confirmRecreate: () => void
   readonly cancelRecreate: () => void
   readonly error: string | null
+  readonly clearError: () => void
 }
 
 // Start / Open from the Board: on success go to the ticket's tab, a warning travels with it.
@@ -64,5 +65,8 @@ export function useTicketLauncher(): TicketLauncher {
       setRecreateKey(null)
     },
     error,
+    clearError: () => {
+      setError(null)
+    },
   }
 }

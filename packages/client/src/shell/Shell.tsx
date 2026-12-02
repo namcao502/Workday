@@ -11,6 +11,7 @@ import { needsAttention } from '../timesheet/timesheetState.js'
 import { NoticeToasts } from '../notices/NoticeToasts.js'
 import { UndoHost } from '../ui/UndoHost.js'
 import { ShortcutsHost } from './ShortcutsHost.js'
+import { CommandPaletteHost } from './CommandPaletteHost.js'
 import { TicketUpdateHost } from '../board/TicketUpdateHost.js'
 import { useNotices } from '../notices/useNotices.js'
 import { ShellConfirmHost } from './ShellConfirmHost.js'
@@ -137,6 +138,7 @@ export function Shell({ page }: ShellProps): React.JSX.Element {
       <NoticeToasts alerts={alerts} />
       <UndoHost />
       <ShortcutsHost />
+      <CommandPaletteHost />
       <TicketUpdateHost />
       <ShellConfirmHost />
     </div>
