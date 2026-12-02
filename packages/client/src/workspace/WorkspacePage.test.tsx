@@ -4,6 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, stubFetch, type FetchMock } from '../testSupport.js'
 import { openWorkspaceFile } from './fileLinks.js'
 import { WorkspacePage } from './WorkspacePage.js'
+import { clearUndo } from '../ui/undo.js'
+import { UndoHost } from '../ui/UndoHost.js'
 
 function ticketTab(id: string, extra: readonly string[] = []): WorkspaceTab {
   return { id, kind: 'ticket', folder: null, sessions: [id, ...extra] }
@@ -44,6 +46,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  clearUndo()
   vi.unstubAllGlobals()
 })
 
@@ -138,6 +141,31 @@ it('the + menu forgets a recent folder without opening it; the dev repo has no r
     )
   })
   expect(fetchMock.mock.calls.some(([url]) => url === '/api/workspace/terminals')).toBe(false)
+})
+
+it('a forgotten folder can be put back from the undo toast, at its old place', async () => {
+  const fetchMock = stubWorkspace(view({ recentFolders: ['C:\\Work\\A', 'C:\\Work\\Notes'] }))
+  renderWithQuery(
+    <>
+      <WorkspacePage />
+      <UndoHost />
+    </>,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: 'New terminal' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove Notes from the list' }))
+  expect(await screen.findByText('Notes removed from the list')).toBeInTheDocument()
+  // The menu stays open for more removals; outside it is hidden until it closes.
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+  await waitFor(() => {
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/workspace/recent-folders',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ folder: 'C:\\Work\\Notes', index: 1 }),
+      }),
+    )
+  })
 })
 
 it('the workspace page renders no terminal and no .legacy-page', async () => {

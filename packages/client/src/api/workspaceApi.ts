@@ -49,6 +49,11 @@ export function forgetRecentFolder(folder: string): Promise<void> {
   return expectOk('DELETE', '/api/workspace/recent-folders', { folder })
 }
 
+// The undo of a forget: the folder goes back at its old place in the list.
+export function rememberRecentFolder(folder: string, index: number): Promise<void> {
+  return expectOk('POST', '/api/workspace/recent-folders', { folder, index })
+}
+
 export function closeTab(id: string): Promise<void> {
   return expectOk('DELETE', `/api/workspace/tabs/${encodeURIComponent(id)}`)
 }

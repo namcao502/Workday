@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { WorkspaceView } from '@workday/core'
-import type { FastifyInstance } from 'fastify'
+import type { FastifyInstance, LightMyRequestResponse } from 'fastify'
 import { afterEach, describe, expect, it } from 'vitest'
 import { buildRemoteApp, pairDevice, remoteHeaders } from '../testing/remoteTestApp.js'
 import { buildTestApp, LOOPBACK_HEADERS, type TestApp } from '../testing/testApp.js'
@@ -79,6 +79,39 @@ describe('workspace routes', () => {
       payload: { folder: 3 },
     })
     expect(bad.statusCode).toBe(400)
+  })
+
+  it('POST recent-folders puts a forgotten folder back where it was; a bad body is 400', async () => {
+    const { app } = await localApp()
+    const first = mkdtempSync(join(tmpdir(), 'workday-folder-'))
+    const second = mkdtempSync(join(tmpdir(), 'workday-folder-'))
+    const third = mkdtempSync(join(tmpdir(), 'workday-folder-'))
+    await postTerminal(app, first)
+    await postTerminal(app, second)
+    await postTerminal(app, third)
+    const forget = (folder: string): Promise<unknown> =>
+      app.inject({
+        method: 'DELETE',
+        url: '/api/workspace/recent-folders',
+        headers: LOOPBACK_HEADERS,
+        payload: { folder },
+      })
+    const remember = (payload: Record<string, unknown>): Promise<LightMyRequestResponse> =>
+      app.inject({
+        method: 'POST',
+        url: '/api/workspace/recent-folders',
+        headers: LOOPBACK_HEADERS,
+        payload,
+      })
+    await forget(second)
+    const restored = await remember({ folder: second, index: 1 })
+    expect(restored.statusCode).toBe(200)
+    expect(restored.json<WorkspaceView>().recentFolders).toEqual([third, second, first])
+    const again = await remember({ folder: second.toUpperCase(), index: 0 })
+    expect(again.json<WorkspaceView>().recentFolders).toEqual([third, second, first])
+    expect((await remember({ folder: 'relative', index: 0 })).statusCode).toBe(400)
+    expect((await remember({ folder: first, index: -1 })).statusCode).toBe(400)
+    expect((await remember({ folder: first })).statusCode).toBe(400)
   })
 
   it('DELETE a tab closes it; an unknown tab is 404', async () => {

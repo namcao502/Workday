@@ -66,6 +66,25 @@ export function registerWorkspaceRoutes(app: FastifyInstance, workspace: Workspa
     return workspace.view()
   })
 
+  // Undo of a forget: the folder goes back at its old place. Its shape only, like the forget.
+  app.post('/api/workspace/recent-folders', async (request, response) => {
+    const body = isRecord(request.body) ? request.body : {}
+    const { folder, index } = body
+    if (
+      typeof folder !== 'string' ||
+      !isAbsolute(folder) ||
+      typeof index !== 'number' ||
+      !Number.isInteger(index) ||
+      index < 0
+    ) {
+      return response
+        .code(400)
+        .send({ error: 'Body must be { folder: absolute path, index: number }' })
+    }
+    await workspace.rememberRecentFolder(folder, index)
+    return workspace.view()
+  })
+
   // A refusal is a 200 with ok: false, like the other outcomes; only a malformed key is a 400.
   const outcomeReply = (outcome: StartOutcome | OpenOutcome, response: FastifyReply): unknown =>
     !outcome.ok && 'error' in outcome && outcome.error.code === 'invalidKey'

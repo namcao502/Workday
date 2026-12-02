@@ -16,6 +16,7 @@ import { useCompact } from '../shell/useNarrow.js'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
 import { Page } from '../ui/Page.js'
 import { Segmented } from '../ui/Segmented.js'
+import { offerUndo } from '../ui/undo.js'
 import { BoardCards } from './BoardCard.js'
 import { BoardTable, type RowWork } from './BoardTable.js'
 import type { RowWorkspace } from './RowMenu.js'
@@ -40,6 +41,13 @@ import { SkeletonRows } from '../ui/Skeleton.js'
 import { EmptyState } from '../ui/EmptyState.js'
 
 const SEARCH_DEBOUNCE_MS = 200
+
+// The row actions that hide a ticket from the Working view, and the action that brings it back.
+const UNDO_OF: Partial<Record<BoardAction, BoardAction>> = { done: 'reopen', dismiss: 'restore' }
+
+function undoMessage(key: string, action: BoardAction): string {
+  return action === 'done' ? t('board.keyMarkedDone', { key }) : t('board.keyDismissed', { key })
+}
 
 function viewLabel(view: BoardViewId, count: number): string {
   switch (view) {
@@ -129,7 +137,15 @@ export function BoardPage(): React.JSX.Element {
   const act = useMutation({
     mutationFn: (request: { key: string; action: BoardAction }) =>
       boardAction(request.key, request.action),
-    onSuccess: showBoard,
+    onSuccess: (updated, request) => {
+      showBoard(updated)
+      const inverse = UNDO_OF[request.action]
+      if (inverse !== undefined) {
+        offerUndo(undoMessage(request.key, request.action), async () => {
+          showBoard(await boardAction(request.key, inverse))
+        })
+      }
+    },
   })
 
   const language = settings.data?.config.language ?? 'en'

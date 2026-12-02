@@ -28,7 +28,8 @@ import {
   withRemembered,
 } from './selection.js'
 import { requestNoticePermission } from './useClaudeNotices.js'
-import { tabLabel, WorkspaceTabs } from './WorkspaceTabs.js'
+import { folderName, tabLabel, WorkspaceTabs } from './WorkspaceTabs.js'
+import { offerUndo } from '../ui/undo.js'
 import './workspace.css'
 import { EmptyState } from '../ui/EmptyState.js'
 import { LoadError } from '../ui/LoadError.js'
@@ -228,7 +229,12 @@ export function WorkspacePage(): React.JSX.Element {
                 void actions.addTerminal(folder)
               }}
               onForgetFolder={(folder) => {
-                void actions.forgetRecentFolder(folder)
+                const index = view.recentFolders.indexOf(folder)
+                void actions.forgetRecentFolder(folder).then(() => {
+                  offerUndo(t('workspace.folderRemoved', { name: folderName(folder) }), () =>
+                    actions.rememberRecentFolder(folder, index),
+                  )
+                })
               }}
               onMove={(id, index) => {
                 void actions.moveTab(id, index)

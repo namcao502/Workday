@@ -203,6 +203,22 @@ export class WorkspaceService {
     })
   }
 
+  // Puts a folder back at the given place (the undo of a forget); one already listed stays where it is.
+  rememberRecentFolder(folder: string, index: number): Promise<void> {
+    return this.enqueue(() => {
+      const recent = this.state.recentFolders
+      if (recent.some((item) => item.toLowerCase() === folder.toLowerCase())) {
+        return Promise.resolve()
+      }
+      const at = Math.min(index, recent.length)
+      const recentFolders = [...recent.slice(0, at), folder, ...recent.slice(at)].slice(
+        0,
+        MAX_RECENT_FOLDERS,
+      )
+      return this.commit({ ...this.state, recentFolders }, true)
+    })
+  }
+
   // Drops a folder from the add-tab menu; an open tab in it stays open.
   forgetRecentFolder(folder: string): Promise<void> {
     return this.enqueue(() => {

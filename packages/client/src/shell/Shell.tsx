@@ -9,6 +9,7 @@ import { useWorkspace } from '../api/useWorkspace.js'
 import { useSchedulesView } from '../schedules/useSchedules.js'
 import { needsAttention } from '../timesheet/timesheetState.js'
 import { NoticeToasts } from '../notices/NoticeToasts.js'
+import { UndoHost } from '../ui/UndoHost.js'
 import { TicketUpdateHost } from '../board/TicketUpdateHost.js'
 import { useNotices } from '../notices/useNotices.js'
 import { ShellConfirmHost } from './ShellConfirmHost.js'
@@ -133,6 +134,7 @@ export function Shell({ page }: ShellProps): React.JSX.Element {
         />
       ) : null}
       <NoticeToasts alerts={alerts} />
+      <UndoHost />
       <TicketUpdateHost />
       <ShellConfirmHost />
     </div>

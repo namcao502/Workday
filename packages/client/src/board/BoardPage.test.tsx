@@ -2,6 +2,8 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import type { AppError, BoardRow, BoardView, SettingsView, WorkView } from '@workday/core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { BoardPage } from './BoardPage.js'
+import { clearUndo } from '../ui/undo.js'
+import { UndoHost } from '../ui/UndoHost.js'
 import { suggestion, workView } from './workTestSupport.js'
 import {
   jsonResponse,
@@ -104,6 +106,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  clearUndo()
   vi.unstubAllGlobals()
   window.location.hash = ''
   localStorage.clear()
@@ -159,6 +162,43 @@ it('Dismiss in the row menu calls the dismiss action', async () => {
   fireEvent.click(screen.getByRole('menuitem', { name: 'Dismiss' }))
   await waitFor(() => {
     expect(postedUrls(fetchMock)).toContain('/api/board/MDP-1/dismiss')
+  })
+})
+
+it('Dismiss offers an undo that restores the ticket', async () => {
+  const fetchMock = stubBackend({ board: TWO_VIEWS })
+  renderWithQuery(
+    <>
+      <BoardPage />
+      <UndoHost />
+    </>,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Actions for MDP-1' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Dismiss' }))
+  expect(await screen.findByText('MDP-1 dismissed')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  await waitFor(() => {
+    expect(postedUrls(fetchMock)).toContain('/api/board/MDP-1/restore')
+  })
+  await waitFor(() => {
+    expect(screen.queryByText('MDP-1 dismissed')).toBeNull()
+  })
+})
+
+it('Done offers an undo that reopens the ticket', async () => {
+  const fetchMock = stubBackend({ board: TWO_VIEWS })
+  renderWithQuery(
+    <>
+      <BoardPage />
+      <UndoHost />
+    </>,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Actions for MDP-1' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Done' }))
+  expect(await screen.findByText('MDP-1 marked done')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  await waitFor(() => {
+    expect(postedUrls(fetchMock)).toContain('/api/board/MDP-1/reopen')
   })
 })
 
