@@ -23,7 +23,8 @@ function slugify(title: string): string {
 // Splits on level-2 headings; the text before the first one comes back as the intro section.
 export function splitGuide(markdown: string): readonly GuideSection[] {
   const sections: GuideSection[] = []
-  const used = new Map<string, number>()
+  // The intro holds its id from the start, so a chapter titled "Intro" gets intro-2.
+  const used = new Map<string, number>([[INTRO_ID, 1]])
   let title = ''
   let id = INTRO_ID
   let body: string[] = []

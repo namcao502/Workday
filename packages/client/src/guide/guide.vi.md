@@ -1,5 +1,3 @@
-# Hướng dẫn NOIS Workday
-
 Workday gom ticket Jira, pull request, Claude và thread Teams của bạn vào một cửa sổ, và tự log giờ làm lên **HRM** và
 **TSC** mỗi ngày.
 
@@ -9,33 +7,37 @@ Workday gom ticket Jira, pull request, Claude và thread Teams của bạn vào 
   **Alt+5** mở từng trang theo thứ tự đó; **Alt+W** nhảy tới phiên Claude kế tiếp đang chờ bạn.
 - **Thanh trên cùng**: các nút của trang đang mở.
 - **Chuông** (góc phải): mọi thông báo. Có việc chạy nền thì chuông xoay, việc đó nằm ở mục **Đang chạy**.
-- **Esc** xóa ô đang gõ. Rê chuột lên gần như mọi thứ để xem chi tiết.
+- **Esc** xóa ô đang gõ. Trong cửa sổ app, **F5** tải lại dữ liệu chứ không tải lại trang. Rê
+  chuột lên gần như mọi thứ để xem chi tiết.
 
 ## Ticket
 
 Bốn view: **Đang làm**, **Có thể nhận**, **Xong**, **Đã bỏ qua**.
 
 - **Việc cần làm** (dòng trên cùng): những gì đang chờ bạn, theo ticket, mỗi việc một nút. Ví dụ Claude đang chờ, tin
-  Teams mới, comment PR, PR bị chặn, bug QC, PR cần bạn review, ticket quá hạn.
+  Teams mới, comment PR, PR bị chặn, bug QC, PR cần bạn review, ticket quá hạn. Tin Teams chưa trả lời quá 30 ngày rời
+  khỏi danh sách nhưng vẫn còn trong Không gian làm việc.
 - **Tìm kiếm**: lọc mọi view. Gõ mã ticket hoặc dán link Jira chưa có trên bảng, rồi bấm **Thêm**. Nhánh con không có
   ticket riêng thì gõ đúng tên nhánh (`MDP-9430-phase-2`).
 - **Kiểm tra ngay**: đọc Jira và PR liền. Bình thường app tự đọc vài phút một lần.
 - Mỗi dòng: mã, tóm tắt, PR, trạng thái, hạn, ETA, ưu tiên, menu ⋮.
 - **Nút PR**: chấm màu là trạng thái tệ nhất của các PR, số cam là comment chưa xử lý. Bấm để xem từng PR.
 - **Bắt đầu**: tạo worktree, mở tab ticket với Claude chạy câu lệnh bắt đầu, và đưa ticket vào hàng đợi giờ hôm nay.
-  Ticket mới được giao cho bạn tự bắt đầu ở lần kiểm tra kế tiếp.
-- **Ready to Test**: hiếm khi phải bấm. Khi PR dev merge, app tự chuyển ticket và báo bạn.
+  Ticket mới được giao cho bạn tự bắt đầu ở lần kiểm tra kế tiếp (tắt ở Cài đặt > Công việc > Không gian làm việc).
+- **Ready to Test**: hiếm khi phải bấm. Khi PR dev merge, app tự chuyển ticket theo luồng, và chuyển sang Ready to Test
+  khi deploy dev chạy xong. Cả hai lần app đều báo bạn.
 - **Có thể nhận**: ticket chưa ai nhận trong epic của tháng, tốt nhất trước. **Nhận** gán cho bạn, **Ẩn** bỏ khỏi danh
   sách. Chấm trên view này nghĩa là có ticket gấp bạn chưa xem.
 
 ## Không gian làm việc
 
-Mỗi ticket bạn mở là một tab. Đóng tab bằng × hoặc chuột giữa.
+Mỗi ticket bạn mở là một tab. Đóng tab bằng × hoặc chuột giữa. Nút **+** cuối dãy tab mở Claude trong dev repo, một thư
+mục từng dùng (× để xóa khỏi danh sách) hoặc thư mục khác.
 
 - **Dòng đầu tab**: mã, tóm tắt, trạng thái, hạn, ETA, giờ đã log, nút PR, **Ready to Test**, **VS Code**.
 - **Nửa phải** là Claude, **nửa trái** là một trong ba view:
   - **Thay đổi**: diff của ticket và comment PR. Bấm 💬 cạnh dòng để đọc comment ngay tại chỗ. Menu cạnh Làm mới để xem
-    riêng một PR.
+    riêng một PR. **Alt+↑** và **Alt+↓** chuyển sang file trước hoặc sau.
   - **File**: docs và file trong worktree, markdown được hiển thị đẹp.
   - **Teams**: đọc và trả lời thread của ticket, đính kèm file (kẹp giấy, dán hoặc kéo thả). Có tin mới thì Claude tự gợi
     ý câu trả lời.
@@ -59,7 +61,8 @@ Ticket trong **hàng đợi** được log tự động lên HRM và TSC lúc 6:
 - **Bảng tuần**: mỗi ngày một ô cho HRM và cho TSC. Xanh ✓ là đủ, đỏ là còn thiếu, viền đứt là chưa tới hạn, sọc tím là
   nghỉ. Bấm ô để chọn ngày đó. Dòng đỏ bên dưới liệt kê các ngày còn thiếu.
 - **Thẻ ngày**: đã log, đang trong hàng đợi (sửa giờ hoặc xóa ticket ở đây), nghỉ, hoặc chưa log gì.
-- Tới giờ auto-log mà hôm nay chưa có gì trong hàng đợi, app mở cửa sổ nhắc bạn (trừ ngày nghỉ).
+- Tới giờ auto-log mà hôm nay chưa có gì trong hàng đợi, app gửi thông báo nhắc và trang Bảng công hiện lời nhắc (trừ
+  ngày nghỉ).
 - Số đỏ trên thanh bên: số ngày cần bạn xử lý. Rê chuột để xem lý do.
 
 ## Thống kê
@@ -76,8 +79,9 @@ Bạn đã làm gì trong một khoảng ngày, theo từng ticket.
 
 - Mọi thông báo vào **chuông**. Khi cửa sổ đang mở, một **toast** hiện ngắn bên dưới.
 - Bấm thông báo có dấu **›** để tới đúng chỗ nó nói tới; chỗ đó nhấp nháy vài giây.
-- Khi cửa sổ không ở trên cùng, việc quan trọng còn hiện thông báo desktop và gửi sang điện thoại đã ghép nối.
-- Chọn kênh cho từng loại ở **Cài đặt > Chung > Thông báo**.
+- Mỗi loại thông báo có kênh riêng: toast, desktop, điện thoại. Chọn ở **Cài đặt > Chung > Thông báo**.
+- Điện thoại chỉ nhận thông báo khi bạn rời máy (khóa Windows, lâu không đụng máy, hoặc đóng app), hoặc khi thông báo
+  chưa đọc trên PC quá lâu. Đổi ở **Cài đặt > Chung > Điện thoại và PC**.
 - Thông báo tự thành đã đọc khi bạn xem chỗ nó nói tới. Đã đọc thì tự xóa sau 1 ngày, chưa đọc sau 7 ngày.
 
 ## Màu và dấu hiệu

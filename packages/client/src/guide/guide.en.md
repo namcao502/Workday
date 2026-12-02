@@ -1,5 +1,3 @@
-# NOIS Workday guide
-
 Workday puts your Jira tickets, pull requests, Claude and Teams threads in one window, and logs your hours to **HRM** and
 **TSC** every day.
 
@@ -10,33 +8,38 @@ Workday puts your Jira tickets, pull requests, Claude and Teams threads in one w
 - **Top bar**: the buttons of the page you are on.
 - **Bell** (top right): every notice. While a job runs in the background the bell spins and the job sits under **Running
   now**.
-- **Esc** clears the field you are typing in. Hover almost anything for details.
+- **Esc** clears the field you are typing in. In the app window **F5** reloads the data, not the page. Hover almost
+  anything for details.
 
 ## Tickets
 
 Four views: **Working**, **Available**, **Done**, **Dismissed**.
 
 - **To do** (the top row): what waits for you, by ticket, one button each. For example Claude waiting, a new Teams message,
-  PR comments, a blocked PR, a QC bug, a PR to review, an overdue ticket.
+  PR comments, a blocked PR, a QC bug, a PR to review, an overdue ticket. A Teams message unanswered for over 30 days
+  leaves the list but stays in the Workspace.
 - **Search**: filters every view. Type a ticket key or paste a Jira link that is not on the board, then press **Add**. For a
   sub-branch with no ticket of its own, type the branch name (`MDP-9430-phase-2`).
 - **Check now**: reads Jira and the PRs at once. Otherwise the app reads them every few minutes.
 - Each row: key, summary, PR, status, due, ETA, priority, ⋮ menu.
 - **PR button**: the dot is the worst state of the ticket's PRs, the orange number counts open comments. Click to see each PR.
 - **Start**: creates the worktree, opens the ticket tab with Claude running the start command, and queues the ticket for
-  today's hours. A ticket newly assigned to you starts by itself at the next check.
-- **Ready to Test**: rarely needed. Once the dev PR merges, the app moves the ticket itself and tells you.
+  today's hours. A ticket newly assigned to you starts by itself at the next check (turn it off in Settings > Work >
+  Workspace).
+- **Ready to Test**: rarely needed. Once the dev PR merges, the app walks the ticket up the flow, and moves it to Ready to
+  Test when the dev deploy finishes. It tells you either way.
 - **Available**: unassigned tickets in the month's epics, best first. **Take** assigns one to you, **Hide** drops it from the
   list. A dot on this view means an urgent ticket you have not seen.
 
 ## Workspace
 
-Each ticket you open is a tab. Close a tab with × or a middle click.
+Each ticket you open is a tab. Close a tab with × or a middle click. The **+** after the tabs opens Claude in the dev repo,
+a folder you used before (× drops it from the list) or another folder.
 
 - **Tab header**: key, summary, status, due, ETA, hours logged, PR button, **Ready to Test**, **VS Code**.
 - **Right half** is Claude, **left half** is one of three views:
   - **Changes**: the ticket's diff and PR comments. Click 💬 next to a line to read the comment in place. The menu next to
-    Refresh shows one PR alone.
+    Refresh shows one PR alone. **Alt+↑** and **Alt+↓** move to the previous or next file.
   - **Files**: docs and files in the worktree, markdown rendered.
   - **Teams**: read and answer the ticket's threads, attach files (paper clip, paste or drag). On a new message Claude
     suggests replies.
@@ -59,7 +62,8 @@ Tickets in the **queue** are logged to HRM and TSC at 6:00 PM by themselves (cha
 - **Week table**: one cell per day for HRM and for TSC. Green ✓ is complete, red is missing, dashed is not due yet, purple
   stripes are days off. Click a cell to pick that day. The red line below lists the missing days.
 - **Day cards**: logged, queued (edit hours or remove tickets here), off, or nothing logged.
-- At auto-log time, if today has nothing queued, the app opens its window to remind you (not on days off).
+- At auto-log time, if today has nothing queued, the app sends a reminder and the Timesheet page shows it (not on days
+  off).
 - The red number in the sidebar counts days that need you. Hover it for the reasons.
 
 ## Insights
@@ -76,8 +80,9 @@ What you worked on over a date range, by ticket.
 
 - Every notice goes to the **bell**. While the window is open, a short **toast** shows under it too.
 - Click a notice with a **›** to go where it points; that spot flashes for a few seconds.
-- When the window is not on top, important notices also show on the desktop and go to your paired phone.
-- Pick the channels per kind in **Settings > General > Notices**.
+- Each kind of notice has its own channels: toast, desktop, phone. Pick them in **Settings > General > Notices**.
+- The phone gets a notice only while you are away from the PC (Windows locked, idle, or the app closed), or when one
+  stays unread on the PC too long. Change it in **Settings > General > Phone and PC**.
 - A notice is read once you look at what it points to. Read notices clear after 1 day, unread ones after 7.
 
 ## Colors and marks

@@ -25,3 +25,8 @@ it('splitGuide gives duplicate titles distinct ids', () => {
   const sections = splitGuide('## Ticket\n\na\n\n## Ticket\n\nb\n\n## Ticket\n\nc')
   expect(sections.map((s) => s.id)).toEqual(['ticket', 'ticket-2', 'ticket-3'])
 })
+
+it('splitGuide never gives a chapter the intro id', () => {
+  const sections = splitGuide('Hello\n\n## Intro\n\nA')
+  expect(sections.map((s) => s.id)).toEqual(['intro', 'intro-2'])
+})
