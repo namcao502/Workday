@@ -10,7 +10,7 @@ export interface TunnelStatus {
 
 export interface TunnelProcess {
   onOutput(listener: (line: string) => void): void // stdout and stderr lines
-  onExit(listener: () => void): void
+  onExit(listener: (code: number | null) => void): void
   onError(listener: (error: Error) => void): void // the binary could not be started
   kill(): void
 }
@@ -22,19 +22,26 @@ export type SpawnTunnel = (
   env: NodeJS.ProcessEnv,
 ) => TunnelProcess
 
+export interface TunnelCommand {
+  readonly path: string
+  readonly args: readonly string[]
+  readonly env: NodeJS.ProcessEnv
+  readonly readyText: string // a line containing it means the tunnel is up
+  readonly secret: string | null // removed from every output line before it is kept
+  readonly name: string // "cloudflared" or "devtunnel", for "<name> not found at <path>"
+}
+
 export interface TunnelSupervisorDeps {
   readonly spawn?: SpawnTunnel
   readonly onChange?: () => void
 }
 
-const TUNNEL_ARGS = ['tunnel', '--no-autoupdate', 'run'] as const
-const REGISTERED_LINE = 'Registered tunnel connection'
 const RESTART_DELAYS_MS: readonly number[] = [5_000, 15_000, 60_000]
 const STABLE_AFTER_MS = 5 * 60_000
 const STOP_WAIT_MS = 5_000
 const DETAIL_MAX_LENGTH = 300
 
-function spawnCloudflared(
+export function spawnTunnelProcess(
   path: string,
   args: readonly string[],
   env: NodeJS.ProcessEnv,
@@ -47,7 +54,9 @@ function spawnCloudflared(
       }
     },
     onExit: (listener) => {
-      child.on('exit', listener)
+      child.on('exit', (code) => {
+        listener(code)
+      })
     },
     onError: (listener) => {
       child.on('error', listener)
@@ -58,7 +67,7 @@ function spawnCloudflared(
   }
 }
 
-// Runs `cloudflared tunnel run` while remote access is on and restarts it when it exits.
+// Runs a tunnel process (cloudflared or devtunnel) while remote access is on and restarts it when it exits.
 export class TunnelSupervisor {
   private state: TunnelState = 'off'
   private detail: string | null = null
@@ -72,17 +81,17 @@ export class TunnelSupervisor {
   private readonly spawnProcess: SpawnTunnel
 
   constructor(private readonly deps: TunnelSupervisorDeps = {}) {
-    this.spawnProcess = deps.spawn ?? spawnCloudflared
+    this.spawnProcess = deps.spawn ?? spawnTunnelProcess
   }
 
   status(): TunnelStatus {
     return { state: this.state, detail: this.detail }
   }
 
-  start(path: string, token: string): void {
+  start(command: TunnelCommand): void {
     this.halt()
     this.attempt = 0
-    this.launch(path, token, this.generation)
+    this.launch(command, this.generation)
   }
 
   // Resolves when the process has exited, or after 5s.
@@ -122,54 +131,54 @@ export class TunnelSupervisor {
     }
   }
 
-  private launch(path: string, token: string, generation: number): void {
+  private launch(command: TunnelCommand, generation: number): void {
     this.lastLine = null
     this.setStatus('starting', null)
-    const child = this.spawnProcess(path, TUNNEL_ARGS, { ...process.env, TUNNEL_TOKEN: token })
+    const child = this.spawnProcess(command.path, command.args, command.env)
     this.current = child
     this.stableTimer = setTimeout(() => {
       this.attempt = 0
     }, STABLE_AFTER_MS)
     child.onOutput((line) => {
       if (generation === this.generation) {
-        this.handleLine(line, token)
+        this.handleLine(line, command)
       }
     })
     child.onError(() => {
       if (generation === this.generation) {
         this.clearTimers()
         this.current = null
-        this.setStatus('failed', `cloudflared not found at ${path}`)
+        this.setStatus('failed', `${command.name} not found at ${command.path}`)
       }
     })
     child.onExit(() => {
       if (generation === this.generation && this.current === child) {
-        this.handleExit(path, token, generation)
+        this.handleExit(command, generation)
       }
     })
   }
 
-  private handleLine(line: string, token: string): void {
-    const text = line.split(token).join('').trim()
+  private handleLine(line: string, command: TunnelCommand): void {
+    const text = (command.secret === null ? line : line.split(command.secret).join('')).trim()
     if (text === '') {
       return
     }
     this.lastLine = text.slice(0, DETAIL_MAX_LENGTH)
-    if (text.includes(REGISTERED_LINE) && this.state !== 'running') {
+    if (text.includes(command.readyText) && this.state !== 'running') {
       this.setStatus('running', null)
     }
   }
 
-  private handleExit(path: string, token: string, generation: number): void {
+  private handleExit(command: TunnelCommand, generation: number): void {
     this.clearTimers()
     this.current = null
-    this.setStatus('failed', this.lastLine ?? 'cloudflared exited')
+    this.setStatus('failed', this.lastLine ?? `${command.name} exited`)
     const delay = RESTART_DELAYS_MS[Math.min(this.attempt, RESTART_DELAYS_MS.length - 1)] ?? 0
     this.attempt += 1
     this.restartTimer = setTimeout(() => {
       this.restartTimer = null
       if (generation === this.generation) {
-        this.launch(path, token, generation)
+        this.launch(command, generation)
       }
     }, delay)
   }

@@ -33,6 +33,7 @@ export function settingsView(overrides: Partial<SettingsView> = {}): SettingsVie
       timesheet: { logTime: '18:00', hrm: null, tsc: null },
       remote: null,
       vpn: null,
+      devTunnel: null,
       workspace: {
         devRepoPath: null,
         siblingRepoGlob: null,

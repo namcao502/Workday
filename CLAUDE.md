@@ -80,4 +80,6 @@ Each package has two tsconfigs: `tsconfig.json` (noEmit, includes tests; used by
   device may then call every route, like the PC. Only the pairing routes declare `config.access = { area: 'unpaired' }`.
 - A request over the VPN is accepted only from the allowed IP ranges and from a paired device, with the same full
   access; no Access JWT needed. Cloudflare stays fully supported next to it.
+- A request through Dev Tunnels is recognized by the configured Host and must come from a paired device; a request with
+  proxy headers that matches no surface is refused.
 - No `any` (lint error). English, ASCII punctuation in code, comments and docs.

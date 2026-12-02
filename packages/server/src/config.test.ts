@@ -14,6 +14,7 @@ import {
   loadSecrets,
   loadTunnelToken,
   NO_SECRETS,
+  parseDevTunnel,
   parseVpn,
   parseWorkspace,
   readFileSecrets,
@@ -53,6 +54,7 @@ describe('loadConfig', () => {
       jira: null,
       remote: null,
       vpn: null,
+      devTunnel: null,
       workspace: DEFAULT_WORKSPACE,
       azureDevOps: null,
       teams: { watchedChannels: [], postLeadName: null, postGreeting: null, dbReviewChannel: null },
@@ -292,6 +294,44 @@ describe('vpn config', () => {
     const reloaded = loadConfig(directory)
     expect(reloaded.remote).toEqual({ ...remote, cloudflaredPath: null })
     expect(reloaded.vpn).toEqual(loaded.vpn)
+  })
+})
+
+describe('parseDevTunnel', () => {
+  const DEV_TUNNEL = {
+    enabled: true,
+    tunnelId: 'abc123x.asse',
+    publicHost: 'ABC123X-4870.asse.devtunnels.ms',
+    cliPath: 'C:/tools/devtunnel.exe',
+  }
+
+  it('reads the shape and lowercases the host', () => {
+    expect(parseDevTunnel(DEV_TUNNEL)).toEqual({
+      ...DEV_TUNNEL,
+      publicHost: 'abc123x-4870.asse.devtunnels.ms',
+    })
+    expect(parseDevTunnel({ ...DEV_TUNNEL, enabled: undefined, cliPath: 3 })).toMatchObject({
+      enabled: false,
+      cliPath: null,
+    })
+  })
+
+  it('drops a host outside .devtunnels.ms or with a scheme, path or port', () => {
+    for (const publicHost of [
+      'workday.example.com',
+      'https://abc-4870.asse.devtunnels.ms',
+      'abc-4870.asse.devtunnels.ms/x',
+      'abc-4870.asse.devtunnels.ms:443',
+      'devtunnels.ms.evil.com',
+    ]) {
+      expect(parseDevTunnel({ ...DEV_TUNNEL, publicHost })).toBeNull()
+    }
+  })
+
+  it('drops a config missing a field', () => {
+    expect(parseDevTunnel({ ...DEV_TUNNEL, tunnelId: undefined })).toBeNull()
+    expect(parseDevTunnel({ ...DEV_TUNNEL, publicHost: undefined })).toBeNull()
+    expect(parseDevTunnel(null)).toBeNull()
   })
 })
 

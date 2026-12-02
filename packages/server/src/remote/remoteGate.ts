@@ -40,16 +40,28 @@ export function headerText(headers: IncomingHttpHeaders, name: string): string |
   return text === undefined || text === '' ? null : text
 }
 
-// Remote when the Host is the public host or any Cloudflare header is present; the tunnel adds them.
+export type RequestKind = 'local' | 'cloudflare' | 'devTunnel' | 'proxied'
+
+// 'proxied' is a forwarded request that matches no known tunnel (a Dev Tunnel in its default mode rewrites
+// Host to localhost but still sends x-forwarded-*); the gate refuses it.
 export function classifyRequest(
   headers: IncomingHttpHeaders,
-  publicHost: string | null,
-): 'local' | 'remote' {
-  if (TUNNEL_HEADERS.some((name) => headers[name] !== undefined)) {
-    return 'remote'
-  }
+  hosts: { readonly cloudflare: string | null; readonly devTunnel: string | null },
+): RequestKind {
   const host = (headers.host ?? '').toLowerCase().replace(/:\d+$/, '')
-  return publicHost !== null && host === publicHost ? 'remote' : 'local'
+  if (
+    TUNNEL_HEADERS.some((name) => headers[name] !== undefined) ||
+    (hosts.cloudflare !== null && host === hosts.cloudflare)
+  ) {
+    return 'cloudflare'
+  }
+  if (hosts.devTunnel !== null && host === hosts.devTunnel) {
+    return 'devTunnel'
+  }
+  if (headers['x-forwarded-for'] !== undefined || headers['x-forwarded-host'] !== undefined) {
+    return 'proxied'
+  }
+  return 'local'
 }
 
 export function readCookie(headers: IncomingHttpHeaders, name: string): string | null {
@@ -126,6 +138,21 @@ async function checkTunnel(
   return checkDevice(request, reply, remote, request.remoteOrigin)
 }
 
+// Dev Tunnels signs the user in before the request arrives, so there is no Access JWT step.
+function checkDevTunnel(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  remote: RemoteService,
+): FastifyReply | undefined {
+  const config = remote.devTunnelConfig
+  if (config === null || !config.enabled) {
+    return deny(reply, 403, 'remoteDisabled')
+  }
+  request.remoteOrigin = `https://${config.publicHost}`
+  request.remoteIp = headerText(request.headers, 'x-forwarded-for')?.split(',')[0]?.trim() ?? null
+  return checkDevice(request, reply, remote, request.remoteOrigin)
+}
+
 // A socket address may arrive IPv4-mapped (::ffff:10.0.0.5).
 function socketAddress(request: FastifyRequest): string {
   return request.socket.remoteAddress?.replace(/^::ffff:/i, '') ?? ''
@@ -168,11 +195,20 @@ export function registerRemoteGate(
       request.isRemote = true
       return checkVpn(request, reply, remote, surface)
     }
-    if (classifyRequest(request.headers, remote.config?.publicHost ?? null) === 'local') {
+    const kind = classifyRequest(request.headers, {
+      cloudflare: remote.config?.publicHost ?? null,
+      devTunnel: remote.devTunnelConfig?.publicHost ?? null,
+    })
+    if (kind === 'local') {
       return undefined
     }
     request.isRemote = true
-    return checkTunnel(request, reply, remote)
+    if (kind === 'proxied') {
+      return deny(reply, 403, 'forbidden')
+    }
+    return kind === 'devTunnel'
+      ? checkDevTunnel(request, reply, remote)
+      : checkTunnel(request, reply, remote)
   })
 
   // Records the route pattern only: never the real URL or the body.

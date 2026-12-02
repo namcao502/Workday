@@ -85,6 +85,13 @@ export interface VpnConfig {
   readonly allowedRanges: readonly string[] // IPv4 CIDR, "10.20.0.0/16"
 }
 
+export interface DevTunnelConfig {
+  readonly enabled: boolean
+  readonly tunnelId: string // "abc123x.asse"
+  readonly publicHost: string // "abc123x-4870.asse.devtunnels.ms", no scheme
+  readonly cliPath: string | null // null = the default install path, then PATH
+}
+
 export interface WorkspaceConfig {
   readonly devRepoPath: string | null
   readonly siblingRepoGlob: string | null // "*-Angular"; null = only the dev repo
@@ -143,6 +150,7 @@ export interface WorkdayConfig {
   readonly timesheet: TimesheetConfig
   readonly remote: RemoteConfig | null // null until publicHost, accessTeamDomain and accessAud are all set
   readonly vpn: VpnConfig | null // null until a valid address is set
+  readonly devTunnel: DevTunnelConfig | null // null until a tunnel id and host are set
   readonly workspace: WorkspaceConfig
   readonly azureDevOps: AzureDevOpsConfig | null
   readonly teams: TeamsConfig
@@ -173,6 +181,9 @@ export type AppError =
         | 'hrmRejected'
         | 'hrmUnreachable'
         | 'remoteDisabled'
+        | 'devTunnelCliMissing'
+        | 'devTunnelNotSignedIn'
+        | 'devTunnelCreateFailed'
         | 'accessRequired'
         | 'firewallCancelled'
         | 'firewallFailed'
@@ -237,6 +248,7 @@ export interface SettingsUpdate {
   readonly hrmApiKey?: string
   readonly remote?: RemoteConfig | null
   readonly vpn?: VpnConfig | null
+  readonly devTunnel?: DevTunnelConfig | null
   readonly tunnelToken?: string
   readonly workspace?: WorkspaceConfig
   readonly azureDevOps?: AzureDevOpsConfig | null
@@ -444,6 +456,14 @@ export interface VpnStatusView {
   readonly caFingerprint: string | null // SHA-256 of the CA, "AB:CD:...", once the CA exists
 }
 
+export interface DevTunnelStatusView {
+  readonly cliFound: boolean
+  readonly account: string | null // the signed-in user, null when not signed in
+  readonly login: { readonly code: string; readonly url: string } | null // while a device login waits
+  readonly tunnel: 'off' | 'starting' | 'running' | 'failed'
+  readonly tunnelDetail: string | null
+}
+
 export interface RemoteStatusView {
   readonly tunnel: 'off' | 'starting' | 'running' | 'failed'
   readonly tunnelDetail: string | null
@@ -452,6 +472,7 @@ export interface RemoteStatusView {
   readonly activity: readonly ActivityEntry[] // newest first, at most 50
   readonly vapidPublicKey: string | null
   readonly vpn: VpnStatusView
+  readonly devTunnel: DevTunnelStatusView
 }
 
 // detail: the upstream text, untranslated, for a tooltip.

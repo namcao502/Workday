@@ -61,6 +61,7 @@ async function timesheetApp(language: 'en' | 'vi'): Promise<TestApp> {
     jira: null,
     remote: ENABLED_REMOTE,
     vpn: null,
+    devTunnel: null,
     timesheet: {
       logTime: '18:00',
       hrm: { mcpUrl: 'https://hrm.example/mcp', projectId: 'P1' },

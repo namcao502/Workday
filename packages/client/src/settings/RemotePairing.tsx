@@ -1,4 +1,10 @@
-import type { PairingView, RemoteConfig, VpnStatusView } from '@workday/core'
+import type {
+  DevTunnelConfig,
+  DevTunnelStatusView,
+  PairingView,
+  RemoteConfig,
+  VpnStatusView,
+} from '@workday/core'
 import { Button } from '@heroui/react'
 import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
@@ -59,6 +65,8 @@ interface RemotePairingProps {
   readonly pairing: PairingView
   readonly remote: RemoteConfig | null
   readonly vpn: VpnStatusView
+  readonly devTunnel: DevTunnelConfig | null
+  readonly devTunnelStatus: DevTunnelStatusView
   readonly actions: RemoteActions
   readonly run: RunRemote
 }
@@ -67,6 +75,8 @@ export function RemotePairing({
   pairing,
   remote,
   vpn,
+  devTunnel,
+  devTunnelStatus,
   actions,
   run,
 }: RemotePairingProps): React.JSX.Element {
@@ -74,14 +84,19 @@ export function RemotePairing({
   const now = useNowMs(open)
   const cloudflareReady = remote !== null && remote.enabled
   const vpnRunning = vpn.server === 'running'
-  // Either way in is enough to pair; the setup page (and so its QR) only exists while pairing needs it.
-  const ready = cloudflareReady || vpnRunning
+  const devTunnelUrl =
+    devTunnel !== null && devTunnelStatus.tunnel === 'running'
+      ? `https://${devTunnel.publicHost}`
+      : null
+  // Any way in is enough to pair; the setup page (and so its QR) only exists while pairing needs it.
+  const ready = cloudflareReady || devTunnelUrl !== null || vpnRunning
   const vpnUrl = vpnRunning ? vpn.httpsUrl : null
-  const link = cloudflareReady ? `https://${remote.publicHost}` : (vpnUrl ?? '')
+  const link = cloudflareReady ? `https://${remote.publicHost}` : (devTunnelUrl ?? vpnUrl ?? '')
   const setupUrl = vpnRunning && (open || pairing.pending !== null) ? vpn.setupUrl : null
   const qr = useQrDataUrl(setupUrl)
   const links = [
     ...(vpnUrl !== null ? [vpnUrl] : []),
+    ...(devTunnelUrl !== null ? [devTunnelUrl] : []),
     ...(cloudflareReady ? [`https://${remote.publicHost}`] : []),
   ]
 

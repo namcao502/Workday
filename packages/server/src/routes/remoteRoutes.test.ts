@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { RemoteStatusView, VpnConfig } from '@workday/core'
 import type { FastifyInstance } from 'fastify'
+import type { DevTunnelCli } from '../remote/devTunnelCli.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   buildRemoteApp,
@@ -284,6 +285,68 @@ describe('remote routes', () => {
 
       expect(reply.statusCode).toBe(200)
       expect(commands).toHaveLength(1)
+    })
+  })
+
+  describe('dev tunnel', () => {
+    async function devTunnelApp(stdout: string | null) {
+      const testApp = await buildRemoteApp(ENABLED_REMOTE, {
+        ...(stdout === null
+          ? {}
+          : {
+              devTunnelCli: (path: string): DevTunnelCli => ({
+                path,
+                run: () => Promise.resolve({ code: 0, stdout, stderr: '' }),
+                spawn: () => {
+                  throw new Error('a test must not host')
+                },
+              }),
+            }),
+      })
+      openApps.push(testApp.app)
+      return testApp
+    }
+
+    function post(testApp: TestApp, action: string) {
+      return testApp.app.inject({
+        method: 'POST',
+        url: `/api/remote/devtunnel/${action}`,
+        headers: LOOPBACK_HEADERS,
+      })
+    }
+
+    it('login and create answer devTunnelCliMissing when the CLI cannot start', async () => {
+      const testApp = await devTunnelApp(null)
+
+      const login = await post(testApp, 'login')
+      const create = await post(testApp, 'create')
+
+      expect(login.statusCode).toBe(409)
+      expect(login.json()).toEqual({ ok: false, error: { code: 'devTunnelCliMissing' } })
+      expect(create.json()).toEqual({ ok: false, error: { code: 'devTunnelCliMissing' } })
+    })
+
+    it('create while not signed in answers devTunnelNotSignedIn', async () => {
+      const testApp = await devTunnelApp('Not logged in.')
+
+      const create = await post(testApp, 'create')
+
+      expect(create.statusCode).toBe(409)
+      expect(create.json()).toEqual({ ok: false, error: { code: 'devTunnelNotSignedIn' } })
+    })
+
+    it('refresh re-checks the CLI and returns the status with the account', async () => {
+      const testApp = await devTunnelApp('Logged in as nam.nguyen@nois.vn using Microsoft.')
+
+      const refreshed = await post(testApp, 'refresh')
+
+      expect(refreshed.json<RemoteStatusView>().devTunnel).toEqual({
+        cliFound: true,
+        account: 'nam.nguyen@nois.vn',
+        login: null,
+        tunnel: 'off',
+        tunnelDetail: null,
+      })
     })
   })
 })

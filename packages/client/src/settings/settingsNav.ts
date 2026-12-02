@@ -17,6 +17,7 @@ export type SettingsEntryId =
   | 'schedules'
   | 'thisDevice'
   | 'vpn'
+  | 'devTunnel'
   | 'cloudflare'
   | 'devices'
   | 'guide'

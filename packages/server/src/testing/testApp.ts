@@ -5,8 +5,10 @@ import type { AzureDevOpsConfig, HrmConfig, JiraConfig } from '@workday/core'
 import type { FastifyInstance } from 'fastify'
 import { createApp } from '../app.js'
 import { loadConfig } from '../config.js'
+import type { DevTunnelCli } from '../remote/devTunnelCli.js'
 import type { FirewallResult } from '../remote/firewall.js'
 import type { VpnSurface } from '../remote/remoteGate.js'
+import type { TunnelProcess } from '../remote/tunnelSupervisor.js'
 import { createServices, type Services } from '../services.js'
 import type { WorktreeOptions } from '../workspace/worktreeService.js'
 import { FakeHoursLog, FakePullRequests, FakeSheetLog, FakeTracker } from './fakes.js'
@@ -67,6 +69,30 @@ export interface TestApp {
   readonly teamsChat: FakeTeams // what the Teams client answers once a watched channel is configured
 }
 
+class QuietProcess implements TunnelProcess {
+  onOutput(): void {
+    // prints nothing
+  }
+  onExit(): void {
+    // never exits on its own
+  }
+  onError(): void {
+    // always starts
+  }
+  kill(): void {
+    // nothing to stop
+  }
+}
+
+// The default for tests: the devtunnel binary is not installed, so the real one never runs.
+function missingDevTunnelCli(path: string): DevTunnelCli {
+  return {
+    path,
+    run: () => Promise.reject(Object.assign(new Error('spawn ENOENT'), { code: 'ENOENT' })),
+    spawn: () => new QuietProcess(),
+  }
+}
+
 export function newDataDir(): string {
   return mkdtempSync(join(tmpdir(), 'workday-app-'))
 }
@@ -78,6 +104,7 @@ export async function buildTestApp(
     clientDist?: string
     vpn?: VpnSurface
     openFirewall?: (command: string) => Promise<FirewallResult>
+    devTunnelCli?: (path: string) => DevTunnelCli
   } = {},
 ): Promise<TestApp> {
   const dataDir = options.dataDir ?? newDataDir()
@@ -159,9 +186,14 @@ export async function buildTestApp(
       pushes.push({ endpoint: subscription.endpoint, payload })
       return Promise.resolve({ statusCode: 201 })
     },
-    spawnTunnel: () => {
-      throw new Error('A test must not start cloudflared')
+    // A dev tunnel host stays quiet; a test must never start cloudflared.
+    spawnTunnel: (_path, args) => {
+      if (args[0] !== 'host') {
+        throw new Error('A test must not start cloudflared')
+      }
+      return new QuietProcess()
     },
+    devTunnelCli: options.devTunnelCli ?? missingDevTunnelCli,
     agent,
     spawnScan: () => {
       const scan = new FakeScanProcess()

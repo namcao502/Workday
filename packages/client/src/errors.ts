@@ -41,6 +41,12 @@ export function errorText(error: AppError): string {
       return t('app.hrmCouldNotBeReached')
     case 'remoteDisabled':
       return t('app.remoteAccessIsTurnedOff')
+    case 'devTunnelCliMissing':
+      return t('app.devTunnelCliMissing')
+    case 'devTunnelNotSignedIn':
+      return t('app.devTunnelNotSignedIn')
+    case 'devTunnelCreateFailed':
+      return t('app.devTunnelCreateFailed')
     case 'firewallCancelled':
       return t('app.theWindowsFirewallPromptWasCancelled')
     case 'firewallFailed':

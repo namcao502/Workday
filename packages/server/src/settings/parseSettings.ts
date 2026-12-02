@@ -1,6 +1,7 @@
 import type {
   AdoCheckRequest,
   AzureDevOpsConfig,
+  DevTunnelConfig,
   JiraCheckRequest,
   JiraConfig,
   RemoteConfig,
@@ -11,6 +12,7 @@ import type {
 import {
   isLogTime,
   parseAzureDevOps,
+  parseDevTunnel,
   parseTeams,
   parseJira,
   parseKnowledgeScan,
@@ -90,6 +92,21 @@ function parseRemoteField(raw: unknown): RemoteConfig | null | undefined {
     cloudflaredPath === undefined || cloudflaredPath === null || typeof cloudflaredPath === 'string'
   const remote = parseRemote(raw)
   return remote !== null && isEnabledValid && isPathValid ? remote : undefined
+}
+
+// undefined = invalid; null = Dev Tunnels not configured. A field of the wrong type is invalid too.
+function parseDevTunnelField(raw: unknown): DevTunnelConfig | null | undefined {
+  if (raw === null) {
+    return null
+  }
+  if (!isRecord(raw)) {
+    return undefined
+  }
+  const { enabled, cliPath } = raw
+  const isEnabledValid = enabled === undefined || typeof enabled === 'boolean'
+  const isPathValid = cliPath === undefined || cliPath === null || typeof cliPath === 'string'
+  const devTunnel = parseDevTunnel(raw)
+  return devTunnel !== null && isEnabledValid && isPathValid ? devTunnel : undefined
 }
 
 // undefined = invalid; null = VPN access not configured. A non-boolean enabled is invalid too.
@@ -215,6 +232,13 @@ export function parseSettingsUpdate(raw: unknown, currentPort: number): Settings
       return null
     }
     update = { ...update, vpn }
+  }
+  if (Object.hasOwn(raw, 'devTunnel')) {
+    const devTunnel = parseDevTunnelField(raw['devTunnel'])
+    if (devTunnel === undefined) {
+      return null
+    }
+    update = { ...update, devTunnel }
   }
   if (tunnelToken !== undefined) {
     if (!isNonEmptyText(tunnelToken)) {

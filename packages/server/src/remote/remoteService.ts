@@ -1,6 +1,8 @@
 import { join } from 'node:path'
 import {
   type ActivityEntry,
+  type DevTunnelConfig,
+  type DevTunnelStatusView,
   type PairingView,
   type PushSubscriptionJson,
   type RemoteConfig,
@@ -19,7 +21,17 @@ import { readCaFingerprint } from './lanCertificates.js'
 import type { LanListener } from './lanServer.js'
 import { localIpv4Addresses } from './lanNetwork.js'
 import { PushService, type SendPush } from './pushService.js'
-import { TunnelSupervisor, type SpawnTunnel } from './tunnelSupervisor.js'
+import {
+  cliFound,
+  createDevTunnelCli,
+  createTunnel,
+  defaultDevTunnelPath,
+  signedInAccount,
+  startLogin,
+  type DeviceCode,
+  type DevTunnelCli,
+} from './devTunnelCli.js'
+import { TunnelSupervisor, type SpawnTunnel, type TunnelCommand } from './tunnelSupervisor.js'
 
 const DEVICES_FILE = 'devices.json'
 const ACTIVITY_FILE = 'remote-activity.json'
@@ -36,6 +48,8 @@ export interface RemoteServiceDeps {
   readonly sendPush?: SendPush
   readonly localOrigin?: string | undefined // the app's origin on this PC, for local push links
   readonly spawnTunnel?: SpawnTunnel
+  // Tests pass a fake; by default the real devtunnel at the resolved path.
+  readonly devTunnelCli?: (path: string) => DevTunnelCli
   readonly loadTunnelToken?: () => string | null
   readonly logError?: (message: string, error: unknown) => void
 }
@@ -72,18 +86,50 @@ interface TunnelTarget {
   readonly token: string
 }
 
+interface DevTunnelTarget {
+  readonly path: string
+  readonly tunnelId: string
+}
+
+export type DevTunnelCreateResult =
+  | { readonly ok: true; readonly tunnelId: string; readonly publicHost: string }
+  | {
+      readonly ok: false
+      readonly code: 'devTunnelCliMissing' | 'devTunnelNotSignedIn' | 'devTunnelCreateFailed'
+    }
+
+function devTunnelCommand(path: string, tunnelId: string): TunnelCommand {
+  return {
+    path,
+    args: ['host', tunnelId],
+    env: { ...process.env },
+    readyText: 'Ready to accept connections',
+    secret: null,
+    name: 'devtunnel',
+  }
+}
+
 // Owns the paired devices, the pairing window, the activity log, the Access verifier, push and the tunnel.
 export class RemoteService {
   private remote: RemoteConfig | null = null
   private vpn: VpnConfig | null = null
+  private devTunnel: DevTunnelConfig | null = null
   private verifier: AccessTokenVerifier | null = null
   private tunnelTarget: TunnelTarget | null = null
+  private devTunnelTarget: DevTunnelTarget | null = null
+  // What the CLI last said; the CLI never runs on a status read.
+  private devTunnelCliFound = false
+  private devTunnelAccount: string | null = null
+  private devTunnelLogin: DeviceCode | null = null
+  private devTunnelLoginRun: Promise<boolean> | null = null
+  private devTunnelCheckedPath: string | null = null
   private lan: LanListener | null = null
   private setupTimer: NodeJS.Timeout | null = null
   private readonly store: DeviceStore
   private readonly pairing: Pairing
   private readonly activity: ActivityLog
   private readonly tunnel: TunnelSupervisor
+  private readonly devTunnelHost: TunnelSupervisor
   readonly push: PushService
 
   constructor(private readonly deps: RemoteServiceDeps) {
@@ -91,6 +137,12 @@ export class RemoteService {
     this.pairing = new Pairing(this.store)
     this.activity = new ActivityLog(join(deps.dataDir, ACTIVITY_FILE))
     this.tunnel = new TunnelSupervisor({
+      ...(deps.spawnTunnel === undefined ? {} : { spawn: deps.spawnTunnel }),
+      onChange: () => {
+        this.changed()
+      },
+    })
+    this.devTunnelHost = new TunnelSupervisor({
       ...(deps.spawnTunnel === undefined ? {} : { spawn: deps.spawnTunnel }),
       onChange: () => {
         this.changed()
@@ -112,6 +164,88 @@ export class RemoteService {
 
   get vpnConfig(): VpnConfig | null {
     return this.vpn
+  }
+
+  get devTunnelConfig(): DevTunnelConfig | null {
+    return this.devTunnel
+  }
+
+  // apply() runs on every settings save, so only the step from on to off closes the device sockets.
+  configureDevTunnel(devTunnel: DevTunnelConfig | null): void {
+    const wasOn = this.devTunnel?.enabled === true
+    this.devTunnel = devTunnel
+    if (wasOn && devTunnel?.enabled !== true) {
+      this.deps.events.closeAllDevices('loopback')
+    }
+    this.applyDevTunnel(devTunnel)
+    // Checked with no tunnel too: the first setup step needs to know whether the CLI is there.
+    if (this.devTunnelCliPath() !== this.devTunnelCheckedPath) {
+      this.refreshDevTunnel().catch((error: unknown) => {
+        this.logError('Checking the devtunnel CLI failed', error)
+      })
+    }
+  }
+
+  // Re-checks the CLI and the signed-in account.
+  async refreshDevTunnel(): Promise<void> {
+    const cli = this.devTunnelCli()
+    this.devTunnelCheckedPath = cli.path
+    const found = await cliFound(cli)
+    const account = found ? await signedInAccount(cli).catch(() => null) : null
+    if (found !== this.devTunnelCliFound || account !== this.devTunnelAccount) {
+      this.devTunnelCliFound = found
+      this.devTunnelAccount = account
+      this.changed()
+    }
+  }
+
+  // Starts the device-code login; a second call while one waits joins it.
+  async startDevTunnelLogin(): Promise<'started' | 'devTunnelCliMissing'> {
+    if (this.devTunnelLoginRun !== null) {
+      return 'started'
+    }
+    if (!this.devTunnelCliFound) {
+      await this.refreshDevTunnel()
+    }
+    if (!this.devTunnelCliFound) {
+      return 'devTunnelCliMissing'
+    }
+    const run = startLogin(this.devTunnelCli(), (code) => {
+      this.devTunnelLogin = code
+      this.changed()
+    }).then(async (signedIn) => {
+      this.devTunnelLoginRun = null
+      this.devTunnelLogin = null
+      this.changed()
+      if (signedIn) {
+        await this.refreshDevTunnel()
+      }
+      return signedIn
+    })
+    this.devTunnelLoginRun = run
+    run.catch((error: unknown) => {
+      this.logError('The devtunnel login failed', error)
+    })
+    return 'started'
+  }
+
+  // Creates the tunnel; the caller saves the result, nothing is written here.
+  async createDevTunnel(port: number): Promise<DevTunnelCreateResult> {
+    if (!this.devTunnelCliFound || this.devTunnelAccount === null) {
+      await this.refreshDevTunnel()
+    }
+    if (!this.devTunnelCliFound) {
+      return { ok: false, code: 'devTunnelCliMissing' }
+    }
+    if (this.devTunnelAccount === null) {
+      return { ok: false, code: 'devTunnelNotSignedIn' }
+    }
+    try {
+      return { ok: true, ...(await createTunnel(this.devTunnelCli(), port)) }
+    } catch (error) {
+      this.logError('Creating the dev tunnel failed', error)
+      return { ok: false, code: 'devTunnelCreateFailed' }
+    }
   }
 
   // Turning VPN off closes only the sockets that came through it.
@@ -151,8 +285,9 @@ export class RemoteService {
   // Waits for the tunnel process to exit; called when the server shuts down.
   async shutdown(): Promise<void> {
     this.tunnelTarget = null
+    this.devTunnelTarget = null
     this.stopSetupWatch()
-    await this.tunnel.stop()
+    await Promise.all([this.tunnel.stop(), this.devTunnelHost.stop()])
   }
 
   async verifyAccess(token: string): Promise<AccessIdentity | null> {
@@ -179,6 +314,18 @@ export class RemoteService {
       activity: this.activity.latest(ACTIVITY_SHOWN),
       vapidPublicKey: this.push.peekPublicKey(),
       vpn: this.vpnStatus(),
+      devTunnel: this.devTunnelStatus(),
+    }
+  }
+
+  private devTunnelStatus(): DevTunnelStatusView {
+    const host = this.devTunnelHost.status()
+    return {
+      cliFound: this.devTunnelCliFound,
+      account: this.devTunnelAccount,
+      login: this.devTunnelLogin,
+      tunnel: host.state,
+      tunnelDetail: host.detail,
     }
   }
 
@@ -301,8 +448,44 @@ export class RemoteService {
     const changed = previous === null || previous.path !== path || previous.token !== token
     if (changed || this.tunnel.status().state === 'failed') {
       this.tunnelTarget = { path, token }
-      this.tunnel.start(path, token)
+      this.tunnel.start({
+        path,
+        args: ['tunnel', '--no-autoupdate', 'run'],
+        env: { ...process.env, TUNNEL_TOKEN: token },
+        readyText: 'Registered tunnel connection',
+        secret: token,
+        name: 'cloudflared',
+      })
     }
+  }
+
+  // Runs while the config is enabled with a tunnel id; same restart rule as applyTunnel.
+  private applyDevTunnel(devTunnel: DevTunnelConfig | null): void {
+    const previous = this.devTunnelTarget
+    if (devTunnel === null || !devTunnel.enabled || devTunnel.tunnelId === '') {
+      if (previous !== null) {
+        this.devTunnelTarget = null
+        this.devTunnelHost.stop().catch((error: unknown) => {
+          this.logError('Stopping the dev tunnel failed', error)
+        })
+      }
+      return
+    }
+    const path = this.devTunnelCliPath()
+    const changed =
+      previous === null || previous.path !== path || previous.tunnelId !== devTunnel.tunnelId
+    if (changed || this.devTunnelHost.status().state === 'failed') {
+      this.devTunnelTarget = { path, tunnelId: devTunnel.tunnelId }
+      this.devTunnelHost.start(devTunnelCommand(path, devTunnel.tunnelId))
+    }
+  }
+
+  private devTunnelCliPath(): string {
+    return this.devTunnel?.cliPath ?? defaultDevTunnelPath(process.env)
+  }
+
+  private devTunnelCli(): DevTunnelCli {
+    return (this.deps.devTunnelCli ?? createDevTunnelCli)(this.devTunnelCliPath())
   }
 
   private applyLan(vpn: VpnConfig | null): void {
@@ -321,10 +504,13 @@ export class RemoteService {
       : this.lan.status()
   }
 
-  // Cloudflare first, then the VPN address; null when neither is on.
+  // Cloudflare first, then Dev Tunnels, then the VPN address; null when none is on.
   private pushOrigin(): string | null {
     if (this.remote !== null && this.remote.enabled) {
       return `https://${this.remote.publicHost}`
+    }
+    if (this.devTunnel !== null && this.devTunnel.enabled) {
+      return `https://${this.devTunnel.publicHost}`
     }
     if (this.vpn !== null && this.vpn.enabled) {
       return `https://${this.vpn.address}:${String(this.vpn.httpsPort)}`

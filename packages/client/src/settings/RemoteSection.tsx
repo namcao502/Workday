@@ -39,6 +39,8 @@ function RemoteBody({ settings }: { readonly settings: SettingsView }): React.JS
             pairing={remote.data.pairing}
             remote={settings.config.remote}
             vpn={remote.data.vpn}
+            devTunnel={settings.config.devTunnel}
+            devTunnelStatus={remote.data.devTunnel}
             actions={actions}
             run={run}
           />

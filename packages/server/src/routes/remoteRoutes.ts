@@ -40,6 +40,7 @@ export function registerRemoteRoutes(
   app: FastifyInstance,
   remote: RemoteService,
   runFirewall: (command: string) => Promise<FirewallResult> = (command) => openFirewall(command),
+  port: number,
 ): void {
   app.get('/api/me', UNPAIRED, (request): MeView => {
     if (!request.isRemote) {
@@ -93,6 +94,29 @@ export function registerRemoteRoutes(
       return reply.code(409).send(REMOTE_DISABLED)
     }
     return runFirewall(firewallCommand([vpn.httpsPort, vpn.setupPort], vpn.allowedRanges))
+  })
+
+  app.post('/api/remote/devtunnel/login', async (_request, reply) => {
+    const started = await remote.startDevTunnelLogin()
+    if (started === 'devTunnelCliMissing') {
+      return reply.code(409).send({ ok: false, error: { code: started } })
+    }
+    return remote.status()
+  })
+
+  // The client saves the result through PUT /api/settings; nothing is written here.
+  app.post('/api/remote/devtunnel/create', async (_request, reply) => {
+    const created = await remote.createDevTunnel(port)
+    if (!created.ok) {
+      const status = created.code === 'devTunnelCreateFailed' ? 502 : 409
+      return reply.code(status).send({ ok: false, error: { code: created.code } })
+    }
+    return { tunnelId: created.tunnelId, publicHost: created.publicHost }
+  })
+
+  app.post('/api/remote/devtunnel/refresh', async () => {
+    await remote.refreshDevTunnel()
+    return remote.status()
   })
 
   app.post('/api/remote/pairing/approve', async (_request, reply) => {

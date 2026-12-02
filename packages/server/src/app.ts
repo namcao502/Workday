@@ -101,7 +101,12 @@ export async function createApp(deps: AppDeps): Promise<FastifyInstance> {
         : reply.code(403).send({ error: 'Forbidden host' })
     }
     const publicHosts = remoteHostHeaders(deps.remote.config?.publicHost ?? null)
-    if (!isAllowedHost(host, allowedHosts) && !isAllowedHost(host, publicHosts)) {
+    const devTunnelHosts = remoteHostHeaders(deps.remote.devTunnelConfig?.publicHost ?? null)
+    if (
+      !isAllowedHost(host, allowedHosts) &&
+      !isAllowedHost(host, publicHosts) &&
+      !isAllowedHost(host, devTunnelHosts)
+    ) {
       return reply.code(403).send({ error: 'Forbidden host' })
     }
     return undefined
@@ -151,7 +156,7 @@ export async function createApp(deps: AppDeps): Promise<FastifyInstance> {
   }))
 
   registerEventsRoute(app, deps.events, allowedHosts, vpn === undefined ? 'loopback' : 'vpn')
-  registerRemoteRoutes(app, deps.remote, deps.openFirewall)
+  registerRemoteRoutes(app, deps.remote, deps.openFirewall, deps.port)
   registerPushRoutes(app, deps.remote, deps.settings)
   registerBoardRoutes(app, deps.board, deps.prs, deps.ticketUpdates)
   registerWorkRoutes(app, deps)

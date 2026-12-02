@@ -4,6 +4,7 @@ import type {
   AdoCheckResult,
   AppError,
   AzureDevOpsConfig,
+  DevTunnelConfig,
   HoursLog,
   HrmConfig,
   JiraCheckRequest,
@@ -71,6 +72,7 @@ export interface SettingsServiceDeps {
   readonly remote: {
     configure(remote: RemoteConfig | null): void
     configureVpn(vpn: VpnConfig | null): void
+    configureDevTunnel(devTunnel: DevTunnelConfig | null): void
   }
   readonly workspace: { configure(workspace: WorkspaceConfig): void }
   readonly teams: TeamsGateway
@@ -192,6 +194,7 @@ export class SettingsService {
       timesheet,
       remote,
       vpn,
+      devTunnel,
       workspace,
       azureDevOps,
       teams,
@@ -214,6 +217,7 @@ export class SettingsService {
         timesheet,
         remote,
         vpn,
+        devTunnel,
         workspace,
         azureDevOps,
         teams,
@@ -460,6 +464,7 @@ export class SettingsService {
     this.applyTimesheet(previous)
     this.deps.remote.configure(this.config.remote)
     this.deps.remote.configureVpn(this.config.vpn)
+    this.deps.remote.configureDevTunnel(this.config.devTunnel)
     this.deps.workspace.configure(this.config.workspace)
     const teamsChanged = this.deps.teamsService.configure({
       chat: this.teams,

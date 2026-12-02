@@ -1,5 +1,6 @@
-import type { RemoteConfig, VpnConfig, WorkdayConfig } from '@workday/core'
+import type { DevTunnelConfig, RemoteConfig, VpnConfig, WorkdayConfig } from '@workday/core'
 import { expect } from 'vitest'
+import type { DevTunnelCli } from '../remote/devTunnelCli.js'
 import type { FirewallResult } from '../remote/firewall.js'
 import type { VpnSurface } from '../remote/remoteGate.js'
 import { DEFAULT_WORKSPACE, saveConfig } from '../config.js'
@@ -23,6 +24,28 @@ export const ENABLED_REMOTE: RemoteConfig = {
   cloudflaredPath: null,
 }
 
+export const DEV_TUNNEL_HOST = 'abc123x-4870.asse.devtunnels.ms'
+export const DEV_TUNNEL_ORIGIN = `https://${DEV_TUNNEL_HOST}`
+
+export const ENABLED_DEV_TUNNEL: DevTunnelConfig = {
+  enabled: true,
+  tunnelId: 'abc123x.asse',
+  publicHost: DEV_TUNNEL_HOST,
+  cliPath: null,
+}
+
+// What a Dev Tunnel in unchanged-header mode forwards: its own Host and Origin plus x-forwarded-*.
+export function devTunnelHeaders(deviceToken?: string): Record<string, string> {
+  return {
+    host: DEV_TUNNEL_HOST,
+    origin: DEV_TUNNEL_ORIGIN,
+    'x-forwarded-for': '203.0.113.9, 10.0.0.1',
+    'x-forwarded-host': DEV_TUNNEL_HOST,
+    'x-forwarded-proto': 'https',
+    ...(deviceToken === undefined ? {} : { cookie: `wd_device=${deviceToken}` }),
+  }
+}
+
 // What the tunnel forwards: the public Host, a Cloudflare ray id and a valid Access JWT.
 export function remoteHeaders(deviceToken?: string): Record<string, string> {
   return {
@@ -40,8 +63,10 @@ export async function buildRemoteApp(
   options: {
     clientDist?: string
     vpn?: VpnConfig
+    devTunnel?: DevTunnelConfig
     surface?: VpnSurface
     openFirewall?: (command: string) => Promise<FirewallResult>
+    devTunnelCli?: (path: string) => DevTunnelCli
   } = {},
 ): Promise<TestApp> {
   const dataDir = newDataDir()
@@ -65,6 +90,7 @@ export async function buildRemoteApp(
     jira: null,
     remote,
     vpn: options.vpn ?? null,
+    devTunnel: options.devTunnel ?? null,
     timesheet: { logTime: '18:00', hrm: null, tsc: null },
   }
   await saveConfig(dataDir, config)
@@ -73,6 +99,7 @@ export async function buildRemoteApp(
     ...(options.clientDist === undefined ? {} : { clientDist: options.clientDist }),
     ...(options.surface === undefined ? {} : { vpn: options.surface }),
     ...(options.openFirewall === undefined ? {} : { openFirewall: options.openFirewall }),
+    ...(options.devTunnelCli === undefined ? {} : { devTunnelCli: options.devTunnelCli }),
   })
 }
 

@@ -24,6 +24,7 @@ import {
   type NoticePrefs,
   type NoticeRouting,
   type NoticeTopic,
+  type DevTunnelConfig,
   type RemoteConfig,
   type StatusFlow,
   type SuggestionsConfig,
@@ -435,6 +436,7 @@ export function parseConfig(raw: unknown): WorkdayConfig | null {
     timesheet: parseTimesheet(raw['timesheet']),
     remote: parseRemote(raw['remote']),
     vpn: parseVpn(raw['vpn'], port),
+    devTunnel: parseDevTunnel(raw['devTunnel']),
     workspace: parseWorkspace(raw['workspace']),
     azureDevOps: parseAzureDevOps(raw['azureDevOps']),
     teams: parseTeams(raw['teams']),
@@ -485,6 +487,26 @@ export function parseRemote(raw: unknown): RemoteConfig | null {
     accessTeamDomain,
     accessAud,
     cloudflaredPath: textOrNull(raw['cloudflaredPath']),
+  }
+}
+
+const DEV_TUNNEL_HOST_PATTERN = /^[a-z0-9][a-z0-9.-]*\.devtunnels\.ms$/
+
+// Null without a tunnel id or without a bare *.devtunnels.ms host (no scheme, path or port).
+export function parseDevTunnel(raw: unknown): DevTunnelConfig | null {
+  if (!isRecord(raw)) {
+    return null
+  }
+  const tunnelId = textOrNull(raw['tunnelId'])
+  const publicHost = textOrNull(raw['publicHost'])?.toLowerCase()
+  if (tunnelId === null || publicHost === undefined || !DEV_TUNNEL_HOST_PATTERN.test(publicHost)) {
+    return null
+  }
+  return {
+    enabled: raw['enabled'] === true,
+    tunnelId,
+    publicHost,
+    cliPath: textOrNull(raw['cliPath']),
   }
 }
 
@@ -547,6 +569,7 @@ const DEFAULT_CONFIG: WorkdayConfig = {
   timesheet: { logTime: DEFAULT_LOG_TIME, hrm: null, tsc: null },
   remote: null,
   vpn: null,
+  devTunnel: null,
   workspace: DEFAULT_WORKSPACE,
   azureDevOps: null,
   teams: { watchedChannels: [], postLeadName: null, postGreeting: null, dbReviewChannel: null },

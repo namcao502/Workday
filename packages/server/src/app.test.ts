@@ -122,6 +122,36 @@ describe('createApp', () => {
     ).rejects.toThrow()
   })
 
+  it('a loopback Host with x-forwarded-for is refused (a default-mode dev tunnel)', async () => {
+    const app = await buildApp(false)
+
+    const settings = await app.inject({
+      url: '/api/settings',
+      headers: { ...LOOPBACK_HEADERS, 'x-forwarded-for': '203.0.113.9' },
+    })
+    const health = await app.inject({
+      url: '/api/health',
+      headers: { ...LOOPBACK_HEADERS, 'x-forwarded-host': 'abc-4870.asse.devtunnels.ms' },
+    })
+
+    for (const reply of [settings, health]) {
+      expect(reply.statusCode).toBe(403)
+      expect(reply.json()).toEqual({ ok: false, error: { code: 'forbidden' } })
+    }
+  })
+
+  it('a devtunnels.ms Host that is not configured gets 403 Forbidden host', async () => {
+    const app = await buildApp(false)
+
+    const reply = await app.inject({
+      url: '/api/health',
+      headers: { host: 'other-4870.asse.devtunnels.ms', 'x-forwarded-for': '203.0.113.9' },
+    })
+
+    expect(reply.statusCode).toBe(403)
+    expect(reply.json()).toEqual({ error: 'Forbidden host' })
+  })
+
   it('the events socket accepts a loopback Origin', async () => {
     const app = await buildApp(false)
     const socket = await app.injectWS('/api/events', {

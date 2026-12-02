@@ -36,6 +36,7 @@ import { loadPrState, savePrState } from './prs/prStore.js'
 import type { AccessTokenVerifier } from './remote/accessJwt.js'
 import { RemoteService } from './remote/remoteService.js'
 import type { SendPush } from './remote/pushService.js'
+import type { DevTunnelCli } from './remote/devTunnelCli.js'
 import type { SpawnTunnel } from './remote/tunnelSupervisor.js'
 import { NO_STATUS_FLOW, SettingsService, type Scheduler } from './settings/settingsService.js'
 import { TeamsChatClient, type TeamsGateway } from './teams/teamsChatClient.js'
@@ -98,6 +99,7 @@ export interface ServicesOptions {
   // Tests pass their own; by default web-push and a real cloudflared process.
   readonly sendPush?: SendPush
   readonly spawnTunnel?: SpawnTunnel
+  readonly devTunnelCli?: (path: string) => DevTunnelCli
   // Tests pass a fake agent and a temp home, so no real claude or ~/.claude is touched.
   readonly agent?: ClaudeAgent
   readonly homeDir?: string
@@ -166,6 +168,7 @@ export function createServices(options: ServicesOptions): Services {
     ...(options.sendPush === undefined ? {} : { sendPush: options.sendPush }),
     localOrigin: options.localOrigin,
     ...(options.spawnTunnel === undefined ? {} : { spawnTunnel: options.spawnTunnel }),
+    ...(options.devTunnelCli === undefined ? {} : { devTunnelCli: options.devTunnelCli }),
     ...logError,
   })
   const timesheet = new TimesheetService({

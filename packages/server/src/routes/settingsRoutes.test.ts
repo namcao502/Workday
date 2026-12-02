@@ -71,6 +71,7 @@ async function connectedApp(): Promise<TestApp> {
     timesheet: { logTime: '18:00', hrm: null, tsc: null },
     remote: null,
     vpn: null,
+    devTunnel: null,
   })
   await saveSecrets(dataDir, { ...NO_SECRETS, jiraApiToken: SAVED_TOKEN })
   return track(await buildTestApp({ dataDir }))
@@ -99,6 +100,7 @@ async function hrmApp(): Promise<TestApp> {
     timesheet: TIMESHEET,
     remote: null,
     vpn: null,
+    devTunnel: null,
   })
   await saveSecrets(dataDir, { ...NO_SECRETS, hrmApiKey: SAVED_HRM_KEY })
   return track(await buildTestApp({ dataDir }))
@@ -155,6 +157,7 @@ describe('settings routes', () => {
         timesheet: { logTime: '18:00', hrm: null, tsc: null },
         remote: null,
         vpn: null,
+        devTunnel: null,
       },
       jiraTokenSource: 'file',
       hrmKeySource: null,

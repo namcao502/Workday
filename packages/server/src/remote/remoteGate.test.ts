@@ -2,11 +2,14 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { FastifyInstance } from 'fastify'
-import type { VpnConfig } from '@workday/core'
+import type { DevTunnelConfig, VpnConfig } from '@workday/core'
 import { beforeAll, afterEach, describe, expect, it } from 'vitest'
 import { LOOPBACK_HEADERS, newDataDir, type TestApp } from '../testing/testApp.js'
 import {
   buildRemoteApp,
+  DEV_TUNNEL_HOST,
+  devTunnelHeaders,
+  ENABLED_DEV_TUNNEL,
   ENABLED_REMOTE,
   pairDevice,
   PUBLIC_HOST,
@@ -28,16 +31,40 @@ async function remoteApp(...args: Parameters<typeof buildRemoteApp>): Promise<Te
   return testApp
 }
 
+const NO_DEV_TUNNEL = { cloudflare: PUBLIC_HOST, devTunnel: null }
+const NO_HOSTS = { cloudflare: null, devTunnel: null }
+const BOTH_HOSTS = { cloudflare: PUBLIC_HOST, devTunnel: DEV_TUNNEL_HOST }
+
 describe('classifyRequest', () => {
-  it('a loopback request without cf headers stays local', () => {
-    expect(classifyRequest({ host: '127.0.0.1:4870' }, PUBLIC_HOST)).toBe('local')
-    expect(classifyRequest({ host: 'localhost:4870' }, null)).toBe('local')
+  it('a loopback request without proxy headers stays local', () => {
+    expect(classifyRequest({ host: '127.0.0.1:4870' }, BOTH_HOSTS)).toBe('local')
+    expect(classifyRequest({ host: 'localhost:4870' }, NO_HOSTS)).toBe('local')
   })
 
-  it('a request with cf-ray is remote even with a loopback Host', () => {
-    expect(classifyRequest({ host: '127.0.0.1:4870', 'cf-ray': 'x' }, PUBLIC_HOST)).toBe('remote')
-    expect(classifyRequest({ host: '127.0.0.1:4870', 'cf-ray': 'x' }, null)).toBe('remote')
-    expect(classifyRequest({ host: `${PUBLIC_HOST}:443` }, PUBLIC_HOST)).toBe('remote')
+  it('a request through the Vite dev proxy stays local', () => {
+    const headers = { host: 'localhost:5173', origin: 'http://localhost:5173' }
+    expect(classifyRequest(headers, BOTH_HOSTS)).toBe('local')
+  })
+
+  it('a request with cf-ray is cloudflare even with a loopback Host', () => {
+    const headers = { host: '127.0.0.1:4870', 'cf-ray': 'x' }
+    expect(classifyRequest(headers, NO_DEV_TUNNEL)).toBe('cloudflare')
+    expect(classifyRequest(headers, NO_HOSTS)).toBe('cloudflare')
+    expect(classifyRequest({ host: `${PUBLIC_HOST}:443` }, NO_DEV_TUNNEL)).toBe('cloudflare')
+  })
+
+  it('the Dev Tunnels host is devTunnel, with or without :443, any case', () => {
+    const forwarded = { 'x-forwarded-for': '203.0.113.9' }
+    expect(classifyRequest({ host: DEV_TUNNEL_HOST, ...forwarded }, BOTH_HOSTS)).toBe('devTunnel')
+    expect(classifyRequest({ host: `${DEV_TUNNEL_HOST}:443` }, BOTH_HOSTS)).toBe('devTunnel')
+    expect(classifyRequest({ host: DEV_TUNNEL_HOST.toUpperCase() }, BOTH_HOSTS)).toBe('devTunnel')
+  })
+
+  it('a loopback Host with x-forwarded-for or x-forwarded-host is proxied', () => {
+    const host = 'localhost:4870'
+    expect(classifyRequest({ host, 'x-forwarded-for': '203.0.113.9' }, BOTH_HOSTS)).toBe('proxied')
+    const forwardedHost = { host, 'x-forwarded-host': 'x.devtunnels.ms' }
+    expect(classifyRequest(forwardedHost, BOTH_HOSTS)).toBe('proxied')
   })
 })
 
@@ -184,6 +211,109 @@ describe('remote gate', () => {
 
     expect(reply.statusCode).toBe(403)
     expect(reply.json()).toEqual({ ok: false, error: { code: 'forbidden' } })
+  })
+})
+
+describe('dev tunnel surface', () => {
+  async function tunnelApp(
+    devTunnel: DevTunnelConfig | null = ENABLED_DEV_TUNNEL,
+  ): Promise<TestApp> {
+    const testApp = await buildRemoteApp(ENABLED_REMOTE, devTunnel === null ? {} : { devTunnel })
+    openApps.push(testApp.app)
+    return testApp
+  }
+
+  // Pairs the way a phone does through the tunnel; returns the device token.
+  async function pairThroughTunnel(testApp: TestApp): Promise<string> {
+    const { app, services } = testApp
+    const { code } = services.remote.openPairing()
+    const submitted = await app.inject({
+      method: 'POST',
+      url: '/api/pair',
+      headers: devTunnelHeaders(),
+      payload: { code, name: 'iPhone' },
+    })
+    const { requestId } = submitted.json<{ requestId: string }>()
+    await services.remote.approvePairing()
+    const status = await app.inject({
+      url: `/api/pair/status?id=${requestId}`,
+      headers: devTunnelHeaders(),
+    })
+    return /^wd_device=([^;]+);/.exec(String(status.headers['set-cookie']))?.[1] ?? ''
+  }
+
+  it('is refused while the mode is off or unset', async () => {
+    const off = await tunnelApp({ ...ENABLED_DEV_TUNNEL, enabled: false })
+    const unset = await tunnelApp(null)
+
+    const replies = await Promise.all([
+      off.app.inject({ url: '/api/health', headers: devTunnelHeaders() }),
+      unset.app.inject({ url: '/api/health', headers: devTunnelHeaders() }),
+    ])
+
+    expect(replies[0].statusCode).toBe(403)
+    expect(replies[0].json()).toEqual({ ok: false, error: { code: 'remoteDisabled' } })
+    // Unset: the Host itself is unknown, so the Host check refuses first.
+    expect(replies[1].statusCode).toBe(403)
+  })
+
+  it('an unpaired api call gets 401 notPaired and needs no Access JWT', async () => {
+    const { app } = await tunnelApp()
+
+    const reply = await app.inject({ url: '/api/board', headers: devTunnelHeaders() })
+
+    expect(reply.statusCode).toBe(401)
+    expect(reply.json()).toEqual({ ok: false, error: { code: 'notPaired' } })
+  })
+
+  it('a paired device reaches a route, and a POST needs the tunnel Origin', async () => {
+    const testApp = await tunnelApp()
+    const token = await pairThroughTunnel(testApp)
+    const payload = { date: '2026-11-10', tickets: ['MDP-1'], minutes: null }
+
+    const settings = await testApp.app.inject({
+      url: '/api/settings',
+      headers: devTunnelHeaders(token),
+    })
+    const foreign = await testApp.app.inject({
+      method: 'POST',
+      url: '/api/timesheet/queue',
+      headers: { ...devTunnelHeaders(token), origin: 'https://evil.example' },
+      payload,
+    })
+
+    expect(settings.statusCode).toBe(200)
+    expect(foreign.statusCode).toBe(403)
+    expect(foreign.json()).toEqual({ ok: false, error: { code: 'forbidden' } })
+  })
+
+  it('records the first x-forwarded-for address as the pairing ip', async () => {
+    const testApp = await tunnelApp()
+    const { code } = testApp.services.remote.openPairing()
+
+    await testApp.app.inject({
+      method: 'POST',
+      url: '/api/pair',
+      headers: devTunnelHeaders(),
+      payload: { code, name: 'iPhone' },
+    })
+
+    expect(testApp.services.remote.status().pairing.pending?.ip).toBe('203.0.113.9')
+  })
+
+  it('the events socket accepts the tunnel Origin from a paired device only', async () => {
+    const testApp = await tunnelApp()
+    const token = await pairThroughTunnel(testApp)
+
+    const socket = await testApp.app.injectWS('/api/events', {
+      headers: devTunnelHeaders(token),
+    })
+    socket.terminate()
+    const foreign = testApp.app.injectWS('/api/events', {
+      headers: { ...devTunnelHeaders(token), origin: 'https://evil.example' },
+    })
+
+    await expect(foreign).rejects.toThrow()
   })
 })
 

@@ -66,6 +66,7 @@ function status(
     activity: [],
     vapidPublicKey: null,
     vpn,
+    devTunnel: { cliFound: true, account: null, login: null, tunnel: 'off', tunnelDetail: null },
   }
 }
 
@@ -264,6 +265,33 @@ it('the pairing card shows the setup QR and link while pairing is open and vpn r
   expect(image).toHaveAttribute('src', 'data:image/png;base64,QR')
   expect(screen.getAllByText('http://10.20.30.40:8444/setup').length).not.toBe(0)
   expect(screen.getAllByText(/https:\/\/10\.20\.30\.40:8443/).length).not.toBe(0)
+})
+
+it('with Cloudflare off and Dev Tunnels running, the pairing link is the tunnel host', async () => {
+  const open: PairingView = {
+    code: 'ABC234',
+    expiresAt: new Date(Date.now() + 300_000).toISOString(),
+    pending: null,
+  }
+  const base = status([], open)
+  stubFetch(() =>
+    jsonResponse({
+      ...base,
+      devTunnel: { ...base.devTunnel, account: 'me@example.com', tunnel: 'running' },
+    }),
+  )
+  const view = settingsView()
+  const devTunnel = {
+    enabled: true,
+    tunnelId: 'abc123x.asse',
+    publicHost: 'abc123x-4870.asse.devtunnels.ms',
+    cliPath: null,
+  }
+  renderWithQuery(<RemoteSection settings={{ ...view, config: { ...view.config, devTunnel } }} />)
+  expect(await screen.findByRole('button', { name: /abc123x-4870/ })).toHaveTextContent(
+    'https://abc123x-4870.asse.devtunnels.ms',
+  )
+  expect(screen.getByRole('button', { name: 'Pair a device' })).toBeEnabled()
 })
 
 it('with only vpn running, Pair a device opens pairing and the closed setup page shows no QR', async () => {

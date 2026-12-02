@@ -5,6 +5,7 @@ import { AzureDevOpsSection } from './AzureDevOpsSection.js'
 import { BackupSection } from './BackupSection.js'
 import { CloudflareSection } from './CloudflareSection.js'
 import { ConnectionsSection } from './ConnectionsSection.js'
+import { DevTunnelSection } from './DevTunnelSection.js'
 import { GeneralSection } from './GeneralSection.js'
 import { GuideSection } from './GuideSection.js'
 import { HolidaysSection } from './HolidaysSection.js'
@@ -153,6 +154,13 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
           keywords: 'vpn https certificate firewall ip range iphone',
           render: (settings) => <VpnSection settings={settings} />,
           status: (settings) => onOff(settings.config.vpn?.enabled === true),
+        },
+        {
+          id: 'devTunnel',
+          title: t('settings.devTunnelsTitle'),
+          keywords: 'dev tunnels devtunnel microsoft entra tunnel phone',
+          render: (settings) => <DevTunnelSection settings={settings} />,
+          status: (settings) => onOff(settings.config.devTunnel?.enabled === true),
         },
         {
           id: 'cloudflare',
