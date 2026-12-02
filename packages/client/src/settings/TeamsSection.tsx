@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { SettingsView } from '@workday/core'
 import { Button } from '@heroui/react'
 import { useState } from 'react'
+import { actionErrorText } from '../api/useWork.js'
 import { getTeamsStatus, teamsSignIn } from '../api/teamsApi.js'
 import { useSaveSettings } from '../api/useSettings.js'
 import { errorText } from '../errors.js'
@@ -64,10 +65,10 @@ export function TeamsSection({ settings }: { readonly settings: SettingsView }):
       const result = await teamsSignIn()
       setStatus(result.ok ? null : { ok: false, text: errorText(result.error) })
       await queryClient.invalidateQueries({ queryKey: STATUS_KEY })
-    } catch {
+    } catch (error: unknown) {
       setStatus({
         ok: false,
-        text: t('settings.couldNotReachTheWorkdayServer2'),
+        text: actionErrorText(error),
       })
     } finally {
       setBusy(false)

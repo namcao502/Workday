@@ -1,6 +1,7 @@
 import type { SettingsView } from '@workday/core'
 import { Button } from '@heroui/react'
 import { useEffect, useState } from 'react'
+import { actionErrorText } from '../api/useWork.js'
 import { useRemote } from '../api/useRemote.js'
 import { useSaveSettings } from '../api/useSettings.js'
 import { t } from '../i18n.js'
@@ -43,8 +44,8 @@ function VpnBody({ settings }: { readonly settings: SettingsView }): React.JSX.E
     try {
       await save({ vpn: checked.vpn })
       setMessage({ ok: true, text: t('settings.saved') })
-    } catch {
-      setMessage({ ok: false, text: t('settings.couldNotReachTheWorkdayServer2') })
+    } catch (error: unknown) {
+      setMessage({ ok: false, text: actionErrorText(error) })
     } finally {
       setBusy(false)
     }

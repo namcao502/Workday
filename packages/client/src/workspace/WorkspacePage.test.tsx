@@ -361,7 +361,9 @@ it('a failed workspace read shows the error and retries', async () => {
   )
   renderWithQuery(<WorkspacePage />)
   expect(
-    await screen.findByText('Could not load this page: The Workday server hit an error (500)'),
+    await screen.findByText(
+      /^Could not load this page: The Workday server hit an error \(500\)\..*server\.log/,
+    ),
   ).toBeInTheDocument()
   ok = true
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }))

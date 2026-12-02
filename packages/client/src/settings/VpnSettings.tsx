@@ -1,6 +1,7 @@
 import type { VpnConfig, VpnStatusView } from '@workday/core'
 import { Button, ComboBox, Input, Label, ListBox, Switch } from '@heroui/react'
 import { useState } from 'react'
+import { actionErrorText } from '../api/useWork.js'
 import { openRemoteFirewall } from '../api/remoteApi.js'
 import { errorText } from '../errors.js'
 import { t } from '../i18n.js'
@@ -48,8 +49,8 @@ function FirewallRow({ saved }: { readonly saved: VpnConfig | null }): React.JSX
       } else {
         setResult(errorText(outcome.error))
       }
-    } catch {
-      setResult(t('settings.couldNotReachTheWorkdayServer2'))
+    } catch (error: unknown) {
+      setResult(actionErrorText(error))
     }
   }
 

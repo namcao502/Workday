@@ -95,3 +95,12 @@ it('restart now posts the server restart message in the desktop shell', async ()
   fireEvent.click(await screen.findByRole('button', { name: 'Restart now' }))
   expect(postMessage).toHaveBeenCalledWith({ type: 'server', action: 'restart' })
 })
+
+it('a server failure says so and where it is logged, not that the server is unreachable', async () => {
+  stubFetch(() => jsonResponse({ ok: false, error: { code: 'serverError' } }, 500))
+  renderWithQuery(<BackupSection />)
+  type('Backup password', 'long-enough')
+  type('Confirm password', 'long-enough')
+  fireEvent.click(screen.getByRole('button', { name: 'Export' }))
+  expect(await screen.findByText(/hit an error \(500\).*server\.log/)).toBeInTheDocument()
+})

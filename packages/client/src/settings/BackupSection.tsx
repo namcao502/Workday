@@ -1,8 +1,7 @@
 import { Button, Label } from '@heroui/react'
 import { useState } from 'react'
-import { ApiError } from '../api/client.js'
+import { actionErrorText } from '../api/useWork.js'
 import { exportBackup, importBackup } from '../api/backupApi.js'
-import { errorText } from '../errors.js'
 import { t } from '../i18n.js'
 import { isDesktopShell, requestServerRestart } from '../shell/desktopHost.js'
 import { Section } from '../ui/Section.js'
@@ -11,9 +10,7 @@ import { TextField } from '../ui/TextField.js'
 type Message = { readonly ok: boolean; readonly text: string }
 
 function failureText(failure: unknown): string {
-  return failure instanceof ApiError && failure.code !== null
-    ? errorText({ code: failure.code })
-    : t('settings.couldNotReachTheWorkdayServer2')
+  return actionErrorText(failure)
 }
 
 function download(blob: Blob, filename: string): void {

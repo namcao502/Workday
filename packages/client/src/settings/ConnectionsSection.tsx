@@ -1,6 +1,7 @@
 import type { SettingsView } from '@workday/core'
 import { Button } from '@heroui/react'
 import { useState } from 'react'
+import { actionErrorText } from '../api/useWork.js'
 import { ApiError, checkJira } from '../api/client.js'
 import { useSaveSettings } from '../api/useSettings.js'
 import { errorText } from '../errors.js'
@@ -21,7 +22,7 @@ function failureText(failure: unknown): string {
   if (failure instanceof ApiError && failure.status === 400) {
     return t('settings.rejectedCheckTheValuesANew2')
   }
-  return t('settings.couldNotReachTheWorkdayServer')
+  return actionErrorText(failure)
 }
 
 export function ConnectionsSection({

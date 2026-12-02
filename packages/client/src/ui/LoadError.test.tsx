@@ -5,9 +5,15 @@ import { actionErrorText } from '../api/useWork.js'
 import { LoadError } from './LoadError.js'
 
 describe('actionErrorText', () => {
-  it('names a server error by its status', () => {
+  it('a server failure names its status and where the cause is logged', () => {
     expect(actionErrorText(new ApiError(500, '/api/board'))).toBe(
-      'The Workday server hit an error (500)',
+      'The Workday server hit an error (500). If it happens again, the cause is in %AppData%\\Workday\\desktop\\server.log on the PC.',
+    )
+  })
+
+  it('a refusal with no code names only its status', () => {
+    expect(actionErrorText(new ApiError(404, '/api/board'))).toBe(
+      'The Workday server hit an error (404)',
     )
   })
 
@@ -29,7 +35,7 @@ describe('LoadError', () => {
     const onRetry = vi.fn()
     render(<LoadError error={new ApiError(500, '/api/board')} onRetry={onRetry} />)
     expect(
-      screen.getByText('Could not load this page: The Workday server hit an error (500)'),
+      screen.getByText(/^Could not load this page: The Workday server hit an error \(500\)\. If/),
     ).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(onRetry).toHaveBeenCalledOnce()

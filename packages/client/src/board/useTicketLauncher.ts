@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import type { AppError } from '@workday/core'
 import { useState } from 'react'
+import { actionErrorText } from '../api/useWork.js'
 import { queryKeys } from '../api/client.js'
 import { useStartWarning } from '../api/useWorkspace.js'
 import { openTicket, startTicket } from '../api/workspaceApi.js'
 import { errorText } from '../errors.js'
-import { t } from '../i18n.js'
 import { navigateToWorkspace } from '../shell/pages.js'
 
 export interface TicketLauncher {
@@ -41,8 +41,8 @@ export function useTicketLauncher(): TicketLauncher {
       setWarning(warning === null ? null : errorText(warning))
       await queryClient.invalidateQueries({ queryKey: queryKeys.workspace })
       navigateToWorkspace(key)
-    } catch {
-      setError(t('board.couldNotReachTheWorkdayServer'))
+    } catch (error: unknown) {
+      setError(actionErrorText(error))
     }
   }
 

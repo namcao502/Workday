@@ -1,6 +1,7 @@
 import type { SettingsView } from '@workday/core'
 import { Button, Spinner } from '@heroui/react'
 import { useState } from 'react'
+import { actionErrorText } from '../api/useWork.js'
 import { ApiError, checkHrm, checkTscSession, signInTsc } from '../api/client.js'
 import { useSaveSettings } from '../api/useSettings.js'
 import { errorText } from '../errors.js'
@@ -37,7 +38,7 @@ function failureText(failure: unknown): string {
   if (failure instanceof ApiError && failure.status === 400) {
     return t('settings.enterTheHrmKeyAgainFor')
   }
-  return t('settings.couldNotReachTheWorkdayServer2')
+  return actionErrorText(failure)
 }
 
 export function TimesheetSection({
@@ -112,10 +113,10 @@ export function TimesheetSection({
       } else {
         setTscStatus({ kind: 'error', text: errorText(result.error), detail: result.detail })
       }
-    } catch {
+    } catch (error: unknown) {
       setTscStatus({
         kind: 'error',
-        text: t('settings.couldNotReachTheWorkdayServer2'),
+        text: actionErrorText(error),
       })
     } finally {
       setBusy(false)
@@ -131,10 +132,10 @@ export function TimesheetSection({
           ? { kind: 'ok', text: t('settings.signedInToTsc') }
           : { kind: 'error', text: errorText(result.error), detail: result.detail },
       )
-    } catch {
+    } catch (error: unknown) {
       setTscStatus({
         kind: 'error',
-        text: t('settings.couldNotReachTheWorkdayServer2'),
+        text: actionErrorText(error),
       })
     } finally {
       setSigningIn(false)

@@ -9,6 +9,7 @@ import {
   teamsSignIn,
   type TeamsWrite,
 } from '../../api/teamsApi.js'
+import { actionErrorText } from '../../api/useWork.js'
 import { useSettings } from '../../api/useSettings.js'
 import { chatKey } from '../../api/useWorkspace.js'
 import { errorText } from '../../errors.js'
@@ -92,8 +93,8 @@ export function TeamsView({
         setProblem(errorText(result.error))
       }
       await queryClient.invalidateQueries({ queryKey: ['teams', ticket] })
-    } catch {
-      setProblem(t('teams.couldNotReachTheWorkdayServer'))
+    } catch (error: unknown) {
+      setProblem(actionErrorText(error))
     } finally {
       setWriting(false)
     }
@@ -107,10 +108,10 @@ export function TeamsView({
       const result = await action()
       await queryClient.invalidateQueries({ queryKey: ['teams', ticket] })
       return outcomeOf(result)
-    } catch {
+    } catch (error: unknown) {
       return {
         ok: false,
-        message: t('teams.couldNotReachTheWorkdayServer'),
+        message: actionErrorText(error),
         uncertain: true,
       }
     } finally {

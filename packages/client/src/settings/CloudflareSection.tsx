@@ -1,6 +1,7 @@
 import type { RemoteStatusView, SettingsView } from '@workday/core'
 import { Button, Switch } from '@heroui/react'
 import { useState } from 'react'
+import { actionErrorText } from '../api/useWork.js'
 import { useRemote } from '../api/useRemote.js'
 import { useSaveSettings } from '../api/useSettings.js'
 import { t } from '../i18n.js'
@@ -50,8 +51,8 @@ function CloudflareBody({ settings }: { readonly settings: SettingsView }): Reac
       setTunnelToken('')
       setReplacing(false)
       setMessage({ ok: true, text: t('settings.saved') })
-    } catch {
-      setMessage({ ok: false, text: t('settings.couldNotReachTheWorkdayServer2') })
+    } catch (error: unknown) {
+      setMessage({ ok: false, text: actionErrorText(error) })
     } finally {
       setBusy(false)
     }

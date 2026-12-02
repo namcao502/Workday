@@ -438,7 +438,9 @@ it('a failed timesheet read shows the error instead of the skeleton', async () =
   stubFetch(() => new Response('boom', { status: 500 }))
   renderWithQuery(<TimesheetPage />)
   expect(
-    await screen.findByText('Could not load this page: The Workday server hit an error (500)'),
+    await screen.findByText(
+      /^Could not load this page: The Workday server hit an error \(500\)\..*server\.log/,
+    ),
   ).toBeInTheDocument()
 })
 
@@ -452,7 +454,9 @@ it('a failed add says why, not just that the request failed', async () => {
   renderWithQuery(<TimesheetPage />)
   await typeTickets('MDP-1')
   fireEvent.click(screen.getByRole('button', { name: 'Add to queue' }))
-  expect(await screen.findByText('The Workday server hit an error (500)')).toBeInTheDocument()
+  expect(
+    await screen.findByText(/^The Workday server hit an error \(500\)\..*server\.log/),
+  ).toBeInTheDocument()
 })
 
 it('the week table and its missing-hours warnings wait until TSC and HRM are connected', async () => {

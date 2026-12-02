@@ -7,6 +7,7 @@ import Fastify, { type FastifyInstance } from 'fastify'
 import type { BoardService } from './board/boardService.js'
 import type { FirewallResult } from './remote/firewall.js'
 import type { PrService } from './prs/prService.js'
+import { registerErrorHandler } from './errorHandler.js'
 import type { EventHub } from './events.js'
 import type { ReportReader } from './insights/reportReader.js'
 import type { NoticeService } from './notices/noticeService.js'
@@ -135,6 +136,11 @@ export async function createApp(deps: AppDeps): Promise<FastifyInstance> {
       return reply.code(409).send({ ok: false, error: { code: 'sessionInApp' } })
     }
     return undefined
+  })
+
+  // console.error reaches desktop\server.log when the desktop shell runs the server.
+  registerErrorHandler(app, (message, error) => {
+    console.error(message, error)
   })
 
   await app.register(fastifyWebsocket, { options: { maxPayload: SOCKET_MAX_PAYLOAD } })

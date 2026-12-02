@@ -234,7 +234,9 @@ it('a failed board read shows the error and retries', async () => {
   })
   renderWithQuery(<BoardPage />)
   expect(
-    await screen.findByText('Could not load this page: The Workday server hit an error (500)'),
+    await screen.findByText(
+      /^Could not load this page: The Workday server hit an error \(500\)\..*server\.log/,
+    ),
   ).toBeInTheDocument()
   boardOk = true
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }))

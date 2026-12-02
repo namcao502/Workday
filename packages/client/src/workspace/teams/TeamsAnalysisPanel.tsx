@@ -3,6 +3,7 @@ import { Button, Input } from '@heroui/react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { TeamsAnalysis, TeamsAnalysisView, TeamsIssueStatus } from '@workday/core'
 import { useEffect, useRef, useState } from 'react'
+import { actionErrorText } from '../../api/useWork.js'
 import { analysisKey, getAnalysis, startAnalysis } from '../../api/teamsApi.js'
 import { errorText } from '../../errors.js'
 import { t } from '../../i18n.js'
@@ -161,8 +162,8 @@ export function TeamsAnalysisPanel({
         setProblem(errorText(result.error))
       }
       await queryClient.invalidateQueries({ queryKey: key })
-    } catch {
-      setProblem(t('teams.couldNotReachTheWorkdayServer'))
+    } catch (error: unknown) {
+      setProblem(actionErrorText(error))
     } finally {
       setStarting(false)
     }

@@ -38,6 +38,8 @@ export const vi: Messages = {
     readingWhatChangedIn: 'Đang đọc thay đổi của {id}',
     rewindingFiles: 'Đang khôi phục file',
     runningTheKnowledgeScan: 'Đang chạy knowledge scan',
+    serverFailedSeeLog:
+      'Máy chủ Workday gặp lỗi ({status}). Nếu lỗi lặp lại, nguyên nhân nằm trong %AppData%\\Workday\\desktop\\server.log trên PC.',
     serverHitAnError: 'Máy chủ Workday gặp lỗi ({status})',
     savingSettings: 'Đang lưu cài đặt',
     sendingTheReplyToTeams: 'Đang gửi trả lời {id} lên Teams',

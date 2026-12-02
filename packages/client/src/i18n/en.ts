@@ -36,6 +36,8 @@ export const en = {
     readingWhatChangedIn: 'Reading what changed in {id}',
     rewindingFiles: 'Rewinding files',
     runningTheKnowledgeScan: 'Running the knowledge scan',
+    serverFailedSeeLog:
+      'The Workday server hit an error ({status}). If it happens again, the cause is in %AppData%\\Workday\\desktop\\server.log on the PC.',
     serverHitAnError: 'The Workday server hit an error ({status})',
     savingSettings: 'Saving settings',
     sendingTheReplyToTeams: 'Sending the {id} reply to Teams',
