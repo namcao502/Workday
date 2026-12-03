@@ -1,4 +1,6 @@
 import type { DevTunnelConfig, RemoteConfig, VpnConfig, WorkdayConfig } from '@workday/core'
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect } from 'vitest'
 import type { DevTunnelCli } from '../remote/devTunnelCli.js'
 import type { FirewallResult } from '../remote/firewall.js'
@@ -67,6 +69,7 @@ export async function buildRemoteApp(
     surface?: VpnSurface
     openFirewall?: (command: string) => Promise<FirewallResult>
     devTunnelCli?: (path: string) => DevTunnelCli
+    devices?: readonly unknown[] // seeds devices.json, e.g. a record from before a field existed
   } = {},
 ): Promise<TestApp> {
   const dataDir = newDataDir()
@@ -94,6 +97,9 @@ export async function buildRemoteApp(
     timesheet: { logTime: '18:00', hrm: null, tsc: null },
   }
   await saveConfig(dataDir, config)
+  if (options.devices !== undefined) {
+    writeFileSync(join(dataDir, 'devices.json'), JSON.stringify(options.devices))
+  }
   return buildTestApp({
     dataDir,
     ...(options.clientDist === undefined ? {} : { clientDist: options.clientDist }),

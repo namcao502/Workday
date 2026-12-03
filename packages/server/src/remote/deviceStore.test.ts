@@ -41,6 +41,20 @@ describe('DeviceStore', () => {
     expect(reloaded?.email).toBe('me@example.com')
   })
 
+  it('keeps the way a device paired; an older record without one reads as null', async () => {
+    const path = devicesPath()
+    const store = new DeviceStore(path)
+    await store.add('iPhone', NOW, null, 'devTunnel')
+    expect(new DeviceStore(path).list()[0]?.via).toBe('devTunnel')
+
+    const older = devicesPath()
+    writeFileSync(
+      older,
+      JSON.stringify([{ id: 'a', name: 'iPhone', tokenHash: 'h', createdAt: NOW.toISOString() }]),
+    )
+    expect(new DeviceStore(older).list()[0]?.via).toBeNull()
+  })
+
   it('findByToken returns null for a revoked device', async () => {
     const store = new DeviceStore(devicesPath())
     const added = await store.add('iPhone', NOW, null)

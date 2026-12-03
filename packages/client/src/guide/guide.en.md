@@ -110,7 +110,7 @@ set up.
 - **Integrations**: Jira, Azure DevOps, Teams. **Check** tests what you typed before you **Save**. If Teams is signed out,
   press **Sign in to Teams**.
 - **Work**: timesheet (HRM, TSC, auto-log time), public holidays, workspace (repos, start command), schedules.
-- **Remote access**: VPN, Dev Tunnels, Cloudflare and paired devices. Dev Tunnels: run `winget install Microsoft.devtunnel`,
+- **Remote access**: VPN, Dev Tunnels, Cloudflare; each has a **Devices** card to pair and manage the phones that come in that way. Dev Tunnels: run `winget install Microsoft.devtunnel`,
   press **Sign in** and enter the code, press **Create tunnel**, then sign in to Microsoft on the phone with the same account
   and pair once.
 

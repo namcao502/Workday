@@ -105,6 +105,7 @@ it('Pair a device shows the code and approves the waiting request', async () => 
       name: 'My phone',
       email: 'me@example.com',
       ip: '1.2.3.4',
+      via: 'cloudflare',
       at: new Date().toISOString(),
     },
   }
@@ -120,7 +121,7 @@ it('Pair a device shows the code and approves the waiting request', async () => 
     }
     return jsonResponse(current)
   })
-  renderWithQuery(<RemoteSection settings={configured()} />)
+  renderWithQuery(<RemoteSection settings={configured()} via="cloudflare" />)
   fireEvent.click(await screen.findByRole('button', { name: 'Pair a device' }))
   expect(await screen.findByText('ABC234')).toBeInTheDocument()
   expect(screen.getByText(/My phone/)).toBeInTheDocument()
@@ -137,7 +138,7 @@ it('Pair a device shows the code and approves the waiting request', async () => 
 it('turning push on for a device sends only pushEnabled', async () => {
   const device = remoteDevice({ hasPushSubscription: true })
   const fetchMock = stubFetch(() => jsonResponse(status([device])))
-  renderWithQuery(<RemoteSection settings={configured()} />)
+  renderWithQuery(<RemoteSection settings={configured()} via="vpn" />)
   fireEvent.click(await screen.findByRole('switch'))
   await waitFor(() => {
     expect(fetchMock).toHaveBeenCalledWith(
@@ -153,7 +154,7 @@ it('Revoke asks before removing the device', async () => {
   const fetchMock = stubFetch((url, init) =>
     init?.method === 'DELETE' ? jsonResponse(status()) : jsonResponse(status([device])),
   )
-  renderWithQuery(<RemoteSection settings={configured()} />)
+  renderWithQuery(<RemoteSection settings={configured()} via="vpn" />)
   fireEvent.click(await screen.findByRole('button', { name: 'Revoke' }))
   expect(fetchMock).not.toHaveBeenCalledWith(
     '/api/remote/devices/d1',
@@ -174,7 +175,7 @@ it('a remote device sees the remote access sections like the PC', async () => {
     <>
       <VpnSection settings={configured()} />
       <CloudflareSection settings={configured()} />
-      <RemoteSection settings={configured()} />
+      <RemoteSection settings={configured()} via="cloudflare" />
     </>,
   )
   expect(await screen.findByRole('heading', { name: 'Cloudflare' })).toBeInTheDocument()
@@ -260,7 +261,7 @@ it('the pairing card shows the setup QR and link while pairing is open and vpn r
     pending: null,
   }
   stubFetch(() => jsonResponse(status([], open, running)))
-  renderWithQuery(<RemoteSection settings={withVpn()} />)
+  renderWithQuery(<RemoteSection settings={withVpn()} via="vpn" />)
   const image = await screen.findByAltText('http://10.20.30.40:8444/setup')
   expect(image).toHaveAttribute('src', 'data:image/png;base64,QR')
   expect(screen.getAllByText('http://10.20.30.40:8444/setup').length).not.toBe(0)
@@ -287,7 +288,9 @@ it('with Cloudflare off and Dev Tunnels running, the pairing link is the tunnel 
     publicHost: 'abc123x-4870.asse.devtunnels.ms',
     cliPath: null,
   }
-  renderWithQuery(<RemoteSection settings={{ ...view, config: { ...view.config, devTunnel } }} />)
+  renderWithQuery(
+    <RemoteSection settings={{ ...view, config: { ...view.config, devTunnel } }} via="devTunnel" />,
+  )
   expect(await screen.findByRole('button', { name: /abc123x-4870/ })).toHaveTextContent(
     'https://abc123x-4870.asse.devtunnels.ms',
   )
@@ -315,7 +318,7 @@ it('with only vpn running, Pair a device opens pairing and the closed setup page
     }
     return jsonResponse(current)
   })
-  renderWithQuery(<RemoteSection settings={withVpn()} />)
+  renderWithQuery(<RemoteSection settings={withVpn()} via="vpn" />)
   const button = await screen.findByRole('button', { name: 'Pair a device' })
   expect(screen.queryByAltText('http://10.20.30.40:8444/setup')).not.toBeInTheDocument()
 
@@ -327,4 +330,91 @@ it('with only vpn running, Pair a device opens pairing and the closed setup page
     '/api/remote/pairing',
     expect.objectContaining({ method: 'POST' }),
   )
+})
+
+const VPN_RUNNING: VpnStatusView = {
+  ...VPN_OFF,
+  server: 'running',
+  httpsUrl: 'https://10.20.30.40:8443',
+  setupUrl: 'http://10.20.30.40:8444/setup',
+  caFingerprint: 'AB:CD',
+}
+
+const DEV_TUNNEL = {
+  enabled: true,
+  tunnelId: 'abc123x.asse',
+  publicHost: 'abc123x-4870.asse.devtunnels.ms',
+  cliPath: null,
+}
+
+function withVpnAndDevTunnel(): ReturnType<typeof settingsView> {
+  const base = withVpn()
+  return { ...base, config: { ...base.config, devTunnel: DEV_TUNNEL } }
+}
+
+it('each way pairs only through itself, with its own QR and steps', async () => {
+  const open: PairingView = {
+    code: 'ABC234',
+    expiresAt: new Date(Date.now() + 300_000).toISOString(),
+    pending: null,
+  }
+  const base = status([], open, VPN_RUNNING)
+  stubFetch(() =>
+    jsonResponse({
+      ...base,
+      devTunnel: { ...base.devTunnel, account: 'me@example.com', tunnel: 'running' },
+    }),
+  )
+  renderWithQuery(<RemoteSection settings={withVpnAndDevTunnel()} via="devTunnel" />)
+
+  expect(await screen.findByText(/sign in to Microsoft as me@example\.com/)).toBeInTheDocument()
+  // The Dev Tunnels card above holds the tunnel's QR, so this card does not repeat it.
+  expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /abc123x-4870/ })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'VPN' })).not.toBeInTheDocument()
+})
+
+it('the waiting request shows under the way it came in only', async () => {
+  const open: PairingView = {
+    code: null,
+    expiresAt: null,
+    pending: { name: 'iPhone', email: null, ip: '203.0.113.9', via: 'devTunnel', at: '' },
+  }
+  stubFetch(() => jsonResponse(status([], open, VPN_RUNNING)))
+  const { unmount } = renderWithQuery(
+    <RemoteSection settings={withVpnAndDevTunnel()} via="devTunnel" />,
+  )
+  expect(await screen.findByText(/iPhone - 203\.0\.113\.9/)).toBeInTheDocument()
+  unmount()
+  renderWithQuery(<RemoteSection settings={withVpnAndDevTunnel()} via="vpn" />)
+  await screen.findByRole('button', { name: 'Pair a device' })
+  expect(screen.queryByText(/203\.0\.113\.9/)).not.toBeInTheDocument()
+})
+
+it('lists only the devices of its way, an unknown one under VPN, and flags a second push', async () => {
+  const devices = [
+    remoteDevice({
+      id: 'a',
+      name: 'iPhone',
+      via: 'vpn',
+      pushEnabled: true,
+      hasPushSubscription: true,
+    }),
+    remoteDevice({
+      id: 'b',
+      name: 'iphone',
+      via: 'devTunnel',
+      pushEnabled: true,
+      hasPushSubscription: true,
+    }),
+    remoteDevice({ id: 'c', name: 'iPad', via: null }),
+  ]
+  stubFetch(() => jsonResponse(status(devices)))
+  renderWithQuery(<RemoteSection settings={configured()} via="vpn" />)
+
+  const [vpnRow, padRow, ...rest] = await screen.findAllByRole('listitem')
+  expect(rest).toHaveLength(0)
+  expect(vpnRow).toHaveTextContent('iphone (Dev Tunnels) also gets notifications')
+  expect(padRow).toHaveTextContent('iPad')
+  expect(padRow).toHaveTextContent('Way in not known yet')
 })

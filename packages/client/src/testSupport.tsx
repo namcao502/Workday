@@ -104,6 +104,7 @@ export function remoteDevice(overrides: Partial<RemoteDevice> = {}): RemoteDevic
     id: 'd1',
     name: 'iPhone',
     email: 'me@example.com',
+    via: null,
     pushEnabled: false,
     hasPushSubscription: false,
     createdAt: '2026-11-01T00:00:00Z',

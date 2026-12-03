@@ -558,6 +558,17 @@ export const en = {
     openFirewall: 'Open firewall',
     organization: 'Organization',
     other: 'Other',
+    pairViaCloudflare: 'Cloudflare',
+    pairViaDevTunnel: 'Dev Tunnels',
+    pairViaVpn: 'VPN',
+    pairStepsCloudflare:
+      'On the phone: scan the QR, sign in through Cloudflare Access, then enter the code.',
+    pairStepsDevTunnel:
+      'On the phone: scan the QR, sign in to Microsoft as {account}, then enter the code.',
+    pairStepsVpn:
+      'On the phone: connect the VPN, scan the QR to install the certificate, then open the app and enter the code.',
+    pushAlsoOn: '{name} ({via}) also gets notifications: turn one off to stop getting each twice.',
+    viaUnknown: 'Way in not known yet',
     pairADevice: 'Pair a device',
     pairingCode: 'Pairing code',
     pcAddressOnTheVpn: 'PC address on the VPN',
@@ -714,6 +725,9 @@ export const en = {
     maximizeWindow: 'Maximize',
     restoreWindow: 'Restore',
     closeWindow: 'Close',
+    festivalIn: '{days} days to {name}',
+    festivalToday: '{name} is today',
+    festivalTomorrow: '{name} is tomorrow',
     insights: 'Insights',
     pages: 'Pages',
     sessionSWaiting: '{workspaceBadge} session(s) waiting',
@@ -725,9 +739,6 @@ export const en = {
     workspace: 'Workspace',
   },
   shortcuts: {
-    festivalIn: '{days} days to {name}',
-    festivalToday: '{name} is today',
-    festivalTomorrow: '{name} is tomorrow',
     addALink: 'Add a link',
     boldItalicUnderline: 'Bold, italic, underline',
     cancelTheEdit: 'Cancel the edit',

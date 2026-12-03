@@ -56,6 +56,11 @@ function calledWith(fetchMock: FetchMock, url: string, method: string): boolean 
   return fetchMock.mock.calls.some(([u, init]) => u === url && init?.method === method)
 }
 
+vi.mock('qrcode', () => {
+  const toDataURL = vi.fn(() => Promise.resolve('data:image/png;base64,QR'))
+  return { default: { toDataURL } }
+})
+
 afterEach(() => {
   vi.unstubAllGlobals()
 })
@@ -156,4 +161,18 @@ it('Recreate asks first, then creates and saves the new tunnel', async () => {
 
 it('the create failure code has a translated sentence', () => {
   expect(errorText({ code: 'devTunnelCreateFailed' })).toBe('The tunnel could not be created')
+})
+
+it('with the tunnel on, a QR of its public URL lets the phone open it', async () => {
+  stubFetch(() => jsonResponse(status({ ...READY, tunnel: 'running' })))
+  renderWithQuery(<DevTunnelSection settings={withTunnel(TUNNEL)} />)
+  const image = await screen.findByRole('img', { name: 'https://abc123x-4870.asse.devtunnels.ms' })
+  expect(image).toHaveAttribute('src', 'data:image/png;base64,QR')
+})
+
+it('with the tunnel off, there is no QR', async () => {
+  stubFetch(() => jsonResponse(status(READY)))
+  renderWithQuery(<DevTunnelSection settings={withTunnel({ ...TUNNEL, enabled: false })} />)
+  expect(await screen.findByText('https://abc123x-4870.asse.devtunnels.ms')).toBeInTheDocument()
+  expect(screen.queryByRole('img')).not.toBeInTheDocument()
 })

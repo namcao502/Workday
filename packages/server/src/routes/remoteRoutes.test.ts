@@ -69,7 +69,12 @@ describe('remote routes', () => {
     expect(wrong.json()).toEqual({ ok: false, error: { code: 'wrongCode' } })
     expect(waiting.json()).toEqual({ status: 'waiting' })
     expect(waiting.headers['set-cookie']).toBeUndefined()
-    expect(pending).toMatchObject({ name: 'iPhone', email: ACCESS_EMAIL, ip: '203.0.113.7' })
+    expect(pending).toMatchObject({
+      name: 'iPhone',
+      email: ACCESS_EMAIL,
+      ip: '203.0.113.7',
+      via: 'cloudflare',
+    })
     expect(approved.json()).toEqual({ status: 'approved' })
     expect(approved.headers['cache-control']).toBe('no-store')
     expect(waiting.headers['cache-control']).toBe('no-store')

@@ -1,5 +1,5 @@
 import { randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
-import type { PairingView } from '@workday/core'
+import type { PairingView, RemoteVia } from '@workday/core'
 import { normalizeDeviceName, type AddedDevice, type DeviceStore } from './deviceStore.js'
 
 export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -13,12 +13,14 @@ export interface PairingRequest {
   readonly name: string
   readonly email: string | null
   readonly ip: string | null
+  readonly via: RemoteVia | null
   readonly at: string
 }
 
 export interface PairingIdentity {
   readonly email: string | null
   readonly ip: string | null
+  readonly via?: RemoteVia | null
 }
 
 export type SubmitResult =
@@ -80,6 +82,7 @@ export class Pairing {
       name: deviceName === '' ? DEFAULT_DEVICE_NAME : deviceName,
       email: identity.email,
       ip: identity.ip,
+      via: identity.via ?? null,
       at: now.toISOString(),
     }
     return { ok: true, request: this.pendingRequest }
@@ -94,7 +97,7 @@ export class Pairing {
     this.pendingRequest = null
     this.approving = request
     try {
-      const added = await this.store.add(request.name, now, request.email)
+      const added = await this.store.add(request.name, now, request.email, request.via)
       this.approvedByRequestId.set(request.requestId, added)
       return added
     } catch (error: unknown) {
@@ -130,7 +133,13 @@ export class Pairing {
       pending:
         request === null
           ? null
-          : { name: request.name, email: request.email, ip: request.ip, at: request.at },
+          : {
+              name: request.name,
+              email: request.email,
+              ip: request.ip,
+              via: request.via,
+              at: request.at,
+            },
     }
   }
 }

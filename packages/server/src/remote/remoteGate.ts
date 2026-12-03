@@ -1,5 +1,5 @@
 import type { IncomingHttpHeaders } from 'node:http'
-import { isInRanges, type AppError } from '@workday/core'
+import { isInRanges, type AppError, type RemoteVia } from '@workday/core'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { StoredDevice } from './deviceStore.js'
 import type { RemoteService } from './remoteService.js'
@@ -24,6 +24,7 @@ declare module 'fastify' {
     accessEmail: string | null // the Cloudflare Access identity of a remote request
     remoteOrigin: string | null // the Origin a remote request must carry; null for a local one
     remoteIp: string | null // cf-connecting-ip through the tunnel, the socket address on the VPN
+    remoteVia: RemoteVia | null // which surface a remote request came through
   }
 }
 
@@ -113,7 +114,7 @@ function checkDevice(
   if (device === null) {
     return deny(reply, 401, 'notPaired')
   }
-  remote.markSeen(device)
+  remote.markSeen(device, request.remoteVia)
   return undefined
 }
 
@@ -128,6 +129,7 @@ async function checkTunnel(
   }
   request.remoteOrigin = `https://${config.publicHost}`
   request.remoteIp = headerText(request.headers, 'cf-connecting-ip')
+  request.remoteVia = 'cloudflare'
   const jwt =
     headerText(request.headers, ACCESS_HEADER) ?? readCookie(request.headers, ACCESS_COOKIE)
   const identity = jwt === null ? null : await remote.verifyAccess(jwt)
@@ -150,6 +152,7 @@ function checkDevTunnel(
   }
   request.remoteOrigin = `https://${config.publicHost}`
   request.remoteIp = headerText(request.headers, 'x-forwarded-for')?.split(',')[0]?.trim() ?? null
+  request.remoteVia = 'devTunnel'
   return checkDevice(request, reply, remote, request.remoteOrigin)
 }
 
@@ -175,6 +178,7 @@ function checkVpn(
   }
   request.remoteOrigin = vpn.origin
   request.remoteIp = address
+  request.remoteVia = 'vpn'
   return checkDevice(request, reply, remote, vpn.origin)
 }
 
@@ -189,6 +193,7 @@ export function registerRemoteGate(
   app.decorateRequest('accessEmail', null)
   app.decorateRequest('remoteOrigin', null)
   app.decorateRequest('remoteIp', null)
+  app.decorateRequest('remoteVia', null)
 
   app.addHook('onRequest', async (request, reply) => {
     if (surface !== null) {

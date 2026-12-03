@@ -19,7 +19,6 @@ export type SettingsEntryId =
   | 'vpn'
   | 'devTunnel'
   | 'cloudflare'
-  | 'devices'
   | 'guide'
 
 // A group opens its first entry.

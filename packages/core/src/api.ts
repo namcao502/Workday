@@ -412,10 +412,14 @@ export interface PushSubscriptionJson {
   readonly keys: { readonly p256dh: string; readonly auth: string }
 }
 
+// The way a phone reached the app when it paired; null for a device paired before this was kept.
+export type RemoteVia = 'cloudflare' | 'devTunnel' | 'vpn'
+
 export interface RemoteDevice {
   readonly id: string
   readonly name: string
   readonly email: string | null // the Cloudflare Access identity that paired it
+  readonly via: RemoteVia | null
   readonly pushEnabled: boolean
   readonly hasPushSubscription: boolean
   readonly createdAt: string
@@ -434,6 +438,7 @@ export interface PairingView {
     readonly name: string
     readonly email: string | null
     readonly ip: string | null
+    readonly via: RemoteVia | null
     readonly at: string
   } | null
 }

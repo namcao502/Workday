@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { FastifyInstance } from 'fastify'
 import type { DevTunnelConfig, VpnConfig } from '@workday/core'
-import { beforeAll, afterEach, describe, expect, it } from 'vitest'
+import { beforeAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { LOOPBACK_HEADERS, newDataDir, type TestApp } from '../testing/testApp.js'
 import {
   buildRemoteApp,
@@ -16,6 +16,7 @@ import {
   PUBLIC_ORIGIN,
   remoteHeaders,
 } from '../testing/remoteTestApp.js'
+import { hashToken } from './deviceStore.js'
 import { loadOrCreateLanTls } from './lanCertificates.js'
 import { classifyRequest, type VpnSurface } from './remoteGate.js'
 
@@ -287,6 +288,28 @@ describe('dev tunnel surface', () => {
     expect(foreign.json()).toEqual({ ok: false, error: { code: 'forbidden' } })
   })
 
+  it('a device paired before the way was kept gets it from its first request', async () => {
+    const token = 'older-device-token'
+    const testApp = await remoteApp(ENABLED_REMOTE, {
+      devTunnel: ENABLED_DEV_TUNNEL,
+      devices: [
+        {
+          id: 'old',
+          name: 'iPhone',
+          tokenHash: hashToken(token),
+          createdAt: '2026-12-01T00:00:00Z',
+        },
+      ],
+    })
+    expect(testApp.services.remote.status().devices[0]?.via).toBeNull()
+
+    await testApp.app.inject({ url: '/api/board', headers: devTunnelHeaders(token) })
+
+    await vi.waitFor(() => {
+      expect(testApp.services.remote.status().devices[0]?.via).toBe('devTunnel')
+    })
+  })
+
   it('records the first x-forwarded-for address as the pairing ip', async () => {
     const testApp = await tunnelApp()
     const { code } = testApp.services.remote.openPairing()
@@ -299,6 +322,9 @@ describe('dev tunnel surface', () => {
     })
 
     expect(testApp.services.remote.status().pairing.pending?.ip).toBe('203.0.113.9')
+    expect(testApp.services.remote.status().pairing.pending?.via).toBe('devTunnel')
+    await testApp.services.remote.approvePairing()
+    expect(testApp.services.remote.status().devices[0]?.via).toBe('devTunnel')
   })
 
   it('the events socket accepts the tunnel Origin from a paired device only', async () => {
@@ -484,6 +510,9 @@ describe('vpn surface', () => {
     })
 
     expect(testApp.services.remote.status().pairing.pending?.ip).toBe(INSIDE)
+    expect(testApp.services.remote.status().pairing.pending?.via).toBe('vpn')
+    await testApp.services.remote.approvePairing()
+    expect(testApp.services.remote.status().devices[0]?.via).toBe('vpn')
   })
 
   it('the loopback surface still refuses a tunnel request without an Access JWT', async () => {

@@ -62,6 +62,7 @@ export function registerRemoteRoutes(
     const result = remote.submitPairing(code, name, {
       email: request.accessEmail,
       ip: request.remoteIp,
+      via: request.remoteVia,
     })
     if (!result.ok) {
       return reply.code(409).send({ ok: false, error: { code: result.reason } })

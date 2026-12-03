@@ -8,6 +8,7 @@ import {
   type RemoteConfig,
   type RemoteDevice,
   type RemoteStatusView,
+  type RemoteVia,
   type VpnConfig,
   type VpnStatusView,
 } from '@workday/core'
@@ -64,8 +65,8 @@ export type PairingStatus =
   | { readonly status: 'approved'; readonly token: string }
 
 export function toRemoteDevice(device: StoredDevice): RemoteDevice {
-  const { id, name, email, pushEnabled, hasPushSubscription, createdAt, lastSeenAt } = device
-  return { id, name, email, pushEnabled, hasPushSubscription, createdAt, lastSeenAt }
+  const { id, name, email, via, pushEnabled, hasPushSubscription, createdAt, lastSeenAt } = device
+  return { id, name, email, via, pushEnabled, hasPushSubscription, createdAt, lastSeenAt }
 }
 
 function createAccessVerifier(remote: RemoteConfig): AccessTokenVerifier {
@@ -298,10 +299,22 @@ export class RemoteService {
     return this.store.findByToken(token)
   }
 
-  markSeen(device: StoredDevice): void {
-    this.store.touch(device.id, this.deps.now()).catch((error: unknown) => {
-      this.logError('Saving lastSeenAt failed', error)
-    })
+  // A device paired before the way in was kept takes it from this request: its cookie only works on one origin.
+  markSeen(device: StoredDevice, via: RemoteVia | null): void {
+    const now = this.deps.now()
+    const saved =
+      device.via === null && via !== null
+        ? this.store
+            .update(device.id, (current) => ({ ...current, via }))
+            .then(() => {
+              this.changed()
+            })
+        : Promise.resolve()
+    saved
+      .then(() => this.store.touch(device.id, now))
+      .catch((error: unknown) => {
+        this.logError('Saving lastSeenAt failed', error)
+      })
   }
 
   status(): RemoteStatusView {

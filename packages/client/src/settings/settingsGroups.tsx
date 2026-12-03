@@ -151,29 +151,38 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
         {
           id: 'vpn',
           title: t('settings.vpnAccess'),
-          keywords: 'vpn https certificate firewall ip range iphone',
-          render: (settings) => <VpnSection settings={settings} />,
+          keywords: 'vpn https certificate firewall ip range iphone device pair phone revoke',
+          render: (settings) => (
+            <>
+              <VpnSection settings={settings} />
+              <RemoteSection settings={settings} via="vpn" />
+            </>
+          ),
           status: (settings) => onOff(settings.config.vpn?.enabled === true),
         },
         {
           id: 'devTunnel',
           title: t('settings.devTunnelsTitle'),
-          keywords: 'dev tunnels devtunnel microsoft entra tunnel phone',
-          render: (settings) => <DevTunnelSection settings={settings} />,
+          keywords: 'dev tunnels devtunnel microsoft entra tunnel phone device pair revoke',
+          render: (settings) => (
+            <>
+              <DevTunnelSection settings={settings} />
+              <RemoteSection settings={settings} via="devTunnel" />
+            </>
+          ),
           status: (settings) => onOff(settings.config.devTunnel?.enabled === true),
         },
         {
           id: 'cloudflare',
           title: 'Cloudflare',
-          keywords: 'tunnel cloudflared access jwt public host aud token',
-          render: (settings) => <CloudflareSection settings={settings} />,
+          keywords: 'tunnel cloudflared access jwt public host aud token device pair phone revoke',
+          render: (settings) => (
+            <>
+              <CloudflareSection settings={settings} />
+              <RemoteSection settings={settings} via="cloudflare" />
+            </>
+          ),
           status: (settings) => onOff(settings.config.remote?.enabled === true),
-        },
-        {
-          id: 'devices',
-          title: t('settings.devices'),
-          keywords: 'remote access device pair phone mobile revoke activity',
-          render: (settings) => <RemoteSection settings={settings} />,
         },
       ],
     },

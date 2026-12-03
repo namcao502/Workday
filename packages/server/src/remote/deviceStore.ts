@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
-import type { PushSubscriptionJson, RemoteDevice } from '@workday/core'
+import type { PushSubscriptionJson, RemoteDevice, RemoteVia } from '@workday/core'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
 
 export const NAME_MAX_LENGTH = 40
@@ -40,6 +40,12 @@ function parsePushSubscription(raw: unknown): PushSubscriptionJson | null {
   return { endpoint: raw['endpoint'], keys: { p256dh, auth } }
 }
 
+const VIAS: ReadonlySet<string> = new Set<RemoteVia>(['cloudflare', 'devTunnel', 'vpn'])
+
+function parseVia(value: unknown): RemoteVia | null {
+  return typeof value === 'string' && VIAS.has(value) ? (value as RemoteVia) : null
+}
+
 function parseDevice(raw: unknown): StoredDevice | null {
   if (
     !isRecord(raw) ||
@@ -55,6 +61,7 @@ function parseDevice(raw: unknown): StoredDevice | null {
     id: raw['id'],
     name: raw['name'],
     email: textOrNull(raw['email']),
+    via: parseVia(raw['via']),
     tokenHash: raw['tokenHash'],
     pushEnabled: raw['pushEnabled'] === true,
     pushSubscription,
@@ -97,12 +104,18 @@ export class DeviceStore {
     return found
   }
 
-  async add(name: string, now: Date, email: string | null): Promise<AddedDevice> {
+  async add(
+    name: string,
+    now: Date,
+    email: string | null,
+    via: RemoteVia | null = null,
+  ): Promise<AddedDevice> {
     const token = randomBytes(TOKEN_BYTE_COUNT).toString('base64url')
     const device: StoredDevice = {
       id: randomUUID().replaceAll('-', ''),
       name: normalizeDeviceName(name),
       email,
+      via,
       tokenHash: hashToken(token),
       pushEnabled: false,
       pushSubscription: null,

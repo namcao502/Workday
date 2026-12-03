@@ -10,6 +10,7 @@ import { Section } from '../ui/Section.js'
 import { Skeleton } from '../ui/Skeleton.js'
 import { TextField } from '../ui/TextField.js'
 import { Tip } from '../ui/Tip.js'
+import { QR_WIDTH, useQrDataUrl } from './useQrDataUrl.js'
 
 type Run = (action: () => Promise<void>) => Promise<void>
 
@@ -136,6 +137,8 @@ function TunnelStep({
 }: TunnelStepProps): React.JSX.Element {
   const [confirming, setConfirming] = useState(false)
   const url = `https://${config.publicHost}`
+  // Scanned from the phone to open the tunnel there; pointless while it is switched off.
+  const qr = useQrDataUrl(config.enabled ? url : null)
   return (
     <>
       <Switch isSelected={config.enabled} isDisabled={busy} onChange={onEnabled}>
@@ -172,6 +175,7 @@ function TunnelStep({
           }}
         />
       </div>
+      {qr === null ? null : <img src={qr} alt={url} width={QR_WIDTH} height={QR_WIDTH} />}
       {confirming ? (
         <ConfirmDialog
           message={t('settings.devTunnelRecreateConfirm')}
