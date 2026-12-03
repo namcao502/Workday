@@ -147,6 +147,12 @@ export class RemoteService {
       ...(deps.spawnTunnel === undefined ? {} : { spawn: deps.spawnTunnel }),
       onChange: () => {
         this.changed()
+        // A lapsed CLI sign-in is one way hosting fails; re-checking lets the settings offer Sign in.
+        if (this.devTunnelHost.status().state === 'failed') {
+          this.refreshDevTunnel().catch((error: unknown) => {
+            this.logError('Checking the devtunnel CLI failed', error)
+          })
+        }
       },
     })
     this.push = new PushService({

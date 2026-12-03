@@ -127,8 +127,23 @@ const DEFAULT_CHANNELS: Readonly<Record<NoticeTopic, NoticeChannels>> = {
   other: { toast: true, desktop: true, phone: false },
 }
 
+// A Claude session keeps one notice: each turn's replaces the last, in the bell and (by its tag) on the phone.
+function replacesSamePlace(notice: Notice): boolean {
+  return notice.event.type === 'claudeWait' && notice.place !== null
+}
+
 export function addNotice(notices: readonly Notice[], notice: Notice): readonly Notice[] {
-  return [...notices, notice].slice(-NOTICE_CAP)
+  const kept = replacesSamePlace(notice)
+    ? notices.filter((old) => !(old.event.type === 'claudeWait' && old.place === notice.place))
+    : notices
+  return [...kept, notice].slice(-NOTICE_CAP)
+}
+
+// A push with the same tag replaces the earlier one on the device.
+export function noticeTag(notice: Notice): string {
+  return replacesSamePlace(notice) && notice.place !== null
+    ? `notice-${notice.place}`
+    : `notice-${String(notice.id)}`
 }
 
 // Counted from when the notice came: a read one goes after a day, an unread one after a week. The same list when none expired.

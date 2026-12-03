@@ -178,6 +178,31 @@ describe('NoticeService', () => {
     expect(pushes[1]?.message.url).toBe('https://example.com/pr/1')
   })
 
+  it('a Claude notice is pushed under its session tag, so the next one replaces it on the phone', async () => {
+    const { service, pushes, localPushes } = harness({
+      prefs: { claude: { desktop: true, phone: true } },
+    })
+    const claude = input({
+      topic: 'claude',
+      event: { type: 'claudeWait', subject: 'MDP-1', wait: 'finished' },
+      target: { kind: 'workspace', tab: 'MDP-1', session: 'MDP-1~1' },
+      place: 'session:MDP-1~1',
+    })
+
+    await service.add(claude)
+    await service.add(claude)
+
+    expect(pushes.map((push) => push.message.tag)).toEqual([
+      'notice-session:MDP-1~1',
+      'notice-session:MDP-1~1',
+    ])
+    expect(localPushes.map((push) => push.tag)).toEqual([
+      'notice-session:MDP-1~1',
+      'notice-session:MDP-1~1',
+    ])
+    expect(service.view().notices).toHaveLength(1)
+  })
+
   it('a ticket-update notice links to its comparison on the PC and the phone', async () => {
     const { service, pushes, localPushes } = harness({
       prefs: { jira: { desktop: true, phone: true } },

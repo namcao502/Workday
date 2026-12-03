@@ -60,6 +60,24 @@ describe('addNotice', () => {
     expect(notices[0]?.id).toBe(3)
     expect(notices.filter((n) => !n.read)).toHaveLength(NOTICE_CAP - 1)
   })
+
+  it('a Claude notice replaces the earlier one of the same session, and only that', () => {
+    const claude = (id: number, place: string): Notice =>
+      notice(id, {
+        topic: 'claude',
+        event: { type: 'claudeWait', subject: 'MDP-1', wait: 'finished' },
+        place,
+      })
+    const notices = [
+      claude(1, 'session:MDP-1~1'),
+      claude(2, 'session:MDP-2~1'),
+      notice(3, { place: 'session:MDP-1~1' }),
+    ]
+
+    const added = addNotice(notices, claude(4, 'session:MDP-1~1'))
+
+    expect(added.map((n) => n.id)).toEqual([2, 3, 4])
+  })
 })
 
 describe('markRead', () => {

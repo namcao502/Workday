@@ -13,6 +13,7 @@ import { BrowserLock } from './tsc/browserLock.js'
 import { fileGraphTokenStore } from './tsc/graphTokenStore.js'
 import { GraphSheetLog } from './tsc/graphSheetLog.js'
 import { PlaywrightTokenSource } from './tsc/tokenSniffer.js'
+import { survivePipeErrors } from './brokenPipe.js'
 import { logServerLife } from './serverLifeLog.js'
 
 const LISTEN_HOST = '127.0.0.1'
@@ -35,6 +36,11 @@ function watchServerLife(dataDir: string): void {
   process.on('exit', (code) => {
     logServerLife(dataDir, `exit code ${String(code)}`, new Date())
   })
+  for (const stream of [process.stdout, process.stderr]) {
+    survivePipeErrors(stream, (text) => {
+      logServerLife(dataDir, text, new Date())
+    })
+  }
 }
 
 async function main(): Promise<void> {

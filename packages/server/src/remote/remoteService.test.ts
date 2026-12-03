@@ -19,12 +19,18 @@ const REMOTE: RemoteConfig = {
 
 class QuietProcess implements TunnelProcess {
   killed = false
+  private readonly exits: ((code: number | null) => void)[] = []
 
   onOutput(): void {
     // prints nothing
   }
-  onExit(): void {
-    // never exits on its own
+  onExit(listener: (code: number | null) => void): void {
+    this.exits.push(listener) // never exits on its own; a test calls exit()
+  }
+  exit(code: number | null): void {
+    this.exits.forEach((listener) => {
+      listener(code)
+    })
   }
   onError(): void {
     // always starts
@@ -241,6 +247,7 @@ describe('RemoteService dev tunnel', () => {
     const hosts: QuietProcess[] = []
     const events = new EventHub()
     const sent: string[] = []
+    const cli = { userShow: 'Logged in as nam.nguyen@nois.vn using Microsoft.' }
     const service = new RemoteService({
       dataDir: mkdtempSync(join(tmpdir(), 'workday-remote-')),
       events,
@@ -255,16 +262,11 @@ describe('RemoteService dev tunnel', () => {
         hosts.push(host)
         return host
       },
-      devTunnelCli: (path) =>
-        fakeCli(path, () => ({
-          code: 0,
-          stdout: 'Logged in as nam.nguyen@nois.vn using Microsoft.',
-          stderr: '',
-        })),
+      devTunnelCli: (path) => fakeCli(path, () => ({ code: 0, stdout: cli.userShow, stderr: '' })),
       loadTunnelToken: () => null,
       logError: () => undefined,
     })
-    return { service, events, spawned, hosts, sent }
+    return { service, events, spawned, hosts, sent, cli }
   }
 
   it('runs host <tunnelId> for an enabled config, once across repeated saves', () => {
@@ -298,6 +300,22 @@ describe('RemoteService dev tunnel', () => {
     })
 
     expect(service.status().devTunnel.cliFound).toBe(true)
+  })
+
+  it('a failed host re-checks the account, so a lapsed CLI sign-in shows Sign in', async () => {
+    const { service, hosts, cli } = build()
+    service.configureDevTunnel(TUNNEL)
+    await vi.waitFor(() => {
+      expect(service.status().devTunnel.account).toBe('nam.nguyen@nois.vn')
+    })
+
+    cli.userShow = 'Not logged in.'
+    hosts[0]?.exit(1)
+
+    await vi.waitFor(() => {
+      expect(service.status().devTunnel.account).toBeNull()
+    })
+    expect(service.status().devTunnel.tunnel).toBe('failed')
   })
 
   it('checks the CLI before any tunnel exists, so a fresh setup does not say it is missing', async () => {

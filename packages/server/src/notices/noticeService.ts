@@ -5,6 +5,7 @@ import {
   markRead,
   markReadAt,
   noticeChannels,
+  noticeTag,
   noticeText,
   NOTICE_CAP,
   removeExpired,
@@ -150,7 +151,7 @@ export class NoticeService {
       title: 'Workday',
       body: noticeText(notice.event, language),
       url: pushUrl(notice.target),
-      tag: `notice-${String(notice.id)}`,
+      tag: noticeTag(notice),
     }
     if (!this.holdsPhone()) {
       this.sendToPhone(message)
@@ -184,7 +185,7 @@ export class NoticeService {
       title: 'Workday',
       body: noticeText(notice.event, language),
       url: localUrl(notice.target),
-      tag: `notice-${String(notice.id)}`,
+      tag: noticeTag(notice),
     }
     this.deps.pushLocal(message).catch((error: unknown) => {
       this.deps.logError('Pushing a notice locally failed', error)

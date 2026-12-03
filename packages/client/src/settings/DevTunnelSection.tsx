@@ -251,19 +251,31 @@ function DevTunnelBody({ settings }: { readonly settings: SettingsView }): React
     const step = stepFor(view, saved)
     if (step === 'tunnel' && saved !== null) {
       return (
-        <TunnelStep
-          config={saved}
-          status={view}
-          busy={busy}
-          onEnabled={(enabled) => {
-            void run(async () => {
-              await save({ devTunnel: { ...saved, enabled } })
-            })
-          }}
-          onRecreate={() => {
-            void run(createAndSave)
-          }}
-        />
+        <>
+          {/* The CLI's refresh token can lapse (password change, admin policy); then hosting fails until it signs in again. */}
+          {view.cliFound && view.account === null ? (
+            <SignInStep
+              status={view}
+              busy={busy}
+              onSignIn={() => {
+                void run(actions.devTunnelLogin)
+              }}
+            />
+          ) : null}
+          <TunnelStep
+            config={saved}
+            status={view}
+            busy={busy}
+            onEnabled={(enabled) => {
+              void run(async () => {
+                await save({ devTunnel: { ...saved, enabled } })
+              })
+            }}
+            onRecreate={() => {
+              void run(createAndSave)
+            }}
+          />
+        </>
       )
     }
     if (step === 'cli') {

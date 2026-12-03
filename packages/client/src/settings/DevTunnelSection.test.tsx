@@ -176,3 +176,19 @@ it('with the tunnel off, there is no QR', async () => {
   expect(await screen.findByText('https://abc123x-4870.asse.devtunnels.ms')).toBeInTheDocument()
   expect(screen.queryByRole('img')).not.toBeInTheDocument()
 })
+
+it('with a tunnel saved but the CLI signed out, Sign in shows beside the tunnel', async () => {
+  const fetchMock = stubFetch(() =>
+    jsonResponse(
+      status({ ...READY, account: null, tunnel: 'failed', tunnelDetail: 'Unauthorized' }),
+    ),
+  )
+  renderWithQuery(<DevTunnelSection settings={withTunnel(TUNNEL)} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }))
+
+  expect(screen.getByText('https://abc123x-4870.asse.devtunnels.ms')).toBeInTheDocument()
+  await waitFor(() => {
+    expect(calledWith(fetchMock, '/api/remote/devtunnel/login', 'POST')).toBe(true)
+  })
+})
