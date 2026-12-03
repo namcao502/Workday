@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { App } from '../App.js'
 import type { EventSocket } from '../api/useEvents.js'
@@ -6,6 +6,8 @@ import { jsonResponse, settingsView, stubFetch, stubMatchMedia } from '../testSu
 import { setSession } from './session.js'
 
 afterEach(() => {
+  // Unmount before the stubs go: on a slow runner a lazy page can still mount and read matchMedia.
+  cleanup()
   setSession('ok')
   vi.useRealTimers()
   vi.unstubAllGlobals()
