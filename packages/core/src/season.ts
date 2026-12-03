@@ -185,3 +185,32 @@ export function parseSeasonSetting(value: unknown): SeasonSetting | null {
 export function parseSeasonEffects(value: unknown): SeasonEffects | null {
   return typeof value === 'string' && SEASON_EFFECTS.has(value) ? (value as SeasonEffects) : null
 }
+
+export type Festival = 'christmas' | 'tet' | 'midautumn'
+
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
+const CHRISTMAS_DAY = '12-25'
+
+function daysFrom(from: string, to: string): number {
+  return Math.round((Date.parse(to) - Date.parse(from)) / MILLISECONDS_PER_DAY)
+}
+
+// The nearest festival on or after today and how many days away it is; null once the lunar tables no longer
+// cover next year, so Christmas is never named while an earlier Tet goes unknown.
+export function nextFestival(today: string): { festival: Festival; days: number } | null {
+  const year = Number(today.slice(0, 4))
+  const candidates = [year, year + 1].flatMap((each): [Festival, string | null][] => [
+    ['christmas', `${String(each)}-${CHRISTMAS_DAY}`],
+    ['tet', tetDate(each)],
+    ['midautumn', midAutumnDate(each)],
+  ])
+  if (candidates.some(([, day]) => day === null)) {
+    return null
+  }
+  const upcoming = candidates
+    .flatMap(([festival, day]) => (day !== null && day >= today ? [{ festival, day }] : []))
+    .sort((a, b) => a.day.localeCompare(b.day))[0]
+  return upcoming === undefined
+    ? null
+    : { festival: upcoming.festival, days: daysFrom(today, upcoming.day) }
+}

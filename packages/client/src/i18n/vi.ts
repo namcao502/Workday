@@ -726,6 +726,9 @@ export const vi: Messages = {
     timesheet: 'Bảng công',
     workspace: 'Không gian làm việc',
   },
+    festivalIn: 'Còn {days} ngày tới {name}',
+    festivalToday: 'Hôm nay là {name}',
+    festivalTomorrow: 'Ngày mai là {name}',
   shortcuts: {
     addALink: 'Chèn link',
     boldItalicUnderline: 'Đậm, nghiêng, gạch chân',

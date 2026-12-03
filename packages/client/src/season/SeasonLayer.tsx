@@ -1,5 +1,5 @@
 import type { Season } from '@workday/core'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { drawParticle } from './drawParticle.js'
 import {
   createParticles,
@@ -9,12 +9,15 @@ import {
   type Particle,
   type ParticleStyle,
 } from './particles.js'
+import { onSeasonBurst } from './seasonBurst.js'
 
 // What a season draws besides its colors: nothing, a calmer light set, or everything.
 export type EffectLevel = 'off' | 'light' | 'full'
 
 const MAX_FRAME_SECONDS = 0.1 // a long pause (tab hidden) does not jump the particles
 const LIGHT_DENSITY = 0.4
+const BURST_DENSITY = 5
+const BURST_MS = 3000 // matches season-burst-fade in season.css
 
 interface Layer {
   readonly style: ParticleStyle
@@ -125,9 +128,30 @@ interface SeasonLayerProps {
   readonly dark: boolean
 }
 
+// A click on the sidebar's picture: a dense flurry over the app that fades out; a new click restarts it.
+function useBurst(): number | null {
+  const [burst, setBurst] = useState<number | null>(null)
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const stop = onSeasonBurst(() => {
+      clearTimeout(timer)
+      setBurst(Date.now())
+      timer = setTimeout(() => {
+        setBurst(null)
+      }, BURST_MS)
+    })
+    return () => {
+      clearTimeout(timer)
+      stop()
+    }
+  }, [])
+  return burst
+}
+
 // The season's particles drifting over the panes (sparse, and they take no click). A season does not tint
 // the page or the accent; reduced motion or effects off draw nothing.
 export function SeasonLayer({ season, level, dark }: SeasonLayerProps): React.JSX.Element | null {
+  const burst = useBurst()
   if (
     season === null ||
     level === 'off' ||
@@ -137,12 +161,24 @@ export function SeasonLayer({ season, level, dark }: SeasonLayerProps): React.JS
     return null
   }
   return (
-    <div
-      key={`particles-${season}`}
-      aria-hidden="true"
-      className="season-fade-in pointer-events-none fixed inset-0 z-20"
-    >
-      <Particles season={season} dark={dark} density={level === 'full' ? 1 : LIGHT_DENSITY} />
-    </div>
+    <>
+      <div
+        key={`particles-${season}`}
+        aria-hidden="true"
+        className="season-fade-in pointer-events-none fixed inset-0 z-20"
+      >
+        <Particles season={season} dark={dark} density={level === 'full' ? 1 : LIGHT_DENSITY} />
+      </div>
+      {burst === null ? null : (
+        <div
+          key={`burst-${String(burst)}`}
+          aria-hidden="true"
+          data-testid="season-burst"
+          className="season-burst pointer-events-none fixed inset-0 z-20"
+        >
+          <Particles season={season} dark={dark} density={BURST_DENSITY} />
+        </div>
+      )}
+    </>
   )
 }

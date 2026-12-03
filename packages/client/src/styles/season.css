@@ -1,5 +1,69 @@
 /* Seasonal decorations, switched by data-season on <html> (App.tsx): the particles fade in, the notice bell
-   wears a seasonal piece, and the cursors change. A season does not recolor the page or the accent. */
+   wears a seasonal piece, the cursors change, and the accent (buttons, links, the nav highlight) takes the
+   season's color. The page and the cards keep the paper look. */
+
+/* One accent per season. Light ones stay at L 0.48 or below so white button text keeps 4.5:1 (blue and teal
+   hues sit lower, they read lighter); dark mode takes a lighter step under its dark button text. "html:root"
+   outranks the theme rules in app.css. */
+html:root[data-season='spring'] {
+  --accent: oklch(0.48 0.17 355);
+}
+html:root[data-season='summer'] {
+  --accent: oklch(0.46 0.12 215);
+}
+html:root[data-season='autumn'] {
+  --accent: oklch(0.47 0.15 48);
+}
+html:root[data-season='winter'] {
+  --accent: oklch(0.47 0.13 240);
+}
+html:root[data-season='christmas'] {
+  --accent: oklch(0.47 0.19 27);
+}
+html:root[data-season='tet'] {
+  --accent: oklch(0.47 0.2 30);
+}
+html:root[data-season='midautumn'] {
+  --accent: oklch(0.47 0.16 58);
+}
+html:root[data-season='rain'] {
+  --accent: oklch(0.47 0.08 240);
+}
+html:root[data-season='spring'][data-theme='dark'] {
+  --accent: oklch(0.74 0.14 355);
+}
+html:root[data-season='summer'][data-theme='dark'] {
+  --accent: oklch(0.74 0.11 210);
+}
+html:root[data-season='autumn'][data-theme='dark'] {
+  --accent: oklch(0.74 0.14 55);
+}
+html:root[data-season='winter'][data-theme='dark'] {
+  --accent: oklch(0.72 0.12 235);
+}
+html:root[data-season='christmas'][data-theme='dark'] {
+  --accent: oklch(0.68 0.18 25);
+}
+html:root[data-season='tet'][data-theme='dark'] {
+  --accent: oklch(0.72 0.17 40);
+}
+html:root[data-season='midautumn'][data-theme='dark'] {
+  --accent: oklch(0.76 0.14 70);
+}
+html:root[data-season='rain'][data-theme='dark'] {
+  --accent: oklch(0.72 0.08 230);
+}
+
+/* Switching season eases the accent over instead of jumping. */
+@property --accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: oklch(0.47 0.085 250);
+}
+
+html:root {
+  transition: --accent 800ms ease-out;
+}
 
 /* Switching season fades the particles in. */
 .season-fade-in {
@@ -82,6 +146,33 @@ html[data-season='rain']:not([data-season-effects='off']) .notice-bell::after {
   animation: season-sway 4.2s ease-in-out infinite alternate;
 }
 
+/* Hovering the picture livens it up, at the light level too: the motifs sway faster. */
+.season-badge:hover .season-motif {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: season-sway 1.1s ease-in-out infinite alternate;
+}
+
+/* A click's flurry (SeasonLayer.tsx) fades in fast and out over its 3 seconds. */
+.season-burst {
+  animation: season-burst-fade 3s ease-in forwards;
+}
+
+@keyframes season-burst-fade {
+  0% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 /* About four buttons high: on a short window the picture would crowd the pages out, so it goes. */
 @media (max-height: 600px) {
   .season-badge {
@@ -99,11 +190,16 @@ html[data-season='rain']:not([data-season-effects='off']) .notice-bell::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html:root {
+    transition: none;
+  }
+
   .season-fade-in {
     animation: none;
   }
 
-  .season-badge--moving .season-motif {
+  .season-badge--moving .season-motif,
+  .season-badge:hover .season-motif {
     animation: none;
   }
 }

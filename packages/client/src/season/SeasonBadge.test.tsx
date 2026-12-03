@@ -1,8 +1,9 @@
 import { SEASONS } from '@workday/core'
-import { render, screen } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 import { Sidebar } from '../shell/Sidebar.js'
 import { SeasonBadge } from './SeasonBadge.js'
+import { onSeasonBurst } from './seasonBurst.js'
 import { seasonScene, seasonStrip } from './seasonScenes.js'
 
 it('draws nothing when no season is shown', () => {
@@ -51,4 +52,25 @@ it('Christmas is drawn as a red and white striped candy cane', () => {
     // Round caps would cover the white gaps between the stripes.
     expect(markup).toContain("stroke-dasharray='1.4 1.4' stroke-linecap='butt'")
   }
+})
+
+it('the hover title counts down to the next festival', () => {
+  const { rerender } = render(
+    <SeasonBadge season="christmas" collapsed={false} moving={false} today="2026-12-02" />,
+  )
+  const title = (): string | null => screen.getByTestId('season-badge').getAttribute('title')
+  expect(title()).toBe('Christmas\n23 days to Christmas')
+  rerender(<SeasonBadge season="winter" collapsed={false} moving={false} today="2027-02-05" />)
+  expect(title()).toBe('Winter\nLunar New Year is tomorrow')
+  rerender(<SeasonBadge season="tet" collapsed={false} moving={false} today="2027-02-06" />)
+  expect(title()).toBe('Lunar New Year\nLunar New Year is today')
+})
+
+it('a click on the picture asks for a burst of the season', () => {
+  const listener = vi.fn()
+  const stop = onSeasonBurst(listener)
+  render(<SeasonBadge season="spring" collapsed moving={false} />)
+  fireEvent.click(screen.getByTestId('season-badge'))
+  expect(listener).toHaveBeenCalledTimes(1)
+  stop()
 })

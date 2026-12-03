@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   activeSeason,
+  nextFestival,
   parseSeasonEffects,
   parseSeasonSetting,
   midAutumnDate,
@@ -145,5 +146,20 @@ describe('parseSeasonSetting', () => {
     expect(parseSeasonEffects('light')).toBe('light')
     expect(parseSeasonEffects('auto')).toBe('auto')
     expect(parseSeasonEffects('loud')).toBeNull()
+  })
+})
+
+describe('nextFestival', () => {
+  it('counts the days to the nearest of Christmas, Tet and Mid-Autumn', () => {
+    expect(nextFestival('2026-12-02')).toEqual({ festival: 'christmas', days: 23 })
+    expect(nextFestival('2026-12-25')).toEqual({ festival: 'christmas', days: 0 })
+    // After Christmas the next one is Tet 2027 (Feb 6).
+    expect(nextFestival('2026-12-26')).toEqual({ festival: 'tet', days: 42 })
+    // Mid-Autumn 2026 is Sep 25.
+    expect(nextFestival('2026-09-20')).toEqual({ festival: 'midautumn', days: 5 })
+  })
+
+  it('is null past the end of the lunar tables, rather than naming Christmas alone', () => {
+    expect(nextFestival('2061-03-01')).toBeNull()
   })
 })

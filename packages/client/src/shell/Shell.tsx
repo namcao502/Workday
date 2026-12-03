@@ -118,6 +118,7 @@ export function Shell({ page }: ShellProps): React.JSX.Element {
           collapsed={collapsed}
           season={shownSeason.level === 'off' ? null : shownSeason.season}
           seasonMoving={shownSeason.level === 'full'}
+          today={shownSeason.today}
         />
       )}
       <div

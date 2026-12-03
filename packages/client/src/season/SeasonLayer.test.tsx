@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { stubMatchMedia } from '../testSupport.js'
 import { effectLevel } from './effectLevel.js'
 import { SeasonLayer } from './SeasonLayer.js'
+import { requestSeasonBurst } from './seasonBurst.js'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -59,4 +60,20 @@ it('auto effects are full on a wide screen and light on a phone; a pick wins', (
   expect(effectLevel(undefined, true)).toBe('light')
   expect(effectLevel('off', false)).toBe('off')
   expect(effectLevel('full', true)).toBe('full')
+})
+
+it('a burst adds a dense flurry for a few seconds, then takes it away', () => {
+  vi.useFakeTimers()
+  stubMatchMedia(false)
+  render(<SeasonLayer season="autumn" level="light" dark={false} />)
+  expect(screen.queryByTestId('season-burst')).toBeNull()
+  act(() => {
+    requestSeasonBurst()
+  })
+  expect(screen.getByTestId('season-burst')).toHaveClass('pointer-events-none')
+  act(() => {
+    vi.advanceTimersByTime(3500)
+  })
+  expect(screen.queryByTestId('season-burst')).toBeNull()
+  vi.useRealTimers()
 })

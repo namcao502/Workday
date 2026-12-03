@@ -18,6 +18,7 @@ interface NavProps {
   readonly collapsed?: boolean // icon rail: labels become tooltips, a badge becomes a dot
   readonly season?: Season | null // its picture sits above Settings
   readonly seasonMoving?: boolean
+  readonly today?: string | null // for the season picture's festival countdown
 }
 
 const PULSE_MS = 1200
@@ -122,6 +123,7 @@ export function Sidebar({
   collapsed = false,
   season = null,
   seasonMoving = false,
+  today = null,
 }: NavProps): React.JSX.Element {
   const mainPages = pages.filter((page) => page !== 'settings')
   const item = (page: PageId): React.JSX.Element => (
@@ -165,7 +167,7 @@ export function Sidebar({
         ))}
       </div>
       <div className="mt-auto">
-        <SeasonBadge season={season} collapsed={collapsed} moving={seasonMoving} />
+        <SeasonBadge season={season} collapsed={collapsed} moving={seasonMoving} today={today} />
         {pages.includes('settings') ? item('settings') : null}
       </div>
     </nav>

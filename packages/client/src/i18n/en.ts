@@ -725,6 +725,9 @@ export const en = {
     workspace: 'Workspace',
   },
   shortcuts: {
+    festivalIn: '{days} days to {name}',
+    festivalToday: '{name} is today',
+    festivalTomorrow: '{name} is tomorrow',
     addALink: 'Add a link',
     boldItalicUnderline: 'Bold, italic, underline',
     cancelTheEdit: 'Cancel the edit',
