@@ -153,6 +153,11 @@ html[data-season='rain']:not([data-season-effects='off']) .notice-bell::after {
   animation: season-sway 1.1s ease-in-out infinite alternate;
 }
 
+/* The sun turns slowly instead of swaying; after the hover rule, which has the same weight. */
+.season-badge--moving .season-motif.season-spin {
+  animation: season-spin 40s linear infinite;
+}
+
 /* A click's flurry (SeasonLayer.tsx) fades in fast and out over its 3 seconds. */
 .season-burst {
   animation: season-burst-fade 3s ease-in forwards;
@@ -170,6 +175,75 @@ html[data-season='rain']:not([data-season-effects='off']) .notice-bell::after {
   }
   100% {
     opacity: 0;
+  }
+}
+
+/* Each season's own motion (seasonScenes.ts), at the full effect level: loose petals, leaves, snow and rain fall
+   through the picture, the bulbs twinkle, the sun turns, the boat bobs, the birds drift, the moon glows. */
+.season-badge--moving .season-fall {
+  animation-name: season-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.season-badge--moving .season-bulb {
+  animation: season-twinkle 1.5s ease-in-out infinite;
+}
+
+.season-badge--moving .season-bob {
+  animation: season-bob 2.6s ease-in-out infinite alternate;
+}
+
+.season-badge--moving .season-drift {
+  animation: season-drift 6s ease-in-out infinite alternate;
+}
+
+.season-badge--moving .season-glow {
+  animation: season-glow 3.4s ease-in-out infinite alternate;
+}
+
+@keyframes season-fall {
+  from {
+    transform: translateY(var(--fall-from));
+  }
+  to {
+    transform: translateY(var(--fall-to));
+  }
+}
+
+@keyframes season-twinkle {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes season-bob {
+  from {
+    transform: translateY(-1.5px) rotate(-2deg);
+  }
+  to {
+    transform: translateY(1.5px) rotate(2deg);
+  }
+}
+
+@keyframes season-drift {
+  to {
+    transform: translate(-10px, -4px);
+  }
+}
+
+@keyframes season-glow {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes season-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -199,7 +273,13 @@ html[data-season='rain']:not([data-season-effects='off']) .notice-bell::after {
   }
 
   .season-badge--moving .season-motif,
-  .season-badge:hover .season-motif {
+  .season-badge:hover .season-motif,
+  .season-badge--moving .season-motif.season-spin,
+  .season-badge--moving .season-fall,
+  .season-badge--moving .season-bulb,
+  .season-badge--moving .season-bob,
+  .season-badge--moving .season-drift,
+  .season-badge--moving .season-glow {
     animation: none;
   }
 }

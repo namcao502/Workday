@@ -31,9 +31,10 @@ import { Page } from '../ui/Page.js'
 import { DayCard } from './DayCard.js'
 import { DaySuggestions } from './DaySuggestions.js'
 import { LogInput, type LogAction } from './LogInput.js'
+import { LogOffDialog } from './LogOffDialog.js'
 import { TimesheetBanners } from './TimesheetBanners.js'
 import { bentoDays, logTimeMinutes, showReminder } from './timesheetState.js'
-import { dateLabel, formatMinutes } from './timesheetText.js'
+import { formatMinutes } from './timesheetText.js'
 import { useColumns } from './useColumns.js'
 import { useTimesheetActions } from './useTimesheetActions.js'
 import { WeekHeader, WeekNav } from './WeekHeader.js'
@@ -294,24 +295,33 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
         weekdays={weekdays}
         urlFor={urlFor}
       />
-      {confirming === null ? null : (
+      {confirming === 'off' ? (
+        <LogOffDialog
+          date={date}
+          holidays={config.holidays}
+          language={language}
+          onCancel={() => {
+            setConfirming(null)
+          }}
+          onConfirm={(dates) => {
+            setConfirming(null)
+            void actions.logOffDays(dates)
+          }}
+        />
+      ) : null}
+      {confirming === 'clear' ? (
         <ConfirmDialog
-          message={
-            confirming === 'off'
-              ? t('timesheet.markAsOffInTscThis', { dateLabel: dateLabel(date, language) })
-              : t('timesheet.removeEverythingFromTheQueue')
-          }
-          confirmLabel={confirming === 'off' ? t('timesheet.logOff2') : t('timesheet.clearQueue2')}
-          tone={confirming === 'off' ? 'primary' : 'danger'}
+          message={t('timesheet.removeEverythingFromTheQueue')}
+          confirmLabel={t('timesheet.clearQueue2')}
           onCancel={() => {
             setConfirming(null)
           }}
           onConfirm={() => {
             setConfirming(null)
-            void (confirming === 'off' ? actions.logOffDay(date) : actions.clear())
+            void actions.clear()
           }}
         />
-      )}
+      ) : null}
     </Page>
   )
 }

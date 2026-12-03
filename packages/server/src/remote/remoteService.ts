@@ -64,6 +64,13 @@ export type PairingStatus =
   | { readonly status: 'waiting' | 'rejected' }
   | { readonly status: 'approved'; readonly token: string }
 
+const IDLE_DEVICE_MS = 30 * 24 * 60 * 60 * 1000
+
+function isIdle(device: StoredDevice, now: Date): boolean {
+  const last = Date.parse(device.lastSeenAt ?? device.createdAt)
+  return now.getTime() - last > IDLE_DEVICE_MS
+}
+
 export function toRemoteDevice(device: StoredDevice): RemoteDevice {
   const { id, name, email, via, pushEnabled, hasPushSubscription, createdAt, lastSeenAt } = device
   return { id, name, email, via, pushEnabled, hasPushSubscription, createdAt, lastSeenAt }
@@ -302,7 +309,21 @@ export class RemoteService {
   }
 
   findDevice(token: string): StoredDevice | null {
-    return this.store.findByToken(token)
+    const device = this.store.findByToken(token)
+    if (device === null || !isIdle(device, this.deps.now())) {
+      return device
+    }
+    // Unused for a month: a lost phone should not stay a way into the PC.
+    this.store
+      .remove(device.id)
+      .then(() => {
+        this.deps.events.closeDevice(device.id)
+        this.changed()
+      })
+      .catch((error: unknown) => {
+        this.logError('Removing an idle device failed', error)
+      })
+    return null
   }
 
   // A device paired before the way in was kept takes it from this request: its cookie only works on one origin.

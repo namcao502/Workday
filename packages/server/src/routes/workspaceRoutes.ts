@@ -22,7 +22,7 @@ function parseFolder(body: unknown): string | null | undefined {
     : undefined
 }
 
-// All local-only: none declares config.access, so the remote gate answers 403 to a paired device.
+// Open to a paired device: working on a ticket from the phone is the point of remote access.
 export function registerWorkspaceRoutes(app: FastifyInstance, workspace: WorkspaceService): void {
   const reply = (outcome: WorkspaceOutcome, response: FastifyReply): unknown => {
     if (outcome === 'notFound') {

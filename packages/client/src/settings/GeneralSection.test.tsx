@@ -77,3 +77,41 @@ it('the season cursor switch saves, and is hidden while seasons are off', async 
   )
   expect(screen.queryByRole('radiogroup', { name: 'Cursor' })).toBeNull()
 })
+
+it('the seasons sit in a grid of their own, each a picture with its name, beside a short mode row', async () => {
+  const fetchMock = stubFetch(() => jsonResponse(settingsView()))
+  renderWithQuery(<GeneralSection settings={settingsView()} />)
+
+  const modes = screen.getByRole('radiogroup', { name: 'Season' })
+  expect(modes).toHaveClass('flex-wrap')
+  expect(
+    within(modes)
+      .getAllByRole('radio')
+      .map((radio) => radio.textContent),
+  ).toEqual(['Off', 'By date', 'Shuffle', 'Pick'])
+  const grid = screen.getByRole('radiogroup', { name: 'Seasons' })
+  const tiles = within(grid).getAllByRole('radio')
+  expect(tiles).toHaveLength(8)
+  expect(grid).toHaveClass('grid-cols-4')
+  // The pictures shrink with a narrow card instead of squeezing the names onto two lines.
+  expect(tiles[0]?.querySelector('svg')).toHaveClass('w-full')
+
+  // Arrow keys walk the grid; Down goes to the season below.
+  fireEvent.keyDown(within(grid).getByRole('radio', { name: 'Spring' }), { key: 'ArrowDown' })
+  await waitFor(() => {
+    expect(fetchMock).toHaveBeenCalled()
+  })
+  expect(sentJson(fetchMock)).toEqual({ season: 'christmas' })
+})
+
+it('Pick keeps the season showing now', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-20T03:00:00Z'))
+  const fetchMock = stubFetch(() => jsonResponse(settingsView()))
+  renderWithQuery(<GeneralSection settings={settingsView()} />)
+  fireEvent.click(screen.getByRole('radio', { name: 'Pick' }))
+  await waitFor(() => {
+    expect(fetchMock).toHaveBeenCalled()
+  })
+  expect(sentJson(fetchMock)).toEqual({ season: 'christmas' })
+})

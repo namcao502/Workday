@@ -40,3 +40,14 @@ it('Segmented has no fade when every choice fits', () => {
   expect(group).not.toHaveAttribute('data-overflow')
   expect(group.className).not.toContain('mask-image')
 })
+
+it('Segmented with wrap breaks onto a second line instead of scrolling sideways', () => {
+  const { rerender } = render(
+    <Segmented label="View" value="a" options={options} onChange={vi.fn()} />,
+  )
+  expect(screen.getByRole('radiogroup')).toHaveClass('overflow-x-auto')
+  rerender(<Segmented label="View" value="a" options={options} onChange={vi.fn()} wrap />)
+  const group = screen.getByRole('radiogroup')
+  expect(group).toHaveClass('flex-wrap')
+  expect(group).not.toHaveClass('overflow-x-auto')
+})

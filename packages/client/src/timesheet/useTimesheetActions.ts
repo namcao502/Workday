@@ -33,7 +33,7 @@ export interface TimesheetActions {
   readonly setStatus: (line: StatusLine | null) => void
   readonly addTyped: (typed: Typed, onDone: () => void) => Promise<void>
   readonly logTyped: (typed: Typed, target: LogTarget, onDone: () => void) => Promise<void>
-  readonly logOffDay: (date: string) => Promise<void>
+  readonly logOffDays: (dates: readonly string[]) => Promise<void>
   readonly clear: () => Promise<void>
   readonly drainDay: (date: string) => Promise<void>
   readonly saveMinutes: (
@@ -98,8 +98,24 @@ export function useTimesheetActions(language: Language): TimesheetActions {
         }
         return line
       }),
-    logOffDay: (date) =>
-      run({ action: 'off', date }, async () => entryStatus(await logOff(date), language)),
+    // One day at a time, stopping at the first failure: an expired TSC sign-in would fail every one after it.
+    logOffDays: (dates) =>
+      run({ action: 'off', date: dates[0] ?? '' }, async () => {
+        let line: StatusLine | null = null
+        for (const date of dates) {
+          line = entryStatus(await logOff(date), language)
+          if (line.tone !== 'ok') {
+            return line
+          }
+        }
+        return dates.length > 1
+          ? {
+              tone: 'ok',
+              text: t('timesheet.loggedOffDays', { count: String(dates.length) }),
+              detail: null,
+            }
+          : line
+      }),
     clear: () =>
       run({ action: 'clear', date: '' }, async () => {
         await clearQueue()

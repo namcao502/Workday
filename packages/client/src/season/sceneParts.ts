@@ -82,7 +82,7 @@ export function garland(width: number, spans: number, top: number, low: number):
     .flat()
     .map(
       ([x, y], index) =>
-        `<circle cx='${n(x)}' cy='${n(y + 2.4)}' r='2.6' fill='${BULB_COLORS[index % BULB_COLORS.length] ?? ''}'/>`,
+        `<circle class='season-bulb' style='animation-delay:-${n((index % 3) * 0.5)}s' cx='${n(x)}' cy='${n(y + 2.4)}' r='2.6' fill='${BULB_COLORS[index % BULB_COLORS.length] ?? ''}'/>`,
     )
     .join('')
   return `<path d='M0 ${n(top)} ${curve}' stroke='#166534' stroke-width='1.6' fill='none'/>${bulbs}`

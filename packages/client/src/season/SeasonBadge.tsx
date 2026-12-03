@@ -1,6 +1,7 @@
 import type { Season } from '@workday/core'
 import { festivalCountdown } from './festivalCountdown.js'
 import { requestSeasonBurst } from './seasonBurst.js'
+import { Tip } from '../ui/Tip.js'
 import { seasonName } from './seasonName.js'
 import { SCENE_HEIGHT, SCENE_WIDTH, seasonScene, seasonStrip, STRIP_WIDTH } from './seasonScenes.js'
 
@@ -27,27 +28,25 @@ export function SeasonBadge({
   // The markup is built from constant motifs in this folder, never from user input.
   const markup = collapsed ? seasonStrip(season) : seasonScene(season)
   const countdown = today === null ? null : festivalCountdown(today)
+  const hint = countdown === null ? seasonName(season) : `${seasonName(season)}\n${countdown}`
   return (
-    <div
-      data-testid="season-badge"
-      data-variant={collapsed ? 'strip' : 'wide'}
-      title={
-        countdown === null
-          ? seasonName(season)
-          : `${seasonName(season)}
-${countdown}`
-      }
-      aria-hidden="true"
-      onClick={requestSeasonBurst}
-      className={`season-badge season-fade-in mb-2 flex cursor-pointer justify-center${moving ? ' season-badge--moving' : ''}`}
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox={`0 0 ${String(width)} ${String(SCENE_HEIGHT)}`}
-        width={width}
-        height={SCENE_HEIGHT}
-        dangerouslySetInnerHTML={{ __html: markup }}
-      />
-    </div>
+    // The app's tooltip, beside the sidebar rather than over the page.
+    <Tip content={hint} placement="right" className="block">
+      <div
+        data-testid="season-badge"
+        data-variant={collapsed ? 'strip' : 'wide'}
+        aria-hidden="true"
+        onClick={requestSeasonBurst}
+        className={`season-badge season-fade-in mb-2 flex cursor-pointer justify-center${moving ? ' season-badge--moving' : ''}`}
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox={`0 0 ${String(width)} ${String(SCENE_HEIGHT)}`}
+          width={width}
+          height={SCENE_HEIGHT}
+          dangerouslySetInnerHTML={{ __html: markup }}
+        />
+      </div>
+    </Tip>
   )
 }

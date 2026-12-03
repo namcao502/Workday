@@ -8,6 +8,8 @@ interface ConfirmDialogProps {
   readonly tone?: 'danger' | 'primary'
   readonly onConfirm: () => void
   readonly onCancel: () => void
+  readonly isConfirmDisabled?: boolean
+  readonly children?: React.ReactNode // extra fields under the message
 }
 
 export function ConfirmDialog({
@@ -16,6 +18,8 @@ export function ConfirmDialog({
   tone = 'danger',
   onConfirm,
   onCancel,
+  isConfirmDisabled = false,
+  children,
 }: ConfirmDialogProps): React.JSX.Element {
   return (
     <AlertDialog.Backdrop
@@ -32,12 +36,13 @@ export function ConfirmDialog({
         <AlertDialog.Dialog role="dialog" aria-label={confirmLabel}>
           <AlertDialog.Body>
             <p>{message}</p>
+            {children}
           </AlertDialog.Body>
           <AlertDialog.Footer>
             <Button variant="secondary" onPress={onCancel}>
               {t('ui.cancel')}
             </Button>
-            <Button variant={tone} onPress={onConfirm}>
+            <Button variant={tone} isDisabled={isConfirmDisabled} onPress={onConfirm}>
               {confirmLabel}
             </Button>
           </AlertDialog.Footer>

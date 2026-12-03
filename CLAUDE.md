@@ -63,7 +63,9 @@ Each package has two tsconfigs: `tsconfig.json` (noEmit, includes tests; used by
 - Per-user JSON files (`config.json`, `secrets.json`, `board.json`) go through `jsonFile.ts`: runtime-validated
   parse, atomic write, a corrupt file renamed to `<file>.bad`. Data dir: `dataDir.ts` (`WORKDAY_DATA_DIR` overrides).
   Everything the server writes lives in the data dir (browser profiles, scan logs, `tmp/` for Teams
-  hand-offs); secrets belong in the encrypted `secrets.json`, the `WORKDAY_*` env variables are only overrides.
+  hand-offs); secrets belong in the encrypted `secrets.json`, the `WORKDAY_*` env variables are only overrides. Its
+  `master.key` is wrapped with Windows DPAPI for the signed-in account (`security/dpapi.ts`, set in `main.ts`), so
+  data moves to another PC through the backup export, never by copying the folder.
 - Claude in the Workspace runs through `@anthropic-ai/claude-agent-sdk`: one `AgentSession` per session
   (`server/src/workspace/agentSession.ts`, port `ClaudeAgent` in core), started by the first prompt. Permission,
   question and plan prompts arrive through `canUseTool` and wait as `ChatRequest`s; chat history is read from the
@@ -76,10 +78,13 @@ Each package has two tsconfigs: `tsconfig.json` (noEmit, includes tests; used by
 - Each integration is an interface in `packages/core/src/ports`; adapters live in the server.
 - The server listens on 127.0.0.1 only (plus the VPN HTTPS listener when VPN mode is on) and rejects a foreign `Host` or WebSocket `Origin`
   (`packages/server/src/security/allowedHosts.ts`).
-- A remote request (via the tunnel) must carry a valid Cloudflare Access JWT and come from a paired device; a paired
-  device may then call every route, like the PC. Only the pairing routes declare `config.access = { area: 'unpaired' }`.
-- A request over the VPN is accepted only from the allowed IP ranges and from a paired device, with the same full
-  access; no Access JWT needed. Cloudflare stays fully supported next to it.
+- A remote request (via the tunnel) must carry a valid Cloudflare Access JWT and come from a paired device. A paired
+  device may then call every route except the PC-only ones, which declare `LOCAL_ONLY` (area `local`): backup,
+  integration checks and sign-ins, pairing and devices, firewall and Dev Tunnels setup. From a phone,
+  `PUT /api/settings` takes only the personal keys (`PERSONAL_KEYS` in `settingsRoutes.ts`). A device unused for 30
+  days is unpaired. Only the pairing routes declare `{ area: 'unpaired' }`.
+- A request over the VPN is accepted only from the allowed IP ranges and from a paired device, with the same access;
+  no Access JWT needed. Cloudflare stays fully supported next to it.
 - A request through Dev Tunnels is recognized by the configured Host and must come from a paired device; a request with
   proxy headers that matches no surface is refused.
 - No `any` (lint error). English, ASCII punctuation in code, comments and docs.

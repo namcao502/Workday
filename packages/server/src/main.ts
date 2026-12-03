@@ -14,6 +14,8 @@ import { fileGraphTokenStore } from './tsc/graphTokenStore.js'
 import { GraphSheetLog } from './tsc/graphSheetLog.js'
 import { PlaywrightTokenSource } from './tsc/tokenSniffer.js'
 import { survivePipeErrors } from './brokenPipe.js'
+import { dpapiProtector } from './security/dpapi.js'
+import { setKeyProtector } from './security/secretBox.js'
 import { logServerLife } from './serverLifeLog.js'
 
 const LISTEN_HOST = '127.0.0.1'
@@ -46,6 +48,10 @@ function watchServerLife(dataDir: string): void {
 async function main(): Promise<void> {
   const dataDir = resolveDataDir()
   watchServerLife(dataDir)
+  // Before anything reads secrets: master.key is wrapped for this Windows account (an older raw one on first load).
+  if (process.platform === 'win32') {
+    setKeyProtector(dpapiProtector())
+  }
   applyPendingImport(dataDir, new Date(), (message) => {
     console.log(message)
   })

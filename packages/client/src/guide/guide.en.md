@@ -112,7 +112,8 @@ set up.
 - **Work**: timesheet (HRM, TSC, auto-log time), public holidays, workspace (repos, start command), schedules.
 - **Remote access**: VPN, Dev Tunnels, Cloudflare; each has a **Devices** card to pair and manage the phones that come in that way. Dev Tunnels: run `winget install Microsoft.devtunnel`,
   press **Sign in** and enter the code, press **Create tunnel**, then sign in to Microsoft on the phone with the same account
-  and pair once.
+  and pair once. A phone does all the daily work, but tokens, backups, pairing and remote access setup change on the PC
+  only. A device unused for 30 days is unpaired and has to pair again.
 
 ## Moving to another PC
 

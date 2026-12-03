@@ -11,8 +11,12 @@ export interface VpnSurface {
   readonly tls: { readonly key: string; readonly cert: string }
 }
 
-// Declared on a route an unpaired device may call (pairing); every other route needs a paired device.
-export type RouteAccess = { readonly area: 'unpaired' }
+// 'unpaired': a route an unpaired device may call (pairing). 'local': only the PC, never a paired phone: what
+// reads or changes secrets or who may get in (backup, tokens, pairing, devices). Every other route needs a
+// paired device.
+export type RouteAccess = { readonly area: 'unpaired' } | { readonly area: 'local' }
+
+export const LOCAL_ONLY = { config: { access: { area: 'local' } } } as const
 
 declare module 'fastify' {
   interface FastifyContextConfig {
@@ -113,6 +117,9 @@ function checkDevice(
   }
   if (device === null) {
     return deny(reply, 401, 'notPaired')
+  }
+  if (access?.area === 'local') {
+    return deny(reply, 403, 'localOnly')
   }
   remote.markSeen(device, request.remoteVia)
   return undefined

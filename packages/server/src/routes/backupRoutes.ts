@@ -2,6 +2,7 @@ import { todayIn, type AppError, type BackupImportResult } from '@workday/core'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { BackupError, createBackup, openBackup } from '../backup/backupFile.js'
 import { stageImport } from '../backup/pendingImport.js'
+import { LOCAL_ONLY } from '../remote/remoteGate.js'
 import { isRecord } from '../jsonFile.js'
 
 const MIN_PASSWORD_LENGTH = 8
@@ -22,7 +23,8 @@ export function registerBackupRoutes(
   dataDir: string,
   timeZone: () => string,
 ): void {
-  app.post('/api/backup/export', async (request, reply) => {
+  // The export carries every secret and the key: PC only.
+  app.post('/api/backup/export', LOCAL_ONLY, async (request, reply) => {
     const password = passwordOf(request.body)
     if (password === null) {
       return reply.code(400).send({ error: 'Body must be { password: string }' })
@@ -41,7 +43,7 @@ export function registerBackupRoutes(
 
   app.post(
     '/api/backup/import',
-    { bodyLimit: IMPORT_BODY_LIMIT },
+    { bodyLimit: IMPORT_BODY_LIMIT, ...LOCAL_ONLY },
     async (request, reply): Promise<BackupImportResult | FastifyReply> => {
       const password = passwordOf(request.body)
       const data = isRecord(request.body) ? request.body['data'] : null

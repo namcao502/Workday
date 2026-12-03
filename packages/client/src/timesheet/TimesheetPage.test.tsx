@@ -278,6 +278,32 @@ it('Log OFF asks before calling the server', async () => {
   })
 })
 
+it('Log OFF through a later day logs each working day in turn, skipping the weekend', async () => {
+  const fetchMock = backend(timesheetView())
+  renderWithQuery(<TimesheetPage />)
+  await screen.findByRole('textbox', { name: 'Tickets' })
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Log OFF...' }))
+  const dialog = screen.getByRole('dialog')
+  // Thu Nov 12 through Tue Nov 17: five presses on the day segment.
+  const day = within(dialog).getByRole('spinbutton', { name: /day/i })
+  for (let press = 0; press < 5; press += 1) {
+    fireEvent.keyDown(day, { key: 'ArrowUp' })
+  }
+  expect(dialog).toHaveTextContent(
+    'Mark 4 working days, Thu, Nov 12 to Tue, Nov 17, as OFF in TSC?',
+  )
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Log OFF' }))
+  await waitFor(() => {
+    expect(callsTo(fetchMock, '/api/timesheet/off')).toBe(4)
+  })
+  const dates = [0, 1, 2, 3].map((index) => bodyOf(fetchMock, '/api/timesheet/off', index))
+  expect(dates).toEqual(
+    ['2026-11-12', '2026-11-13', '2026-11-16', '2026-11-17'].map((date) => ({ date })),
+  )
+  expect(await screen.findByText('Logged OFF for 4 days')).toBeInTheDocument()
+})
+
 it('the reminder banner shows after the 6 PM reminder until today is queued', async () => {
   openAt(EVENING_UTC)
   const lastRun = { kind: 'reminder', at: EVENING_UTC, trigger: 'schedule' } as const

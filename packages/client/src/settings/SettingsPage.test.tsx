@@ -144,3 +144,27 @@ it('local settings hides this device', async () => {
       .some((entry) => entry.id === 'thisDevice'),
   ).toBe(false)
 })
+
+it('on a phone, a PC-only entry says so above it; a personal one does not', async () => {
+  window.location.hash = '#/settings/jira'
+  stubFetch((url) =>
+    jsonResponse(url === '/api/me' ? { mode: 'remote', device: remoteDevice() } : settingsView()),
+  )
+  const { unmount } = renderRemote(<SettingsPage />)
+  expect(await screen.findByRole('heading', { level: 2, name: 'Jira' })).toBeInTheDocument()
+  expect(screen.getByText(/Only on the PC/)).toBeInTheDocument()
+  unmount()
+
+  window.location.hash = '#/settings/appearance'
+  renderRemote(<SettingsPage />)
+  expect(await screen.findByRole('heading', { level: 2, name: 'Appearance' })).toBeInTheDocument()
+  expect(screen.queryByText(/Only on the PC/)).not.toBeInTheDocument()
+})
+
+it('on the PC no entry carries the PC-only note', async () => {
+  window.location.hash = '#/settings/jira'
+  stubFetch(() => jsonResponse(settingsView()))
+  renderWithQuery(<SettingsPage />)
+  expect(await screen.findByRole('heading', { level: 2, name: 'Jira' })).toBeInTheDocument()
+  expect(screen.queryByText(/Only on the PC/)).not.toBeInTheDocument()
+})

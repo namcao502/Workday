@@ -310,6 +310,58 @@ describe('dev tunnel surface', () => {
     })
   })
 
+  it('a paired phone cannot touch secrets or access: backup, tokens, pairing and devices are PC-only', async () => {
+    const testApp = await remoteApp(ENABLED_REMOTE, { devTunnel: ENABLED_DEV_TUNNEL })
+    const token = await pairThroughTunnel(testApp)
+    const call = (method: 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) =>
+      testApp.app.inject({
+        method,
+        url,
+        headers: devTunnelHeaders(token),
+        ...(payload === undefined ? {} : { payload }),
+      })
+
+    const refused = [
+      await call('POST', '/api/backup/export', { password: 'long enough' }),
+      await call('PUT', '/api/settings', { jiraApiToken: 'stolen' }),
+      await call('PUT', '/api/settings', { workspace: { devRepo: 'C:/x' } }),
+      await call('POST', '/api/remote/pairing'),
+      await call('DELETE', '/api/remote/devices/any'),
+    ]
+    for (const reply of refused) {
+      expect(reply.statusCode).toBe(403)
+      expect(reply.json()).toEqual({ ok: false, error: { code: 'localOnly' } })
+    }
+
+    // Personal settings still change from the phone.
+    const theme = await call('PUT', '/api/settings', { theme: 'light', notices: {} })
+    expect(theme.statusCode).toBe(200)
+  })
+
+  it('a device unused for over 30 days is unpaired and has to pair again', async () => {
+    const token = 'idle-device-token'
+    const testApp = await remoteApp(ENABLED_REMOTE, {
+      devTunnel: ENABLED_DEV_TUNNEL,
+      devices: [
+        {
+          id: 'idle',
+          name: 'Old phone',
+          tokenHash: hashToken(token),
+          createdAt: '2026-01-01T00:00:00Z',
+          lastSeenAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString(),
+        },
+      ],
+    })
+
+    const reply = await testApp.app.inject({ url: '/api/board', headers: devTunnelHeaders(token) })
+
+    expect(reply.statusCode).toBe(401)
+    expect(reply.json()).toEqual({ ok: false, error: { code: 'notPaired' } })
+    await vi.waitFor(() => {
+      expect(testApp.services.remote.status().devices).toEqual([])
+    })
+  })
+
   it('records the first x-forwarded-for address as the pairing ip', async () => {
     const testApp = await tunnelApp()
     const { code } = testApp.services.remote.openPairing()

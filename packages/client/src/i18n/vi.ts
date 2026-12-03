@@ -59,6 +59,7 @@ export const vi: Messages = {
     working: 'Đang xử lý...',
   },
   app: {
+    onlyOnThePc: 'Chỉ làm được trên PC: mở Workday trên máy tính để làm việc này.',
     workdayIsOpenInTheDesktopApp: 'Workday đang mở trong app desktop',
     sessionInDesktopApp: 'Workday đang mở trong app desktop.',
     sessionInAnotherTab: 'Workday đang mở ở tab khác.',
@@ -570,6 +571,10 @@ export const vi: Messages = {
     pushAlsoOn:
       '{name} ({via}) cũng đang nhận thông báo: tắt một cái để khỏi nhận mỗi thông báo hai lần.',
     viaUnknown: 'Chưa rõ đường vào',
+    pick: 'Tự chọn',
+    seasons: 'Các mùa',
+    pcOnlyNote:
+      'Chỉ chỉnh được trên PC: điện thoại xem được các cài đặt này, còn muốn đổi thì mở Workday trên máy tính.',
     pairADevice: 'Ghép nối thiết bị',
     pairingCode: 'Mã ghép nối',
     pcAddressOnTheVpn: 'Địa chỉ của máy trên VPN',
@@ -919,6 +924,10 @@ export const vi: Messages = {
     logged2: 'Đã log {logged}',
     loggedKeptForRetry: 'Đã log {logged}, giữ lại {length} để thử lại',
     markAsOffInTscThis: 'Đánh dấu {dateLabel} là OFF trong TSC? Ô của ngày này sẽ bị ghi đè.',
+    markRangeAsOff:
+      'Đánh dấu {count} ngày làm việc, từ {from} đến {to}, là OFF trong TSC? Bỏ qua cuối tuần và ngày lễ.',
+    offThrough: 'Đến ngày',
+    loggedOffDays: 'Đã log nghỉ {count} ngày',
     mdp123456: 'MDP-123, 456 ...',
     moreActions: 'Thêm thao tác',
     n1Commit: '1 commit',

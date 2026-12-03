@@ -188,6 +188,7 @@ export type AppError =
         | 'firewallCancelled'
         | 'firewallFailed'
         | 'notPaired'
+        | 'localOnly' // a paired phone asked for something only the PC may do
         | 'forbidden'
         | 'pairingClosed'
         | 'wrongCode'

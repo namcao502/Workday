@@ -12,6 +12,7 @@ import {
 } from '@workday/core'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { isRecord } from '../jsonFile.js'
+import { LOCAL_ONLY } from '../remote/remoteGate.js'
 import type { TeamsService } from '../teams/teamsService.js'
 import type { TeamsWatcher } from '../teams/teamsWatcher.js'
 import { teamsError, type WriteOutcome } from '../teams/teamsWrites.js'
@@ -132,7 +133,8 @@ export function registerTeamsRoutes(
 ): void {
   app.get('/api/teams/status', () => teams.status())
 
-  app.post('/api/teams/signin', () => teams.signIn())
+  // Opens a browser on the PC to sign in.
+  app.post('/api/teams/signin', LOCAL_ONLY, () => teams.signIn())
 
   app.get<{ Querystring: { url?: string } }>('/api/teams/image', async (request, reply) => {
     const url = request.query.url ?? ''

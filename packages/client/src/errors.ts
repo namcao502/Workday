@@ -55,6 +55,8 @@ export function errorText(error: AppError): string {
       return t('app.signInThroughCloudflareAccessFirst')
     case 'notPaired':
       return t('app.thisDeviceIsNotPairedYet')
+    case 'localOnly':
+      return t('app.onlyOnThePc')
     case 'forbidden':
       return t('app.thisDeviceIsNotAllowedTo')
     case 'pairingClosed':

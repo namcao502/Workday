@@ -2,7 +2,7 @@ import type { MeView } from '@workday/core'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { isRecord } from '../jsonFile.js'
 import { firewallCommand, openFirewall, type FirewallResult } from '../remote/firewall.js'
-import { deviceCookie } from '../remote/remoteGate.js'
+import { deviceCookie, LOCAL_ONLY } from '../remote/remoteGate.js'
 import { toRemoteDevice, type DeviceChanges, type RemoteService } from '../remote/remoteService.js'
 
 const UNPAIRED = { config: { access: { area: 'unpaired' } } } as const
@@ -86,10 +86,10 @@ export function registerRemoteRoutes(
 
   app.get('/api/remote', () => remote.status())
 
-  app.post('/api/remote/pairing', () => remote.openPairing())
+  app.post('/api/remote/pairing', LOCAL_ONLY, () => remote.openPairing())
 
   // Opens the VPN ports for the allowed ranges; Windows shows the elevation prompt.
-  app.post('/api/remote/firewall', async (_request, reply) => {
+  app.post('/api/remote/firewall', LOCAL_ONLY, async (_request, reply) => {
     const vpn = remote.vpnConfig
     if (vpn === null || vpn.allowedRanges.length === 0) {
       return reply.code(409).send(REMOTE_DISABLED)
@@ -97,7 +97,7 @@ export function registerRemoteRoutes(
     return runFirewall(firewallCommand([vpn.httpsPort, vpn.setupPort], vpn.allowedRanges))
   })
 
-  app.post('/api/remote/devtunnel/login', async (_request, reply) => {
+  app.post('/api/remote/devtunnel/login', LOCAL_ONLY, async (_request, reply) => {
     const started = await remote.startDevTunnelLogin()
     if (started === 'devTunnelCliMissing') {
       return reply.code(409).send({ ok: false, error: { code: started } })
@@ -106,7 +106,7 @@ export function registerRemoteRoutes(
   })
 
   // The client saves the result through PUT /api/settings; nothing is written here.
-  app.post('/api/remote/devtunnel/create', async (_request, reply) => {
+  app.post('/api/remote/devtunnel/create', LOCAL_ONLY, async (_request, reply) => {
     const created = await remote.createDevTunnel(port)
     if (!created.ok) {
       const status = created.code === 'devTunnelCreateFailed' ? 502 : 409
@@ -115,40 +115,48 @@ export function registerRemoteRoutes(
     return { tunnelId: created.tunnelId, publicHost: created.publicHost }
   })
 
-  app.post('/api/remote/devtunnel/refresh', async () => {
+  app.post('/api/remote/devtunnel/refresh', LOCAL_ONLY, async () => {
     await remote.refreshDevTunnel()
     return remote.status()
   })
 
-  app.post('/api/remote/pairing/approve', async (_request, reply) => {
+  app.post('/api/remote/pairing/approve', LOCAL_ONLY, async (_request, reply) => {
     if (!(await remote.approvePairing())) {
       return reply.code(409).send(PAIRING_CLOSED)
     }
     return remote.status()
   })
 
-  app.post('/api/remote/pairing/reject', (_request, reply) => {
+  app.post('/api/remote/pairing/reject', LOCAL_ONLY, (_request, reply) => {
     if (!remote.rejectPairing()) {
       return reply.code(409).send(PAIRING_CLOSED)
     }
     return remote.status()
   })
 
-  app.put<{ Params: { id: string } }>('/api/remote/devices/:id', async (request, reply) => {
-    const changes = parseDeviceChanges(request.body)
-    if (changes === null) {
-      return badRequest(reply, '{ name?, pushEnabled? }')
-    }
-    if (!(await remote.updateDevice(request.params.id, changes))) {
-      return notFound(reply)
-    }
-    return remote.status()
-  })
+  app.put<{ Params: { id: string } }>(
+    '/api/remote/devices/:id',
+    LOCAL_ONLY,
+    async (request, reply) => {
+      const changes = parseDeviceChanges(request.body)
+      if (changes === null) {
+        return badRequest(reply, '{ name?, pushEnabled? }')
+      }
+      if (!(await remote.updateDevice(request.params.id, changes))) {
+        return notFound(reply)
+      }
+      return remote.status()
+    },
+  )
 
-  app.delete<{ Params: { id: string } }>('/api/remote/devices/:id', async (request, reply) => {
-    if (!(await remote.revokeDevice(request.params.id))) {
-      return notFound(reply)
-    }
-    return remote.status()
-  })
+  app.delete<{ Params: { id: string } }>(
+    '/api/remote/devices/:id',
+    LOCAL_ONLY,
+    async (request, reply) => {
+      if (!(await remote.revokeDevice(request.params.id))) {
+        return notFound(reply)
+      }
+      return remote.status()
+    },
+  )
 }

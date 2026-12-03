@@ -187,7 +187,7 @@ describe('remote routes', () => {
     expect(file).not.toContain('SECRET-42')
   })
 
-  it('a paired device reaches /api/remote like the PC', async () => {
+  it('a paired device reads /api/remote, but opening pairing stays on the PC', async () => {
     const testApp = await remoteApp()
     const token = await pairDevice(testApp)
 
@@ -199,7 +199,8 @@ describe('remote routes', () => {
     })
 
     expect(reply.statusCode).toBe(200)
-    expect(pairing.statusCode).toBe(200)
+    expect(pairing.statusCode).toBe(403)
+    expect(pairing.json()).toEqual({ ok: false, error: { code: 'localOnly' } })
   })
 
   it('turning remote access off closes the device sockets', async () => {
@@ -278,7 +279,7 @@ describe('remote routes', () => {
       expect(commands).toEqual([])
     })
 
-    it('a paired device can open the firewall', async () => {
+    it('a paired device cannot open the firewall: that stays on the PC', async () => {
       const { testApp, commands } = await firewallApp(VPN)
       const token = await pairDevice(testApp)
 
@@ -288,8 +289,8 @@ describe('remote routes', () => {
         headers: remoteHeaders(token),
       })
 
-      expect(reply.statusCode).toBe(200)
-      expect(commands).toHaveLength(1)
+      expect(reply.statusCode).toBe(403)
+      expect(commands).toEqual([])
     })
   })
 

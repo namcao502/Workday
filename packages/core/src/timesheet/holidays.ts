@@ -1,3 +1,5 @@
+import { addDays, weekdayOf } from '../zonedDate.js'
+
 // date: "MM-DD" repeats yearly, "YYYY-MM-DD" is one day; lunar and make-up days move, so they are added as dates.
 export interface Holiday {
   readonly date: string
@@ -58,4 +60,27 @@ export function holidayOn(date: string, holidays: readonly Holiday[]): Holiday |
     holidays.find((entry) => entry.date === monthDay) ??
     null
   )
+}
+
+// A month of days at most, so a mistyped end date cannot log a whole year off.
+export const MAX_OFF_DAYS = 31
+
+// The working days from start to end, inclusive: no Saturday, Sunday or configured holiday.
+export function workdaysBetween(
+  start: string,
+  end: string,
+  holidays: readonly Holiday[],
+): readonly string[] {
+  const days: string[] = []
+  for (
+    let date = start, count = 0;
+    date <= end && count < MAX_OFF_DAYS;
+    date = addDays(date, 1), count += 1
+  ) {
+    const weekday = weekdayOf(date)
+    if (weekday !== 0 && weekday !== 6 && holidayOn(date, holidays) === null) {
+      days.push(date)
+    }
+  }
+  return days
 }

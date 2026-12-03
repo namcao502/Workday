@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { SEGMENT_GROUP, segmentClass } from './segmentedStyle.js'
+import { SEGMENT_GROUP, SEGMENT_GROUP_WRAP, segmentClass } from './segmentedStyle.js'
 
 interface Overflow {
   readonly left: boolean
@@ -58,6 +58,7 @@ interface SegmentedProps<Value extends string> {
     readonly dot?: boolean // a small badge after the label, e.g. something new in that view
   }[]
   readonly onChange: (value: Value) => void
+  readonly wrap?: boolean // wrap onto a second line rather than scroll sideways
 }
 
 // A single choice among a few, drawn like the Changes / Files / Teams tabs; arrow keys move the choice.
@@ -66,6 +67,7 @@ export function Segmented<Value extends string>({
   value,
   options,
   onChange,
+  wrap = false,
 }: SegmentedProps<Value>): React.JSX.Element {
   const group = useRef<HTMLDivElement>(null)
   const overflow = useOverflow(group)
@@ -99,7 +101,7 @@ export function Segmented<Value extends string>({
       ref={group}
       role="radiogroup"
       aria-label={label}
-      className={`${SEGMENT_GROUP} ${fadeClass(overflow)}`}
+      className={wrap ? SEGMENT_GROUP_WRAP : `${SEGMENT_GROUP} ${fadeClass(overflow)}`}
       data-overflow={overflow.left || overflow.right ? 'true' : undefined}
     >
       {options.map((option, index) => {

@@ -110,7 +110,8 @@ Menu bên trái chia theo nhóm, ô tìm kiếm trên cùng tìm theo tên hoặ
 - **Công việc**: chấm công (HRM, TSC, giờ auto-log), ngày lễ, không gian làm việc (repo, câu lệnh bắt đầu), lịch chạy.
 - **Truy cập từ xa**: VPN, Dev Tunnels, Cloudflare; mỗi mục có thẻ **Thiết bị** để ghép và quản lý điện thoại vào qua đường đó. Dev Tunnels: chạy
   `winget install Microsoft.devtunnel`, bấm **Đăng nhập** rồi nhập mã, bấm **Tạo tunnel**, sau đó đăng nhập Microsoft trên
-  điện thoại bằng cùng tài khoản và ghép nối một lần.
+  điện thoại bằng cùng tài khoản và ghép nối một lần. Điện thoại làm được mọi việc thường ngày, nhưng token, sao lưu,
+  ghép thiết bị và thiết lập truy cập từ xa chỉ chỉnh trên PC. Thiết bị không dùng 30 ngày tự bị gỡ, phải ghép lại.
 
 ## Chuyển sang máy khác
 

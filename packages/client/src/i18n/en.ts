@@ -57,6 +57,7 @@ export const en = {
     working: 'Working...',
   },
   app: {
+    onlyOnThePc: 'Only on the PC: open Workday on your computer to do this.',
     workdayIsOpenInTheDesktopApp: 'Workday is open in the desktop app',
     sessionInDesktopApp: 'Workday is open in the desktop app.',
     sessionInAnotherTab: 'Workday is open in another tab.',
@@ -569,6 +570,10 @@ export const en = {
       'On the phone: connect the VPN, scan the QR to install the certificate, then open the app and enter the code.',
     pushAlsoOn: '{name} ({via}) also gets notifications: turn one off to stop getting each twice.',
     viaUnknown: 'Way in not known yet',
+    pick: 'Pick',
+    seasons: 'Seasons',
+    pcOnlyNote:
+      'Only on the PC: this phone can read these settings, but changing them needs Workday on your computer.',
     pairADevice: 'Pair a device',
     pairingCode: 'Pairing code',
     pcAddressOnTheVpn: 'PC address on the VPN',
@@ -920,6 +925,10 @@ export const en = {
     logged2: '{logged} logged',
     loggedKeptForRetry: '{logged} logged, {length} kept for retry',
     markAsOffInTscThis: "Mark {dateLabel} as OFF in TSC? This overwrites the day's cell.",
+    markRangeAsOff:
+      'Mark {count} working days, {from} to {to}, as OFF in TSC? Weekends and holidays are skipped.',
+    offThrough: 'Through',
+    loggedOffDays: 'Logged OFF for {count} days',
     mdp123456: 'MDP-123, 456 ...',
     moreActions: 'More actions',
     n1Commit: '1 commit',

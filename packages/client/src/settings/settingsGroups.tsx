@@ -30,6 +30,7 @@ export interface SettingsEntry {
   readonly keywords: string // lowercase words the search also matches, beyond the title
   readonly render: (settings: SettingsView) => React.JSX.Element
   readonly status?: (settings: SettingsView) => EntryStatus
+  readonly pcOnly?: boolean // a paired phone may read it but not change it (tokens, access, the workspace)
 }
 
 function onOff(on: boolean): EntryStatus {
@@ -71,6 +72,7 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
         },
         {
           id: 'backup',
+          pcOnly: true,
           title: t('settings.backupMoveToAnotherPc'),
           keywords: 'backup export import restore move transfer password file machine',
           render: () => <BackupSection />,
@@ -83,6 +85,7 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
       entries: [
         {
           id: 'jira',
+          pcOnly: true,
           title: 'Jira',
           keywords: 'connections url email api token project key eta dev priority jql poll',
           render: (settings) => <ConnectionsSection settings={settings} />,
@@ -91,6 +94,7 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
         },
         {
           id: 'ado',
+          pcOnly: true,
           title: 'Azure DevOps',
           keywords: 'ado pull request pr pat organization repo',
           render: (settings) => <AzureDevOpsSection settings={settings} />,
@@ -99,6 +103,7 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
         },
         {
           id: 'teams',
+          pcOnly: true,
           title: 'Teams',
           keywords: 'microsoft chat channel browser profile sign in',
           render: (settings) => <TeamsSection settings={settings} />,
@@ -112,6 +117,7 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
       entries: [
         {
           id: 'timesheet',
+          pcOnly: true,
           title: t('settings.timesheet2'),
           keywords: 'hrm tsc log time hours reminder sign in work log',
           render: (settings) => <TimesheetSection settings={settings} />,
@@ -126,6 +132,7 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
         },
         {
           id: 'workspace',
+          pcOnly: true,
           title: t('settings.workspace'),
           keywords: 'dev repo folder worktree clean up slim claude terminal model',
           render: (settings) => <WorkspaceSection settings={settings} />,
@@ -150,6 +157,7 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
         },
         {
           id: 'vpn',
+          pcOnly: true,
           title: t('settings.vpnAccess'),
           keywords: 'vpn https certificate firewall ip range iphone device pair phone revoke',
           render: (settings) => (
@@ -162,6 +170,7 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
         },
         {
           id: 'devTunnel',
+          pcOnly: true,
           title: t('settings.devTunnelsTitle'),
           keywords: 'dev tunnels devtunnel microsoft entra tunnel phone device pair revoke',
           render: (settings) => (
@@ -174,6 +183,7 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
         },
         {
           id: 'cloudflare',
+          pcOnly: true,
           title: 'Cloudflare',
           keywords: 'tunnel cloudflared access jwt public host aud token device pair phone revoke',
           render: (settings) => (

@@ -30,7 +30,8 @@ export function SettingsPage(): React.JSX.Element {
   const hash = useSyncExternalStore(subscribeToHash, currentHash)
   const narrow = useNarrow()
   const [query, setQuery] = useState('')
-  const groups = settingsGroups(useAccess().mode === 'remote')
+  const remote = useAccess().mode === 'remote'
+  const groups = settingsGroups(remote)
   const location = settingsLocation(groups, hash)
   const searching = query.trim() !== ''
   const entries: readonly SettingsEntry[] = searching
@@ -103,7 +104,14 @@ export function SettingsPage(): React.JSX.Element {
               <FlatSections>
                 <div className="flex flex-col divide-y divide-[color:var(--default)] rounded-2xl bg-surface px-5 shadow-surface">
                   {entries.map((entry) => (
-                    <Fragment key={entry.id}>{entry.render(settings.data)}</Fragment>
+                    <Fragment key={entry.id}>
+                      {remote && entry.pcOnly === true ? (
+                        <p className="py-3 text-sm text-muted" role="note">
+                          {t('settings.pcOnlyNote')}
+                        </p>
+                      ) : null}
+                      {entry.render(settings.data)}
+                    </Fragment>
                   ))}
                 </div>
               </FlatSections>

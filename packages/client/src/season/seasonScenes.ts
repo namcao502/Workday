@@ -30,18 +30,31 @@ interface Layout {
   readonly front?: string // drawn over the motifs
 }
 
+// Motifs at or below maxScale drift down and come back at the top, every `seconds`: through the whole picture,
+// or from `top` to `bottom` when something drawn in front hides both ends (rain out of the clouds into the ground).
+interface Fall {
+  readonly maxScale: number
+  readonly seconds: number
+  readonly top?: number
+  readonly bottom?: number
+}
+
 interface Scene {
   readonly tint: string
   readonly motif?: string // replaces the cursor motif where that one reads poorly this small
+  readonly fall?: Fall
+  readonly spin?: boolean // the motif turns slowly instead of swaying (the sun)
   readonly wide: Layout
   readonly strip: Layout
 }
 
 const H = SCENE_HEIGHT
+const FALL_MARGIN = 16 // enough for the largest falling motif to leave the picture whole
 
 const SCENES: Record<Season, Scene> = {
   spring: {
     tint: '#f472b6',
+    fall: { maxScale: 0.5, seconds: 11 }, // the loose petals; the blossoms stay on their branch
     wide: {
       back: branch('M-4 70 Q50 30 100 52 T190 26') + branch('M-4 128 Q60 104 118 120 T190 104'),
       motifs: [
@@ -74,23 +87,28 @@ const SCENES: Record<Season, Scene> = {
   },
   summer: {
     tint: '#38bdf8',
+    spin: true,
     wide: {
-      back: birds([
-        [104, 40],
-        [128, 54],
-        [150, 34],
-      ]),
+      back: drifting(
+        birds([
+          [104, 40],
+          [128, 54],
+          [150, 34],
+        ]),
+      ),
       motifs: [[42, 46, 2.8]],
       front:
-        sailboat(130, 128) +
+        bobbing(sailboat(130, 128)) +
         ground('M0 132 Q23 125 46 132 T92 132 T138 132 T184 132 V180 H0Z', '#38bdf8', 0.45) +
         ground('M0 148 Q23 141 46 148 T92 148 T138 148 T184 148 V180 H0Z', '#0ea5e9', 0.55),
     },
     strip: {
-      back: birds([
-        [12, 72],
-        [18, 90],
-      ]),
+      back: drifting(
+        birds([
+          [12, 72],
+          [18, 90],
+        ]),
+      ),
       motifs: [[20, 32, 2]],
       front:
         ground('M0 138 Q10 132 20 138 T40 138 V180 H0Z', '#38bdf8', 0.45) +
@@ -99,6 +117,7 @@ const SCENES: Record<Season, Scene> = {
   },
   autumn: {
     tint: '#f97316',
+    fall: { maxScale: 2, seconds: 9 },
     wide: {
       back: ground('M0 150 Q60 132 120 146 T184 140 V180 H0Z', '#c2410c', 0.25),
       motifs: [
@@ -129,6 +148,7 @@ const SCENES: Record<Season, Scene> = {
   },
   winter: {
     tint: '#0ea5e9',
+    fall: { maxScale: 2, seconds: 10 },
     wide: {
       back: '',
       motifs: [
@@ -182,6 +202,7 @@ const SCENES: Record<Season, Scene> = {
   },
   tet: {
     tint: '#ef4444',
+    fall: { maxScale: 0.5, seconds: 11 }, // the loose petals; the blossoms stay on their branch
     wide: {
       back: branch('M-4 30 Q56 56 108 40 T190 52'),
       motifs: [
@@ -211,7 +232,10 @@ const SCENES: Record<Season, Scene> = {
     tint: '#6366f1',
     wide: {
       back:
-        moon(146, 46, 22) + hangingString(32, 72) + hangingString(72, 104) + hangingString(108, 58),
+        glowing(moon(146, 46, 22)) +
+        hangingString(32, 72) +
+        hangingString(72, 104) +
+        hangingString(108, 58),
       motifs: [
         [32, 82, 1.8],
         [72, 113, 1.5],
@@ -219,7 +243,7 @@ const SCENES: Record<Season, Scene> = {
       ],
     },
     strip: {
-      back: moon(20, 22, 9) + hangingString(9, 78) + hangingString(31, 124),
+      back: glowing(moon(20, 22, 9)) + hangingString(9, 78) + hangingString(31, 124),
       motifs: [
         [9, 86, 1.2],
         [31, 132, 1.2],
@@ -228,56 +252,129 @@ const SCENES: Record<Season, Scene> = {
   },
   rain: {
     tint: '#64748b',
+    fall: { maxScale: 2, seconds: 1.6, top: 30, bottom: 152 },
     wide: {
-      back:
-        cloud(44, 26) +
-        cloud(132, 22, 0.85) +
-        cloud(92, 58, 0.7) +
-        ground('M32 168 a60 6 0 1 0 120 0 a60 6 0 1 0 -120 0Z', '#60a5fa', 0.35),
+      back: '',
       motifs: [
-        [28, 72, 0.8],
-        [60, 92, 0.75],
-        [100, 80, 0.8],
-        [140, 94, 0.75],
-        [170, 72, 0.7],
-        [40, 120, 0.8],
-        [84, 130, 0.75],
-        [124, 122, 0.8],
-        [160, 134, 0.7],
+        [24, 50, 0.8],
+        [56, 70, 0.75],
+        [92, 56, 0.8],
+        [128, 76, 0.75],
+        [162, 54, 0.7],
+        [38, 104, 0.8],
+        [78, 118, 0.75],
+        [116, 98, 0.8],
+        [150, 124, 0.7],
+        [172, 96, 0.7],
       ],
+      front:
+        part(
+          'clouds',
+          ground(
+            'M0 0 H184 V20 Q170 30 150 24 Q130 34 110 26 Q88 36 66 26 Q44 34 24 26 Q10 30 0 24Z',
+            '#cfd9e4',
+            1,
+            '#a7b6c6',
+          ) +
+            cloud(36, 22, 1.1) +
+            cloud(96, 24, 1.2) +
+            cloud(152, 22, 1.1),
+        ) +
+        part(
+          'ground',
+          ground('M0 150 Q46 142 92 148 T184 146 V180 H0Z', '#64748b', 0.45) +
+            ground('M48 163 a44 5 0 1 0 88 0 a44 5 0 1 0 -88 0Z', '#93c5fd', 0.75),
+        ),
     },
     strip: {
-      back:
-        cloud(20, 22, 0.9) + ground('M4 168 a16 4 0 1 0 32 0 a16 4 0 1 0 -32 0Z', '#60a5fa', 0.35),
+      back: '',
       motifs: [
         [12, 56, 0.8],
-        [28, 76, 0.75],
-        [14, 100, 0.8],
-        [26, 122, 0.75],
-        [16, 144, 0.7],
+        [28, 78, 0.75],
+        [14, 102, 0.8],
+        [26, 124, 0.75],
       ],
+      front:
+        part(
+          'clouds',
+          ground('M0 0 H40 V20 Q30 30 20 24 Q10 32 0 24Z', '#cfd9e4', 1, '#a7b6c6') +
+            cloud(20, 22, 0.9),
+        ) +
+        part(
+          'ground',
+          ground('M0 152 Q20 146 40 150 V180 H0Z', '#64748b', 0.45) +
+            ground('M8 165 a12 3 0 1 0 24 0 a12 3 0 1 0 -24 0Z', '#93c5fd', 0.75),
+        ),
     },
   },
 }
 
+const FRAME_RADIUS = 12
+
+function frameRect(width: number): string {
+  return `<rect width='${String(width)}' height='${String(H)}' rx='${String(FRAME_RADIUS)}'/>`
+}
+
 function tintRect(width: number, tint: string): string {
-  return `<rect width='${String(width)}' height='${String(H)}' rx='12' fill='${tint}' fill-opacity='.14'/>`
+  return `<rect width='${String(width)}' height='${String(H)}' rx='${String(FRAME_RADIUS)}' fill='${tint}' fill-opacity='.14'/>`
+}
+
+// Moving parts are wrapped in a group of their own: CSS sets `transform`, which would replace a transform attribute.
+function drifting(markup: string): string {
+  return `<g class='season-drift'>${markup}</g>`
+}
+
+function bobbing(markup: string): string {
+  return `<g class='season-bob'>${markup}</g>`
+}
+
+function glowing(markup: string): string {
+  return `<g class='season-glow'>${markup}</g>`
+}
+
+// Names a layer, so the tests can check what is drawn over what.
+function part(name: string, markup: string): string {
+  return `<g data-part='${name}'>${markup}</g>`
+}
+
+// A falling motif runs from its top to its bottom (by default just past the picture's edges). Its delay puts it at
+// its placed spot when the picture first shows, so the scene does not start empty.
+function falling(markup: string, y: number, fall: Fall): string {
+  const top = fall.top ?? -FALL_MARGIN
+  const bottom = fall.bottom ?? H + FALL_MARGIN
+  const from = top - y
+  const to = bottom - y
+  const delay = (fall.seconds * (y - top)) / (bottom - top)
+  return (
+    `<g class='season-fall' style='--fall-from:${String(from)}px;--fall-to:${String(to)}px;` +
+    `animation-duration:${String(fall.seconds)}s;animation-delay:-${delay.toFixed(2)}s'>${markup}</g>`
+  )
 }
 
 // The outer group places the motif; the inner one is what the CSS sways, so the two transforms do not clash.
 function placed(season: Season, [x, y, scale, angle = 0]: Placement, index: number): string {
-  return (
+  const scene = SCENES[season]
+  const motion = scene.spin === true ? 'season-motif season-spin' : 'season-motif'
+  const markup =
     `<g transform='translate(${String(x)} ${String(y)}) rotate(${String(angle)}) scale(${String(scale)})'>` +
-    `<g class='season-motif' style='animation-delay:-${String(index * 0.7)}s'>${SCENES[season].motif ?? seasonMotif(season)}</g></g>`
-  )
+    `<g class='${motion}' style='animation-delay:-${String(index * 0.7)}s'>${scene.motif ?? seasonMotif(season)}</g></g>`
+  return scene.fall !== undefined && scale <= scene.fall.maxScale
+    ? falling(markup, y, scene.fall)
+    : markup
 }
 
+// Everything is clipped to the rounded frame: bands drawn to the edge (water, snow, ground) and falling motifs
+// would otherwise square off the corners. The id carries the width: the strip in the sidebar and the scenes in
+// Settings share a page, and frames of one width are the same shape, so a repeated id is harmless.
 function draw(season: Season, layout: Layout, width: number): string {
   return (
+    `<defs><clipPath id='season-frame-${String(width)}'>${frameRect(width)}</clipPath></defs>` +
+    `<g clip-path='url(#season-frame-${String(width)})'>` +
     tintRect(width, SCENES[season].tint) +
     layout.back +
     layout.motifs.map((placement, index) => placed(season, placement, index)).join('') +
-    (layout.front ?? '')
+    (layout.front ?? '') +
+    '</g>'
   )
 }
 

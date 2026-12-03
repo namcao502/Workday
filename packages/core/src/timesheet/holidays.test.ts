@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_HOLIDAYS, holidayOn, isHolidayEntry, normalizeHolidays } from './holidays.js'
+import {
+  DEFAULT_HOLIDAYS,
+  holidayOn,
+  isHolidayEntry,
+  MAX_OFF_DAYS,
+  normalizeHolidays,
+  workdaysBetween,
+} from './holidays.js'
 
 describe('holidays', () => {
   it('accepts yearly and one-off entries, and rejects impossible dates', () => {
@@ -36,5 +43,32 @@ describe('holidays', () => {
       { date: '09-02', name: null },
       { date: '2027-02-08', name: 'Tet' },
     ])
+  })
+})
+
+describe('workdaysBetween', () => {
+  it('lists the weekdays from start to end, leaving out weekends and holidays', () => {
+    // Mon 2026-12-28 .. Fri 2027-01-08; Jan 1 is a holiday, Jan 2-3 a weekend.
+    expect(workdaysBetween('2026-12-28', '2027-01-08', DEFAULT_HOLIDAYS)).toEqual([
+      '2026-12-28',
+      '2026-12-29',
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-04',
+      '2027-01-05',
+      '2027-01-06',
+      '2027-01-07',
+      '2027-01-08',
+    ])
+  })
+
+  it('is one day for a weekday picked alone, and nothing for an end before the start', () => {
+    expect(workdaysBetween('2026-12-03', '2026-12-03', [])).toEqual(['2026-12-03'])
+    expect(workdaysBetween('2026-12-05', '2026-12-05', [])).toEqual([])
+    expect(workdaysBetween('2026-12-10', '2026-12-03', [])).toEqual([])
+  })
+
+  it('stops at a month of days, so a typo in the year does not log a year off', () => {
+    expect(workdaysBetween('2026-12-01', '2027-12-01', []).length).toBeLessThanOrEqual(MAX_OFF_DAYS)
   })
 })

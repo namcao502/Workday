@@ -1,13 +1,33 @@
-import { SEASONS, type SeasonEffects, type SeasonSetting, type SettingsView } from '@workday/core'
+import {
+  type Season,
+  type SeasonEffects,
+  type SeasonSetting,
+  type SettingsView,
+} from '@workday/core'
 import { useSaveSettings } from '../api/useSettings.js'
 import { t, type Language } from '../i18n.js'
 import { seasonName } from '../season/seasonName.js'
 import { useActiveSeason } from '../season/useActiveSeason.js'
+import { SeasonGrid } from './SeasonGrid.js'
 import { Section } from '../ui/Section.js'
 import { Segmented } from '../ui/Segmented.js'
 
 type Theme = SettingsView['config']['theme']
 type OnOff = 'on' | 'off'
+
+type SeasonMode = 'off' | 'auto' | 'shuffle' | 'pick'
+
+// The season itself when one is picked by hand; null while it follows the date, a shuffle, or is off.
+function pickedSeason(season: SeasonSetting): Season | null {
+  return season === 'off' || season === 'auto' || season === 'shuffle' ? null : season
+}
+
+function modeOf(season: SeasonSetting): SeasonMode {
+  if (season === 'off' || season === 'auto' || season === 'shuffle') {
+    return season
+  }
+  return 'pick'
+}
 
 export function GeneralSection({
   settings,
@@ -35,17 +55,19 @@ export function GeneralSection({
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <span className="w-24 text-sm text-muted">{t('settings.season')}</span>
-        <Segmented<SeasonSetting>
+        <Segmented<SeasonMode>
           label={t('settings.season')}
-          value={season}
+          value={modeOf(season)}
+          wrap
           options={[
             { value: 'off', label: t('settings.off') },
             { value: 'auto', label: t('settings.byDate') },
             { value: 'shuffle', label: t('settings.shuffle') },
-            ...SEASONS.map((value) => ({ value, label: seasonName(value) })),
+            { value: 'pick', label: t('settings.pick') },
           ]}
           onChange={(next) => {
-            void save({ season: next })
+            // Pick keeps what is on screen now, so switching mode does not change the look by surprise.
+            void save({ season: next === 'pick' ? (shown ?? 'spring') : next })
           }}
         />
         {(season === 'auto' || season === 'shuffle') && shown !== null ? (
@@ -53,6 +75,15 @@ export function GeneralSection({
             {t('settings.now', { shown: seasonName(shown) })}
           </span>
         ) : null}
+      </div>
+      <div className="flex flex-wrap items-start gap-3">
+        <span className="w-24" aria-hidden="true" />
+        <SeasonGrid
+          value={pickedSeason(season)}
+          onChange={(next) => {
+            void save({ season: next })
+          }}
+        />
       </div>
       {season === 'off' ? null : (
         <div className="flex flex-wrap items-center gap-3">
