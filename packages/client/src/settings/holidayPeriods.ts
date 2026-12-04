@@ -8,6 +8,7 @@ export interface HolidayPeriod {
   readonly rawName: string | null // as saved
   readonly dates: readonly string[] // "MM-DD" or "YYYY-MM-DD", in order
   readonly yearly: boolean
+  readonly tentative: boolean // any day still to be confirmed against the official calendar
 }
 
 // A yearly "MM-DD" is stepped in a leap year, so 02-28 is followed by 02-29.
@@ -28,7 +29,12 @@ export function holidayPeriods(
     const lastDate = last?.dates[last.dates.length - 1]
     if (last !== undefined && lastDate !== undefined && last.name === name) {
       if (nextDay(lastDate) === holiday.date) {
-        return [...periods.slice(0, -1), { ...last, dates: [...last.dates, holiday.date] }]
+        const merged = {
+          ...last,
+          dates: [...last.dates, holiday.date],
+          tentative: last.tentative || holiday.tentative === true,
+        }
+        return [...periods.slice(0, -1), merged]
       }
     }
     const period: HolidayPeriod = {
@@ -36,6 +42,7 @@ export function holidayPeriods(
       rawName: holiday.name,
       dates: [holiday.date],
       yearly: holiday.date.length === 5,
+      tentative: holiday.tentative === true,
     }
     return [...periods, period]
   }, [])

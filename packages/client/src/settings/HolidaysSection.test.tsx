@@ -24,8 +24,28 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+// The add form lives in a dialog opened from the top of the section.
+function openAdd(): void {
+  fireEvent.click(screen.getByRole('button', { name: 'Add holiday' }))
+}
+
+// The list shows one year at a time.
+function showYear(year: string): void {
+  fireEvent.click(screen.getByRole('radio', { name: year }))
+}
+
+// A row's actions sit in its three-dots menu.
+function rowAction(label: string | RegExp, action: string): void {
+  const name = typeof label === 'string' ? `Actions for ${label}` : label
+  fireEvent.click(screen.getByRole('button', { name }))
+  fireEvent.click(screen.getByRole('menuitem', { name: action }))
+}
+
 // The holiday list to add from: a public holiday of the chosen year, or Custom for typed dates.
 function pickHoliday(name: string): void {
+  if (screen.queryByRole('dialog') === null) {
+    openAdd()
+  }
   fireEvent.click(screen.getByRole('button', { name: /Holiday to add/ }))
   fireEvent.click(screen.getByRole('option', { name }))
 }
@@ -42,7 +62,8 @@ it('shows each holiday by name and removing one saves the rest', async () => {
     screen.getByRole('listitem', { name: 'Reunification Day - 30/04 every year' }),
   ).toBeInTheDocument()
 
-  fireEvent.click(screen.getByRole('button', { name: 'Remove Tet - 08/02/2027' }))
+  showYear('2027')
+  rowAction('Tet - 08/02/2027', 'Remove')
 
   await waitFor(() => {
     expect(fetchMock).toHaveBeenCalled()
@@ -113,8 +134,9 @@ it('a holiday of several days shows as one period, and removing it removes every
     </>,
   )
   const label = 'Tet - 05/02/2027 to 07/02/2027 (3 days)'
+  showYear('2027')
   expect(screen.getByRole('listitem', { name: label })).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: `Remove ${label}` }))
+  rowAction(label, 'Remove')
   await waitFor(() => {
     expect(fetchMock).toHaveBeenCalled()
   })
@@ -138,6 +160,8 @@ it('adds a public holiday from the list, with its lunar dates for the chosen yea
   vi.setSystemTime(new Date('2026-12-04T03:00:00Z'))
   const fetchMock = stubFetch(() => jsonResponse(settingsView()))
   renderWithQuery(<HolidaysSection settings={withHolidays()} />)
+  openAdd()
+  expect(screen.getByRole('dialog', { name: 'Add holiday' })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('radio', { name: '2027' }))
   pickHoliday('Lunar New Year')
   // No typing for a listed holiday: its days are shown, not edited.
@@ -160,6 +184,7 @@ it('adds a public holiday from the list, with its lunar dates for the chosen yea
 it('a listed holiday already in the list cannot be added twice', () => {
   stubFetch(() => jsonResponse(settingsView()))
   renderWithQuery(<HolidaysSection settings={withHolidays()} />)
+  openAdd()
   fireEvent.click(screen.getByRole('button', { name: /Holiday to add/ }))
   expect(screen.getByRole('option', { name: /Reunification Day/ })).toHaveAttribute(
     'aria-disabled',
@@ -195,9 +220,9 @@ it('adds every day from the first date to the last', async () => {
 it('editing a period loads it into the form, and saving replaces its days', async () => {
   const fetchMock = stubFetch(() => jsonResponse(settingsView()))
   renderWithQuery(<HolidaysSection settings={withTet()} />)
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Edit Tet - 05/02/2027 to 07/02/2027 (3 days)' }),
-  )
+  showYear('2027')
+  rowAction('Tet - 05/02/2027 to 07/02/2027 (3 days)', 'Edit')
+  expect(screen.getByRole('dialog', { name: 'Edit holiday' })).toBeInTheDocument()
   const name = screen.getByRole('textbox', { name: 'Name (optional)' })
   expect(name).toHaveValue('Tet')
   fireEvent.change(name, { target: { value: 'Lunar New Year' } })
@@ -215,8 +240,10 @@ it('editing a period loads it into the form, and saving replaces its days', asyn
       { date: '2027-02-08', name: 'Lunar New Year' },
     ],
   })
-  // The form is back to adding.
-  expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument()
+  // Saving closes the dialog.
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
 })
 
 it('another year moves the pick off a holiday that year already has', () => {
@@ -234,23 +261,34 @@ it('another year moves the pick off a holiday that year already has', () => {
   expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled()
 })
 
-it('lists the yearly holidays apart from the dated ones by year, each with its weekday, the past ones dimmed', () => {
+it('shows one year at a time, the yearly holidays in it on their dates, each with its weekday, the past ones dimmed', () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2027-02-06T03:00:00Z'))
   stubFetch(() => jsonResponse(settingsView()))
   const view = settingsView()
   const holidays = [{ date: '04-30', name: null }, { date: '2026-02-17', name: 'Tet' }, ...TET]
   renderWithQuery(<HolidaysSection settings={{ ...view, config: { ...view.config, holidays } }} />)
-  const yearly = screen.getByRole('list', { name: 'Every year' })
-  expect(within(yearly).getAllByRole('listitem')).toHaveLength(1)
+  // This year first.
   const year2027 = screen.getByRole('list', { name: '2027' })
-  const tet = within(year2027).getByRole('listitem', { name: /^Tet - 05\/02\/2027/ })
-  // Feb 5 2027 is a Friday, Feb 7 a Sunday.
-  expect(tet).toHaveTextContent('Fri 05/02 - Sun 07/02')
-  expect(tet).toHaveTextContent('3 days')
-  expect(tet).not.toHaveAttribute('data-past')
-  const past = within(screen.getByRole('list', { name: '2026' })).getByRole('listitem')
-  expect(past).toHaveAttribute('data-past', 'true')
+  const rows = within(year2027).getAllByRole('listitem')
+  expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual([
+    'Tet - 05/02/2027 to 07/02/2027 (3 days)',
+    'Reunification Day - 30/04 every year',
+  ])
+  // Feb 5 2027 is a Friday, Feb 7 a Sunday; Apr 30 2027 a Friday.
+  expect(rows[0]).toHaveTextContent('Fri 05/02 - Sun 07/02')
+  expect(rows[0]).toHaveTextContent('3 days')
+  expect(rows[0]).not.toHaveAttribute('data-past')
+  expect(rows[1]).toHaveTextContent('Fri 30/04')
+  expect(within(rows[1] as HTMLElement).getByText('Every year')).toBeInTheDocument()
+  // Feb 6 and 7 are a weekend: they count as days off, but not as working days missed.
+  expect(screen.getByText('4 days off (2 on working days)')).toBeInTheDocument()
+
+  showYear('2026')
+  const year2026 = within(screen.getByRole('list', { name: '2026' })).getAllByRole('listitem')
+  expect(year2026).toHaveLength(2)
+  expect(screen.getByText('2 days off (2 on working days)')).toBeInTheDocument()
+  expect(year2026.every((row) => row.getAttribute('data-past') === 'true')).toBe(true)
 })
 
 it('suggests Tet stretched to the weekends around it, and adds it under the Tet name', async () => {
@@ -261,6 +299,7 @@ it('suggests Tet stretched to the weekends around it, and adds it under the Tet 
   renderWithQuery(
     <HolidaysSection settings={{ ...view, config: { ...view.config, holidays: [] } }} />,
   )
+  openAdd()
   fireEvent.click(screen.getByRole('radio', { name: '2026' }))
   pickHoliday('Lunar New Year (with weekends)')
   expect(screen.getByText('14/02/2026 to 22/02/2026 (9 days)')).toBeInTheDocument()
@@ -282,4 +321,57 @@ it('under Custom, each date shows its lunar day', () => {
   stepDay('To', 1)
   expect(screen.getByText('lunar 29/12')).toBeInTheDocument()
   expect(screen.getByText('lunar 1/1')).toBeInTheDocument()
+})
+
+it('fills in the holidays through 2030 that the list lacks, with an undo', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-04T03:00:00Z'))
+  const fetchMock = stubFetch(() => jsonResponse(settingsView()))
+  renderWithQuery(
+    <>
+      <HolidaysSection settings={withHolidays()} />
+      <UndoHost />
+    </>,
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: 'Fill in holidays through 2030' }))
+
+  await waitFor(() => {
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+  const saved = (sentJson(fetchMock) as { holidays: { date: string; tentative?: boolean }[] })
+    .holidays
+  expect(saved.filter((holiday) => holiday.date === '04-30')).toHaveLength(1)
+  expect(saved.some((holiday) => holiday.date.startsWith('2030-'))).toBe(true)
+  expect(saved.find((holiday) => holiday.date === '2027-02-08')).toEqual({
+    date: '2027-02-08',
+    name: 'Tet',
+  })
+  expect(screen.getByText(/Added \d+ holiday days/)).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  await waitFor(() => {
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+  expect(JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string)).toEqual({ holidays: LIST })
+})
+
+it('a tentative holiday is marked, and confirming it saves its days as certain', async () => {
+  const fetchMock = stubFetch(() => jsonResponse(settingsView()))
+  const view = settingsView()
+  const holidays = [{ date: '2027-09-03', name: 'National Day (second day)', tentative: true }]
+  renderWithQuery(<HolidaysSection settings={{ ...view, config: { ...view.config, holidays } }} />)
+  showYear('2027')
+  const row = screen.getByRole('listitem', { name: /National Day \(second day\)/ })
+  expect(within(row).getByText('To confirm')).toBeInTheDocument()
+
+  rowAction(/^Actions for National Day/, 'Confirm')
+
+  await waitFor(() => {
+    expect(fetchMock).toHaveBeenCalled()
+  })
+  expect(sentJson(fetchMock)).toEqual({
+    holidays: [{ date: '2027-09-03', name: 'National Day (second day)' }],
+  })
+  expect(within(row).queryByText('To confirm')).not.toBeInTheDocument()
 })

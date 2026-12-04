@@ -242,20 +242,18 @@ export function HolidayForm({
           </Switch>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" size="sm" isDisabled={tooLong || isAdded} onPress={submit}>
-          {editing === null ? t('settings.addHoliday') : t('settings.saveHoliday')}
-        </Button>
-        {editing === null ? null : (
-          <Button variant="ghost" size="sm" onPress={onCancel}>
-            {t('settings.cancelHolidayEdit')}
-          </Button>
-        )}
+      <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
         {tooLong ? (
-          <span className="text-sm text-danger" role="status">
+          <span className="mr-auto text-sm text-danger" role="status">
             {t('settings.holidayTooLong', { max: String(MAX_PERIOD_DAYS) })}
           </span>
         ) : null}
+        <Button variant="secondary" onPress={onCancel}>
+          {t('settings.cancelHolidayEdit')}
+        </Button>
+        <Button isDisabled={tooLong || isAdded} onPress={submit}>
+          {editing === null ? t('settings.addHoliday') : t('settings.saveHoliday')}
+        </Button>
       </div>
     </div>
   )
