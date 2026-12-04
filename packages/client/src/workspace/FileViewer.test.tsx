@@ -115,3 +115,11 @@ it('opens a web link only on Ctrl+click', () => {
   expect(fireEvent.click(link)).toBe(false) // default prevented: nothing opens
   expect(fireEvent.click(link, { ctrlKey: true })).toBe(true)
 })
+
+it('the copy button of a text file and the bar of a markdown file stay at the top as the file scrolls', () => {
+  renderViewer({ kind: 'text', text: 'one\ntwo' }, 'docs/x.txt')
+  expect(screen.getByRole('button', { name: 'Copy' }).closest('.sticky')).not.toBeNull()
+  cleanup()
+  renderViewer({ kind: 'markdown', text: '# Title' })
+  expect(screen.getByRole('radio', { name: 'Source' }).closest('.sticky')).not.toBeNull()
+})

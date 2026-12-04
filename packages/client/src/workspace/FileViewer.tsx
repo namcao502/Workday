@@ -122,7 +122,8 @@ function MarkdownWithSource(props: FileViewerProps & { readonly text: string }):
   const [source, setSource] = useState(false)
   return (
     <>
-      <div className="flex items-center justify-between gap-2 pb-1">
+      {/* Stays at the top while the file scrolls, so Copy and the mode switch are always at hand. */}
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-surface pb-1">
         <Segmented
           label={t('workspace.viewMode')}
           value={source ? 'source' : 'rendered'}

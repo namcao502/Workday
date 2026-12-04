@@ -53,3 +53,9 @@ it('a quoted numbered list is copied with its numbers', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
   expect(writeText).toHaveBeenCalledWith('1. first\n2. second\n  - nested\n3. third')
 })
+
+it('a long block keeps its copy button in view while it scrolls: the button sticks to the top', () => {
+  render(<ChatMarkdown text={'```\nline\n```'} />)
+  const button = screen.getByRole('button', { name: 'Copy' })
+  expect(button.closest('.sticky')).not.toBeNull()
+})
