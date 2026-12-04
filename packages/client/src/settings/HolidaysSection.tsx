@@ -1,19 +1,15 @@
 import { normalizeHolidays, type Holiday, type SettingsView } from '@workday/core'
-import { Button, CloseButton, Input, Switch } from '@heroui/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useSaveSettings } from '../api/useSettings.js'
 import { t } from '../i18n.js'
 import { holidayName } from '../timesheet/holidayName.js'
-import { DateInput } from '../ui/DateInput.js'
 import { Section } from '../ui/Section.js'
+import { offerUndo } from '../ui/undo.js'
+import { HolidayForm } from './HolidayForm.js'
+import { HolidayList } from './HolidayList.js'
+import { holidayPeriods, type HolidayPeriod } from './holidayPeriods.js'
 
-// "04-30" -> "30/04 every year"; "2027-02-08" -> "08/02/2027".
-export function holidayDateLabel(date: string): string {
-  const [first, second, third] = date.split('-')
-  return third === undefined
-    ? t('settings.yearlyHoliday', { day: `${second ?? ''}/${first ?? ''}` })
-    : `${third}/${second ?? ''}/${first ?? ''}`
-}
+export { holidayDateLabel } from './holidayPeriods.js'
 
 // Public holidays the log reminder and the week treat as days off.
 export function HolidaysSection({
@@ -23,16 +19,19 @@ export function HolidaysSection({
 }): React.JSX.Element {
   const save = useSaveSettings()
   const [holidays, setHolidays] = useState(settings.config.holidays)
-  // The picker needs a real date to start from; "sv-SE" formats as YYYY-MM-DD.
-  const [date, setDate] = useState(() =>
+  // An undo runs after later changes, so it adds back to the list as it is then.
+  const latest = useRef(holidays)
+  // "sv-SE" formats as YYYY-MM-DD.
+  const [today] = useState(() =>
     new Date().toLocaleDateString('sv-SE', { timeZone: settings.config.timeZone }),
   )
-  const [name, setName] = useState('')
-  const [yearly, setYearly] = useState(false)
+  const [editing, setEditing] = useState<HolidayPeriod | null>(null)
   const [failed, setFailed] = useState(false)
+  const periods = holidayPeriods(holidays, holidayName)
 
   async function apply(next: readonly Holiday[]): Promise<void> {
     const normalized = normalizeHolidays(next)
+    latest.current = normalized
     setHolidays(normalized)
     try {
       await save({ holidays: normalized })
@@ -42,67 +41,45 @@ export function HolidaysSection({
     }
   }
 
-  function add(): void {
-    void apply([...holidays, { date: yearly ? date.slice(5) : date, name }])
-    setName('')
+  function without(list: readonly Holiday[], period: HolidayPeriod): readonly Holiday[] {
+    return list.filter((holiday) => !period.dates.includes(holiday.date))
+  }
+
+  function remove(period: HolidayPeriod, label: string): void {
+    const removed = holidays.filter((holiday) => period.dates.includes(holiday.date))
+    if (editing?.dates[0] === period.dates[0]) {
+      setEditing(null)
+    }
+    void apply(without(holidays, period))
+    offerUndo(t('settings.holidayRemoved', { day: label }), () =>
+      apply([...latest.current, ...removed]),
+    )
   }
 
   return (
     <Section title={t('settings.holidays')}>
       <p className="text-sm text-muted">{t('settings.holidaysHint')}</p>
-      {holidays.length === 0 ? (
-        <p className="text-sm text-muted">{t('settings.noHolidays')}</p>
-      ) : (
-        <ul className="flex flex-wrap gap-2">
-          {holidays.map((holiday) => {
-            const label = `${holidayName(holiday)} - ${holidayDateLabel(holiday.date)}`
-            return (
-              <li
-                key={holiday.date}
-                className="flex items-center gap-1 rounded-lg bg-surface-secondary py-1 pl-3 pr-1 text-sm"
-              >
-                {label}
-                <CloseButton
-                  className="size-6"
-                  aria-label={t('settings.removeHoliday', { day: label })}
-                  onPress={() => {
-                    void apply(holidays.filter((candidate) => candidate.date !== holiday.date))
-                  }}
-                />
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      <div className="flex flex-wrap items-center gap-3">
-        <DateInput
-          label={t('settings.holidayDate')}
-          name="holiday"
-          value={date}
-          onChange={setDate}
-        />
-        <Input
-          aria-label={t('settings.holidayName')}
-          placeholder={t('settings.holidayName')}
-          variant="secondary"
-          className="w-56"
-          value={name}
-          onChange={(event) => {
-            setName(event.target.value)
-          }}
-        />
-        <Switch isSelected={yearly} onChange={setYearly}>
-          <Switch.Content>
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-            <span className="text-sm">{t('settings.everyYear')}</span>
-          </Switch.Content>
-        </Switch>
-        <Button variant="secondary" size="sm" onPress={add}>
-          {t('settings.addHoliday')}
-        </Button>
-      </div>
+      <HolidayList
+        periods={periods}
+        today={today}
+        editingKey={editing?.dates[0] ?? null}
+        onEdit={setEditing}
+        onRemove={remove}
+      />
+      <HolidayForm
+        // A new key starts the form over: empty to add, or loaded with the period to edit.
+        key={editing?.dates[0] ?? 'new'}
+        holidays={holidays}
+        today={today}
+        editing={editing}
+        onSubmit={(added) => {
+          void apply([...(editing === null ? holidays : without(holidays, editing)), ...added])
+          setEditing(null)
+        }}
+        onCancel={() => {
+          setEditing(null)
+        }}
+      />
       {failed ? (
         <p className="text-sm text-danger" role="status">
           {t('settings.couldNotSaveTheHolidays')}
