@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import type { TeamsAnalysisView } from '@workday/core'
+import type { TeamsAnalysis, TeamsAnalysisView } from '@workday/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, stubFetch } from '../../testSupport.js'
 import { TeamsAnalysisPanel } from './TeamsAnalysisPanel.js'
@@ -8,19 +8,17 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const DONE: TeamsAnalysisView = {
-  kind: 'done',
-  stale: true,
-  analysis: {
-    issues: [
-      { text: 'Column is wrong', status: 'open' },
-      { text: 'Typo', status: 'fixed' },
-    ],
-    diagnosis: 'The SP misses a join',
-    nextStep: 'Fix the join',
-    replies: ['da e fix r a', 'e check lai nha a'],
-  },
+const ANALYSIS: TeamsAnalysis = {
+  issues: [
+    { text: 'Column is wrong', status: 'open' },
+    { text: 'Typo', status: 'fixed' },
+  ],
+  diagnosis: 'The SP misses a join',
+  nextStep: 'Fix the join',
+  replies: ['da e fix r a', 'e check lai nha a'],
 }
+
+const DONE: TeamsAnalysisView = { kind: 'done', stale: true, analysis: ANALYSIS }
 
 function renderPanel(onUseReply = vi.fn()) {
   renderWithQuery(
@@ -99,4 +97,28 @@ it('asks for the status with the session, so the server can hand a new message t
       '/api/teams/MDP-1/analysis?conversation=c1&last=m9&session=MDP-1',
     )
   })
+})
+
+it('folded, it says in a short line where things stand: the next step, else the diagnosis', async () => {
+  localStorage.clear()
+  stubFetch(() => jsonResponse(DONE))
+  renderPanel()
+  const gist = await screen.findByTestId('teams-analysis-gist')
+  expect(gist).toHaveTextContent('Next step: Fix the join')
+  fireEvent.click(screen.getByRole('button', { name: /Claude: 2 issue\(s\), 1 open/ }))
+  // Open, the full details say it; the short line goes.
+  expect(screen.queryByTestId('teams-analysis-gist')).toBeNull()
+  cleanup()
+  localStorage.clear()
+  const noStep: TeamsAnalysisView = {
+    kind: 'done',
+    stale: false,
+    analysis: { ...ANALYSIS, nextStep: '' },
+  }
+  stubFetch(() => jsonResponse(noStep))
+  renderPanel()
+  expect(await screen.findByTestId('teams-analysis-gist')).toHaveTextContent(
+    'Diagnosis: The SP misses a join',
+  )
+  localStorage.clear()
 })

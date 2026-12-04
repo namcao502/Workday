@@ -52,6 +52,14 @@ function summaryOf(analysis: TeamsAnalysis): string {
   return t('teams.claudeIssueSOpen', { total: String(total), open: String(open) })
 }
 
+// Folded, one short line on where things stand: what to do next, else what is wrong.
+function gistOf(analysis: TeamsAnalysis): string | null {
+  if (analysis.nextStep !== '') {
+    return `${t('teams.nextStep')}: ${analysis.nextStep}`
+  }
+  return analysis.diagnosis === '' ? null : `${t('teams.diagnosis')}: ${analysis.diagnosis}`
+}
+
 function Section({
   title,
   children,
@@ -217,6 +225,14 @@ export function TeamsAnalysisPanel({
               />
             </button>
           )}
+          {done !== null && !open && gistOf(done) !== null ? (
+            <p
+              className="m-0 line-clamp-2 pt-1 text-xs text-muted"
+              data-testid="teams-analysis-gist"
+            >
+              {gistOf(done)}
+            </p>
+          ) : null}
           {done !== null && open ? (
             // At most a third of the screen, and less when the pane is short: the details scroll here, so
             // neither the thread nor the whole pane has to.
