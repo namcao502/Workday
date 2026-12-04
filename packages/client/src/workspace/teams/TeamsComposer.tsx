@@ -21,6 +21,7 @@ import {
   draftFromEditor,
   insertChip,
   insertImage,
+  insertImageAbovePrs,
   insertLineBreak,
   insertPlainText,
   makeChip,
@@ -31,7 +32,9 @@ import {
   type PickedImage,
   type MentionTrigger,
 } from './teamsComposerDom.js'
+import { ImageViewer, type ViewerImage } from '../../ui/ImageViewer.js'
 import { Tip } from '../../ui/Tip.js'
+import { TestImagesButton, type TestImage } from './TestImagesButton.js'
 
 export type ComposeMode = 'reply' | 'post' | 'edit'
 
@@ -52,9 +55,11 @@ export interface TeamsComposerProps {
   readonly onSend: (draft: TeamsDraft, subject: string, confirm: boolean) => Promise<ComposeOutcome>
   readonly onCancel?: () => void
   readonly onChange?: () => void // the user typed in the subject or the body
+  readonly testImages?: readonly TestImage[] // a new post offers the ticket's test screenshots
 }
 
 const NO_MENTIONS: readonly TeamsMention[] = []
+const NO_TEST_IMAGES: readonly TestImage[] = []
 
 export function TeamsComposer({
   mode,
@@ -69,10 +74,12 @@ export function TeamsComposer({
   onSend,
   onCancel,
   onChange,
+  testImages = NO_TEST_IMAGES,
 }: TeamsComposerProps): React.JSX.Element {
   const editorRef = useRef<HTMLDivElement>(null)
   const mentionsRef = useRef<readonly TeamsMention[]>(initialMentions)
   const linkRangeRef = useRef<Range | null>(null)
+  const testImageRangeRef = useRef<Range | null>(null)
   const imagesRef = useRef<readonly PickedImage[]>([])
   const [files, setFiles] = useState<readonly AttachedFile[]>([])
   const attachInput = useRef<HTMLInputElement>(null)
@@ -83,6 +90,10 @@ export function TeamsComposer({
   const [active, setActive] = useState(0)
   const [sending, setSending] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const [viewing, setViewing] = useState<{
+    readonly images: readonly ViewerImage[]
+    readonly index: number
+  } | null>(null)
   const [uncertain, setUncertain] = useState(false)
   const [formats, setFormats] = useState<ReadonlySet<FormatCommand>>(new Set())
   const [linkRequest, setLinkRequest] = useState(0)
@@ -138,7 +149,12 @@ export function TeamsComposer({
     onChange?.()
   }
 
-  async function addImages(files: readonly File[]): Promise<void> {
+  // A pasted or chosen image goes where the caret is; a test screenshot where the caret was when the picker
+  // opened, or above the PR lines when the caret was never put in the text.
+  async function addImages(
+    files: readonly File[],
+    place: 'caret' | 'testImage' = 'caret',
+  ): Promise<void> {
     const editor = editorRef.current
     if (editor === null) {
       return
@@ -154,7 +170,14 @@ export function TeamsComposer({
         nextImageId.current += 1
         const picked = await pickImage(file, id)
         imagesRef.current = [...imagesRef.current, picked]
-        insertImage(editor, picked)
+        const kept = testImageRangeRef.current
+        if (place === 'caret') {
+          insertImage(editor, picked)
+        } else if (kept !== null && editor.contains(kept.startContainer)) {
+          insertImage(editor, picked, kept)
+        } else {
+          insertImageAbovePrs(editor, picked)
+        }
         setProblem(null)
         onChange?.()
       } catch {
@@ -370,6 +393,15 @@ export function TeamsComposer({
             window.open(link.getAttribute('href') ?? '', '_blank', 'noopener,noreferrer')
             return
           }
+          // A picture in the text opens large, with the others of the post beside it.
+          if (event.target instanceof HTMLImageElement && editorRef.current !== null) {
+            const pictures = [...editorRef.current.querySelectorAll('img')]
+            setViewing({
+              images: pictures.map((picture) => ({ src: picture.src, fullSrc: null })),
+              index: pictures.indexOf(event.target),
+            })
+            return
+          }
           refreshTrigger()
         }}
         onKeyDown={onKeyDown}
@@ -394,6 +426,15 @@ export function TeamsComposer({
           }
         }}
       />
+      {viewing === null ? null : (
+        <ImageViewer
+          images={viewing.images}
+          startIndex={viewing.index}
+          onClose={() => {
+            setViewing(null)
+          }}
+        />
+      )}
       {files.length === 0 ? null : (
         <ul
           className="m-0 flex list-none flex-wrap gap-1 p-0"
@@ -493,6 +534,18 @@ export function TeamsComposer({
                 <Picture />
               </Tip>
             </Button>
+            {testImages.length === 0 ? null : (
+              <TestImagesButton
+                images={testImages}
+                disabled={sending}
+                onInsert={(picked) => addImages(picked, 'testImage')}
+                onOpen={() => {
+                  const editor = editorRef.current
+                  testImageRangeRef.current =
+                    editor === null ? null : (currentRange(editor)?.cloneRange() ?? null)
+                }}
+              />
+            )}
           </>
         )}
         <Button

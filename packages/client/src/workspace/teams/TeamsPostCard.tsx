@@ -8,6 +8,7 @@ import { TeamsComposer } from './TeamsComposer.js'
 import { leadChip } from './teamsComposerDom.js'
 import { renderTeamsHtml } from './teamsContent.js'
 import type { SendAction } from './teamsSend.js'
+import { useTestImages } from './TestImagesButton.js'
 
 type NotPostedView = Extract<TeamsReadView, { state: 'notPosted' }>
 type Draft = NotPostedView['draft']
@@ -36,6 +37,7 @@ export function TeamsPostCard({
   send,
 }: TeamsPostCardProps): React.JSX.Element {
   const queryClient = useQueryClient()
+  const testImages = useTestImages(ticket)
   const [frozen, setFrozen] = useState<Frozen | null>(null)
   const [version, setVersion] = useState(0)
   const [warned, setWarned] = useState(false)
@@ -75,6 +77,7 @@ export function TeamsPostCard({
         initialHtml={initial.html}
         initialMentions={initial.mentions}
         locked={locked}
+        testImages={testImages}
         onChange={() => {
           setFrozen((current) => current ?? { draft: view.draft, key: liveKey })
         }}

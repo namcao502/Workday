@@ -4,6 +4,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom'
 import { t } from '../i18n.js'
 
+// A click inside the viewer is not a click outside a popover it was opened from.
+export function isInImageViewer(element: Element): boolean {
+  return element.closest('[data-image-viewer]') !== null
+}
+
 export interface ViewerImage {
   readonly src: string // what is shown at once (the preview)
   readonly fullSrc: string | null // a sharper copy, swapped in when it has loaded
@@ -198,10 +203,14 @@ export function ImageViewer({ images, startIndex, onClose }: ImageViewerProps): 
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex flex-col bg-black/85 text-white"
+      className="fixed inset-0 z-[100001] flex flex-col bg-black/85 text-white"
       role="dialog"
       aria-modal="true"
       aria-label={t('ui.imageViewer')}
+      // Over an open popover (react-aria puts those at z-index 100000): react-aria leaves a top layer visible, and
+      // the popover knows not to close for it.
+      data-react-aria-top-layer="true"
+      data-image-viewer=""
     >
       <div className="flex items-center gap-2 px-4 py-2">
         <span className="text-sm">

@@ -187,20 +187,57 @@ export interface PickedImage {
 }
 
 // A picked image shown in the text at the caret; the draft swaps it for a marker.
-export function insertImage(editor: HTMLElement, image: PickedImage): void {
+function imageElement(image: PickedImage): HTMLImageElement {
   const element = document.createElement('img')
   element.setAttribute(LOCAL_IMAGE_ATTRIBUTE, String(image.id))
   element.setAttribute('src', image.dataUrl)
   element.setAttribute('alt', image.fileName)
   element.setAttribute('contenteditable', 'false')
   element.className = 'my-1 inline-block max-h-40 max-w-full rounded-lg'
-  const range = currentRange(editor) ?? document.createRange()
+  return element
+}
+
+// The block a post's PR list starts with: "[BE]", "[FE Mobile]" and the like at the start of its text.
+const PR_BLOCK = /^\s*\[[A-Za-z][A-Za-z ]*\]/
+const TEST_IMAGES_ATTRIBUTE = 'data-test-images'
+
+// A test screenshot goes in its own paragraph right above the PR lines (at the end without any), and the
+// next one picked joins that paragraph.
+export function insertImageAbovePrs(editor: HTMLElement, image: PickedImage): void {
+  const element = imageElement(image)
+  const existing = editor.querySelector(`[${TEST_IMAGES_ATTRIBUTE}]`)
+  if (existing !== null) {
+    existing.append(element)
+    return
+  }
+  const paragraph = document.createElement('p')
+  paragraph.setAttribute(TEST_IMAGES_ATTRIBUTE, '')
+  paragraph.append(element)
+  const prBlock = [...editor.children].find((block) => PR_BLOCK.test(block.textContent))
+  if (prBlock === undefined) {
+    editor.append(paragraph)
+  } else {
+    prBlock.before(paragraph)
+  }
+}
+
+// At the caret, or at a range kept from before the focus left the editor; that range then moves past the
+// image, so the next one follows it.
+export function insertImage(
+  editor: HTMLElement,
+  image: PickedImage,
+  at: Range | null = null,
+): void {
+  const element = imageElement(image)
+  const range = at ?? currentRange(editor) ?? document.createRange()
   if (!editor.contains(range.commonAncestorContainer)) {
     range.selectNodeContents(editor)
     range.collapse(false)
   }
   range.deleteContents()
   range.insertNode(element)
+  range.setStartAfter(element)
+  range.collapse(true)
   placeCaretAfter(element)
 }
 
@@ -235,6 +272,9 @@ export function draftFromEditor(
     element.replaceWith(marker)
     const { data, contentType, fileName, width, height } = picked
     images.push({ data, contentType, fileName, width, height })
+  }
+  for (const paragraph of clone.querySelectorAll(`[${TEST_IMAGES_ATTRIBUTE}]`)) {
+    paragraph.removeAttribute(TEST_IMAGES_ATTRIBUTE)
   }
   return { html: clone.innerHTML, mentions, images }
 }

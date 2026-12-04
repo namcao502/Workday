@@ -42,7 +42,7 @@ it('post card warns first when the ticket was posted', async () => {
   })
   fireEvent.click(screen.getByRole('button', { name: 'Post' }))
   expect(await screen.findByText(/already posted/)).toBeInTheDocument()
-  expect(fetchMock).not.toHaveBeenCalled()
+  expect(fetchMock.mock.calls.some(([url]) => url === '/api/teams/MDP-1/post')).toBe(false)
   fireEvent.click(screen.getByRole('button', { name: 'Post' }))
   await waitFor(() => {
     expect(fetchMock).toHaveBeenCalledWith(
@@ -60,4 +60,112 @@ it('the post editor grows into the free height instead of a fixed box', () => {
   const editor = screen.getByRole('textbox', { name: 'New post' })
   expect(editor).toHaveClass('flex-1')
   expect(editor).not.toHaveClass('max-h-60')
+})
+
+it('a test screenshot from docs/<ticket>/test is picked and lands above the PR lines', async () => {
+  class LoadedImage {
+    onload: (() => void) | null = null
+    naturalWidth = 640
+    naturalHeight = 480
+    set src(_value: string) {
+      queueMicrotask(() => this.onload?.())
+    }
+  }
+  vi.stubGlobal('Image', LoadedImage)
+  const fetchMock = stubFetch((url) => {
+    if (url === '/api/workspace/tabs/MDP-1/files') {
+      const paths = ['plan.md', 'test/grid.png', 'test/run.ts', 'test/empty.jpg']
+      return jsonResponse([{ id: 'docs', label: 'docs/MDP-1', root: 'C:/d', paths, error: null }])
+    }
+    if (url.startsWith('/api/workspace/tabs/MDP-1/files/raw')) {
+      return new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47]), {
+        headers: { 'content-type': 'image/png' },
+      })
+    }
+    return jsonResponse({ ok: true })
+  })
+  const send: SendAction = async (action) => outcomeOf(await action())
+  const withPrs: NotPosted = {
+    ...view(false),
+    draft: { ...view(false).draft, bodyHtml: '<p>Intro</p><p>[BE]<br>main: u</p>' },
+  }
+  renderWithQuery(
+    <TeamsPostCard ticket="MDP-1" view={withPrs} label="New post" locked={false} send={send} />,
+  )
+  const editor = screen.getByRole('textbox', { name: 'New post' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Test images' }))
+  // Only the images of the test folder are offered.
+  expect(screen.queryByRole('checkbox', { name: 'run.ts' })).toBeNull()
+  fireEvent.click(screen.getByRole('checkbox', { name: 'grid.png' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Insert' }))
+  await waitFor(() => {
+    expect(editor.querySelector('img[data-local-image]')).not.toBeNull()
+  })
+  expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
+    '/api/workspace/tabs/MDP-1/files/raw?group=docs&path=test%2Fgrid.png',
+  )
+  const blocks = [...editor.children].map((block) =>
+    block.querySelector('img') === null ? block.textContent : 'IMAGE',
+  )
+  expect(blocks).toEqual(['Intro', 'IMAGE', '[BE]main: u'])
+  // The inserted picture opens large on click, as a picture in the thread does.
+  fireEvent.click(editor.querySelector('img[data-local-image]') as HTMLElement)
+  expect(screen.getByRole('dialog', { name: 'Image viewer' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  // So does a test screenshot in the picker, without ticking it.
+  fireEvent.click(screen.getByRole('button', { name: 'Test images' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Preview grid.png' }))
+  expect(screen.getByRole('dialog', { name: 'Image viewer' })).toBeInTheDocument()
+})
+
+it('a test screenshot goes where the caret was, and the picker stays open while one is viewed large', async () => {
+  class LoadedImage {
+    onload: (() => void) | null = null
+    naturalWidth = 640
+    naturalHeight = 480
+    set src(_value: string) {
+      queueMicrotask(() => this.onload?.())
+    }
+  }
+  vi.stubGlobal('Image', LoadedImage)
+  stubFetch((url) => {
+    if (url === '/api/workspace/tabs/MDP-1/files') {
+      const paths = ['test/grid.png']
+      return jsonResponse([{ id: 'docs', label: 'docs/MDP-1', root: 'C:/d', paths, error: null }])
+    }
+    if (url.startsWith('/api/workspace/tabs/MDP-1/files/raw')) {
+      return new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47]), {
+        headers: { 'content-type': 'image/png' },
+      })
+    }
+    return jsonResponse({ ok: true })
+  })
+  const send: SendAction = async (action) => outcomeOf(await action())
+  const withPrs: NotPosted = {
+    ...view(false),
+    draft: { ...view(false).draft, bodyHtml: '<p>Intro</p><p>Outro</p><p>[BE]<br>main: u</p>' },
+  }
+  renderWithQuery(
+    <TeamsPostCard ticket="MDP-1" view={withPrs} label="New post" locked={false} send={send} />,
+  )
+  const editor = screen.getByRole('textbox', { name: 'New post' })
+  await waitFor(() => {
+    expect(editor.textContent).toContain('Intro')
+  })
+  // The caret at the end of "Intro", then the picker takes the focus.
+  window.getSelection()?.collapse(editor.querySelector('p')?.firstChild ?? editor, 5)
+  fireEvent.click(await screen.findByRole('button', { name: 'Test images' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Preview grid.png' }))
+  expect(screen.getByRole('dialog', { name: 'Image viewer' })).toBeInTheDocument()
+  fireEvent.pointerDown(screen.getByRole('dialog', { name: 'Image viewer' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  fireEvent.click(screen.getByRole('checkbox', { name: 'grid.png' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Insert' }))
+  await waitFor(() => {
+    expect(editor.querySelector('img[data-local-image]')).not.toBeNull()
+  })
+  const blocks = [...editor.children].map((block) =>
+    block.querySelector('img') === null ? block.textContent : `${block.textContent}+IMAGE`,
+  )
+  expect(blocks).toEqual(['Intro+IMAGE', 'Outro', '[BE]main: u'])
 })
