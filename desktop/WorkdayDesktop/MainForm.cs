@@ -77,13 +77,7 @@ internal sealed class MainForm : Form
     {
         _isVisibleAllowed = true;
         Show();
-        if (WindowState == FormWindowState.Minimized)
-        {
-            WindowState = FormWindowState.Normal;
-        }
-
-        Activate();
-        BringToFront();
+        WindowRestore.Raise(this);
     }
 
     protected override void WndProc(ref Message message)
