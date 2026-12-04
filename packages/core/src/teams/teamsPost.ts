@@ -78,12 +78,16 @@ function isLowerLetter(char: string): boolean {
 }
 
 // Without a lead the template keeps what follows the placeholder ("a {lead}, da " -> "da ").
+// It always ends in a space before the description: the settings form trims the one typed after "da".
 function greetingText(greeting: string, lead: TeamsPerson | null): string {
-  if (lead !== null) {
-    return greeting.replaceAll(LEAD_PLACEHOLDER, lead.displayName)
-  }
   const at = greeting.lastIndexOf(LEAD_PLACEHOLDER)
-  return at === -1 ? greeting : greeting.slice(at + LEAD_PLACEHOLDER.length).replace(/^[\s,]+/, '')
+  const text =
+    lead !== null
+      ? greeting.replaceAll(LEAD_PLACEHOLDER, lead.displayName)
+      : at === -1
+        ? greeting
+        : greeting.slice(at + LEAD_PLACEHOLDER.length).replace(/^[\s,]+/, '')
+  return /\s$/.test(text) ? text : `${text} `
 }
 
 /** Starts the description with the greeting template; a description that already greets, or no template, leaves the body alone. */

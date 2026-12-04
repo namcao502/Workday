@@ -128,6 +128,14 @@ describe('withGreeting', () => {
     expect(withGreeting('MDP-1 x\n\nabc', null, TEMPLATE)).toBe(`MDP-1 x\n\n${DA} abc`)
   })
 
+  it('puts a space after a template saved without one, as the settings form trims it away', () => {
+    const trimmed = TEMPLATE.trimEnd()
+    expect(withGreeting('MDP-1 x\n\nE update A', LEAD, trimmed)).toBe(
+      `MDP-1 x\n\n${greeting}e update A`,
+    )
+    expect(withGreeting('MDP-1\n\n', null, trimmed)).toBe(`MDP-1\n\n${DA} e update `)
+  })
+
   it('leaves the body alone without a template', () => {
     expect(withGreeting('MDP-1 x\n\nabc', LEAD, null)).toBe('MDP-1 x\n\nabc')
   })
