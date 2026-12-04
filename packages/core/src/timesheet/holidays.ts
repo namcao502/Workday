@@ -4,6 +4,8 @@ import { addDays, weekdayOf } from '../zonedDate.js'
 export interface Holiday {
   readonly date: string
   readonly name: string | null // null: the client names the built-in ones in the app language
+  // A day filled in ahead whose official date is not out yet (Tet, make-up days); confirmed by hand.
+  readonly tentative?: boolean
 }
 
 export const DEFAULT_HOLIDAYS: readonly Holiday[] = [
@@ -41,7 +43,8 @@ export function normalizeHolidays(entries: readonly Holiday[]): readonly Holiday
   for (const entry of entries) {
     const date = entry.date.trim()
     if (isHolidayEntry(date)) {
-      byDate.set(date, { date, name: cleanName(entry.name) })
+      const name = cleanName(entry.name)
+      byDate.set(date, entry.tentative === true ? { date, name, tentative: true } : { date, name })
     }
   }
   return [...byDate.values()].sort((left, right) => {

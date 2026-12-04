@@ -578,4 +578,18 @@ describe('parseHolidays', () => {
       { date: '2027-02-08', name: 'Tet' },
     ])
   })
+
+  it('keeps a day marked tentative, to be confirmed once the official calendar is out', () => {
+    expect(
+      parseHolidays([
+        { date: '2028-01-25', name: 'Tet', tentative: true },
+        { date: '2028-04-04', name: 'Hung Kings', tentative: false },
+        { date: '2028-09-01', name: 'National', tentative: 'yes' },
+      ]),
+    ).toEqual([
+      { date: '2028-01-25', name: 'Tet', tentative: true },
+      { date: '2028-04-04', name: 'Hung Kings' },
+      { date: '2028-09-01', name: 'National' },
+    ])
+  })
 })

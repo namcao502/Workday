@@ -73,3 +73,78 @@ export function holidayPresets(year: number): readonly HolidayPreset[] {
     { id: 'culture', dates: ['11-24'] },
   ]
 }
+
+// A year's dated holidays, for filling the list ahead: the ones the government announces each year are
+// tentative, to be confirmed by hand once the official calendar is out.
+export interface PlannedHoliday {
+  readonly kind: 'tet' | 'hungKings' | 'nationalExtra' | 'makeUp'
+  readonly of: HolidayPresetId | null // the holiday a make-up day stands in for
+  readonly dates: readonly string[]
+  readonly tentative: boolean
+}
+
+const FIXED: readonly { readonly id: HolidayPresetId; readonly monthDay: string }[] = [
+  { id: 'newYear', monthDay: '01-01' },
+  { id: 'reunification', monthDay: '04-30' },
+  { id: 'labour', monthDay: '05-01' },
+  { id: 'national', monthDay: '09-02' },
+  { id: 'culture', monthDay: '11-24' },
+]
+
+// National Day is two days: Sep 2 and one next to it, the one that joins a weekend when there is one.
+function nationalExtraDay(year: number): string {
+  const before = `${String(year)}-09-01`
+  const after = `${String(year)}-09-03`
+  const candidates = [before, after].filter((date) => !isWeekend(date))
+  const joining = candidates.find((date) => isWeekend(addDays(date, date === before ? -1 : 1)))
+  return joining ?? candidates[0] ?? before
+}
+
+// A holiday on a Saturday or Sunday is made up on the next working day that is not a holiday already.
+function makeUpDays(
+  holidays: readonly { readonly id: HolidayPresetId; readonly date: string }[],
+  taken: ReadonlySet<string>,
+): readonly PlannedHoliday[] {
+  const used = new Set(taken)
+  return holidays
+    .filter((holiday) => isWeekend(holiday.date))
+    .map((holiday) => {
+      let day = addDays(holiday.date, 1)
+      while (isWeekend(day) || used.has(day)) {
+        day = addDays(day, 1)
+      }
+      used.add(day)
+      return { kind: 'makeUp' as const, of: holiday.id, dates: [day], tentative: true }
+    })
+}
+
+export function holidayPlan(year: number): readonly PlannedHoliday[] {
+  const presets = holidayPresets(year)
+  const tet =
+    presets.find((preset) => preset.id === 'tetLong') ??
+    presets.find((preset) => preset.id === 'tet')
+  const hungKings = hungKingsDate(year)
+  const extra = nationalExtraDay(year)
+  const fixed = FIXED.map((holiday) => ({
+    id: holiday.id,
+    date: `${String(year)}-${holiday.monthDay}`,
+  }))
+  const days = [
+    ...fixed,
+    ...(hungKings === null ? [] : [{ id: 'hungKings' as const, date: hungKings }]),
+  ].sort((left, right) => (left.date < right.date ? -1 : 1))
+  const taken = new Set([...(tet?.dates ?? []), ...days.map((day) => day.date), extra])
+  const planned: readonly PlannedHoliday[] = [
+    ...(tet === undefined
+      ? []
+      : [{ kind: 'tet' as const, of: null, dates: tet.dates, tentative: true }]),
+    ...(hungKings === null
+      ? []
+      : [{ kind: 'hungKings' as const, of: null, dates: [hungKings], tentative: false }]),
+    { kind: 'nationalExtra', of: null, dates: [extra], tentative: true },
+    ...makeUpDays(days, taken),
+  ]
+  return [...planned].sort((left, right) =>
+    (left.dates[0] ?? '') < (right.dates[0] ?? '') ? -1 : 1,
+  )
+}

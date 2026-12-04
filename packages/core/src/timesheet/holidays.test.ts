@@ -72,3 +72,18 @@ describe('workdaysBetween', () => {
     expect(workdaysBetween('2026-12-01', '2027-12-01', []).length).toBeLessThanOrEqual(MAX_OFF_DAYS)
   })
 })
+
+describe('tentative holidays', () => {
+  it('keep the mark through normalizing, and a later entry for the day decides it', () => {
+    expect(
+      normalizeHolidays([
+        { date: '2028-01-25', name: 'Tet', tentative: true },
+        { date: '2028-01-26', name: 'Tet', tentative: true },
+        { date: '2028-01-26', name: 'Tet' },
+      ]),
+    ).toEqual([
+      { date: '2028-01-25', name: 'Tet', tentative: true },
+      { date: '2028-01-26', name: 'Tet' },
+    ])
+  })
+})

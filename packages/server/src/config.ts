@@ -313,7 +313,8 @@ export function parseHolidays(raw: unknown): readonly Holiday[] {
       return []
     }
     const name = entry['name']
-    return [{ date: entry['date'], name: typeof name === 'string' ? name : null }]
+    const holiday = { date: entry['date'], name: typeof name === 'string' ? name : null }
+    return [entry['tentative'] === true ? { ...holiday, tentative: true } : holiday]
   })
   return normalizeHolidays(entries)
 }
