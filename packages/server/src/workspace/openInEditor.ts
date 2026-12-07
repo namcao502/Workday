@@ -33,6 +33,22 @@ export function vsCodeCommand(
   return { file: 'code', args: [target], env }
 }
 
+// Explorer with the file selected, or the folder itself. Explorer reads its own line, so the path is quoted
+// verbatim; a Windows path cannot hold a quote.
+export function explorerCommand(
+  target: string,
+  isFile: boolean,
+  source: Readonly<Record<string, string | undefined>>,
+): EditorCommand {
+  const env = Object.fromEntries(
+    Object.entries(source).filter(
+      (entry): entry is [string, string] =>
+        entry[1] !== undefined && !isClaudeSessionVariable(entry[0]),
+    ),
+  )
+  return { file: 'explorer.exe', args: [isFile ? `/select,"${target}"` : `"${target}"`], env }
+}
+
 export const spawnEditor: SpawnEditor = (command) =>
   new Promise((resolve, reject) => {
     const child = spawn(command.file, [...command.args], {

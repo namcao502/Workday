@@ -14,7 +14,7 @@ import type {
   WorkspaceView,
 } from '@workday/core'
 import { isRecord } from '../json.js'
-import { allowEditorForeground } from '../shell/desktopHost.js'
+import { allowEditorForeground, allowExplorerForeground } from '../shell/desktopHost.js'
 import { ApiError, hasOkFlag, isPlainCode, readError, send, type RawResponse } from './client.js'
 
 function isWorkspaceView(value: unknown): value is WorkspaceView {
@@ -264,4 +264,17 @@ export function interruptSession(session: string): Promise<void> {
 
 export function answerRequest(session: string, id: string, answer: ChatAnswer): Promise<void> {
   return expectOk('POST', sessionPath(session, `requests/${encodeURIComponent(id)}`), answer)
+}
+
+export type RevealOutcome = 'shown' | 'missing' | 'failed'
+
+// Explorer on the PC, the file selected (or its folder once the file is gone). Missing: the server found
+// nothing to show; failed: the server could not answer (an old one without the route, an error).
+export async function revealInExplorer(path: string): Promise<RevealOutcome> {
+  allowExplorerForeground()
+  const raw = await send('POST', '/api/workspace/reveal', { path })
+  if (!raw.ok || !isRecord(raw.body)) {
+    return 'failed'
+  }
+  return raw.body['ok'] === true ? 'shown' : 'missing'
 }

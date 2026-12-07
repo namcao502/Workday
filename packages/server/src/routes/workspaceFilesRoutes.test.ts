@@ -141,6 +141,41 @@ describe('workspace files routes', () => {
     expect(targets).toEqual([worktree, join(worktree, 'a.txt')])
   })
 
+  it('reveal selects a file in Explorer, opens a folder whose file is gone, and refuses the rest', async () => {
+    const { testApp, worktree } = await setup()
+    const post = (path: unknown): Promise<LightMyRequestResponse> =>
+      testApp.app.inject({
+        method: 'POST',
+        url: '/api/workspace/reveal',
+        headers: LOOPBACK_HEADERS,
+        payload: { path },
+      })
+    const file = join(worktree, 'a.txt')
+    expect((await post(file)).json()).toEqual({ ok: true })
+    expect((await post(join(worktree, 'gone.png'))).json()).toEqual({ ok: true })
+    expect((await post(join(worktree, 'gone', 'deeper.png'))).json()).toEqual({ ok: false })
+    expect((await post('docs/a.txt')).statusCode).toBe(400)
+    expect((await post(`${worktree}\\a".txt`)).statusCode).toBe(400)
+    expect((await post(42)).statusCode).toBe(400)
+    expect(testApp.editorCommands.map((command) => [command.file, ...command.args])).toEqual([
+      ['explorer.exe', `/select,"${file}"`],
+      ['explorer.exe', `"${worktree}"`],
+    ])
+  })
+
+  it('reveal is for the PC only: a paired device is refused', async () => {
+    const remoteApp = await buildRemoteApp()
+    openApps.push(remoteApp.app)
+    const token = await pairDevice(remoteApp)
+    const reply = await remoteApp.app.inject({
+      method: 'POST',
+      url: '/api/workspace/reveal',
+      headers: remoteHeaders(token),
+      payload: { path: 'C:\\x.txt' },
+    })
+    expect(reply.statusCode).toBe(403)
+  })
+
   it('a paired device reaches the route', async () => {
     const remoteApp = await buildRemoteApp()
     openApps.push(remoteApp.app)

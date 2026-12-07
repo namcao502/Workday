@@ -1,6 +1,6 @@
 import type { FilesGroupView } from '@workday/core'
 import { describe, expect, it } from 'vitest'
-import { parseFileLink, resolveFileLink } from './fileLinks.js'
+import { parseFileLink, pcPathOf, resolveFileLink } from './fileLinks.js'
 
 const GROUPS: readonly FilesGroupView[] = [
   {
@@ -107,5 +107,24 @@ it('a group with no folder (an older server) maps no full path and does not thro
     group: 'wt0',
     path: 'src/x.ts',
     line: null,
+  })
+})
+
+describe('pcPathOf', () => {
+  it('reads a full Windows path, spaces and all, without its line', () => {
+    expect(pcPathOf('C:\\Users\\Nam Nguyen\\icons\\tray.png')).toBe(
+      'C:\\Users\\Nam Nguyen\\icons\\tray.png',
+    )
+    expect(pcPathOf(' C:/Project/x.cs:3 ')).toBe('C:\\Project\\x.cs')
+    expect(pcPathOf('file:///C:/Project/x.cs')).toBe('C:\\Project\\x.cs')
+    expect(pcPathOf('C:\\Project\\target')).toBe('C:\\Project\\target')
+  })
+
+  it('is null for anything else', () => {
+    expect(pcPathOf('src/app.ts')).toBeNull()
+    expect(pcPathOf('https://example.com/a.png')).toBeNull()
+    expect(pcPathOf('C:')).toBeNull()
+    expect(pcPathOf('C:\\a\nC:\\b')).toBeNull()
+    expect(pcPathOf('C:\\a"b')).toBeNull()
   })
 })

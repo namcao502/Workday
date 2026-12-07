@@ -62,6 +62,11 @@ export function allowEditorForeground(): void {
   window.chrome?.webview?.postMessage({ type: 'editor', action: 'allowForeground' })
 }
 
+// The same grant for an Explorer window the server opens, without the shell's VS Code raise.
+export function allowExplorerForeground(): void {
+  window.chrome?.webview?.postMessage({ type: 'explorer', action: 'allowForeground' })
+}
+
 // Sent as ?client= on the event socket and X-Workday-Client on every request.
 export function clientKind(): 'app' | 'web' {
   return isDesktopShell() ? 'app' : 'web'

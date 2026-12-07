@@ -37,7 +37,7 @@ import {
   projectFolder,
   transcriptExists,
 } from './launchEnvironment.js'
-import { openInVsCode, spawnEditor, type SpawnEditor } from './openInEditor.js'
+import { explorerCommand, openInVsCode, spawnEditor, type SpawnEditor } from './openInEditor.js'
 import { listPastChats } from './pastChats.js'
 import { TicketLauncher, type TicketLauncherDeps } from './ticketLauncher.js'
 import { WorkspaceStartError, type WorkspaceStartCode } from './workspaceStartError.js'
@@ -155,6 +155,19 @@ export class WorkspaceService {
       spawn: this.deps.spawnEditor ?? spawnEditor,
       logError: this.logError,
     })
+  }
+
+  // False (logged) when Explorer could not be started.
+  async revealInExplorer(target: string, isFile: boolean): Promise<boolean> {
+    try {
+      await (this.deps.spawnEditor ?? spawnEditor)(
+        explorerCommand(target, isFile, this.environment),
+      )
+      return true
+    } catch (error: unknown) {
+      this.logError('Opening Explorer failed', error)
+      return false
+    }
   }
 
   localOnlyPaths(): readonly string[] {

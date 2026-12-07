@@ -1,4 +1,5 @@
 import { readFile, stat } from 'node:fs/promises'
+import { win32 } from 'node:path'
 import {
   isTicketKey,
   type AppError,
@@ -9,6 +10,7 @@ import {
 } from '@workday/core'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { isRecord } from '../jsonFile.js'
+import { LOCAL_ONLY } from '../remote/remoteGate.js'
 import type { FileGroup } from '../workspace/fileGroups.js'
 import { bugSuffix, listChanges, readDiff } from '../workspace/gitChanges.js'
 import {
@@ -218,4 +220,29 @@ export function registerWorkspaceFilesRoutes(
       throw error
     }
   })
+
+  // A full path the chat shows, anywhere on the PC: Explorer selects the file, or opens its folder once the
+  // file is gone. PC only: the window opens on the PC's screen.
+  app.post('/api/workspace/reveal', LOCAL_ONLY, async (request, response) => {
+    const body = request.body
+    const path = isRecord(body) ? body['path'] : undefined
+    if (typeof path !== 'string' || !win32.isAbsolute(path) || path.includes('"')) {
+      return response.code(400).send({ error: 'Body must be { path } with an absolute path' })
+    }
+    const target = win32.normalize(path)
+    const isFile = await isKind(target, 'file')
+    if (!isFile && !(await isKind(win32.dirname(target), 'folder'))) {
+      return { ok: false }
+    }
+    return { ok: await workspace.revealInExplorer(isFile ? target : win32.dirname(target), isFile) }
+  })
+}
+
+async function isKind(path: string, kind: 'file' | 'folder'): Promise<boolean> {
+  try {
+    const info = await stat(path)
+    return kind === 'file' ? info.isFile() : info.isDirectory()
+  } catch {
+    return false
+  }
 }

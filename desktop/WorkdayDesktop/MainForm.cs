@@ -184,6 +184,17 @@ internal sealed class MainForm : Form
             return;
         }
 
+        if (messageType == "explorer")
+        {
+            // Only the grant: Explorer opens a new window, which may then come to the front. No VS Code raise.
+            if (action == "allowForeground")
+            {
+                AllowSetForegroundWindow(AllowAnyProcessForeground);
+            }
+
+            return;
+        }
+
         if (messageType != "window")
         {
             return;

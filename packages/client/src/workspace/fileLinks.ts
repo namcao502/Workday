@@ -48,6 +48,19 @@ export function parseFileLink(raw: string): FileLink | null {
   return { path, line: lineText === undefined ? null : Number(lineText) }
 }
 
+const PC_PATH = /^[a-z]:[\\/]./i
+
+// "C:\\Users\\Me\\a b.png", "C:/x.cs:3" or "file:///C:/x.cs" -> the Windows path Explorer takes, without the
+// line; null for anything else. Spaces are allowed: a full path cannot be mistaken for a sentence.
+export function pcPathOf(raw: string): string | null {
+  const text = raw.trim().replace(/^file:\/\/\//i, '')
+  if (!PC_PATH.test(text) || /[\n"]/.test(text)) {
+    return null
+  }
+  const match = LINE_SUFFIX.exec(text)
+  return (match === null ? text : text.slice(0, match.index)).replace(/\//g, '\\')
+}
+
 function listed(group: FilesGroupView, path: string): string | undefined {
   const wanted = path.toLowerCase()
   return group.paths.find((candidate) => candidate.toLowerCase() === wanted)
