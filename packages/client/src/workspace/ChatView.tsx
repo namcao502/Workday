@@ -411,6 +411,7 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
               </p>
             ) : null}
             <ChatRows
+              session={session}
               messages={messages ?? []}
               {...(running && !working ? { onRewind: startRewind } : {})}
             />

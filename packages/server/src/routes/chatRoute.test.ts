@@ -180,6 +180,44 @@ describe('chat routes', () => {
     expect(chat).toMatchObject({ working: true, running: true, model: 'opus' })
   })
 
+  it('a pasted image is served back from the transcript by its chat id', async () => {
+    const { testApp, devRepoPath } = await setup()
+    const folder = join(testApp.homeDir, '.claude', 'projects', claudeProjectDirName(devRepoPath))
+    mkdirSync(folder, { recursive: true })
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47])
+    const imageLine = `${JSON.stringify({
+      type: 'user',
+      message: {
+        content: [
+          {
+            type: 'image',
+            source: { type: 'base64', media_type: 'image/png', data: png.toString('base64') },
+          },
+          { type: 'text', text: 'look' },
+        ],
+      },
+    })}\n`
+    writeFileSync(join(folder, `${SESSION_ID}.jsonl`), PROMPT_LINE + imageLine)
+    await post(testApp, 'resume', { sessionId: SESSION_ID })
+    const chat = await testApp.app.inject({
+      url: '/api/workspace/sessions/claude/chat',
+      headers: LOOPBACK_HEADERS,
+    })
+    const image = chat.json<ChatView>().messages.find((message) => message.isImage)
+    expect(image?.id).toBe(Buffer.byteLength(PROMPT_LINE) * 100)
+    const get = (path: string): Promise<LightMyRequestResponse> =>
+      testApp.app.inject({ url: `/api/workspace/sessions/${path}`, headers: LOOPBACK_HEADERS })
+    const reply = await get(`claude/chat/images/${String(image?.id)}`)
+    expect(reply.statusCode).toBe(200)
+    expect(reply.headers['content-type']).toBe('image/png')
+    expect(reply.rawPayload).toEqual(png)
+    // The text block of the same line, a line that is no prompt, a bad id and an unknown session.
+    expect((await get(`claude/chat/images/${String((image?.id ?? 0) + 1)}`)).statusCode).toBe(404)
+    expect((await get('claude/chat/images/0')).statusCode).toBe(404)
+    expect((await get('claude/chat/images/12x')).statusCode).toBe(404)
+    expect((await get(`ghost/chat/images/${String(image?.id)}`)).statusCode).toBe(404)
+  })
+
   it('past-chats lists the folder chats and resume points the session at one', async () => {
     const { testApp, devRepoPath } = await setup()
     const folder = join(testApp.homeDir, '.claude', 'projects', claudeProjectDirName(devRepoPath))

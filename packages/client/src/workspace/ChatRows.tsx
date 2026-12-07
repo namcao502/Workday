@@ -1,10 +1,11 @@
 import { Alert, Button, Chip, Disclosure, Spinner } from '@heroui/react'
 import type { ChatMessage, ChatTodo, ToolEdit } from '@workday/core'
-import { memo, useState } from 'react'
+import { createContext, memo, useContext, useState } from 'react'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { t } from '../i18n.js'
 import { copyWithListMarkers } from '../ui/copyListMarkers.js'
+import { ImageViewer } from '../ui/ImageViewer.js'
 import { COPY_BLOCKS } from '../ui/markdownBlocks.js'
 import { ChatCode, ChatLink } from './chatFileLinks.js'
 
@@ -258,6 +259,50 @@ interface MessageRowProps {
   readonly onRewind: ((uuid: string) => void) | undefined // absent: no live session to rewind
 }
 
+// The session the rows belong to, so a pasted image can be loaded back from its transcript.
+const ChatSessionContext = createContext<string | null>(null)
+
+function chatImageUrl(session: string, id: number): string {
+  return `/api/workspace/sessions/${encodeURIComponent(session)}/chat/images/${String(id)}`
+}
+
+// A pasted image as a small picture of what was sent; a click opens it in the viewer.
+function PastedImage({ id }: { readonly id: number }): React.JSX.Element {
+  const session = useContext(ChatSessionContext)
+  const [open, setOpen] = useState(false)
+  if (session === null) {
+    return <span>{t('workspace.pastedImage')}</span>
+  }
+  const src = chatImageUrl(session, id)
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={t('workspace.openPastedImage')}
+        className="block cursor-zoom-in"
+        onClick={() => {
+          setOpen(true)
+        }}
+      >
+        <img
+          src={src}
+          alt={t('workspace.pastedImage')}
+          className="max-h-40 max-w-full rounded-lg object-contain"
+        />
+      </button>
+      {open ? (
+        <ImageViewer
+          images={[{ src, fullSrc: null }]}
+          startIndex={0}
+          onClose={() => {
+            setOpen(false)
+          }}
+        />
+      ) : null}
+    </>
+  )
+}
+
 function MessageRow({ message, onRewind }: MessageRowProps): React.JSX.Element {
   if (message.role === 'tool') {
     return <ToolLine message={message} />
@@ -270,7 +315,7 @@ function MessageRow({ message, onRewind }: MessageRowProps): React.JSX.Element {
     return (
       <div className="flex max-w-[80%] flex-col items-end gap-1 self-end">
         <div className="rounded-2xl bg-accent-soft px-3 py-1.5 text-sm whitespace-pre-wrap wrap-anywhere">
-          {message.text}
+          {message.isImage ? <PastedImage id={message.id} /> : message.text}
         </div>
         {uuid === null || onRewind === undefined ? null : (
           <Button
@@ -421,11 +466,17 @@ function RowList({
 }
 
 export function ChatRows({
+  session,
   messages,
   onRewind,
 }: {
+  readonly session: string
   readonly messages: readonly ChatMessage[]
   readonly onRewind?: (uuid: string) => void
 }): React.JSX.Element {
-  return <RowList rows={groupRows(messages)} onRewind={onRewind} />
+  return (
+    <ChatSessionContext.Provider value={session}>
+      <RowList rows={groupRows(messages)} onRewind={onRewind} />
+    </ChatSessionContext.Provider>
+  )
 }

@@ -24,6 +24,8 @@ import {
   type WorkspaceTab,
   type WorkspaceView,
   type PastChat,
+  transcriptImage,
+  type TranscriptImage,
 } from '@workday/core'
 import type { EventSink } from '../events.js'
 import type { PromptOutcome } from '../teams/teamsHandOff.js'
@@ -40,6 +42,7 @@ import {
 import { explorerCommand, openInVsCode, spawnEditor, type SpawnEditor } from './openInEditor.js'
 import { listPastChats } from './pastChats.js'
 import { TicketLauncher, type TicketLauncherDeps } from './ticketLauncher.js'
+import { readTranscriptLineAt } from './transcriptReader.js'
 import { WorkspaceStartError, type WorkspaceStartCode } from './workspaceStartError.js'
 import { MAX_RECENT_FOLDERS, type WorkspaceState } from './workspaceStore.js'
 // Every chat session starts with permissions bypassed; the user chose that over a per-session mode picker.
@@ -325,6 +328,24 @@ export class WorkspaceService {
 
   shutdown(): void {
     this.disposeSessions([...this.sessions.keys()])
+  }
+
+  // An image pasted into a prompt, found by its chat id (line offset * 100 + block); null when there is none.
+  async chatImage(name: string, id: number): Promise<TranscriptImage | null> {
+    if (this.tabOf(name) === undefined) {
+      return null
+    }
+    const cwd = this.sessions.get(name)?.state.cwd ?? this.idleDirectory(name)
+    const path = this.transcriptPath(name, cwd)
+    if (path === null) {
+      return null
+    }
+    try {
+      const line = await readTranscriptLineAt(path, Math.floor(id / 100))
+      return line === null ? null : transcriptImage(line, id % 100)
+    } catch {
+      return null // no transcript file yet
+    }
   }
 
   // Null for an unknown session; messages come from the session id (init or saved), else the latest transcript of a main ticket session.

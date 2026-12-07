@@ -34,6 +34,7 @@ const IMAGE_TYPES: ReadonlySet<string> = new Set([
   'image/webp',
 ])
 const MAX_IMAGES = 5
+const CHAT_ID = /^\d{1,15}$/
 const MAX_IMAGE_BASE64_LENGTH = 7_000_000 // about 5 MB of image
 export const PROMPT_BODY_LIMIT = MAX_IMAGES * MAX_IMAGE_BASE64_LENGTH + MAX_PROMPT_LENGTH + 10_000
 
@@ -123,6 +124,22 @@ export function registerChatRoutes(app: FastifyInstance, workspace: WorkspaceSer
       }
       const cwd = workspace.sessionDirectory(request.params.name)
       return cwd === null ? chat : { ...chat, ...(await readGitStatusCached(cwd)) }
+    },
+  )
+
+  app.get<{ Params: { name: string; id: string } }>(
+    '/api/workspace/sessions/:name/chat/images/:id',
+    async (request, reply) => {
+      const { name, id } = request.params
+      const image = CHAT_ID.test(id) ? await workspace.chatImage(name, Number(id)) : null
+      if (image === null) {
+        return reply.code(404).send({ error: 'No image' })
+      }
+      return reply
+        .type(image.mediaType)
+        .header('content-security-policy', "default-src 'none'; sandbox")
+        .header('cache-control', 'no-store') // a resumed chat reuses the ids
+        .send(Buffer.from(image.data, 'base64'))
     },
   )
 

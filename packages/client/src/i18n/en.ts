@@ -1129,6 +1129,7 @@ export const en = {
       'Nothing to clean up. If you expected tickets here, set the dev repo path in Settings > Workspace.',
     onBranch: 'on branch {branch}',
     openInFiles: 'Open in Files',
+    openPastedImage: 'Open the pasted image',
     showInExplorer: 'Show in Explorer',
     pathNotFound: 'Not found on this PC',
     explorerFailed: 'Could not open Explorer. Restart the server if it is out of date.',

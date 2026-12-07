@@ -23,6 +23,7 @@ function tool(id: number): ChatMessage {
     output: null,
     edit: null,
     todos: null,
+    isImage: false,
   }
 }
 

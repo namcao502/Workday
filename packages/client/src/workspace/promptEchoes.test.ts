@@ -23,6 +23,7 @@ function row(id: number, role: ChatMessage['role'], text: string): ChatMessage {
     output: null,
     edit: null,
     todos: null,
+    isImage: false,
   }
 }
 

@@ -69,3 +69,31 @@ function splitLines(bytes: Buffer, start: number): TranscriptLines {
   }
   return { lines, offsets }
 }
+
+const LINE_CHUNK_BYTES = 1024 * 1024
+
+// The one line that starts at this byte offset, read up to its line feed; null past the end or above the cap.
+export async function readTranscriptLineAt(path: string, offset: number): Promise<string | null> {
+  const handle = await open(path, 'r')
+  try {
+    const chunks: Buffer[] = []
+    let position = offset
+    while (position - offset < MAX_WHOLE_FILE_BYTES) {
+      const chunk = Buffer.alloc(LINE_CHUNK_BYTES)
+      const { bytesRead } = await handle.read(chunk, 0, LINE_CHUNK_BYTES, position)
+      const end = chunk.subarray(0, bytesRead).indexOf(LINE_FEED)
+      if (end !== -1) {
+        chunks.push(chunk.subarray(0, end))
+        return Buffer.concat(chunks).toString('utf8')
+      }
+      if (bytesRead === 0) {
+        return chunks.length === 0 ? null : Buffer.concat(chunks).toString('utf8')
+      }
+      chunks.push(chunk.subarray(0, bytesRead))
+      position += bytesRead
+    }
+    return null
+  } finally {
+    await handle.close()
+  }
+}

@@ -1126,6 +1126,7 @@ export const vi: Messages = {
       'Không có gì để dọn. Nếu bạn mong thấy ticket ở đây, hãy đặt đường dẫn dev repo trong Cài đặt > Workspace.',
     onBranch: 'đang ở nhánh {branch}',
     openInFiles: 'Mở trong Files',
+    openPastedImage: 'Mở ảnh đã dán',
     showInExplorer: 'Mở trong Explorer',
     pathNotFound: 'Không tìm thấy trên máy này',
     explorerFailed: 'Không mở được Explorer. Nếu server chưa cập nhật, hãy khởi động lại server.',

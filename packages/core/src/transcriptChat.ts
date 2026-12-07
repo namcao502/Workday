@@ -26,6 +26,7 @@ export interface ChatMessage {
   readonly output: string | null // the tool's result text, cut to MAX_OUTPUT_LENGTH
   readonly edit: ToolEdit | null // what an Edit or Write changed
   readonly todos: readonly ChatTodo[] | null // the list a TodoWrite set
+  readonly isImage: boolean // an image the user pasted into a prompt; transcriptImage reads it back
 }
 
 export interface ChatView {
@@ -237,6 +238,7 @@ function make(
     output: null,
     edit: null,
     todos: null,
+    isImage: false,
     ...extra,
   }
 }
@@ -313,7 +315,7 @@ export function parseTranscript(
       const blockType = str(block, 'type')
       const id = idStart + blockIndex
       if (!isAssistant && blockType === 'image') {
-        addUserText('[Image]', id, at)
+        messages.push(make(id, 'user', at, { text: '[Image]', uuid: currentUuid, isImage: true }))
       } else if (blockType === 'text') {
         const text = str(block, 'text')
         if (!isAssistant) {
@@ -536,4 +538,42 @@ export function isAcceptedPath(
   const root = `${normalize(projectsRoot).replace(/\/+$/, '')}/`
   // A ".." segment could climb out of the root.
   return absolute && path.startsWith(root) && !path.split('/').includes('..')
+}
+
+export interface TranscriptImage {
+  readonly mediaType: 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp'
+  readonly data: string // base64
+}
+
+const TRANSCRIPT_IMAGE_TYPES: ReadonlySet<string> = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+])
+
+function isTranscriptImageType(value: string | null): value is TranscriptImage['mediaType'] {
+  return value !== null && TRANSCRIPT_IMAGE_TYPES.has(value)
+}
+
+// The image a prompt carried, from its transcript line and block index (a chat id's two parts); null otherwise.
+export function transcriptImage(line: string, blockIndex: number): TranscriptImage | null {
+  let root: unknown
+  try {
+    root = JSON.parse(line)
+  } catch {
+    return null
+  }
+  if (!isJson(root) || str(root, 'type') !== 'user' || !isJson(root['message'])) {
+    return null
+  }
+  const content = root['message']['content']
+  const block: unknown = Array.isArray(content) ? content[blockIndex] : undefined
+  const source = isJson(block) && str(block, 'type') === 'image' ? block['source'] : undefined
+  if (!isJson(source) || str(source, 'type') !== 'base64') {
+    return null
+  }
+  const mediaType = str(source, 'media_type')
+  const data = str(source, 'data')
+  return isTranscriptImageType(mediaType) && data !== null ? { mediaType, data } : null
 }

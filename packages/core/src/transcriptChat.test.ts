@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { isAcceptedPath, parseTranscript, type ChatMessage } from './transcriptChat.js'
+import {
+  isAcceptedPath,
+  parseTranscript,
+  transcriptImage,
+  type ChatMessage,
+} from './transcriptChat.js'
 
 // Lines get offsets 0, 1000, 2000, ... so ids are easy to read.
 function parse(lines: readonly object[], cwd: string | null = null): readonly ChatMessage[] {
@@ -255,5 +260,31 @@ describe('prompt ids', () => {
       assistant([{ type: 'text', text: 'hi' }], { uuid: 'a-1' }),
     ])
     expect(rows.map((row) => row.uuid)).toEqual(['u-1', null])
+  })
+})
+
+describe('pasted images', () => {
+  const png = { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'iVBOR' } }
+
+  it('marks an image of a prompt, so the chat can show it', () => {
+    const rows = parse([user([png, { type: 'text', text: 'look' }])])
+    expect(rows.map((row) => [row.id, row.text, row.isImage])).toEqual([
+      [0, '[Image]', true],
+      [1, 'look', false],
+    ])
+  })
+
+  it('reads the image back from its line and block', () => {
+    const line = JSON.stringify(user([png, { type: 'text', text: 'look' }]))
+    expect(transcriptImage(line, 0)).toEqual({ mediaType: 'image/png', data: 'iVBOR' })
+    expect(transcriptImage(line, 1)).toBeNull()
+    expect(transcriptImage(line, 5)).toBeNull()
+    expect(transcriptImage('not json', 0)).toBeNull()
+    const svg = {
+      type: 'image',
+      source: { type: 'base64', media_type: 'image/svg+xml', data: 'x' },
+    }
+    expect(transcriptImage(JSON.stringify(user([svg])), 0)).toBeNull()
+    expect(transcriptImage(JSON.stringify(assistant([png])), 0)).toBeNull()
   })
 })
