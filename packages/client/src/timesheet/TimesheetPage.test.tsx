@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import {
   hoverTip,
@@ -490,4 +490,32 @@ it('the week table and its missing-hours warnings wait until TSC and HRM are con
   renderWithQuery(<TimesheetPage />)
   await screen.findByRole('textbox', { name: 'Tickets' })
   expect(screen.queryByRole('table', { name: 'HRM and TSC this week' })).toBeNull()
+})
+
+it('at midnight into a new week the page follows: it reads the new week and logs to the new day', async () => {
+  // Sunday 23:58 in Ho Chi Minh; the page shows the week of Mon 9.
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+  vi.setSystemTime(new Date('2026-11-15T16:58:00Z'))
+  const fetchMock = backend(timesheetView({ today: '2026-11-15' }))
+  renderWithQuery(<TimesheetPage />)
+  await screen.findByRole('group', { name: /MON 9/ })
+  const readsBefore = callsTo(fetchMock, '/api/timesheet/week')
+
+  await act(async () => {
+    vi.advanceTimersByTime(3 * 60_000)
+    await Promise.resolve()
+  })
+
+  await waitFor(() => {
+    expect(callsTo(fetchMock, '/api/timesheet/week')).toBe(readsBefore + 1)
+  })
+  expect(bodyOf(fetchMock, '/api/timesheet/week', readsBefore)).toEqual({
+    monday: '2026-11-16',
+    allowSniff: false,
+  })
+  await typeTickets('MDP-1')
+  fireEvent.click(screen.getByRole('button', { name: 'Add to queue' }))
+  await waitFor(() => {
+    expect(bodyOf(fetchMock, '/api/timesheet/queue')).toMatchObject({ date: '2026-11-16' })
+  })
 })

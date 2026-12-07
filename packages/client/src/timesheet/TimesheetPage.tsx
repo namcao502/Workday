@@ -63,6 +63,20 @@ function useFirstRead(thisMonday: string, hasWeek: boolean): void {
   }, [queryClient, thisMonday, hasWeek])
 }
 
+// Once a new week starts, the page that followed into it asks the server to read it.
+function useWeekRollover(thisMonday: string, monday: string): void {
+  const lastThisMonday = useRef(thisMonday)
+  useEffect(() => {
+    if (lastThisMonday.current === thisMonday) {
+      return
+    }
+    lastThisMonday.current = thisMonday
+    if (monday === thisMonday) {
+      readWeek(thisMonday, false).catch(() => undefined)
+    }
+  }, [thisMonday, monday])
+}
+
 interface BodyProps {
   readonly view: TimesheetView
   readonly config: SettingsView['config']
@@ -74,9 +88,22 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
   const refresh = useRefreshTimesheet()
   const actions = useTimesheetActions(language)
   const canAct = useAccess().canAct('timesheet')
-  const thisMonday = mondayOf(view.today)
+  // The page's own clock, not the server's today: a page left open must follow a new day and week.
+  const thisMonday = mondayOf(clock.date)
   const [monday, setMonday] = useState(thisMonday)
   const [date, setDate] = useState(clock.date)
+  const [today, setToday] = useState(clock.date)
+  if (today !== clock.date) {
+    // A new day moves what was on the old today (the week shown, the picked day); a day picked by hand stays.
+    setToday(clock.date)
+    if (date === today) {
+      setDate(clock.date)
+    }
+    if (monday === mondayOf(today)) {
+      setMonday(thisMonday)
+    }
+  }
+  useWeekRollover(thisMonday, monday)
   const [text, setText] = useState('')
   const [custom, setCustom] = useState<readonly number[] | null>(null)
   const [confirming, setConfirming] = useState<Confirming>(null)
