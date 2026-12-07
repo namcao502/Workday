@@ -3,6 +3,7 @@ import { Button, CloseButton, Dropdown } from '@heroui/react'
 import { Plus } from '@gravity-ui/icons'
 import { useState } from 'react'
 import { t } from '../i18n.js'
+import { SEGMENT_GROUP } from '../ui/segmentedStyle.js'
 import { FolderPickerDialog } from './FolderPickerDialog.js'
 import { Tip } from '../ui/Tip.js'
 
@@ -162,7 +163,8 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
   return (
     <div className="flex min-w-0 items-center gap-1">
       <div
-        className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
+        // One track like every other row of choices; the selected tab is the raised segment.
+        className={`${SEGMENT_GROUP} min-w-0 items-center [scrollbar-width:none]`}
         // A group of buttons, not a tablist: each tab carries a close button, which a tablist may not hold.
         role="group"
         aria-label={t('workspace.workspaceTabs')}
@@ -209,12 +211,14 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
                   props.onClose(tab)
                 }
               }}
-              className={`flex h-8 pointer-coarse:h-10 shrink-0 items-center min-[720px]:w-40 min-[720px]:min-w-24 min-[720px]:shrink rounded-lg pl-3.5 pr-1 text-sm transition-colors duration-150${
-                over === tab.id ? ' bg-default' : ''
-              }${dragging === tab.id ? ' opacity-50' : ''}${
+              className={`flex h-7 pointer-coarse:h-10 shrink-0 items-center min-[720px]:w-40 min-[720px]:min-w-24 min-[720px]:shrink rounded-md pl-3 pr-0.5 text-sm transition-colors duration-150${
+                dragging === tab.id ? ' opacity-50' : ''
+              }${
                 selected
-                  ? ' bg-accent-soft text-accent-soft-foreground'
-                  : ' bg-surface-secondary text-muted hover:text-foreground'
+                  ? ' segment-on bg-surface shadow-surface'
+                  : over === tab.id
+                    ? ' bg-default'
+                    : ' text-muted hover:bg-surface hover:text-foreground'
               }`}
             >
               <Tip
@@ -240,7 +244,7 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
                 </button>
               </Tip>
               <CloseButton
-                className="ml-1 size-6 pointer-coarse:size-9 hover:bg-danger hover:text-danger-foreground"
+                className="ml-1 size-6 bg-transparent pointer-coarse:size-9 hover:bg-danger hover:text-danger-foreground"
                 aria-label={t('workspace.close5', { tab: tabLabel(tab) })}
                 onPress={() => {
                   props.onClose(tab)
