@@ -2,6 +2,7 @@ import { Button, CloseButton } from '@heroui/react'
 import { Plus } from '@gravity-ui/icons'
 import type { WorkspaceTab } from '@workday/core'
 import { t } from '../i18n.js'
+import { SEGMENT_GROUP_WRAP, segmentClass } from '../ui/segmentedStyle.js'
 import { ChatView } from './ChatView.js'
 import type { PaneToggle } from './paneToggle.js'
 
@@ -41,34 +42,32 @@ export function ClaudePane({
         role="group"
         aria-label={t('workspace.claudeSessions')}
       >
-        {tab.sessions.map((name, index) => (
-          <div
-            key={name}
-            className={`flex h-8 pointer-coarse:h-10 items-center rounded-lg pl-3.5 text-sm transition-colors duration-150 ${
-              index === 0 ? 'pr-3' : 'pr-1'
-            }${name === selected ? ' bg-surface shadow-surface' : ' hover:bg-surface-secondary'}`}
-          >
-            <button
-              type="button"
-              className="self-stretch"
-              aria-current={name === selected ? 'true' : undefined}
-              onClick={() => {
-                onSelect(name)
-              }}
-            >
-              {sessionLabel(name)}
-            </button>
-            {index === 0 ? null : (
-              <CloseButton
-                className="ml-1 size-6 pointer-coarse:size-9 hover:bg-danger hover:text-danger-foreground"
-                aria-label={t('workspace.close2', { name: sessionLabel(name) })}
-                onPress={() => {
-                  onClose(name)
+        {/* The sessions as segments of one track, so a second session reads as a choice, not a label. */}
+        <div className={SEGMENT_GROUP_WRAP}>
+          {tab.sessions.map((name, index) => (
+            <div key={name} className={segmentClass(name === selected)}>
+              <button
+                type="button"
+                className="self-stretch"
+                aria-current={name === selected ? 'true' : undefined}
+                onClick={() => {
+                  onSelect(name)
                 }}
-              />
-            )}
-          </div>
-        ))}
+              >
+                {sessionLabel(name)}
+              </button>
+              {index === 0 ? null : (
+                <CloseButton
+                  className="-mr-2 size-6 bg-transparent pointer-coarse:size-9 hover:bg-danger hover:text-danger-foreground"
+                  aria-label={t('workspace.close2', { name: sessionLabel(name) })}
+                  onPress={() => {
+                    onClose(name)
+                  }}
+                />
+              )}
+            </div>
+          ))}
+        </div>
         <Button
           isIconOnly
           variant="secondary"
