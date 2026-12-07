@@ -43,7 +43,8 @@ dark themes with seasonal backgrounds; an in-app guide (Settings > Guide).
 - **Git**, and a clone of the dev repo the tickets are worked in.
 - **Microsoft Edge**: Playwright drives it for the TSC and Teams sign-ins.
 - **Claude Code**, signed in on the machine: the Workspace chat runs on the Claude Agent SDK.
-- **.NET 10 SDK**, only to build the desktop shell.
+- **Rust** (rustup, `stable-x86_64-pc-windows-msvc`) and **Visual Studio Build Tools** with the C++ workload, only to
+  build the desktop shell.
 
 ## Getting started
 
@@ -100,8 +101,9 @@ All of these are optional overrides; secrets normally live in `secrets.json`, sa
 powershell -File deploy/windows/install-desktop.ps1
 ```
 
-This builds the WinForms + WebView2 shell (`desktop/WorkdayDesktop`) into `%LOCALAPPDATA%\Programs\Workday` and adds
-a **Workday** Start Menu shortcut; `-Remove` uninstalls it. The app starts the server from this repo, shows the UI in
+This builds the Tauri shell (`desktop/tauri`, Rust + WebView2) into an NSIS installer (`npm run desktop:build`) and
+installs it per user to `%LOCALAPPDATA%\Workday`, with a **Workday** Start Menu shortcut and an entry in Settings > Apps;
+`-Remove` uninstalls it. The app starts the server from this repo, shows the UI in
 its own window and stays in the tray. The tray menu: open Workday, start with Windows, restart the server if it stops,
 **Build & restart server** (after a `git pull`), **Update desktop app** (runs the script above again), the server log,
 and quit.
@@ -187,7 +189,7 @@ One workspace, file or test:
 npm test -w @workday/server
 npx vitest run packages/server/src/app.test.ts
 npx vitest run -t "health returns ok" --root packages/server
-dotnet test desktop/WorkdayDesktop.Tests
+cd desktop/tauri && cargo test   # desktop shell tests
 ```
 
 Run the client tests from `packages/client` (or with `--root packages/client`): from the repo root they miss the
@@ -201,7 +203,7 @@ typed against `en`, so a missing one fails the typecheck).
   adapter run against a fake Playwright context and a mocked SDK.
 - **End-to-end tests** (`packages/e2e`, `*.e2e.ts`) start the built server on a free port with an empty data dir, so
   no Jira, Teams, HRM or TSC is touched, and drive Edge headless through the pages.
-- **Desktop tests**: xUnit in `desktop/WorkdayDesktop.Tests`.
+- **Desktop tests**: Rust unit tests in `desktop/tauri` (`cargo test`).
 - **CI** (`.github/workflows/ci.yml`) runs on every push to `main` and every pull request, on Windows: Prettier check,
   lint, typecheck, tests, build and the end-to-end tests; and the desktop tests in a second job.
 
@@ -214,8 +216,7 @@ packages/
   client/    React UI on HeroUI + Tailwind (@workday/client)
   e2e/       end-to-end tests (@workday/e2e)
 desktop/
-  WorkdayDesktop/        .NET WinForms + WebView2 shell
-  WorkdayDesktop.Tests/  its tests
+  tauri/     Tauri (Rust + WebView2) shell: tray, notifications, starts the server
 deploy/
   windows/install-desktop.ps1   builds and installs the desktop shell
   linux/                        systemd user unit (untested)

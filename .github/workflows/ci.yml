@@ -36,7 +36,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
         with:
-          dotnet-version: 10.0.x
-      - run: dotnet test desktop/WorkdayDesktop.Tests
+          workspaces: desktop/tauri
+      - run: cargo test
+        working-directory: desktop/tauri

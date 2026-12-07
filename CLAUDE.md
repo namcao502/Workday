@@ -19,8 +19,9 @@ npm run typecheck
 npm run lint
 npm run format
 
-dotnet test desktop/WorkdayDesktop.Tests   # desktop shell tests
-powershell -File deploy/windows/install-desktop.ps1   # publish the shell + Start Menu shortcut (-Remove undoes it)
+cd desktop/tauri && cargo test   # desktop shell tests (run cargo inside desktop/tauri: rust-toolchain.toml pins MSVC)
+npm run desktop:build   # the Tauri shell's NSIS installer, in desktop/tauri/target/release/bundle/nsis
+powershell -File deploy/windows/install-desktop.ps1   # build + install the shell per user (-Remove uninstalls it)
 
 # One workspace / one test file / one test
 npm test -w @workday/server
@@ -34,7 +35,8 @@ npx vitest run -t "health returns ok" --root packages/server
 - `packages/server` (`@workday/server`): Fastify app (`createApp(deps)`), REST + WebSocket, adapters for the ports.
 - `packages/client` (`@workday/client`): Vite + React UI built on HeroUI + Tailwind; `src/ui/` holds the shared components, hand-written CSS remains only for rendered content (markdown, code, diff, Teams HTML).
 - `packages/e2e` (`@workday/e2e`): end-to-end tests (`*.e2e.ts`) against the built app with no integrations configured.
-- `desktop/WorkdayDesktop`: .NET WinForms + WebView2 shell (tray, notifications, starts the server); tests in `desktop/WorkdayDesktop.Tests`.
+- `desktop/tauri`: Tauri 2 (Rust + WebView2) shell (tray, notifications, starts the server), unit tests inline. The page talks to it
+  through `window.chrome.webview` messages (`packages/client/src/shell/desktopHost.ts`), not Tauri IPC.
 - `.github/workflows/ci.yml`: on push to main and on PRs, Windows: format, lint, typecheck, test, build, e2e; and the desktop tests.
 
 `@workday/core` exports a `development` condition pointing at `src`, so dev and tests need no core build;
