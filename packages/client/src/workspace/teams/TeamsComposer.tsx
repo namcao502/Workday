@@ -55,7 +55,7 @@ export interface TeamsComposerProps {
   readonly onSend: (draft: TeamsDraft, subject: string, confirm: boolean) => Promise<ComposeOutcome>
   readonly onCancel?: () => void
   readonly onChange?: () => void // the user typed in the subject or the body
-  readonly testImages?: readonly TestImage[] // a new post offers the ticket's test screenshots
+  readonly testImages?: readonly TestImage[] // a post or a reply offers the ticket's test screenshots
 }
 
 const NO_MENTIONS: readonly TeamsMention[] = []

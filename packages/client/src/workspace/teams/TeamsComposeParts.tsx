@@ -3,6 +3,7 @@ import { editMessage, replyToThread } from '../../api/teamsApi.js'
 import { t } from '../../i18n.js'
 import { TeamsComposer } from './TeamsComposer.js'
 import { loadMessage } from './teamsComposerDom.js'
+import { useTestImages } from './TestImagesButton.js'
 import type { SendAction } from './teamsSend.js'
 
 interface ReplyBoxProps {
@@ -32,6 +33,8 @@ export function TeamsReplyBox({
   send,
   loaded = null,
 }: ReplyBoxProps): React.JSX.Element {
+  // The test screenshots stay at hand in every reply, not only in the first post.
+  const testImages = useTestImages(ticket)
   return (
     <TeamsComposer
       key={`${conversationId}:${String(loaded?.id ?? 0)}`}
@@ -42,6 +45,7 @@ export function TeamsReplyBox({
       label={label}
       submitLabel={t('teams.send')}
       locked={locked}
+      testImages={testImages}
       onSend={(draft, _subject, confirm) =>
         send(() => replyToThread(ticket, { conversationId, rootId, draft, confirm }))
       }
