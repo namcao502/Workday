@@ -57,14 +57,9 @@ function stubBackend(
   })
 }
 
-// To do is a section on every view; one with fewer than two groups starts folded.
+// To do is a section on every view, open whenever it has an item.
 async function openTodoView(): Promise<void> {
-  const toggle = within(await screen.findByTestId('board-todo')).getByRole('button', {
-    name: /^To do/,
-  })
-  if (toggle.getAttribute('aria-expanded') === 'false') {
-    fireEvent.click(toggle)
-  }
+  await screen.findByTestId('board-todo')
 }
 
 beforeEach(() => {
@@ -354,13 +349,13 @@ it('TodoView prComments shows View PR and Seen, and Seen clears the alert', asyn
   })
 })
 
-it('the To do section stays in sight on every view, opening itself at two groups', async () => {
-  stubBackend(GROUPS)
+it('the To do section stays in sight on every view, its items shown from the first one, never folded', async () => {
+  stubBackend([COMMENTS_GROUP])
   const first = renderWithQuery(<BoardPage />)
-  expect(await screen.findByRole('button', { name: 'To do (2)' })).toHaveAttribute(
-    'aria-expanded',
-    'true',
-  )
+  const section = await screen.findByTestId('board-todo')
+  expect(within(section).getByText('To do (1)')).toBeInTheDocument()
+  expect(await within(section).findByRole('link', { name: 'View PR' })).toBeInTheDocument()
+  expect(within(section).queryByRole('button', { name: /^To do/ })).toBeNull()
   fireEvent.click(await screen.findByRole('radio', { name: /^Done/ }))
   expect(screen.getByTestId('board-todo')).toBeInTheDocument()
   first.unmount()
