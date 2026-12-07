@@ -1,6 +1,8 @@
 <#
-Publishes the Workday desktop shell to %LOCALAPPDATA%\Programs\Workday and creates the Start Menu shortcut
-"Workday.lnk". With -Remove it deletes the folder, the shortcut and the Run key value. Windows PowerShell 5.1 compatible.
+Builds the Tauri desktop shell (npm run desktop:build) and installs it with its NSIS installer, per user, to
+%LOCALAPPDATA%\Workday (listed in Settings > Apps). Retires the old .NET shell (%LOCALAPPDATA%\Programs\Workday and its
+Start Menu shortcut) first. With -Remove it runs the uninstaller, removes the Run key value and the old .NET install.
+Windows PowerShell 5.1 compatible.
 The tray's "Update desktop app" runs it with -WaitPid (the exiting app), -Relaunch and -LogPath.
 #>
 param(
@@ -16,44 +18,95 @@ if ($LogPath) {
     Start-Transcript -Path $LogPath -Force | Out-Null
 }
 if ($WaitPid -gt 0) {
-    # The running exe locks its files, so publish only after it has exited.
+    # The running exe locks its files, so build and install only after it has exited.
     Wait-Process -Id $WaitPid -Timeout 60 -ErrorAction SilentlyContinue
 }
-$installDir = Join-Path $env:LOCALAPPDATA 'Programs\Workday'
+
+$tauriDir = Join-Path $env:LOCALAPPDATA 'Workday'
+$tauriExe = Join-Path $tauriDir 'Workday.exe'
+$oldDir = Join-Path $env:LOCALAPPDATA 'Programs\Workday'
+$oldExe = Join-Path $oldDir 'WorkdayDesktop.exe'
 $shortcut = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Workday.lnk'
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
-if ($Remove) {
-    Get-Process -Name 'WorkdayDesktop' -ErrorAction SilentlyContinue |
-        Where-Object { $_.Path -eq (Join-Path $installDir 'WorkdayDesktop.exe') } | Stop-Process
-    if (Test-Path $installDir) {
-        Remove-Item $installDir -Recurse -Force
-        Write-Host "Removed $installDir."
+function Remove-OldDotnetInstall {
+    $running = @(Get-Process -Name 'WorkdayDesktop' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $oldExe })
+    $running | Stop-Process -Force
+    # A killed process still holds its DLLs for a moment; deleting them before it is gone fails.
+    $running | Wait-Process -Timeout 15 -ErrorAction SilentlyContinue
+    if (Test-Path $oldDir) {
+        Remove-Item $oldDir -Recurse -Force
+        Write-Host "Removed $oldDir."
     }
+    # Only the old shortcut: the NSIS installer creates one with the same name.
     if (Test-Path $shortcut) {
-        Remove-Item $shortcut -Force
-        Write-Host "Removed $shortcut."
+        $shell = New-Object -ComObject WScript.Shell
+        if ($shell.CreateShortcut($shortcut).TargetPath -eq $oldExe) {
+            Remove-Item $shortcut -Force
+            Write-Host "Removed $shortcut."
+        }
+    }
+}
+
+if ($Remove) {
+    Get-Process -Name 'Workday' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Path -eq $tauriExe } | Stop-Process -Force
+    $uninstaller = Join-Path $tauriDir 'uninstall.exe'
+    if (Test-Path $uninstaller) {
+        Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait
+        Write-Host "Ran $uninstaller."
     }
     if (Get-ItemProperty -Path $runKey -Name 'Workday' -ErrorAction SilentlyContinue) {
         Remove-ItemProperty -Path $runKey -Name 'Workday'
         Write-Host "Removed the Run key value 'Workday'."
     }
+    Remove-OldDotnetInstall
     return
 }
 
-$exe = Join-Path $installDir 'WorkdayDesktop.exe'
+# The Tauri CLI calls cargo, which the launching shell's PATH may lack.
+$cargoBin = Join-Path $env:USERPROFILE '.cargo\bin'
+if (($env:Path -split ';') -notcontains $cargoBin) {
+    $env:Path = "$cargoBin;$env:Path"
+}
+
+Push-Location $RepoDir
 try {
-    dotnet publish (Join-Path $RepoDir 'desktop\WorkdayDesktop') -c Release -r win-x64 --self-contained false -o $installDir
-    if ($LASTEXITCODE -ne 0) {
-        throw "dotnet publish failed with exit code $LASTEXITCODE."
-    }
+    npm run desktop:build
+    $buildExit = $LASTEXITCODE
 }
 finally {
-    # A failed publish still reopens the app (the old build), so the tray never just disappears.
-    if ($Relaunch -and (Test-Path $exe)) {
-        Start-Process -FilePath $exe
-    }
+    Pop-Location
 }
+if ($buildExit -ne 0) {
+    # A failed build still reopens the installed app, so the tray never just disappears.
+    if ($Relaunch) {
+        if (Test-Path $tauriExe) {
+            Start-Process -FilePath $tauriExe
+        }
+        elseif (Test-Path $oldExe) {
+            Start-Process -FilePath $oldExe
+        }
+    }
+    throw "npm run desktop:build failed with exit code $buildExit."
+}
+
+Remove-OldDotnetInstall
+
+$bundleDir = Join-Path $RepoDir 'desktop\tauri\target\release\bundle\nsis'
+$setup = Get-ChildItem -Path $bundleDir -Filter 'Workday_*_x64-setup.exe' -ErrorAction SilentlyContinue |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if (-not $setup) {
+    throw "No Workday_*_x64-setup.exe found in $bundleDir."
+}
+$runningApp = @(Get-Process -Name 'Workday' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $tauriExe })
+$runningApp | Stop-Process -Force
+$runningApp | Wait-Process -Timeout 15 -ErrorAction SilentlyContinue
+$install =Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait -PassThru
+if ($install.ExitCode -ne 0) {
+    throw "The installer $($setup.Name) failed with exit code $($install.ExitCode)."
+}
+Write-Host "Installed $($setup.Name) to $tauriDir."
 
 # The installed exe sits outside the repo, so it cannot find the server by walking up: record the repo once.
 $dataDir = if ($env:WORKDAY_DATA_DIR) { $env:WORKDAY_DATA_DIR } else { Join-Path $env:APPDATA 'Workday' }
@@ -66,9 +119,6 @@ if (-not $settings.serverDir) {
     Write-Host "Set serverDir to $RepoDir in $settingsPath."
 }
 
-$shell = New-Object -ComObject WScript.Shell
-$link = $shell.CreateShortcut($shortcut)
-$link.TargetPath = $exe
-$link.WorkingDirectory = $installDir
-$link.Save()
-Write-Host "Installed to $installDir. Start Menu shortcut: $shortcut"
+if ($Relaunch) {
+    Start-Process -FilePath $tauriExe
+}
