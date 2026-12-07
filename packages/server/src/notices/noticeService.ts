@@ -160,13 +160,24 @@ export class NoticeService {
     if (routing.fallbackMinutes === 0) {
       return
     }
-    // Like Teams: what the user has not read on the PC by then reaches the phone.
+    // Like Teams: what is still unread by then reaches the phone, but only once the user has left the PC.
+    this.sendWhenAway(notice.id, message, routing.fallbackMinutes * MINUTE_MS)
+  }
+
+  // Checks again every minute while the user stays at the PC; a notice read or expired meanwhile is dropped.
+  private sendWhenAway(id: number, message: PushMessage, delay: number): void {
     const timer = setTimeout(() => {
-      const current = this.notices.find((candidate) => candidate.id === notice.id)
-      if (current !== undefined && !current.read) {
-        this.sendToPhone(message)
+      const current = this.notices.find((candidate) => candidate.id === id)
+      const now = this.deps.now().toISOString()
+      if (current === undefined || current.read || removeExpired([current], now).length === 0) {
+        return
       }
-    }, routing.fallbackMinutes * MINUTE_MS)
+      if (this.holdsPhone()) {
+        this.sendWhenAway(id, message, MINUTE_MS)
+        return
+      }
+      this.sendToPhone(message)
+    }, delay)
     timer.unref()
   }
 

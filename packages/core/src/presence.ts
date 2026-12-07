@@ -2,7 +2,7 @@
 export interface NoticeRouting {
   readonly phoneOnlyWhenAway: boolean
   readonly idleMinutes: number // no input for this long counts as away
-  readonly fallbackMinutes: number // a notice still unread this long after it came goes to the phone; 0 = never
+  readonly fallbackMinutes: number // a notice still unread this long after it came goes to the phone once the user is away; 0 = never
 }
 
 export const DEFAULT_NOTICE_ROUTING: NoticeRouting = {

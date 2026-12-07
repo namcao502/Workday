@@ -278,14 +278,41 @@ describe('NoticeService phone routing', () => {
     expect(pushes).toHaveLength(1)
   })
 
-  it('holds the phone while the user is at the PC, then sends it if still unread', async () => {
+  it('holds the phone while the user is at the PC, then sends it if still unread once they are away', async () => {
     vi.useFakeTimers()
     const { service, pushes } = harness({ prefs: phoneOn })
     service.reportPresence(10, false)
     await service.add(input({ topic: 'claude' }))
     expect(pushes).toHaveLength(0)
+    service.reportPresence(600, false)
     await vi.advanceTimersByTimeAsync(5 * MINUTE)
     expect(pushes).toHaveLength(1)
+  })
+
+  it('an unread notice keeps waiting while the user is still at the PC, and goes once they leave', async () => {
+    vi.useFakeTimers()
+    const { service, pushes } = harness({ prefs: phoneOn })
+    service.reportPresence(10, false)
+    await service.add(input({ topic: 'claude' }))
+    await vi.advanceTimersByTimeAsync(30 * MINUTE)
+    expect(pushes).toHaveLength(0)
+    service.reportPresence(10, true)
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(pushes).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(30 * MINUTE)
+    expect(pushes).toHaveLength(1)
+  })
+
+  it('a waiting notice read on the PC is never sent', async () => {
+    vi.useFakeTimers()
+    const { service, pushes } = harness({ prefs: phoneOn })
+    service.reportPresence(10, false)
+    const notice = await service.add(input({ topic: 'claude' }))
+    await vi.advanceTimersByTimeAsync(10 * MINUTE)
+    await service.markRead(notice.id)
+    service.reportPresence(10, true)
+    await vi.advanceTimersByTimeAsync(10 * MINUTE)
+    expect(pushes).toHaveLength(0)
   })
 
   it('drops the held push once the notice is read on the PC', async () => {

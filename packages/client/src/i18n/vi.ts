@@ -491,7 +491,7 @@ export const vi: Messages = {
     phoneOnlyWhenAwayHint:
       'Giống Teams: khi đang dùng PC, thông báo chỉ hiện trên PC. Rời PC là khi Windows bị khóa, không thao tác một lúc, hoặc app desktop đang tắt.',
     awayAfter: 'Rời PC sau',
-    sendUnreadAfter: 'Chưa đọc trên PC thì gửi điện thoại sau',
+    sendUnreadAfter: 'Chưa đọc thì gửi điện thoại khi đã rời PC, sớm nhất sau',
     minutesCount: '{minutes} phút',
     neverSend: 'Không gửi',
     couldNotSaveTheTeamsSettings: 'Không lưu được cài đặt Teams',

@@ -490,7 +490,7 @@ export const en = {
     phoneOnlyWhenAwayHint:
       'Like Teams: while you use the PC, notices stay on the PC. Away means Windows is locked, you have not touched it for a while, or the desktop app is closed.',
     awayAfter: 'Away after',
-    sendUnreadAfter: 'Unread on the PC goes to the phone after',
+    sendUnreadAfter: 'Unread notices go to the phone once I am away, at the earliest after',
     minutesCount: '{minutes} min',
     neverSend: 'Never',
     couldNotSaveTheTeamsSettings: 'Could not save the Teams settings',
