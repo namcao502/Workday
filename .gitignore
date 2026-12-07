@@ -7,4 +7,5 @@ coverage/
 .env.*
 bin/
 obj/
-desktop/publish/
+desktop/tauri/target/
+desktop/tauri/gen/
