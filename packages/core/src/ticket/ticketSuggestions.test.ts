@@ -56,7 +56,25 @@ describe('pickMonthEpic', () => {
     ).toBe('MDP-1')
   })
 
-  it.each(['MDP Issues - Octember 2026', 'Something else'])('ignores %j', (summary) => {
+  it.each([
+    'MD Issues - October 2026',
+    'MDP Isues - October 2026',
+    'MDP Issues \u2013 October 2026',
+    'MDP Issues -October 2026',
+    'MDP  Issues - October, 2026',
+    'MDP Issues - Ocotber 2026',
+    'MDP Issues - Oct 2026',
+  ])('reads %j, typo and all, as October', (summary) => {
+    expect(pickMonthEpic([epic('MDP-1', summary)], today, prefix)?.key).toBe('MDP-1')
+  })
+
+  it.each([
+    'MDP Issues - Octember 2026',
+    'Something else',
+    'MDP Improvements - October 2026',
+    'MDP Issues - Juny 2026',
+    'Issues - October 2026',
+  ])('ignores %j', (summary) => {
     expect(pickMonthEpic([epic('MDP-1', summary)], today, prefix)).toBeNull()
   })
 

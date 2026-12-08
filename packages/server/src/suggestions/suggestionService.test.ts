@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { NoticeInput } from '../notices/noticeService.js'
 import { boardWith, FakeTracker, makeTicket } from '../testing/fakes.js'
 import { EMPTY_SUGGESTION_STATE } from './suggestionStore.js'
-import { SuggestionService, type SuggestionState } from './suggestionService.js'
+import { recentEpicsJql, SuggestionService, type SuggestionState } from './suggestionService.js'
 
 const CONFIG: SuggestionsConfig = {
   epicJql: 'epics',
@@ -87,6 +87,26 @@ describe('SuggestionService', () => {
     expect(tracker.epicSearches).toEqual(['epics', 'cand MDP-1', 'mine MDP-1'])
     await service.refresh()
     expect(tracker.epicSearches).toHaveLength(5) // the epic is kept for the month
+  })
+
+  it("finds this month's epic by date when a typo in its title hides it from the epic JQL", async () => {
+    const { service, tracker } = setup()
+    const typo = epicTicket('MDP-2', { summary: 'MD Issues - November 2026' })
+    tracker.results = {
+      epics: [epicTicket('MDP-1', { summary: 'MDP Issues - October 2026' })],
+      [recentEpicsJql('MDP') ?? '']: [typo],
+      'cand MDP-2': [epicTicket('MDP-20')],
+    }
+
+    await service.refresh()
+
+    expect(service.view()).toMatchObject({ epicKey: 'MDP-2' })
+    expect(keysOf(service)).toEqual(['MDP-20'])
+  })
+
+  it('the recent epics JQL takes only a real project key', () => {
+    expect(recentEpicsJql('MDP')).toContain('project = "MDP"')
+    expect(recentEpicsJql('MDP" OR project = X')).toBeNull()
   })
 
   it('refresh keeps the last items when Jira fails', async () => {

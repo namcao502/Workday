@@ -123,18 +123,60 @@ function dayNumberOf(date: string | null): number | null {
   return isReal ? milliseconds / MS_PER_DAY : null
 }
 
+// Edits (insert, delete, replace, swap two neighbours) that turn one text into the other.
+function typoDistance(a: string, b: string): number {
+  const rows: number[][] = Array.from({ length: a.length + 1 }, (_, i) =>
+    Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)),
+  )
+  for (let i = 1; i <= a.length; i += 1) {
+    for (let j = 1; j <= b.length; j += 1) {
+      const row = rows[i] ?? []
+      const above = rows[i - 1] ?? []
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1
+      let best = Math.min((above[j] ?? 0) + 1, (row[j - 1] ?? 0) + 1, (above[j - 1] ?? 0) + cost)
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        best = Math.min(best, (rows[i - 2]?.[j - 2] ?? 0) + 1)
+      }
+      row[j] = best
+    }
+  }
+  return rows[a.length]?.[b.length] ?? 0
+}
+
+// Lower case, any dash as "-", single spaces, no separators at the ends.
+function normalizeTitle(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[\u2012-\u2015]/g, '-')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s,:-]+|[\s,:-]+$/g, '')
+}
+
+// A month's index from its name, its three-letter short form, or the name with one typo; -1 when unsure.
+function monthIndexOf(word: string): number {
+  const exact = MONTH_NAMES.findIndex((name) => name === word || name.slice(0, 3) === word)
+  if (exact >= 0 || word.length < 4) {
+    return exact
+  }
+  const close = MONTH_NAMES.flatMap((name, index) => (typoDistance(word, name) <= 1 ? [index] : []))
+  return close.length === 1 ? (close[0] ?? -1) : -1
+}
+
 // The month ("YYYY-MM") of "<prefix><Month> <Year>", else null (a "<prefix>2026 - Backlog" epic included).
+// Epics are named by hand, so a few typos in the prefix and one in the month are read through.
 export function epicMonth(summary: string, titlePrefix: string): string | null {
-  const title = summary.trim()
-  if (!title.toLowerCase().startsWith(titlePrefix.toLowerCase())) {
+  const match = /^(.*?)[\s,:-]*\b([a-z]+)\.?,? (\d{4})$/.exec(normalizeTitle(summary))
+  if (match === null) {
     return null
   }
-  const match = /^([A-Za-z]+) (\d{4})$/.exec(title.slice(titlePrefix.length))
-  const monthIndex = MONTH_NAMES.indexOf((match?.[1] ?? '').toLowerCase())
-  if (match === null || monthIndex < 0) {
+  const head = normalizeTitle(match[1] ?? '')
+  const prefix = normalizeTitle(titlePrefix)
+  const allowedTypos = Math.max(1, Math.floor(prefix.length / 5))
+  const monthIndex = monthIndexOf(match[2] ?? '')
+  if (head === '' || typoDistance(head, prefix) > allowedTypos || monthIndex < 0) {
     return null
   }
-  return `${match[2] ?? ''}-${String(monthIndex + 1).padStart(2, '0')}`
+  return `${match[3] ?? ''}-${String(monthIndex + 1).padStart(2, '0')}`
 }
 
 // This month's epic; early in a month, before it exists, the newest earlier one. Never a month still to come.

@@ -46,6 +46,14 @@ const EPIC_SEARCH_SIZE = 10
 const CANDIDATE_SEARCH_SIZE = 100
 const MINE_SEARCH_SIZE = 50
 const EPIC_PLACEHOLDER = '{epic}'
+const PROJECT_KEY_PATTERN = /^[A-Z][A-Z0-9_]*$/
+
+// The project's epics made since last month began, whatever their title; null for a key that is not one.
+export function recentEpicsJql(projectKey: string): string | null {
+  return PROJECT_KEY_PATTERN.test(projectKey)
+    ? `project = "${projectKey}" AND issuetype = Epic AND created >= startOfMonth(-1) ORDER BY created DESC`
+    : null
+}
 
 function logToConsole(message: string, error: unknown): void {
   console.error(message, error)
@@ -162,7 +170,17 @@ export class SuggestionService {
       return epic
     }
     const epics = await tracker.searchEpicTickets(config.epicJql, EPIC_SEARCH_SIZE)
-    return pickMonthEpic(epics, today, config.epicTitlePrefix)
+    const picked = pickMonthEpic(epics, today, config.epicTitlePrefix)
+    const { projectKey } = this.settings
+    const recentJql = projectKey === null ? null : recentEpicsJql(projectKey)
+    const isThisMonth =
+      picked !== null && epicMonth(picked.summary, config.epicTitlePrefix) === today.slice(0, 7)
+    if (isThisMonth || recentJql === null) {
+      return picked
+    }
+    // A typo in the title (MD Issues) hides it from the configured JQL; the project's recent epics still list it.
+    const recent = await tracker.searchEpicTickets(recentJql, EPIC_SEARCH_SIZE)
+    return pickMonthEpic([...epics, ...recent], today, config.epicTitlePrefix)
   }
 
   // Returns the notice to add, if any.
