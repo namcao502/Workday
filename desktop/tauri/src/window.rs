@@ -47,19 +47,45 @@ pub fn initial_bounds(
             height: saved.height,
         };
         if monitors.iter().any(|monitor| intersects(monitor, &rect)) {
-            return (rect, saved.maximized);
+            // A screen-filling restore size would make "restore" a no-op; use the default on that screen.
+            return match filled_monitor(&rect, monitors) {
+                Some(monitor) => (default_rect(monitor), saved.maximized),
+                None => (rect, saved.maximized),
+            };
         }
     }
+    (default_rect(primary), false)
+}
 
-    let width = DEFAULT_WIDTH.min(primary.width);
-    let height = DEFAULT_HEIGHT.min(primary.height);
-    let rect = Rect {
-        x: primary.x + (primary.width - width) / 2,
-        y: primary.y + (primary.height - height) / 2,
+fn default_rect(monitor: Rect) -> Rect {
+    let width = DEFAULT_WIDTH.min(monitor.width);
+    let height = DEFAULT_HEIGHT.min(monitor.height);
+    Rect {
+        x: monitor.x + (monitor.width - width) / 2,
+        y: monitor.y + (monitor.height - height) / 2,
         width,
         height,
-    };
-    (rect, false)
+    }
+}
+
+// The monitor under the rect's centre, when the rect is at least its work area's size (a maximized window's
+// rect spills 8px onto its neighbours, so the centre picks the right one).
+fn filled_monitor(rect: &Rect, monitors: &[Rect]) -> Option<Rect> {
+    let (center_x, center_y) = (rect.x + rect.width / 2, rect.y + rect.height / 2);
+    monitors
+        .iter()
+        .find(|monitor| {
+            center_x >= monitor.x
+                && center_x < monitor.x + monitor.width
+                && center_y >= monitor.y
+                && center_y < monitor.y + monitor.height
+        })
+        .filter(|monitor| rect.width >= monitor.width && rect.height >= monitor.height)
+        .copied()
+}
+
+pub fn fills_a_work_area(rect: &Rect, monitors: &[Rect]) -> bool {
+    filled_monitor(rect, monitors).is_some()
 }
 
 // A shared edge is not an overlap, as with .NET's Rectangle.IntersectsWith.
@@ -257,13 +283,24 @@ fn track_normal_bounds(app: &AppHandle, window: &WebviewWindow) {
         return;
     };
     let to_i32 = |value: u32| i32::try_from(value).unwrap_or(i32::MAX);
+    let rect = Rect {
+        x: position.x,
+        y: position.y,
+        width: to_i32(size.width),
+        height: to_i32(size.height),
+    };
+    // On the way into maximized, Resized can fire before is_maximized turns true; that rect is not a restore size.
+    let monitors: Vec<Rect> = window
+        .available_monitors()
+        .unwrap_or_default()
+        .iter()
+        .map(|monitor| to_rect(monitor.work_area()))
+        .collect();
+    if fills_a_work_area(&rect, &monitors) {
+        return;
+    }
     if let Ok(mut normal_bounds) = app.state::<AppState>().normal_bounds.lock() {
-        *normal_bounds = Some(Rect {
-            x: position.x,
-            y: position.y,
-            width: to_i32(size.width),
-            height: to_i32(size.height),
-        });
+        *normal_bounds = Some(rect);
     }
 }
 
@@ -416,6 +453,77 @@ mod tests {
             initial_bounds(Some(&touching), &[PRIMARY], PRIMARY),
             (centered, false)
         );
+    }
+
+    #[test]
+    fn initial_bounds_replaces_saved_bounds_that_fill_the_screen() {
+        // A maximized window's own rect, saved as its restore size: restoring it would fill the screen again.
+        let full = WindowBounds {
+            x: -8,
+            y: -8,
+            width: 1920,
+            height: 1040,
+            maximized: true,
+        };
+        assert_eq!(
+            initial_bounds(Some(&full), &[PRIMARY, SECOND], PRIMARY),
+            (
+                Rect {
+                    x: 320,
+                    y: 120,
+                    width: 1280,
+                    height: 800
+                },
+                true
+            )
+        );
+
+        // Centred on the monitor it filled, not the primary one.
+        let full_on_second = WindowBounds {
+            x: 1912,
+            y: -8,
+            width: 2560,
+            height: 1400,
+            maximized: true,
+        };
+        assert_eq!(
+            initial_bounds(Some(&full_on_second), &[PRIMARY, SECOND], PRIMARY),
+            (
+                Rect {
+                    x: 1920 + 640,
+                    y: 300,
+                    width: 1280,
+                    height: 800
+                },
+                true
+            )
+        );
+    }
+
+    #[test]
+    fn fills_a_work_area_only_when_the_rect_is_as_large_as_its_monitor() {
+        let maximized = Rect {
+            x: -8,
+            y: -8,
+            width: 1920,
+            height: 1040,
+        };
+        assert!(fills_a_work_area(&maximized, &[PRIMARY, SECOND]));
+        let normal = Rect {
+            x: 100,
+            y: 100,
+            width: 1280,
+            height: 800,
+        };
+        assert!(!fills_a_work_area(&normal, &[PRIMARY, SECOND]));
+        // As wide as the primary screen but on the larger second one: still a normal window there.
+        let wide_on_second = Rect {
+            x: 2000,
+            y: 0,
+            width: 1920,
+            height: 1040,
+        };
+        assert!(!fills_a_work_area(&wide_on_second, &[PRIMARY, SECOND]));
     }
 
     #[test]
