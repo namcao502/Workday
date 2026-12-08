@@ -1,19 +1,68 @@
-# Builds, tests and publishes a release when a version tag (v1.2.3) is pushed.
-# The assets are what deploy/windows/install.ps1 and the in-app updater download.
+# Builds, tests and publishes a release: when a version tag (v1.2.3) is pushed, and every Monday (or by hand) when
+# main has commits since the last release, as the next patch version. The assets are what
+# deploy/windows/install.ps1 and the in-app updater download.
 name: Release
 
 on:
   push:
     tags: ['v*']
+  schedule:
+    - cron: '0 2 * * 1' # Monday 09:00 in Vietnam
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
 
 env:
   GH_TOKEN: ${{ github.token }}
 
 jobs:
+  # A pushed tag is released as is. Otherwise: nothing new since the last tag, no release; else the next patch
+  # after the higher of that tag and package.json, so a hand-bumped package.json is never released twice.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.version.outputs.publish }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Decide the version
+        id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          package=$(node -p "require('./package.json').version")
+          if [ "$EVENT" = push ]; then
+            if [ "$TAG" != "v$package" ]; then
+              echo "::error::Tag $TAG does not match the package.json version $package."
+              exit 1
+            fi
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "version=$package" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          latest=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
+          if [ -n "$latest" ] && [ "$(git rev-list --count "$latest..HEAD")" = 0 ]; then
+            echo "Nothing new since $latest."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          base=$( (echo "${latest#v}"; echo "$package") | grep -E '^[0-9]+[.][0-9]+[.][0-9]+$' | sort -V | tail -n 1)
+          IFS=. read -r major minor patch <<< "$base"
+          version="$major.$minor.$((patch + 1))"
+          echo "Releasing $version (last tag ${latest:-none}, package.json $package)."
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   release:
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
     runs-on: windows-latest
     timeout-minutes: 45
     defaults:
@@ -22,20 +71,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Check the tag matches the package version
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          if ($env:TAG -ne "v$version") {
-            throw "Tag $env:TAG does not match the package.json version $version."
-          }
-
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # A scheduled release carries its version only in this build: the exe and the tag, never a commit to main.
+      - name: Set the release version
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: npm version $env:VERSION --no-git-tag-version --allow-same-version --workspaces --include-workspace-root
       - run: npx prettier --check .
       - run: npm run lint
       - run: npm run typecheck
@@ -69,10 +114,10 @@ jobs:
 
       - name: Publish
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: v${{ needs.plan.outputs.version }}
         run: |
           $setup = (Get-ChildItem desktop/tauri/target/release/bundle/nsis -Filter 'Workday_*_x64-setup.exe' | Select-Object -First 1).FullName
-          gh release create $env:TAG $setup deploy/windows/install.ps1 --title "Workday $env:TAG" --generate-notes
+          gh release create $env:TAG $setup deploy/windows/install.ps1 --title "Workday $env:TAG" --target $env:GITHUB_SHA --generate-notes
           if ($LASTEXITCODE -ne 0) {
             throw "gh release create failed with exit code $LASTEXITCODE."
           }
