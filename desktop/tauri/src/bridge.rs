@@ -3,7 +3,7 @@ use std::ffi::c_void;
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{AppHandle, Manager, Url, WebviewWindow, WebviewWindowBuilder, Wry};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    ICoreWebView2, ICoreWebView2Settings9, ICoreWebView2_24, COREWEBVIEW2_PERMISSION_KIND,
+    ICoreWebView2, ICoreWebView2_24, COREWEBVIEW2_PERMISSION_KIND,
     COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS, COREWEBVIEW2_PERMISSION_STATE_ALLOW,
 };
 use webview2_com::{
@@ -96,11 +96,6 @@ pub fn attach(app: &AppHandle, window: &WebviewWindow) {
 
 unsafe fn add_handlers(app: &AppHandle, core: &ICoreWebView2) -> windows::core::Result<()> {
     let mut token = 0i64;
-    // Lets the client's app-region: drag move the undecorated window.
-    if let Ok(settings) = core.Settings()?.cast::<ICoreWebView2Settings9>() {
-        settings.SetIsNonClientRegionSupportEnabled(true)?;
-    }
-
     let message_app = app.clone();
     core.add_WebMessageReceived(
         &WebMessageReceivedEventHandler::create(Box::new(move |_, args| {

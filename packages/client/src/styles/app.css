@@ -506,16 +506,6 @@ body {
   }
 }
 
-/* Desktop shell: the top bar is the window's drag area; everything clickable in it opts out. */
-.app-titlebar {
-  app-region: drag;
-}
-
-.app-titlebar
-  :is(button, input, select, textarea, a[href], [role='button'], [role='tab'], [role='status']) {
-  app-region: no-drag;
-}
-
 /* VS Code-style auto-hide scrollbars. useAutoHideScrollbars sets data-scrollon on the scroll container the
    pointer is over or that is scrolling; toggling an attribute repaints the webkit thumb reliably, where a
    bare :hover rule does not. The gutter stays reserved, so nothing reflows. Pointer devices only; touch
