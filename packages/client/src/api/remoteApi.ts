@@ -21,7 +21,7 @@ function errorCodeOf(body: unknown): PlainCode | null {
   return isPlainCode(code) ? code : null
 }
 
-// Throws ApiError carrying the code (accessRequired, remoteDisabled) when the server refuses.
+// Throws ApiError carrying the code (remoteDisabled) when the server refuses.
 export async function getMe(): Promise<MeView> {
   const path = '/api/me'
   const raw = await send('GET', path)

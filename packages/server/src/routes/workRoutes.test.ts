@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { afterEach, describe, expect, it } from 'vitest'
-import { buildRemoteApp, pairDevice, remoteHeaders } from '../testing/remoteTestApp.js'
+import { buildRemoteApp, pairDevice, devTunnelHeaders } from '../testing/remoteTestApp.js'
 import { buildTestApp, LOOPBACK_HEADERS, type TestApp } from '../testing/testApp.js'
 
 const openApps: FastifyInstance[] = []
@@ -46,9 +46,9 @@ describe('work routes', () => {
     const remote = await buildRemoteApp()
     openApps.push(remote.app)
     const token = await pairDevice(remote)
-    const read = await remote.app.inject({ url: '/api/work', headers: remoteHeaders(token) })
-    const write = await post(remote, '/api/work/suggestions/MDP-1/hide', remoteHeaders(token))
-    const fix = await post(remote, '/api/work/bugs/MDP-9/fix', remoteHeaders(token))
+    const read = await remote.app.inject({ url: '/api/work', headers: devTunnelHeaders(token) })
+    const write = await post(remote, '/api/work/suggestions/MDP-1/hide', devTunnelHeaders(token))
+    const fix = await post(remote, '/api/work/bugs/MDP-9/fix', devTunnelHeaders(token))
 
     expect(read.statusCode).toBe(200)
     expect(write.statusCode).not.toBe(403)

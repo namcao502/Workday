@@ -8,13 +8,10 @@ import { LOOPBACK_HEADERS, newDataDir, type TestApp } from '../testing/testApp.j
 import {
   buildRemoteApp,
   DEV_TUNNEL_HOST,
+  DEV_TUNNEL_ORIGIN,
   devTunnelHeaders,
   ENABLED_DEV_TUNNEL,
-  ENABLED_REMOTE,
   pairDevice,
-  PUBLIC_HOST,
-  PUBLIC_ORIGIN,
-  remoteHeaders,
 } from '../testing/remoteTestApp.js'
 import { hashToken } from './deviceStore.js'
 import { loadOrCreateLanTls } from './lanCertificates.js'
@@ -32,9 +29,8 @@ async function remoteApp(...args: Parameters<typeof buildRemoteApp>): Promise<Te
   return testApp
 }
 
-const NO_DEV_TUNNEL = { cloudflare: PUBLIC_HOST, devTunnel: null }
-const NO_HOSTS = { cloudflare: null, devTunnel: null }
-const BOTH_HOSTS = { cloudflare: PUBLIC_HOST, devTunnel: DEV_TUNNEL_HOST }
+const NO_HOSTS = { devTunnel: null }
+const BOTH_HOSTS = { devTunnel: DEV_TUNNEL_HOST }
 
 describe('classifyRequest', () => {
   it('a loopback request without proxy headers stays local', () => {
@@ -47,11 +43,11 @@ describe('classifyRequest', () => {
     expect(classifyRequest(headers, BOTH_HOSTS)).toBe('local')
   })
 
-  it('a request with cf-ray is cloudflare even with a loopback Host', () => {
-    const headers = { host: '127.0.0.1:4870', 'cf-ray': 'x' }
-    expect(classifyRequest(headers, NO_DEV_TUNNEL)).toBe('cloudflare')
-    expect(classifyRequest(headers, NO_HOSTS)).toBe('cloudflare')
-    expect(classifyRequest({ host: `${PUBLIC_HOST}:443` }, NO_DEV_TUNNEL)).toBe('cloudflare')
+  it('a request with Cloudflare headers is proxied, even with a loopback or the tunnel Host', () => {
+    for (const name of ['cf-ray', 'cf-connecting-ip', 'cf-access-jwt-assertion']) {
+      expect(classifyRequest({ host: '127.0.0.1:4870', [name]: 'x' }, NO_HOSTS)).toBe('proxied')
+      expect(classifyRequest({ host: DEV_TUNNEL_HOST, [name]: 'x' }, BOTH_HOSTS)).toBe('proxied')
+    }
   })
 
   it('the Dev Tunnels host is devTunnel, with or without :443, any case', () => {
@@ -79,46 +75,45 @@ describe('remote gate', () => {
   })
 
   it('remote is refused while remote access is off', async () => {
-    const off = await remoteApp({ ...ENABLED_REMOTE, enabled: false })
-    const unset = await remoteApp(null)
-    const headers = { ...remoteHeaders(), host: LOOPBACK_HEADERS.host }
+    const off = await remoteApp({ devTunnel: { ...ENABLED_DEV_TUNNEL, enabled: false } })
+    const unset = await remoteApp({ devTunnel: null })
+    const headers = { ...devTunnelHeaders(), host: LOOPBACK_HEADERS.host }
 
     const replies = await Promise.all([
-      off.app.inject({ url: '/api/health', headers: remoteHeaders() }),
+      off.app.inject({ url: '/api/health', headers: devTunnelHeaders() }),
       unset.app.inject({ url: '/api/health', headers }),
+    ])
+
+    expect(replies[0].statusCode).toBe(403)
+    expect(replies[0].json()).toEqual({ ok: false, error: { code: 'remoteDisabled' } })
+    // No way in configured: a forwarded request is an unknown proxy.
+    expect(replies[1].statusCode).toBe(403)
+    expect(replies[1].json()).toEqual({ ok: false, error: { code: 'forbidden' } })
+  })
+
+  it('a request through a Cloudflare tunnel is refused on every path', async () => {
+    const { app } = await remoteApp()
+    const cloudflare = { host: LOOPBACK_HEADERS.host, 'cf-ray': 'ray-1' }
+
+    const replies = await Promise.all([
+      app.inject({ url: '/', headers: cloudflare }),
+      app.inject({ url: '/api/health', headers: cloudflare }),
+      app.inject({ url: '/api/health', headers: { ...devTunnelHeaders(), 'cf-ray': 'ray-1' } }),
     ])
 
     for (const reply of replies) {
       expect(reply.statusCode).toBe(403)
-      expect(reply.json()).toEqual({ ok: false, error: { code: 'remoteDisabled' } })
-    }
-  })
-
-  it('a remote request without a valid Access JWT gets 403', async () => {
-    const { app } = await remoteApp()
-    const withoutJwt = Object.fromEntries(
-      Object.entries(remoteHeaders()).filter(([name]) => name !== 'cf-access-jwt-assertion'),
-    )
-
-    const missing = await app.inject({ url: '/', headers: withoutJwt })
-    const forged = await app.inject({
-      url: '/api/health',
-      headers: { ...withoutJwt, cookie: 'CF_Authorization=forged' },
-    })
-
-    for (const reply of [missing, forged]) {
-      expect(reply.statusCode).toBe(403)
-      expect(reply.json()).toEqual({ ok: false, error: { code: 'accessRequired' } })
+      expect(reply.json()).toEqual({ ok: false, error: { code: 'forbidden' } })
     }
   })
 
   it('the SPA shell loads remotely without a device', async () => {
     const clientDist = mkdtempSync(join(tmpdir(), 'workday-client-'))
     writeFileSync(join(clientDist, 'index.html'), '<!doctype html>')
-    const { app } = await remoteApp(ENABLED_REMOTE, { clientDist })
+    const { app } = await remoteApp({ clientDist })
 
-    const shell = await app.inject({ url: '/board', headers: remoteHeaders() })
-    const me = await app.inject({ url: '/api/me', headers: remoteHeaders() })
+    const shell = await app.inject({ url: '/board', headers: devTunnelHeaders() })
+    const me = await app.inject({ url: '/api/me', headers: devTunnelHeaders() })
 
     expect(shell.statusCode).toBe(200)
     expect(shell.body).toBe('<!doctype html>')
@@ -128,9 +123,9 @@ describe('remote gate', () => {
   it('an unpaired remote api call gets 401 notPaired', async () => {
     const { app } = await remoteApp()
 
-    const plain = await app.inject({ url: '/api/board', headers: remoteHeaders() })
-    const encoded = await app.inject({ url: '/%61pi/board', headers: remoteHeaders() })
-    const wrongToken = await app.inject({ url: '/api/board', headers: remoteHeaders('nope') })
+    const plain = await app.inject({ url: '/api/board', headers: devTunnelHeaders() })
+    const encoded = await app.inject({ url: '/%61pi/board', headers: devTunnelHeaders() })
+    const wrongToken = await app.inject({ url: '/api/board', headers: devTunnelHeaders('nope') })
 
     for (const reply of [plain, encoded, wrongToken]) {
       expect(reply.statusCode).toBe(401)
@@ -144,16 +139,16 @@ describe('remote gate', () => {
 
     const remoteView = await testApp.app.inject({
       url: '/api/remote',
-      headers: remoteHeaders(token),
+      headers: devTunnelHeaders(token),
     })
     const settings = await testApp.app.inject({
       url: '/api/settings',
-      headers: remoteHeaders(token),
+      headers: devTunnelHeaders(token),
     })
     const action = await testApp.app.inject({
       method: 'POST',
       url: '/api/board/MDP-1/done',
-      headers: remoteHeaders(token),
+      headers: devTunnelHeaders(token),
     })
 
     expect(remoteView.statusCode).toBe(200)
@@ -166,8 +161,8 @@ describe('remote gate', () => {
     const { app } = await remoteApp()
 
     const replies = await Promise.all([
-      app.inject({ url: '/api/remote', headers: remoteHeaders() }),
-      app.inject({ url: '/api/settings', headers: remoteHeaders('nope') }),
+      app.inject({ url: '/api/remote', headers: devTunnelHeaders() }),
+      app.inject({ url: '/api/settings', headers: devTunnelHeaders('nope') }),
     ])
 
     for (const reply of replies) {
@@ -184,13 +179,13 @@ describe('remote gate', () => {
     const foreign = await testApp.app.inject({
       method: 'POST',
       url: '/api/timesheet/queue',
-      headers: { ...remoteHeaders(token), origin: 'https://evil.example' },
+      headers: { ...devTunnelHeaders(token), origin: 'https://evil.example' },
       payload,
     })
     const own = await testApp.app.inject({
       method: 'POST',
       url: '/api/timesheet/queue',
-      headers: remoteHeaders(token),
+      headers: devTunnelHeaders(token),
       payload,
     })
 
@@ -206,7 +201,7 @@ describe('remote gate', () => {
     const reply = await app.inject({
       method: 'POST',
       url: '/api/pair',
-      headers: { ...remoteHeaders(), origin: 'https://evil.example' },
+      headers: { ...devTunnelHeaders(), origin: 'https://evil.example' },
       payload: { code: 'ABCDEF', name: 'iPhone' },
     })
 
@@ -219,7 +214,7 @@ describe('dev tunnel surface', () => {
   async function tunnelApp(
     devTunnel: DevTunnelConfig | null = ENABLED_DEV_TUNNEL,
   ): Promise<TestApp> {
-    const testApp = await buildRemoteApp(ENABLED_REMOTE, devTunnel === null ? {} : { devTunnel })
+    const testApp = await buildRemoteApp({ devTunnel })
     openApps.push(testApp.app)
     return testApp
   }
@@ -258,7 +253,7 @@ describe('dev tunnel surface', () => {
     expect(replies[1].statusCode).toBe(403)
   })
 
-  it('an unpaired api call gets 401 notPaired and needs no Access JWT', async () => {
+  it('an unpaired api call gets 401 notPaired', async () => {
     const { app } = await tunnelApp()
 
     const reply = await app.inject({ url: '/api/board', headers: devTunnelHeaders() })
@@ -290,7 +285,7 @@ describe('dev tunnel surface', () => {
 
   it('a device paired before the way was kept gets it from its first request', async () => {
     const token = 'older-device-token'
-    const testApp = await remoteApp(ENABLED_REMOTE, {
+    const testApp = await remoteApp({
       devTunnel: ENABLED_DEV_TUNNEL,
       devices: [
         {
@@ -311,7 +306,7 @@ describe('dev tunnel surface', () => {
   })
 
   it('a paired phone cannot touch secrets or access: backup, tokens, pairing and devices are PC-only', async () => {
-    const testApp = await remoteApp(ENABLED_REMOTE, { devTunnel: ENABLED_DEV_TUNNEL })
+    const testApp = await remoteApp({ devTunnel: ENABLED_DEV_TUNNEL })
     const token = await pairThroughTunnel(testApp)
     const call = (method: 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) =>
       testApp.app.inject({
@@ -340,7 +335,7 @@ describe('dev tunnel surface', () => {
 
   it('a device unused for over 30 days is unpaired and has to pair again', async () => {
     const token = 'idle-device-token'
-    const testApp = await remoteApp(ENABLED_REMOTE, {
+    const testApp = await remoteApp({
       devTunnel: ENABLED_DEV_TUNNEL,
       devices: [
         {
@@ -416,7 +411,7 @@ describe('vpn surface', () => {
   })
 
   async function vpnApp(vpn: VpnConfig | null = VPN, clientDist?: string): Promise<TestApp> {
-    const testApp = await buildRemoteApp(ENABLED_REMOTE, {
+    const testApp = await buildRemoteApp({
       surface,
       ...(vpn === null ? {} : { vpn }),
       ...(clientDist === undefined ? {} : { clientDist }),
@@ -473,7 +468,7 @@ describe('vpn surface', () => {
     const { app } = await vpnApp()
 
     const replies = await Promise.all(
-      [LOOPBACK_HEADERS.host, PUBLIC_HOST, '10.20.30.40:9999'].map((host) =>
+      [LOOPBACK_HEADERS.host, DEV_TUNNEL_HOST, '10.20.30.40:9999'].map((host) =>
         app.inject({ url: '/api/me', remoteAddress: INSIDE, headers: { host } }),
       ),
     )
@@ -498,7 +493,7 @@ describe('vpn surface', () => {
     }
   })
 
-  it('an unpaired vpn api call gets 401 notPaired and needs no Access JWT', async () => {
+  it('an unpaired vpn api call gets 401 notPaired', async () => {
     const { app } = await vpnApp()
 
     const board = await app.inject({
@@ -541,7 +536,7 @@ describe('vpn surface', () => {
       method: 'POST',
       url: '/api/pair',
       remoteAddress: INSIDE,
-      headers: { ...vpnHeaders(), origin: PUBLIC_ORIGIN },
+      headers: { ...vpnHeaders(), origin: DEV_TUNNEL_ORIGIN },
       payload: { code: 'ABCDEF', name: 'iPhone' },
     })
 
@@ -565,17 +560,5 @@ describe('vpn surface', () => {
     expect(testApp.services.remote.status().pairing.pending?.via).toBe('vpn')
     await testApp.services.remote.approvePairing()
     expect(testApp.services.remote.status().devices[0]?.via).toBe('vpn')
-  })
-
-  it('the loopback surface still refuses a tunnel request without an Access JWT', async () => {
-    const { app } = await remoteApp()
-    const withoutJwt = Object.fromEntries(
-      Object.entries(remoteHeaders()).filter(([name]) => name !== 'cf-access-jwt-assertion'),
-    )
-
-    const reply = await app.inject({ url: '/api/health', headers: withoutJwt })
-
-    expect(reply.statusCode).toBe(403)
-    expect(reply.json()).toEqual({ ok: false, error: { code: 'accessRequired' } })
   })
 })

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { buildRemoteApp, pairDevice, remoteHeaders } from '../testing/remoteTestApp.js'
+import { buildRemoteApp, pairDevice, devTunnelHeaders } from '../testing/remoteTestApp.js'
 import { buildTestApp, LOOPBACK_HEADERS } from '../testing/testApp.js'
 
 // Real git processes: the first run on a cold machine exceeds the 5 s default.
@@ -47,7 +47,7 @@ describe('cleanup routes', () => {
     const device = await pairDevice(remote)
     const reply = await remote.app.inject({
       url: '/api/workspace/cleanup',
-      headers: remoteHeaders(device),
+      headers: devTunnelHeaders(device),
     })
     expect(reply.statusCode).toBe(200)
   })

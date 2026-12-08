@@ -11,7 +11,6 @@ import type {
   JiraCheckResult,
   JiraConfig,
   PullRequests,
-  RemoteConfig,
   SettingsUpdate,
   SettingsView,
   SheetLog,
@@ -32,7 +31,6 @@ import {
   loadAdoPat,
   loadHrmKey,
   loadJiraToken,
-  loadTunnelToken,
   readFileSecrets,
   saveConfig,
   saveSecrets,
@@ -70,7 +68,6 @@ export interface SettingsServiceDeps {
   readonly createHoursLog: (hrm: HrmConfig, apiKey: string) => HoursLog
   readonly createSheetLog: (tsc: TscConfig) => SheetLog
   readonly remote: {
-    configure(remote: RemoteConfig | null): void
     configureVpn(vpn: VpnConfig | null): void
     configureDevTunnel(devTunnel: DevTunnelConfig | null): void
   }
@@ -192,7 +189,6 @@ export class SettingsService {
       language,
       jira,
       timesheet,
-      remote,
       vpn,
       devTunnel,
       workspace,
@@ -215,7 +211,6 @@ export class SettingsService {
         language,
         jira,
         timesheet,
-        remote,
         vpn,
         devTunnel,
         workspace,
@@ -228,7 +223,6 @@ export class SettingsService {
       },
       jiraTokenSource: this.jiraToken.source,
       hrmKeySource: this.hrmKey.source,
-      tunnelTokenSource: loadTunnelToken(this.deps.dataDir).source,
       adoPatSource: this.adoPat.source,
     }
   }
@@ -340,20 +334,12 @@ export class SettingsService {
       adoPat: this.adoPat.pat,
     }
     // A token must never reach config.json.
-    const { jiraApiToken, hrmApiKey, tunnelToken, adoPat, ...configFields } = update
+    const { jiraApiToken, hrmApiKey, adoPat, ...configFields } = update
     const nextConfig = { ...this.config, ...configFields }
     // Both files are written before memory changes, so a failed write leaves the running settings as they were.
     await saveConfig(this.deps.dataDir, nextConfig)
-    if (
-      jiraApiToken !== undefined ||
-      hrmApiKey !== undefined ||
-      tunnelToken !== undefined ||
-      adoPat !== undefined
-    ) {
-      await this.saveSecretsOrRollBack(
-        { jiraApiToken, hrmApiKey, tunnelToken, adoPat },
-        previous.config,
-      )
+    if (jiraApiToken !== undefined || hrmApiKey !== undefined || adoPat !== undefined) {
+      await this.saveSecretsOrRollBack({ jiraApiToken, hrmApiKey, adoPat }, previous.config)
     }
     this.jiraToken = loadJiraToken(this.deps.dataDir)
     this.hrmKey = loadHrmKey(this.deps.dataDir)
@@ -376,7 +362,6 @@ export class SettingsService {
     changes: {
       readonly jiraApiToken: string | undefined
       readonly hrmApiKey: string | undefined
-      readonly tunnelToken: string | undefined
       readonly adoPat: string | undefined
     },
     previousConfig: WorkdayConfig,
@@ -388,7 +373,6 @@ export class SettingsService {
         ...saved,
         jiraApiToken: changes.jiraApiToken ?? saved.jiraApiToken,
         hrmApiKey: changes.hrmApiKey ?? saved.hrmApiKey,
-        tunnelToken: changes.tunnelToken ?? saved.tunnelToken,
         adoPat: changes.adoPat ?? saved.adoPat,
       })
     } catch (error: unknown) {
@@ -462,7 +446,6 @@ export class SettingsService {
     })
     this.applyAzureDevOps(previous)
     this.applyTimesheet(previous)
-    this.deps.remote.configure(this.config.remote)
     this.deps.remote.configureVpn(this.config.vpn)
     this.deps.remote.configureDevTunnel(this.config.devTunnel)
     this.deps.workspace.configure(this.config.workspace)

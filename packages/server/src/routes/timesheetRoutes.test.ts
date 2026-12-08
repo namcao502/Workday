@@ -36,7 +36,6 @@ async function timesheetApp(): Promise<TestApp> {
     seasonCursor: true,
     language: 'en',
     jira: null,
-    remote: null,
     vpn: null,
     devTunnel: null,
     timesheet: {

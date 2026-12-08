@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { afterEach, describe, expect, it } from 'vitest'
-import { buildRemoteApp, pairDevice, remoteHeaders } from '../testing/remoteTestApp.js'
+import { buildRemoteApp, pairDevice, devTunnelHeaders } from '../testing/remoteTestApp.js'
 import { buildTestApp, LOOPBACK_HEADERS } from '../testing/testApp.js'
 
 const openApps: FastifyInstance[] = []
@@ -55,7 +55,7 @@ describe('insights route', () => {
     const token = await pairDevice(remote)
     const reply = await remote.app.inject({
       url: '/api/insights?kind=thisWeek',
-      headers: remoteHeaders(token),
+      headers: devTunnelHeaders(token),
     })
     expect(reply.statusCode).toBe(200)
   })

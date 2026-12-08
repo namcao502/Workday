@@ -188,7 +188,6 @@ const PLAIN_CODES: ReadonlySet<string> = new Set<PlainCode>([
   'devTunnelCreateFailed',
   'firewallCancelled',
   'firewallFailed',
-  'accessRequired',
   'notPaired',
   'forbidden',
   'pairingClosed',

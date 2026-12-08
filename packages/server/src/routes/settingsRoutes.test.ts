@@ -40,7 +40,6 @@ const openApps: FastifyInstance[] = []
 beforeEach(() => {
   vi.stubEnv('WORKDAY_JIRA_API_TOKEN', '')
   vi.stubEnv('WORKDAY_HRM_API_KEY', '')
-  vi.stubEnv('WORKDAY_TUNNEL_TOKEN', '')
 })
 
 afterEach(async () => {
@@ -69,7 +68,6 @@ async function connectedApp(): Promise<TestApp> {
     language: 'en',
     jira: JIRA,
     timesheet: { logTime: '18:00', hrm: null, tsc: null },
-    remote: null,
     vpn: null,
     devTunnel: null,
   })
@@ -98,7 +96,6 @@ async function hrmApp(): Promise<TestApp> {
     language: 'en',
     jira: null,
     timesheet: TIMESHEET,
-    remote: null,
     vpn: null,
     devTunnel: null,
   })
@@ -155,13 +152,11 @@ describe('settings routes', () => {
         language: 'en',
         jira: JIRA,
         timesheet: { logTime: '18:00', hrm: null, tsc: null },
-        remote: null,
         vpn: null,
         devTunnel: null,
       },
       jiraTokenSource: 'file',
       hrmKeySource: null,
-      tunnelTokenSource: null,
       adoPatSource: null,
     })
   })
@@ -371,44 +366,6 @@ describe('settings routes', () => {
     expect(response.statusCode).toBe(200)
     const secrets = readFileSecrets(testApp.dataDir)
     expect(secrets).toEqual({ ...NO_SECRETS, jiraApiToken: SAVED_TOKEN, hrmApiKey: 'new-key' })
-  })
-
-  it('PUT /api/settings saves remote and the tunnel token beside the other secrets', async () => {
-    const testApp = await connectedApp()
-    const remote = {
-      enabled: true,
-      publicHost: 'https://Workday.Example.com/',
-      accessTeamDomain: 'team.cloudflareaccess.com',
-      accessAud: 'aud-123',
-      cloudflaredPath: null,
-    }
-
-    const response = await putSettings(testApp, { remote, tunnelToken: 'tunnel-secret' })
-
-    expect(response.statusCode).toBe(200)
-    expect(response.body).not.toContain('tunnel-secret')
-    expect(response.json()).toMatchObject({
-      config: { remote: { publicHost: 'workday.example.com' } },
-      tunnelTokenSource: 'file',
-    })
-    expect(readFileSecrets(testApp.dataDir)).toEqual({
-      ...NO_SECRETS,
-      jiraApiToken: SAVED_TOKEN,
-      tunnelToken: 'tunnel-secret',
-    })
-    expect(readFileSync(join(testApp.dataDir, 'config.json'), 'utf8')).not.toContain(
-      'tunnel-secret',
-    )
-    expect(testApp.services.remote.config?.publicHost).toBe('workday.example.com')
-  })
-
-  it('PUT /api/settings rejects an incomplete remote block', async () => {
-    const testApp = await connectedApp()
-
-    const response = await putSettings(testApp, { remote: { publicHost: 'workday.example.com' } })
-
-    expect(response.statusCode).toBe(400)
-    expect(testApp.services.remote.config).toBeNull()
   })
 
   it('PUT /api/settings saves vpn and applies it', async () => {

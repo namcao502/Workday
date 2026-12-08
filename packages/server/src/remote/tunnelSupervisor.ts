@@ -28,7 +28,7 @@ export interface TunnelCommand {
   readonly env: NodeJS.ProcessEnv
   readonly readyText: string // a line containing it means the tunnel is up
   readonly secret: string | null // removed from every output line before it is kept
-  readonly name: string // "cloudflared" or "devtunnel", for "<name> not found at <path>"
+  readonly name: string // "devtunnel", for "<name> not found at <path>"
 }
 
 export interface TunnelSupervisorDeps {
@@ -67,7 +67,7 @@ export function spawnTunnelProcess(
   }
 }
 
-// Runs a tunnel process (cloudflared or devtunnel) while remote access is on and restarts it when it exits.
+// Runs a tunnel process (devtunnel) while remote access is on and restarts it when it exits.
 export class TunnelSupervisor {
   private state: TunnelState = 'off'
   private detail: string | null = null

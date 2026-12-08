@@ -19,7 +19,7 @@ function belongsTo(device: RemoteDevice, via: RemoteVia): boolean {
   return device.via === via || (device.via === null && via === 'vpn')
 }
 
-// The devices card under VPN, Dev Tunnels and Cloudflare: pairing through that way, its devices, their activity.
+// The devices card under VPN and Dev Tunnels: pairing through that way, its devices, their activity.
 function RemoteBody({ settings, via }: RemoteSectionProps): React.JSX.Element {
   const remote = useRemote()
   const actions = useRemoteActions()
@@ -50,7 +50,6 @@ function RemoteBody({ settings, via }: RemoteSectionProps): React.JSX.Element {
           <RemotePairing
             via={via}
             pairing={remote.data.pairing}
-            remote={settings.config.remote}
             vpn={remote.data.vpn}
             devTunnel={settings.config.devTunnel}
             devTunnelStatus={remote.data.devTunnel}

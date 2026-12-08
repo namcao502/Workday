@@ -97,13 +97,12 @@ Each package has two tsconfigs: `tsconfig.json` (noEmit, includes tests; used by
 - Each integration is an interface in `packages/core/src/ports`; adapters live in the server.
 - The server listens on 127.0.0.1 only (plus the VPN HTTPS listener when VPN mode is on) and rejects a foreign `Host` or WebSocket `Origin`
   (`packages/server/src/security/allowedHosts.ts`).
-- A remote request (via the tunnel) must carry a valid Cloudflare Access JWT and come from a paired device. A paired
+- A remote request must come from a paired device, through Dev Tunnels or the VPN. A paired
   device may then call every route except the PC-only ones, which declare `LOCAL_ONLY` (area `local`): backup,
   integration checks and sign-ins, pairing and devices, firewall and Dev Tunnels setup. From a phone,
   `PUT /api/settings` takes only the personal keys (`PERSONAL_KEYS` in `settingsRoutes.ts`). A device unused for 30
   days is unpaired. Only the pairing routes declare `{ area: 'unpaired' }`.
-- A request over the VPN is accepted only from the allowed IP ranges and from a paired device, with the same access;
-  no Access JWT needed. Cloudflare stays fully supported next to it.
+- A request over the VPN is accepted only from the allowed IP ranges and from a paired device, with the same access.
 - A request through Dev Tunnels is recognized by the configured Host and must come from a paired device; a request with
-  proxy headers that matches no surface is refused.
+  proxy headers that matches no surface is refused, and so is one carrying Cloudflare's headers (that way in was removed).
 - No `any` (lint error). English, ASCII punctuation in code, comments and docs.

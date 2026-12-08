@@ -4,7 +4,6 @@ import type {
   DevTunnelConfig,
   JiraCheckRequest,
   JiraConfig,
-  RemoteConfig,
   SettingsUpdate,
   TimesheetConfig,
   VpnConfig,
@@ -19,7 +18,6 @@ import {
   parseNotices,
   parseHolidays,
   parseNoticeRouting,
-  parseRemote,
   parseTimesheet,
   parseVpn,
   parseWorkspace,
@@ -78,22 +76,6 @@ function parseAzureDevOpsField(raw: unknown): AzureDevOpsConfig | null | undefin
   return parseAzureDevOps(raw) ?? undefined
 }
 
-// undefined = invalid; null = remote access not configured. A string field of the wrong type is invalid too.
-function parseRemoteField(raw: unknown): RemoteConfig | null | undefined {
-  if (raw === null) {
-    return null
-  }
-  if (!isRecord(raw)) {
-    return undefined
-  }
-  const { enabled, cloudflaredPath } = raw
-  const isEnabledValid = enabled === undefined || typeof enabled === 'boolean'
-  const isPathValid =
-    cloudflaredPath === undefined || cloudflaredPath === null || typeof cloudflaredPath === 'string'
-  const remote = parseRemote(raw)
-  return remote !== null && isEnabledValid && isPathValid ? remote : undefined
-}
-
 // undefined = invalid; null = Dev Tunnels not configured. A field of the wrong type is invalid too.
 function parseDevTunnelField(raw: unknown): DevTunnelConfig | null | undefined {
   if (raw === null) {
@@ -140,7 +122,7 @@ export function parseSettingsUpdate(raw: unknown, currentPort: number): Settings
     return null
   }
   let update: SettingsUpdate = {}
-  const { port, timeZone, pollMinutes, theme, language, jiraApiToken, hrmApiKey, tunnelToken } = raw
+  const { port, timeZone, pollMinutes, theme, language, jiraApiToken, hrmApiKey } = raw
   const { adoPat } = raw
   if (port !== undefined) {
     if (!isIntegerBetween(port, MIN_PORT, MAX_PORT)) {
@@ -219,13 +201,6 @@ export function parseSettingsUpdate(raw: unknown, currentPort: number): Settings
     }
     update = { ...update, hrmApiKey }
   }
-  if (Object.hasOwn(raw, 'remote')) {
-    const remote = parseRemoteField(raw['remote'])
-    if (remote === undefined) {
-      return null
-    }
-    update = { ...update, remote }
-  }
   if (Object.hasOwn(raw, 'vpn')) {
     const vpn = parseVpnField(raw['vpn'], update.port ?? currentPort)
     if (vpn === undefined) {
@@ -239,12 +214,6 @@ export function parseSettingsUpdate(raw: unknown, currentPort: number): Settings
       return null
     }
     update = { ...update, devTunnel }
-  }
-  if (tunnelToken !== undefined) {
-    if (!isNonEmptyText(tunnelToken)) {
-      return null
-    }
-    update = { ...update, tunnelToken }
   }
   if (raw['workspace'] !== undefined) {
     if (!isRecord(raw['workspace'])) {

@@ -117,7 +117,6 @@ function DeviceRow({
             {t('settings.viaUnknown')}
           </span>
         ) : null}
-        <span className="text-sm text-muted">{device.email ?? ''}</span>
         <span className="text-sm text-muted">
           {device.lastSeenAt === null
             ? t('settings.neverSeen')

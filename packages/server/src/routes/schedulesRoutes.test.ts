@@ -1,7 +1,7 @@
 import type { KnowledgeScanConfig, SchedulesView } from '@workday/core'
 import type { FastifyInstance } from 'fastify'
 import { afterEach, describe, expect, it } from 'vitest'
-import { buildRemoteApp, pairDevice, remoteHeaders } from '../testing/remoteTestApp.js'
+import { buildRemoteApp, pairDevice, devTunnelHeaders } from '../testing/remoteTestApp.js'
 import { buildTestApp, LOOPBACK_HEADERS, type TestApp } from '../testing/testApp.js'
 
 const openApps: FastifyInstance[] = []
@@ -129,7 +129,10 @@ describe('schedules routes', () => {
     const remote = await buildRemoteApp()
     openApps.push(remote.app)
     const token = await pairDevice(remote)
-    const reply = await remote.app.inject({ url: '/api/schedules', headers: remoteHeaders(token) })
+    const reply = await remote.app.inject({
+      url: '/api/schedules',
+      headers: devTunnelHeaders(token),
+    })
     expect(reply.statusCode).toBe(200)
   })
 })

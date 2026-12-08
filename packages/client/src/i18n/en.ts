@@ -90,7 +90,6 @@ export const en = {
     pairingIsClosedOpenItOn: 'Pairing is closed. Open it on the PC.',
     remoteAccessIsTurnedOff: 'Remote access is turned off',
     setTheDevRepoFolderIn: 'Set the dev repo folder in Settings first',
-    signInThroughCloudflareAccessFirst: 'Sign in through Cloudflare Access first',
     teamsDidNotConfirmCheckThe: 'Teams did not confirm; check the channel before trying again',
     teamsIsNotSetUp: 'Teams is not set up',
     teamsIsSignedOutSignIn: 'Teams is signed out. Sign in again.',
@@ -403,8 +402,6 @@ export const en = {
     backupRestartNow: 'Restart now',
     aPersonalAccessTokenWithCode:
       'A personal access token with Code (read) and Build (read) scopes.',
-    accessAudTag: 'Access AUD tag',
-    accessTeamDomain: 'Access team domain',
     activity: 'Activity',
     addAtLeastOneAllowedIp: 'Add at least one allowed IP range',
     advanced: 'Advanced',
@@ -436,7 +433,6 @@ export const en = {
     cleanUpWorktrees: 'Clean up worktrees',
     clickToCopy: 'Click to copy',
     clickToRename: 'Click to rename',
-    cloudflaredPath: 'cloudflared path',
     connectedAs: 'Connected as {displayName}',
     contents: 'Contents',
     couldNotChangeTheSetting: 'Could not change the setting',
@@ -529,7 +525,6 @@ export const en = {
     greetedInANewPostWhen: 'Greeted in a new post when this name is found among the people',
     greetingTemplate: 'Greeting template',
     guide: 'Guide',
-    handedToCloudflaredThroughTheEnvironment: 'Handed to cloudflared through the environment.',
     headerRows: 'Header rows',
     hhMmHrmAcceptsTodayS: "HH:mm. HRM accepts today's hours only from 6:00 PM.",
     hourColumns: 'Hour columns',
@@ -550,7 +545,6 @@ export const en = {
     knowledgeScan: 'Knowledge scan',
     language: 'Language',
     leadName: 'Lead name',
-    leaveEmptyToRunCloudflaredYourself: 'Leave empty to run cloudflared yourself, outside the app',
     light: 'Light',
     light2: 'Light',
     listeningAt: 'Listening at',
@@ -590,11 +584,8 @@ export const en = {
     openFirewall: 'Open firewall',
     organization: 'Organization',
     other: 'Other',
-    pairViaCloudflare: 'Cloudflare',
     pairViaDevTunnel: 'Dev Tunnels',
     pairViaVpn: 'VPN',
-    pairStepsCloudflare:
-      'On the phone: scan the QR, sign in through Cloudflare Access, then enter the code.',
     pairStepsDevTunnel:
       'On the phone: scan the QR, sign in to Microsoft as {account}, then enter the code.',
     pairStepsVpn:
@@ -610,12 +601,9 @@ export const en = {
     pcAddressOnTheVpn: 'PC address on the VPN',
     phone: 'Phone',
     plainHttpOnlyForPairing: 'Plain HTTP, only for pairing',
-    pointTheTunnelSPublicHostname:
-      "Point the tunnel's public hostname at http://127.0.0.1:<port> and protect it with a Cloudflare Access application.",
     portsMustBeWholeNumbersFrom: 'Ports must be whole numbers from 1 to 65535',
     preferredStatus: 'Preferred status',
     project: 'Project',
-    publicHost: 'Public host',
     pullRequests: 'Pull requests',
     push: 'Push',
     queryForMyTickets: 'Query for my tickets',
@@ -641,7 +629,6 @@ export const en = {
     sendTestPush: 'Send test push',
     sentOnlyToTheMcpUrl: 'Sent only to the MCP URL it was saved with.',
     setByWorkdayHrmApiKey: 'Set by WORKDAY_HRM_API_KEY',
-    setByWorkdayTunnelToken: 'Set by WORKDAY_TUNNEL_TOKEN',
     settings: 'Settings',
     settingsGroups: 'Settings groups',
     appearance: 'Appearance',
@@ -685,7 +672,6 @@ export const en = {
     theBrowserBlockedNotificationsAllowThem:
       'The browser blocked notifications; allow them in the site settings.',
     theCellColorOfADay: 'The cell color of a day-off row, as #RRGGBB. Default #FFFF00.',
-    theCloudflareAccessTeamDomain: 'The Cloudflare Access team domain',
     theEmailYouSignInTo: 'The email you sign in to Jira with',
     theJiraCustomFieldThatHolds:
       'The Jira custom field that holds the ETA date. Empty: no ETA column.',
@@ -713,7 +699,6 @@ export const en = {
     tunnelOff: 'Tunnel off',
     tunnelRunning: 'Tunnel running',
     tunnelStarting: 'Tunnel starting',
-    tunnelToken: 'Tunnel token',
     turnOnRemoteAccessAndSave: 'Turn on remote access and save the settings first',
     devTunnelsTitle: 'Dev Tunnels',
     devTunnelInstallHint:

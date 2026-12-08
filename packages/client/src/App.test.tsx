@@ -77,11 +77,11 @@ it('the pair page is not wrapped in .legacy-page', async () => {
   expect(pair.closest('.legacy-page')).toBeNull()
 })
 
-it('accessRequired shows one line instead of the app', async () => {
+it('remoteDisabled shows one line instead of the app', async () => {
   stubMatchMedia(false)
-  stubFetch(() => jsonResponse({ ok: false, error: { code: 'accessRequired' } }, 403))
+  stubFetch(() => jsonResponse({ ok: false, error: { code: 'remoteDisabled' } }, 403))
   render(<App socketFactory={noSocket} />)
-  expect(await screen.findByText('Sign in through Cloudflare Access first')).toBeInTheDocument()
+  expect(await screen.findByText('Remote access is turned off')).toBeInTheDocument()
 })
 
 it('tells the CSS how much the season may decorate, and drops it with the season', async () => {

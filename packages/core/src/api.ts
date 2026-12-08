@@ -69,14 +69,6 @@ export interface TimesheetConfig {
   readonly tsc: TscConfig | null
 }
 
-export interface RemoteConfig {
-  readonly enabled: boolean
-  readonly publicHost: string // "workday.example.com", no scheme
-  readonly accessTeamDomain: string // "myteam.cloudflareaccess.com"
-  readonly accessAud: string
-  readonly cloudflaredPath: string | null // null = the user runs cloudflared
-}
-
 export interface VpnConfig {
   readonly enabled: boolean
   readonly address: string // the PC's static IPv4 on the VPN, "10.20.30.40"
@@ -148,7 +140,6 @@ export interface WorkdayConfig {
   readonly language: 'en' | 'vi'
   readonly jira: JiraConfig | null
   readonly timesheet: TimesheetConfig
-  readonly remote: RemoteConfig | null // null until publicHost, accessTeamDomain and accessAud are all set
   readonly vpn: VpnConfig | null // null until a valid address is set
   readonly devTunnel: DevTunnelConfig | null // null until a tunnel id and host are set
   readonly workspace: WorkspaceConfig
@@ -184,7 +175,6 @@ export type AppError =
         | 'devTunnelCliMissing'
         | 'devTunnelNotSignedIn'
         | 'devTunnelCreateFailed'
-        | 'accessRequired'
         | 'firewallCancelled'
         | 'firewallFailed'
         | 'notPaired'
@@ -229,7 +219,6 @@ export interface SettingsView {
   readonly config: Omit<WorkdayConfig, 'host'>
   readonly jiraTokenSource: JiraTokenSource // never the token itself
   readonly hrmKeySource: 'env' | 'file' | null // never the key itself
-  readonly tunnelTokenSource: 'env' | 'file' | null // never the token itself
   readonly adoPatSource: 'env' | 'file' | null // never the PAT itself
 }
 
@@ -247,10 +236,8 @@ export interface SettingsUpdate {
   readonly jiraApiToken?: string
   readonly timesheet?: TimesheetConfig
   readonly hrmApiKey?: string
-  readonly remote?: RemoteConfig | null
   readonly vpn?: VpnConfig | null
   readonly devTunnel?: DevTunnelConfig | null
-  readonly tunnelToken?: string
   readonly workspace?: WorkspaceConfig
   readonly azureDevOps?: AzureDevOpsConfig | null
   readonly teams?: TeamsConfig
@@ -414,12 +401,11 @@ export interface PushSubscriptionJson {
 }
 
 // The way a phone reached the app when it paired; null for a device paired before this was kept.
-export type RemoteVia = 'cloudflare' | 'devTunnel' | 'vpn'
+export type RemoteVia = 'devTunnel' | 'vpn'
 
 export interface RemoteDevice {
   readonly id: string
   readonly name: string
-  readonly email: string | null // the Cloudflare Access identity that paired it
   readonly via: RemoteVia | null
   readonly pushEnabled: boolean
   readonly hasPushSubscription: boolean
@@ -437,7 +423,6 @@ export interface PairingView {
   readonly expiresAt: string | null
   readonly pending: {
     readonly name: string
-    readonly email: string | null
     readonly ip: string | null
     readonly via: RemoteVia | null
     readonly at: string
@@ -471,8 +456,6 @@ export interface DevTunnelStatusView {
 }
 
 export interface RemoteStatusView {
-  readonly tunnel: 'off' | 'starting' | 'running' | 'failed'
-  readonly tunnelDetail: string | null
   readonly devices: readonly RemoteDevice[]
   readonly pairing: PairingView
   readonly activity: readonly ActivityEntry[] // newest first, at most 50

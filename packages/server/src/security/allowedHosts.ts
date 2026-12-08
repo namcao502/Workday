@@ -36,7 +36,7 @@ export function isAllowedOrigin(origin: string, allowed: ReadonlySet<string>): b
   }
 }
 
-// Host headers the tunnel sends for the public host; none until remote access is configured.
+// Host headers the dev tunnel sends for its public host; none until it is configured.
 export function remoteHostHeaders(publicHost: string | null): ReadonlySet<string> {
   return publicHost === null ? new Set() : new Set([publicHost, `${publicHost}:443`])
 }

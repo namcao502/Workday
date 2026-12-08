@@ -31,20 +31,19 @@ describe('DeviceStore', () => {
     const path = devicesPath()
     const store = new DeviceStore(path)
 
-    const added = await store.add('iPhone', NOW, 'me@example.com')
+    const added = await store.add('iPhone', NOW)
 
     expect(added.device.tokenHash).not.toBe(added.token)
     expect(store.findByToken(added.token)?.id).toBe(added.device.id)
     expect(store.findByToken('wrong')).toBeNull()
     expect(readFileSync(path, 'utf8')).not.toContain(added.token)
-    const reloaded = new DeviceStore(path).list()[0]
-    expect(reloaded?.email).toBe('me@example.com')
+    expect(new DeviceStore(path).list()[0]?.id).toBe(added.device.id)
   })
 
   it('keeps the way a device paired; an older record without one reads as null', async () => {
     const path = devicesPath()
     const store = new DeviceStore(path)
-    await store.add('iPhone', NOW, null, 'devTunnel')
+    await store.add('iPhone', NOW, 'devTunnel')
     expect(new DeviceStore(path).list()[0]?.via).toBe('devTunnel')
 
     const older = devicesPath()
@@ -57,7 +56,7 @@ describe('DeviceStore', () => {
 
   it('findByToken returns null for a revoked device', async () => {
     const store = new DeviceStore(devicesPath())
-    const added = await store.add('iPhone', NOW, null)
+    const added = await store.add('iPhone', NOW)
 
     await store.remove(added.device.id)
 
@@ -66,7 +65,7 @@ describe('DeviceStore', () => {
 
   it('update changes the device', async () => {
     const store = new DeviceStore(devicesPath())
-    const added = await store.add('iPhone', NOW, null)
+    const added = await store.add('iPhone', NOW)
 
     await store.update(added.device.id, (device) => ({ ...device, name: 'Renamed' }))
 
@@ -75,7 +74,7 @@ describe('DeviceStore', () => {
 
   it('rename changes only the name', async () => {
     const store = new DeviceStore(devicesPath())
-    const added = await store.add('iPhone', NOW, null)
+    const added = await store.add('iPhone', NOW)
     await store.update(added.device.id, (device) => ({ ...device, pushEnabled: true }))
     const before = store.list()[0]
 
@@ -86,7 +85,7 @@ describe('DeviceStore', () => {
 
   it('rename trims and rejects empty', async () => {
     const store = new DeviceStore(devicesPath())
-    const added = await store.add('iPhone', NOW, null)
+    const added = await store.add('iPhone', NOW)
 
     await store.rename(added.device.id, '   ')
     expect(store.list()[0]?.name).toBe('iPhone')
@@ -117,7 +116,7 @@ describe('DeviceStore', () => {
   it('lastSeenAt is written at most once a minute', async () => {
     const path = devicesPath()
     const store = new DeviceStore(path)
-    const added = await store.add('iPhone', NOW, null)
+    const added = await store.add('iPhone', NOW)
 
     await store.touch(added.device.id, new Date(NOW.getTime() + 1_000))
     const firstSeen = store.list()[0]?.lastSeenAt

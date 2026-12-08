@@ -2,7 +2,6 @@ import type {
   DevTunnelConfig,
   DevTunnelStatusView,
   PairingView,
-  RemoteConfig,
   RemoteVia,
   VpnStatusView,
 } from '@workday/core'
@@ -41,7 +40,6 @@ function countdown(expiresAt: string, nowMs: number): string {
 
 interface RemotePairingProps {
   readonly pairing: PairingView
-  readonly remote: RemoteConfig | null
   readonly vpn: VpnStatusView
   readonly devTunnel: DevTunnelConfig | null
   readonly devTunnelStatus: DevTunnelStatusView
@@ -59,7 +57,7 @@ interface PairRoute {
 }
 
 function pairRoutes(props: RemotePairingProps, pairingShown: boolean): readonly PairRoute[] {
-  const { remote, vpn, devTunnel, devTunnelStatus } = props
+  const { vpn, devTunnel, devTunnelStatus } = props
   const routes: PairRoute[] = []
   if (devTunnel !== null && devTunnelStatus.tunnel === 'running') {
     const url = `https://${devTunnel.publicHost}`
@@ -75,10 +73,6 @@ function pairRoutes(props: RemotePairingProps, pairingShown: boolean): readonly 
     // The certificate setup page only exists while pairing needs it.
     const qrLink = pairingShown ? vpn.setupUrl : null
     routes.push({ via: 'vpn', url: vpn.httpsUrl, qrLink, steps: t('settings.pairStepsVpn') })
-  }
-  if (remote !== null && remote.enabled) {
-    const url = `https://${remote.publicHost}`
-    routes.push({ via: 'cloudflare', url, qrLink: url, steps: t('settings.pairStepsCloudflare') })
   }
   return routes
 }
@@ -121,9 +115,7 @@ function PendingRequest({
   readonly actions: RemoteActions
   readonly run: RunRemote
 }): React.JSX.Element {
-  const parts = [pending.name, pending.email, pending.ip].filter(
-    (part): part is string => part !== null,
-  )
+  const parts = [pending.name, pending.ip].filter((part): part is string => part !== null)
   return (
     <div className="flex flex-col gap-2">
       <p>{parts.join(' - ')}</p>

@@ -1,7 +1,7 @@
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify'
 import { afterEach, describe, expect, it } from 'vitest'
 import { AMS_URL } from '../testing/fakeTeams.js'
-import { buildRemoteApp, pairDevice, remoteHeaders } from '../testing/remoteTestApp.js'
+import { buildRemoteApp, pairDevice, devTunnelHeaders } from '../testing/remoteTestApp.js'
 import { buildTestApp, LOOPBACK_HEADERS, type TestApp } from '../testing/testApp.js'
 
 const openApps: FastifyInstance[] = []
@@ -139,13 +139,13 @@ describe('teams routes', () => {
       '/api/teams/MDP-1',
       `/api/teams/image?url=${encodeURIComponent(AMS_URL)}`,
     ]) {
-      const reply = await testApp.app.inject({ url, headers: remoteHeaders(token) })
+      const reply = await testApp.app.inject({ url, headers: devTunnelHeaders(token) })
       expect(reply.statusCode).not.toBe(403)
     }
     const write = await testApp.app.inject({
       method: 'POST',
       url: '/api/teams/MDP-1/reply',
-      headers: remoteHeaders(token),
+      headers: devTunnelHeaders(token),
       payload: {},
     })
     expect(write.statusCode).not.toBe(403)

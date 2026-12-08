@@ -126,7 +126,7 @@ function BootError({ error }: { readonly error: unknown }): React.JSX.Element {
   return (
     <CenteredAlert
       message={
-        refusal === 'accessRequired' || refusal === 'remoteDisabled'
+        refusal === 'remoteDisabled'
           ? errorText({ code: refusal })
           : t('app.cannotReachTheWorkdayServer')
       }

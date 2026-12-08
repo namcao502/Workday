@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { WorkspaceView } from '@workday/core'
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify'
 import { afterEach, describe, expect, it } from 'vitest'
-import { buildRemoteApp, pairDevice, remoteHeaders } from '../testing/remoteTestApp.js'
+import { buildRemoteApp, pairDevice, devTunnelHeaders } from '../testing/remoteTestApp.js'
 import { buildTestApp, LOOPBACK_HEADERS, type TestApp } from '../testing/testApp.js'
 
 const openApps: FastifyInstance[] = []
@@ -234,7 +234,10 @@ describe('workspace routes', () => {
     const testApp = await buildRemoteApp()
     openApps.push(testApp.app)
     const token = await pairDevice(testApp)
-    const reply = await testApp.app.inject({ url: '/api/workspace', headers: remoteHeaders(token) })
+    const reply = await testApp.app.inject({
+      url: '/api/workspace',
+      headers: devTunnelHeaders(token),
+    })
     expect(reply.statusCode).toBe(200)
   })
 })

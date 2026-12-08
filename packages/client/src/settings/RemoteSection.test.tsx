@@ -1,7 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type {
   PairingView,
-  RemoteConfig,
   RemoteDevice,
   RemoteStatusView,
   VpnConfig,
@@ -17,17 +16,8 @@ import {
   settingsView,
   stubFetch,
 } from '../testSupport.js'
-import { CloudflareSection } from './CloudflareSection.js'
 import { RemoteSection } from './RemoteSection.js'
 import { VpnSection } from './VpnSection.js'
-
-const CONFIG: RemoteConfig = {
-  enabled: true,
-  publicHost: 'workday.example.com',
-  accessTeamDomain: 'myteam.cloudflareaccess.com',
-  accessAud: 'aud-1',
-  cloudflaredPath: null,
-}
 
 vi.mock('qrcode', () => {
   const toDataURL = vi.fn(() => Promise.resolve('data:image/png;base64,QR'))
@@ -53,14 +43,20 @@ const VPN_OFF: VpnStatusView = {
   caFingerprint: null,
 }
 
+const VPN_RUNNING: VpnStatusView = {
+  ...VPN_OFF,
+  server: 'running',
+  httpsUrl: 'https://10.20.30.40:8443',
+  setupUrl: 'http://10.20.30.40:8444/setup',
+  caFingerprint: 'AB:CD',
+}
+
 function status(
   devices: readonly RemoteDevice[] = [],
   pairing: PairingView = CLOSED,
   vpn: VpnStatusView = VPN_OFF,
 ): RemoteStatusView {
   return {
-    tunnel: 'running',
-    tunnelDetail: null,
     devices,
     pairing,
     activity: [],
@@ -71,30 +67,11 @@ function status(
 }
 
 function configured(): ReturnType<typeof settingsView> {
-  const base = settingsView()
-  return { ...base, config: { ...base.config, remote: CONFIG } }
+  return settingsView()
 }
 
 afterEach(() => {
   vi.unstubAllGlobals()
-})
-
-it('Cloudflare Save sends only the remote block and leaves out an untouched tunnel token', async () => {
-  const fetchMock = stubFetch((url, init) =>
-    init?.method === 'PUT' ? jsonResponse(configured()) : jsonResponse(status()),
-  )
-  renderWithQuery(<CloudflareSection settings={configured()} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-  await waitFor(() => {
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/settings',
-      expect.objectContaining({ method: 'PUT' }),
-    )
-  })
-  const body = sentJson(fetchMock)
-  expect(body).not.toHaveProperty('tunnelToken')
-  expect(body).not.toHaveProperty('vpn')
-  expect(body['remote']).toEqual(CONFIG)
 })
 
 it('Pair a device shows the code and approves the waiting request', async () => {
@@ -103,25 +80,24 @@ it('Pair a device shows the code and approves the waiting request', async () => 
     expiresAt: new Date(Date.now() + 300_000).toISOString(),
     pending: {
       name: 'My phone',
-      email: 'me@example.com',
       ip: '1.2.3.4',
-      via: 'cloudflare',
+      via: 'vpn',
       at: new Date().toISOString(),
     },
   }
-  let current = status()
+  let current = status([], CLOSED, VPN_RUNNING)
   const fetchMock = stubFetch((url, init) => {
     if (url === '/api/remote/pairing' && init?.method === 'POST') {
-      current = status([], open)
+      current = status([], open, VPN_RUNNING)
       return jsonResponse(open)
     }
     if (url === '/api/remote/pairing/approve') {
-      current = status([remoteDevice({ name: 'My phone' })])
+      current = status([remoteDevice({ name: 'My phone' })], CLOSED, VPN_RUNNING)
       return jsonResponse(current)
     }
     return jsonResponse(current)
   })
-  renderWithQuery(<RemoteSection settings={configured()} via="cloudflare" />)
+  renderWithQuery(<RemoteSection settings={configured()} via="vpn" />)
   fireEvent.click(await screen.findByRole('button', { name: 'Pair a device' }))
   expect(await screen.findByText('ABC234')).toBeInTheDocument()
   expect(screen.getByText(/My phone/)).toBeInTheDocument()
@@ -174,26 +150,10 @@ it('a remote device sees the remote access sections like the PC', async () => {
   renderRemote(
     <>
       <VpnSection settings={configured()} />
-      <CloudflareSection settings={configured()} />
-      <RemoteSection settings={configured()} via="cloudflare" />
+      <RemoteSection settings={configured()} via="vpn" />
     </>,
   )
-  expect(await screen.findByRole('heading', { name: 'Cloudflare' })).toBeInTheDocument()
-})
-
-it('VPN and Cloudflare are separate cards, each with its own Save', () => {
-  stubFetch(() => jsonResponse(status()))
-  renderWithQuery(
-    <>
-      <VpnSection settings={withVpn()} />
-      <CloudflareSection settings={withVpn()} />
-    </>,
-  )
-  for (const name of ['VPN access', 'Cloudflare']) {
-    const card = screen.getByRole('heading', { name }).closest('.card')
-    expect(card).not.toBeNull()
-    expect(within(card as HTMLElement).getAllByRole('button', { name: 'Save' })).toHaveLength(1)
-  }
+  expect(await screen.findByRole('heading', { name: 'VPN access' })).toBeInTheDocument()
 })
 
 function withVpn(): ReturnType<typeof settingsView> {
@@ -216,7 +176,6 @@ it('VPN Save sends only the vpn block', async () => {
   const body = sentJson(fetchMock)
   expect(body['vpn']).toEqual(VPN)
   expect(body).not.toHaveProperty('remote')
-  expect(body).not.toHaveProperty('tunnelToken')
 })
 
 it('a bad range blocks Save and shows why', () => {
@@ -248,13 +207,7 @@ it('the firewall button reports a cancelled prompt', async () => {
 })
 
 it('the pairing card shows the setup QR and link while pairing is open and vpn runs', async () => {
-  const running: VpnStatusView = {
-    ...VPN_OFF,
-    server: 'running',
-    httpsUrl: 'https://10.20.30.40:8443',
-    setupUrl: 'http://10.20.30.40:8444/setup',
-    caFingerprint: 'AB:CD',
-  }
+  const running = VPN_RUNNING
   const open: PairingView = {
     code: 'ABC234',
     expiresAt: new Date(Date.now() + 300_000).toISOString(),
@@ -268,7 +221,7 @@ it('the pairing card shows the setup QR and link while pairing is open and vpn r
   expect(screen.getAllByText(/https:\/\/10\.20\.30\.40:8443/).length).not.toBe(0)
 })
 
-it('with Cloudflare off and Dev Tunnels running, the pairing link is the tunnel host', async () => {
+it('with Dev Tunnels running, the pairing link is the tunnel host', async () => {
   const open: PairingView = {
     code: 'ABC234',
     expiresAt: new Date(Date.now() + 300_000).toISOString(),
@@ -298,13 +251,7 @@ it('with Cloudflare off and Dev Tunnels running, the pairing link is the tunnel 
 })
 
 it('with only vpn running, Pair a device opens pairing and the closed setup page shows no QR', async () => {
-  const running: VpnStatusView = {
-    ...VPN_OFF,
-    server: 'running',
-    httpsUrl: 'https://10.20.30.40:8443',
-    setupUrl: 'http://10.20.30.40:8444/setup',
-    caFingerprint: 'AB:CD',
-  }
+  const running = VPN_RUNNING
   const open: PairingView = {
     code: 'ABC234',
     expiresAt: new Date(Date.now() + 300_000).toISOString(),
@@ -331,14 +278,6 @@ it('with only vpn running, Pair a device opens pairing and the closed setup page
     expect.objectContaining({ method: 'POST' }),
   )
 })
-
-const VPN_RUNNING: VpnStatusView = {
-  ...VPN_OFF,
-  server: 'running',
-  httpsUrl: 'https://10.20.30.40:8443',
-  setupUrl: 'http://10.20.30.40:8444/setup',
-  caFingerprint: 'AB:CD',
-}
 
 const DEV_TUNNEL = {
   enabled: true,
@@ -378,7 +317,7 @@ it('the waiting request shows under the way it came in only', async () => {
   const open: PairingView = {
     code: null,
     expiresAt: null,
-    pending: { name: 'iPhone', email: null, ip: '203.0.113.9', via: 'devTunnel', at: '' },
+    pending: { name: 'iPhone', ip: '203.0.113.9', via: 'devTunnel', at: '' },
   }
   stubFetch(() => jsonResponse(status([], open, VPN_RUNNING)))
   const { unmount } = renderWithQuery(

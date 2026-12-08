@@ -2,9 +2,9 @@ import type { FastifyInstance } from 'fastify'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_WORKSPACE, NO_SECRETS, saveConfig, saveSecrets } from '../config.js'
 import {
-  ENABLED_REMOTE,
+  ENABLED_DEV_TUNNEL,
   pairDevice,
-  remoteHeaders,
+  devTunnelHeaders,
   buildRemoteApp,
 } from '../testing/remoteTestApp.js'
 import { buildTestApp, LOOPBACK_HEADERS, newDataDir, type TestApp } from '../testing/testApp.js'
@@ -32,7 +32,7 @@ async function subscribe(testApp: TestApp, token: string, endpoint: string): Pro
   const reply = await testApp.app.inject({
     method: 'PUT',
     url: '/api/push',
-    headers: remoteHeaders(token),
+    headers: devTunnelHeaders(token),
     payload: { subscription: { ...SUBSCRIPTION, endpoint } },
   })
   expect(reply.statusCode).toBe(204)
@@ -59,9 +59,8 @@ async function timesheetApp(language: 'en' | 'vi'): Promise<TestApp> {
     seasonCursor: true,
     language,
     jira: null,
-    remote: ENABLED_REMOTE,
     vpn: null,
-    devTunnel: null,
+    devTunnel: ENABLED_DEV_TUNNEL,
     timesheet: {
       logTime: '18:00',
       hrm: { mcpUrl: 'https://hrm.example/mcp', projectId: 'P1' },
@@ -79,8 +78,14 @@ describe('push routes', () => {
     const testApp = await remoteApp()
     const token = await pairDevice(testApp)
 
-    const first = await testApp.app.inject({ url: '/api/push/key', headers: remoteHeaders(token) })
-    const second = await testApp.app.inject({ url: '/api/push/key', headers: remoteHeaders(token) })
+    const first = await testApp.app.inject({
+      url: '/api/push/key',
+      headers: devTunnelHeaders(token),
+    })
+    const second = await testApp.app.inject({
+      url: '/api/push/key',
+      headers: devTunnelHeaders(token),
+    })
 
     const { publicKey } = first.json<{ publicKey: string }>()
     expect(publicKey).not.toBe('')
@@ -92,13 +97,13 @@ describe('push routes', () => {
     const token = await pairDevice(testApp)
 
     await subscribe(testApp, token, SUBSCRIPTION.endpoint)
-    const on = await testApp.app.inject({ url: '/api/me', headers: remoteHeaders(token) })
+    const on = await testApp.app.inject({ url: '/api/me', headers: devTunnelHeaders(token) })
     const removed = await testApp.app.inject({
       method: 'DELETE',
       url: '/api/push',
-      headers: remoteHeaders(token),
+      headers: devTunnelHeaders(token),
     })
-    const off = await testApp.app.inject({ url: '/api/me', headers: remoteHeaders(token) })
+    const off = await testApp.app.inject({ url: '/api/me', headers: devTunnelHeaders(token) })
 
     expect(on.json()).toMatchObject({ device: { pushEnabled: true, hasPushSubscription: true } })
     expect(removed.statusCode).toBe(204)
@@ -120,7 +125,7 @@ describe('push routes', () => {
         testApp.app.inject({
           method: 'PUT',
           url: '/api/push',
-          headers: remoteHeaders(token),
+          headers: devTunnelHeaders(token),
           payload,
         }),
       ),
@@ -156,7 +161,7 @@ describe('push routes', () => {
     const reply = await testApp.app.inject({
       method: 'POST',
       url: '/api/push/test',
-      headers: remoteHeaders(tablet),
+      headers: devTunnelHeaders(tablet),
     })
 
     expect(reply.json()).toEqual({ ok: true })
@@ -173,7 +178,7 @@ describe('push routes', () => {
     const fromPhone = await testApp.app.inject({
       method: 'POST',
       url,
-      headers: remoteHeaders(token),
+      headers: devTunnelHeaders(token),
     })
     const fromPc = await testApp.app.inject({ method: 'POST', url, headers: LOOPBACK_HEADERS })
 
@@ -192,13 +197,13 @@ describe('local push routes', () => {
       testApp.app.inject({
         method: 'PUT',
         url: '/api/push/local',
-        headers: remoteHeaders(token),
+        headers: devTunnelHeaders(token),
         payload: { subscription: SUBSCRIPTION },
       }),
       testApp.app.inject({
         method: 'DELETE',
         url: '/api/push/local',
-        headers: remoteHeaders(token),
+        headers: devTunnelHeaders(token),
         payload: { endpoint: SUBSCRIPTION.endpoint },
       }),
     ])

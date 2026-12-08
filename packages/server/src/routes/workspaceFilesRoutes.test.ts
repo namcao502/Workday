@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import type { ChangeGroupView, FileContentView, FilesGroupView } from '@workday/core'
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify'
 import { afterEach, describe, expect, it } from 'vitest'
-import { buildRemoteApp, pairDevice, remoteHeaders } from '../testing/remoteTestApp.js'
+import { buildRemoteApp, pairDevice, devTunnelHeaders } from '../testing/remoteTestApp.js'
 import { buildTestApp, LOOPBACK_HEADERS, type TestApp } from '../testing/testApp.js'
 
 const openApps: FastifyInstance[] = []
@@ -170,7 +170,7 @@ describe('workspace files routes', () => {
     const reply = await remoteApp.app.inject({
       method: 'POST',
       url: '/api/workspace/reveal',
-      headers: remoteHeaders(token),
+      headers: devTunnelHeaders(token),
       payload: { path: 'C:\\x.txt' },
     })
     expect(reply.statusCode).toBe(403)
@@ -182,7 +182,7 @@ describe('workspace files routes', () => {
     const token = await pairDevice(remoteApp)
     const reply = await remoteApp.app.inject({
       url: '/api/workspace/tabs/MDP-1/files',
-      headers: remoteHeaders(token),
+      headers: devTunnelHeaders(token),
     })
     expect(reply.statusCode).not.toBe(403)
   })

@@ -3,7 +3,6 @@ import { t } from '../i18n.js'
 import { SchedulesSection } from '../schedules/SchedulesSection.js'
 import { AzureDevOpsSection } from './AzureDevOpsSection.js'
 import { BackupSection } from './BackupSection.js'
-import { CloudflareSection } from './CloudflareSection.js'
 import { ConnectionsSection } from './ConnectionsSection.js'
 import { DevTunnelSection } from './DevTunnelSection.js'
 import { GeneralSection } from './GeneralSection.js'
@@ -180,19 +179,6 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
             </>
           ),
           status: (settings) => onOff(settings.config.devTunnel?.enabled === true),
-        },
-        {
-          id: 'cloudflare',
-          pcOnly: true,
-          title: 'Cloudflare',
-          keywords: 'tunnel cloudflared access jwt public host aud token device pair phone revoke',
-          render: (settings) => (
-            <>
-              <CloudflareSection settings={settings} />
-              <RemoteSection settings={settings} via="cloudflare" />
-            </>
-          ),
-          status: (settings) => onOff(settings.config.remote?.enabled === true),
         },
       ],
     },

@@ -18,7 +18,6 @@ const openApps: FastifyInstance[] = []
 beforeEach(() => {
   vi.stubEnv('WORKDAY_JIRA_API_TOKEN', '')
   vi.stubEnv('WORKDAY_HRM_API_KEY', '')
-  vi.stubEnv('WORKDAY_TUNNEL_TOKEN', '')
   vi.stubEnv('WORKDAY_ADO_PAT', '')
 })
 

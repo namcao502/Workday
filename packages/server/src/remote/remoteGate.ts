@@ -25,17 +25,19 @@ declare module 'fastify' {
   interface FastifyRequest {
     remoteDevice: StoredDevice | null // set by the gate; null for a local request
     isRemote: boolean
-    accessEmail: string | null // the Cloudflare Access identity of a remote request
     remoteOrigin: string | null // the Origin a remote request must carry; null for a local one
-    remoteIp: string | null // cf-connecting-ip through the tunnel, the socket address on the VPN
+    remoteIp: string | null // x-forwarded-for through the dev tunnel, the socket address on the VPN
     remoteVia: RemoteVia | null // which surface a remote request came through
   }
 }
 
 export const DEVICE_COOKIE = 'wd_device'
-const ACCESS_COOKIE = 'CF_Authorization'
-const ACCESS_HEADER = 'cf-access-jwt-assertion'
-const TUNNEL_HEADERS: readonly string[] = ['cf-ray', 'cf-connecting-ip', ACCESS_HEADER]
+// Cloudflare's headers: that way in is gone, so a request carrying them is refused like any unknown proxy.
+const CLOUDFLARE_HEADERS: readonly string[] = [
+  'cf-ray',
+  'cf-connecting-ip',
+  'cf-access-jwt-assertion',
+]
 const READ_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD'])
 const DEVICE_COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60
 
@@ -45,20 +47,17 @@ export function headerText(headers: IncomingHttpHeaders, name: string): string |
   return text === undefined || text === '' ? null : text
 }
 
-export type RequestKind = 'local' | 'cloudflare' | 'devTunnel' | 'proxied'
+export type RequestKind = 'local' | 'devTunnel' | 'proxied'
 
 // 'proxied' is a forwarded request that matches no known tunnel (a Dev Tunnel in its default mode rewrites
 // Host to localhost but still sends x-forwarded-*); the gate refuses it.
 export function classifyRequest(
   headers: IncomingHttpHeaders,
-  hosts: { readonly cloudflare: string | null; readonly devTunnel: string | null },
+  hosts: { readonly devTunnel: string | null },
 ): RequestKind {
   const host = (headers.host ?? '').toLowerCase().replace(/:\d+$/, '')
-  if (
-    TUNNEL_HEADERS.some((name) => headers[name] !== undefined) ||
-    (hosts.cloudflare !== null && host === hosts.cloudflare)
-  ) {
-    return 'cloudflare'
+  if (CLOUDFLARE_HEADERS.some((name) => headers[name] !== undefined)) {
+    return 'proxied'
   }
   if (hosts.devTunnel !== null && host === hosts.devTunnel) {
     return 'devTunnel'
@@ -125,29 +124,7 @@ function checkDevice(
   return undefined
 }
 
-async function checkTunnel(
-  request: FastifyRequest,
-  reply: FastifyReply,
-  remote: RemoteService,
-): Promise<FastifyReply | undefined> {
-  const config = remote.config
-  if (config === null || !config.enabled) {
-    return deny(reply, 403, 'remoteDisabled')
-  }
-  request.remoteOrigin = `https://${config.publicHost}`
-  request.remoteIp = headerText(request.headers, 'cf-connecting-ip')
-  request.remoteVia = 'cloudflare'
-  const jwt =
-    headerText(request.headers, ACCESS_HEADER) ?? readCookie(request.headers, ACCESS_COOKIE)
-  const identity = jwt === null ? null : await remote.verifyAccess(jwt)
-  if (identity === null) {
-    return deny(reply, 403, 'accessRequired')
-  }
-  request.accessEmail = identity.email
-  return checkDevice(request, reply, remote, request.remoteOrigin)
-}
-
-// Dev Tunnels signs the user in before the request arrives, so there is no Access JWT step.
+// Dev Tunnels signs the user in before the request arrives; the gate then needs a paired device.
 function checkDevTunnel(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -189,7 +166,7 @@ function checkVpn(
   return checkDevice(request, reply, remote, vpn.origin)
 }
 
-// Register after the Host check: every remote request needs Access, a paired device.
+// Register after the Host check: every remote request needs a paired device.
 export function registerRemoteGate(
   app: FastifyInstance,
   remote: RemoteService,
@@ -197,7 +174,6 @@ export function registerRemoteGate(
 ): void {
   app.decorateRequest('remoteDevice', null)
   app.decorateRequest('isRemote', false)
-  app.decorateRequest('accessEmail', null)
   app.decorateRequest('remoteOrigin', null)
   app.decorateRequest('remoteIp', null)
   app.decorateRequest('remoteVia', null)
@@ -208,19 +184,15 @@ export function registerRemoteGate(
       return checkVpn(request, reply, remote, surface)
     }
     const kind = classifyRequest(request.headers, {
-      cloudflare: remote.config?.publicHost ?? null,
       devTunnel: remote.devTunnelConfig?.publicHost ?? null,
     })
     if (kind === 'local') {
       return undefined
     }
     request.isRemote = true
-    if (kind === 'proxied') {
-      return deny(reply, 403, 'forbidden')
-    }
     return kind === 'devTunnel'
       ? checkDevTunnel(request, reply, remote)
-      : checkTunnel(request, reply, remote)
+      : deny(reply, 403, 'forbidden')
   })
 
   // Records the route pattern only: never the real URL or the body.

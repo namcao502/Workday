@@ -45,7 +45,7 @@ function setup(statusCode = 201, host: string | null = HOST) {
 }
 
 async function addDevice(store: DeviceStore, endpoint: string, hasPush: boolean): Promise<string> {
-  const { device } = await store.add(endpoint, NOW, null)
+  const { device } = await store.add(endpoint, NOW)
   await store.update(device.id, (current) => ({
     ...current,
     pushEnabled: hasPush,

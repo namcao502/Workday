@@ -1,4 +1,4 @@
-import type { DevTunnelConfig, RemoteConfig, VpnConfig, WorkdayConfig } from '@workday/core'
+import type { DevTunnelConfig, VpnConfig, WorkdayConfig } from '@workday/core'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect } from 'vitest'
@@ -6,25 +6,7 @@ import type { DevTunnelCli } from '../remote/devTunnelCli.js'
 import type { FirewallResult } from '../remote/firewall.js'
 import type { VpnSurface } from '../remote/remoteGate.js'
 import { DEFAULT_WORKSPACE, saveConfig } from '../config.js'
-import {
-  buildTestApp,
-  LOOPBACK_HEADERS,
-  newDataDir,
-  TEST_PORT,
-  VALID_ACCESS_JWT,
-  type TestApp,
-} from './testApp.js'
-
-export const PUBLIC_HOST = 'workday.example.com'
-export const PUBLIC_ORIGIN = `https://${PUBLIC_HOST}`
-
-export const ENABLED_REMOTE: RemoteConfig = {
-  enabled: true,
-  publicHost: PUBLIC_HOST,
-  accessTeamDomain: 'team.cloudflareaccess.com',
-  accessAud: 'aud-123',
-  cloudflaredPath: null,
-}
+import { buildTestApp, LOOPBACK_HEADERS, newDataDir, TEST_PORT, type TestApp } from './testApp.js'
 
 export const DEV_TUNNEL_HOST = 'abc123x-4870.asse.devtunnels.ms'
 export const DEV_TUNNEL_ORIGIN = `https://${DEV_TUNNEL_HOST}`
@@ -48,24 +30,12 @@ export function devTunnelHeaders(deviceToken?: string): Record<string, string> {
   }
 }
 
-// What the tunnel forwards: the public Host, a Cloudflare ray id and a valid Access JWT.
-export function remoteHeaders(deviceToken?: string): Record<string, string> {
-  return {
-    host: PUBLIC_HOST,
-    'cf-ray': 'ray-1',
-    'cf-connecting-ip': '203.0.113.7',
-    'cf-access-jwt-assertion': VALID_ACCESS_JWT,
-    origin: PUBLIC_ORIGIN,
-    ...(deviceToken === undefined ? {} : { cookie: `wd_device=${deviceToken}` }),
-  }
-}
-
+// The remote tests' default way in is the dev tunnel; devTunnel: null turns it off.
 export async function buildRemoteApp(
-  remote: RemoteConfig | null = ENABLED_REMOTE,
   options: {
     clientDist?: string
     vpn?: VpnConfig
-    devTunnel?: DevTunnelConfig
+    devTunnel?: DevTunnelConfig | null
     surface?: VpnSurface
     openFirewall?: (command: string) => Promise<FirewallResult>
     devTunnelCli?: (path: string) => DevTunnelCli
@@ -91,9 +61,8 @@ export async function buildRemoteApp(
     seasonCursor: true,
     language: 'en',
     jira: null,
-    remote,
     vpn: options.vpn ?? null,
-    devTunnel: options.devTunnel ?? null,
+    devTunnel: options.devTunnel === undefined ? ENABLED_DEV_TUNNEL : options.devTunnel,
     timesheet: { logTime: '18:00', hrm: null, tsc: null },
   }
   await saveConfig(dataDir, config)
@@ -121,7 +90,7 @@ export async function pairDevice(testApp: TestApp, name = 'iPhone'): Promise<str
   const submitted = await app.inject({
     method: 'POST',
     url: '/api/pair',
-    headers: remoteHeaders(),
+    headers: devTunnelHeaders(),
     payload: { code, name },
   })
   const { requestId } = submitted.json<{ requestId: string }>()
@@ -132,7 +101,7 @@ export async function pairDevice(testApp: TestApp, name = 'iPhone'): Promise<str
   })
   const status = await app.inject({
     url: `/api/pair/status?id=${requestId}`,
-    headers: remoteHeaders(),
+    headers: devTunnelHeaders(),
   })
   const cookie = String(status.headers['set-cookie'])
   const token = /^wd_device=([^;]+);/.exec(cookie)?.[1]

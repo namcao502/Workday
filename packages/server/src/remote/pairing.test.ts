@@ -6,7 +6,7 @@ import { DeviceStore } from './deviceStore.js'
 import { Pairing, type PairingRequest } from './pairing.js'
 
 const NOW = new Date('2026-11-10T08:00:00.000Z')
-const PHONE = { email: 'me@example.com', ip: '172.16.1.2' }
+const PHONE = { ip: '172.16.1.2' }
 
 function minutesLater(minutes: number): Date {
   return new Date(NOW.getTime() + minutes * 60_000)
@@ -32,7 +32,6 @@ describe('Pairing', () => {
 
     expect(request.name).toBe('iPhone')
     expect(request.ip).toBe('172.16.1.2')
-    expect(request.email).toBe('me@example.com')
     expect(pairing.pending).toEqual(request)
     expect(code).toMatch(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/)
   })

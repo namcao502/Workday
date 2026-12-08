@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildTestApp, LOOPBACK_HEADERS, type TestApp } from '../testing/testApp.js'
-import { buildRemoteApp, pairDevice, remoteHeaders } from '../testing/remoteTestApp.js'
+import { buildRemoteApp, pairDevice, devTunnelHeaders } from '../testing/remoteTestApp.js'
 
 const openApps: FastifyInstance[] = []
 
@@ -148,7 +148,7 @@ describe('presence route', () => {
     const reply = await remote.app.inject({
       method: 'POST',
       url: '/api/presence',
-      headers: remoteHeaders(device),
+      headers: devTunnelHeaders(device),
       payload: { idleSeconds: 1, locked: false },
     })
     expect(reply.statusCode).toBe(403)

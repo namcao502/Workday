@@ -32,7 +32,6 @@ const CODES: readonly AppError['code'][] = [
   'hrmRejected',
   'hrmUnreachable',
   'remoteDisabled',
-  'accessRequired',
   'notPaired',
   'forbidden',
   'pairingClosed',

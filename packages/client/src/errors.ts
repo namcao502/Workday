@@ -51,8 +51,6 @@ export function errorText(error: AppError): string {
       return t('app.theWindowsFirewallPromptWasCancelled')
     case 'firewallFailed':
       return t('app.theFirewallRuleCouldNotBe')
-    case 'accessRequired':
-      return t('app.signInThroughCloudflareAccessFirst')
     case 'notPaired':
       return t('app.thisDeviceIsNotPairedYet')
     case 'localOnly':

@@ -25,7 +25,6 @@ import {
   type NoticeRouting,
   type NoticeTopic,
   type DevTunnelConfig,
-  type RemoteConfig,
   type StatusFlow,
   type SuggestionsConfig,
   type TeamsConfig,
@@ -47,7 +46,6 @@ import {
 export interface Secrets {
   readonly jiraApiToken: string | null
   readonly hrmApiKey: string | null
-  readonly tunnelToken: string | null
   readonly vapidPrivateKey: string | null
   readonly adoPat: string | null
 }
@@ -57,14 +55,8 @@ type SecretName = keyof Secrets
 export const NO_SECRETS: Secrets = {
   jiraApiToken: null,
   hrmApiKey: null,
-  tunnelToken: null,
   vapidPrivateKey: null,
   adoPat: null,
-}
-
-export interface TunnelToken {
-  readonly token: string | null
-  readonly source: 'env' | 'file' | null
 }
 
 export interface JiraToken {
@@ -86,7 +78,6 @@ export interface HrmKey {
 
 export const TOKEN_ENVIRONMENT_VARIABLE = 'WORKDAY_JIRA_API_TOKEN'
 export const HRM_KEY_ENVIRONMENT_VARIABLE = 'WORKDAY_HRM_API_KEY'
-const TUNNEL_TOKEN_ENVIRONMENT_VARIABLE = 'WORKDAY_TUNNEL_TOKEN'
 export const ADO_PAT_ENVIRONMENT_VARIABLE = 'WORKDAY_ADO_PAT'
 const GRAPH_TOKEN_ENVIRONMENT_VARIABLE = 'WORKDAY_MS_GRAPH_TOKEN'
 const DEFAULT_POLL_MINUTES = 5
@@ -435,7 +426,6 @@ export function parseConfig(raw: unknown): WorkdayConfig | null {
     language: raw['language'] === 'vi' ? 'vi' : 'en',
     jira: parseJira(raw['jira']),
     timesheet: parseTimesheet(raw['timesheet']),
-    remote: parseRemote(raw['remote']),
     vpn: parseVpn(raw['vpn'], port),
     devTunnel: parseDevTunnel(raw['devTunnel']),
     workspace: parseWorkspace(raw['workspace']),
@@ -460,34 +450,6 @@ export function parseWorkspace(raw: unknown): WorkspaceConfig {
     autoStartTickets: raw['autoStartTickets'] !== false,
     claudeExecutable: textOrNull(raw['claudeExecutable']),
     localOnlyPaths: stringList(raw['localOnlyPaths']).filter((path) => path !== ''),
-  }
-}
-
-// All three values are required; a pasted URL is reduced to its host.
-export function parseRemote(raw: unknown): RemoteConfig | null {
-  if (!isRecord(raw)) {
-    return null
-  }
-  const publicHost = textOrNull(raw['publicHost'])
-    ?.toLowerCase()
-    .replace(/^https?:\/\//, '')
-    .replace(/\/+$/, '')
-  const accessTeamDomain = textOrNull(raw['accessTeamDomain'])
-  const accessAud = textOrNull(raw['accessAud'])
-  if (
-    publicHost === undefined ||
-    publicHost === '' ||
-    accessTeamDomain === null ||
-    accessAud === null
-  ) {
-    return null
-  }
-  return {
-    enabled: raw['enabled'] === true,
-    publicHost,
-    accessTeamDomain,
-    accessAud,
-    cloudflaredPath: textOrNull(raw['cloudflaredPath']),
   }
 }
 
@@ -568,7 +530,6 @@ const DEFAULT_CONFIG: WorkdayConfig = {
   language: 'en',
   jira: null,
   timesheet: { logTime: DEFAULT_LOG_TIME, hrm: null, tsc: null },
-  remote: null,
   vpn: null,
   devTunnel: null,
   workspace: DEFAULT_WORKSPACE,
@@ -609,7 +570,6 @@ function sealSecrets(key: Buffer, secrets: Secrets): Record<SecretName, string |
   return {
     jiraApiToken: seal(secrets.jiraApiToken),
     hrmApiKey: seal(secrets.hrmApiKey),
-    tunnelToken: seal(secrets.tunnelToken),
     vapidPrivateKey: seal(secrets.vapidPrivateKey),
     adoPat: seal(secrets.adoPat),
   }
@@ -624,7 +584,6 @@ export interface FileSecretsRead {
 const SECRET_NAMES: readonly SecretName[] = [
   'jiraApiToken',
   'hrmApiKey',
-  'tunnelToken',
   'vapidPrivateKey',
   'adoPat',
 ]
@@ -648,7 +607,6 @@ function openFileSecrets(raw: unknown, key: Buffer): FileSecretsRead | null {
   const secrets: Secrets = {
     jiraApiToken: read('jiraApiToken'),
     hrmApiKey: read('hrmApiKey'),
-    tunnelToken: read('tunnelToken'),
     vapidPrivateKey: read('vapidPrivateKey'),
     adoPat: read('adoPat'),
   }
@@ -743,21 +701,10 @@ export function loadGraphTokenOverride(): string | null {
   return textOrNull(process.env[GRAPH_TOKEN_ENVIRONMENT_VARIABLE])
 }
 
-// The environment variable wins over secrets.json.
-export function loadTunnelToken(dataDir: string): TunnelToken {
-  const environmentToken = textOrNull(process.env[TUNNEL_TOKEN_ENVIRONMENT_VARIABLE])
-  if (environmentToken !== null) {
-    return { token: environmentToken, source: 'env' }
-  }
-  const fileToken = readFileSecrets(dataDir).tunnelToken
-  return { token: fileToken, source: fileToken === null ? null : 'file' }
-}
-
 export function loadSecrets(dataDir: string): Secrets {
   return {
     jiraApiToken: loadJiraToken(dataDir).token,
     hrmApiKey: loadHrmKey(dataDir).key,
-    tunnelToken: loadTunnelToken(dataDir).token,
     vapidPrivateKey: readFileSecrets(dataDir).vapidPrivateKey,
     adoPat: loadAdoPat(dataDir).pat,
   }

@@ -31,7 +31,6 @@ export function settingsView(overrides: Partial<SettingsView> = {}): SettingsVie
       language: 'en',
       jira: null,
       timesheet: { logTime: '18:00', hrm: null, tsc: null },
-      remote: null,
       vpn: null,
       devTunnel: null,
       workspace: {
@@ -51,7 +50,6 @@ export function settingsView(overrides: Partial<SettingsView> = {}): SettingsVie
     },
     jiraTokenSource: null,
     hrmKeySource: null,
-    tunnelTokenSource: null,
     adoPatSource: null,
     ...overrides,
   }
@@ -103,7 +101,6 @@ export function remoteDevice(overrides: Partial<RemoteDevice> = {}): RemoteDevic
   return {
     id: 'd1',
     name: 'iPhone',
-    email: 'me@example.com',
     via: null,
     pushEnabled: false,
     hasPushSubscription: false,

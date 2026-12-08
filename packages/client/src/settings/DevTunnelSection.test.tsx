@@ -29,8 +29,6 @@ const TUNNEL: DevTunnelConfig = {
 
 function status(devTunnel: DevTunnelStatusView): RemoteStatusView {
   return {
-    tunnel: 'off',
-    tunnelDetail: null,
     devices: [],
     pairing: { code: null, expiresAt: null, pending: null },
     activity: [],

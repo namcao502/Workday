@@ -19,9 +19,6 @@ import { FakeTeams } from './fakeTeams.js'
 
 export const TEST_PORT = 4870
 export const LOOPBACK_HEADERS = { host: `127.0.0.1:${String(TEST_PORT)}` }
-// The fake Access verifier accepts only this JWT.
-export const VALID_ACCESS_JWT = 'valid-access-jwt'
-export const ACCESS_EMAIL = 'me@example.com'
 
 export interface TrackerCall {
   readonly jira: JiraConfig
@@ -177,19 +174,15 @@ export async function buildTestApp(
         schedulerStops.count += 1
       },
     },
-    createAccessVerifier: () => ({
-      verify: (token) =>
-        Promise.resolve(token === VALID_ACCESS_JWT ? { email: ACCESS_EMAIL } : null),
-    }),
-    // Never reaches a real push service or cloudflared.
+    // Never reaches a real push service.
     sendPush: (subscription, payload) => {
       pushes.push({ endpoint: subscription.endpoint, payload })
       return Promise.resolve({ statusCode: 201 })
     },
-    // A dev tunnel host stays quiet; a test must never start cloudflared.
+    // A dev tunnel host stays quiet; nothing else may be started.
     spawnTunnel: (_path, args) => {
       if (args[0] !== 'host') {
-        throw new Error('A test must not start cloudflared')
+        throw new Error('A test may start only a quiet dev tunnel host')
       }
       return new QuietProcess()
     },

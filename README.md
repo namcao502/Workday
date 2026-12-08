@@ -3,7 +3,7 @@
 A local web app that keeps a developer's day in one window: the Jira tickets, their pull requests, a Claude Code
 session per ticket, the Teams threads about them, and the daily work log to HRM and the TSC sheet. It runs on your
 own machine, listens on 127.0.0.1 only, and comes with a Windows desktop shell (tray, notifications, auto-start). A
-paired phone can reach it over a VPN or a Cloudflare tunnel.
+paired phone can reach it over a VPN or a Microsoft Dev Tunnel.
 
 - [Features](#features)
 - [Requirements](#requirements)
@@ -125,7 +125,6 @@ All of these are optional overrides; secrets normally live in `secrets.json`, sa
 | `WORKDAY_JIRA_API_TOKEN` | Jira API token; wins over the saved one and locks its box in Settings             |
 | `WORKDAY_HRM_API_KEY`    | HRM API key, the same way                                                         |
 | `WORKDAY_ADO_PAT`        | Azure DevOps personal access token                                                |
-| `WORKDAY_TUNNEL_TOKEN`   | Cloudflare tunnel token                                                           |
 | `WORKDAY_MASTER_KEY`     | base64 key for `secrets.json`; wins over `master.key` in the data dir             |
 | `WORKDAY_MS_GRAPH_TOKEN` | a Microsoft Graph token that replaces the TSC sign-in (a machine with no display) |
 | `WORKDAY_PORT`           | the port, over `config.json`                                                      |
@@ -178,7 +177,8 @@ and both only for a device you paired:
 - **VPN**: an HTTPS listener on the PC's VPN address (default port 8443) that accepts only the allowed IP ranges.
   The PC makes its own certificate authority; the phone installs it once from a plain-HTTP setup page (port 8444,
   open only while pairing). Settings can open the Windows firewall for both ports.
-- **Cloudflare**: a Cloudflare tunnel with Cloudflare Access in front; every request must carry a valid Access JWT.
+- **Dev Tunnels**: a Microsoft Dev Tunnel hosted by the `devtunnel` CLI, which signs you in before a request arrives;
+  Settings can sign in and create the tunnel.
 
 Both can run together. Pairing shows a QR code; the phone then gets the full app (installable as a web app) and can
 receive push notifications. **Settings > Remote access > Devices** lists the paired devices, their activity, and
@@ -321,7 +321,7 @@ Inside each package, code is grouped by feature: `server/src/jira`, `hrm`, `tsc`
 - **Thin events.** The WebSocket (`/api/events`) only says what changed; the client refetches it through React Query.
 - **No display text from the server.** Errors are codes; the client translates them.
 - **Security.** The server rejects a foreign `Host` or WebSocket `Origin` (DNS rebinding). A remote request needs a
-  paired device, plus a valid Cloudflare Access JWT over the tunnel or an allowed IP range over the VPN. A saved
+  paired device, coming through the configured Dev Tunnel host or from an allowed IP range over the VPN. A saved
   secret is only ever sent to the URL it was saved for.
 - **Claude.** Each Workspace session is an Agent SDK session; permission, question and plan prompts come through
   `canUseTool` and wait in the UI. The chat history is read from Claude's own transcript.

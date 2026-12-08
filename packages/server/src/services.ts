@@ -9,7 +9,6 @@ import type {
   PullRequests,
   SheetLog,
   TicketTracker,
-  RemoteConfig,
   TscConfig,
   WorkdayConfig,
 } from '@workday/core'
@@ -33,7 +32,6 @@ import type { SchedulesSource } from './schedules/schedulesView.js'
 import { loadScanState } from './schedules/scanStore.js'
 import { PrService } from './prs/prService.js'
 import { loadPrState, savePrState } from './prs/prStore.js'
-import type { AccessTokenVerifier } from './remote/accessJwt.js'
 import { RemoteService } from './remote/remoteService.js'
 import type { SendPush } from './remote/pushService.js'
 import type { DevTunnelCli } from './remote/devTunnelCli.js'
@@ -94,9 +92,7 @@ export interface ServicesOptions {
   readonly teamsScheduler?: Scheduler
   // Tests pass their own; by default a LogScheduler fires the timesheet's daily run.
   readonly logScheduler?: LogTimer
-  // Tests pass their own; by default the real Cloudflare Access verifier.
-  readonly createAccessVerifier?: (remote: RemoteConfig) => AccessTokenVerifier
-  // Tests pass their own; by default web-push and a real cloudflared process.
+  // Tests pass their own; by default web-push and a real devtunnel process.
   readonly sendPush?: SendPush
   readonly spawnTunnel?: SpawnTunnel
   readonly devTunnelCli?: (path: string) => DevTunnelCli
@@ -162,9 +158,6 @@ export function createServices(options: ServicesOptions): Services {
     dataDir,
     events,
     now: () => new Date(),
-    ...(options.createAccessVerifier === undefined
-      ? {}
-      : { createVerifier: options.createAccessVerifier }),
     ...(options.sendPush === undefined ? {} : { sendPush: options.sendPush }),
     localOrigin: options.localOrigin,
     ...(options.spawnTunnel === undefined ? {} : { spawnTunnel: options.spawnTunnel }),

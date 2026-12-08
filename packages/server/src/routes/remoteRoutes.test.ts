@@ -6,11 +6,11 @@ import type { DevTunnelCli } from '../remote/devTunnelCli.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   buildRemoteApp,
-  ENABLED_REMOTE,
+  ENABLED_DEV_TUNNEL,
   pairDevice,
-  remoteHeaders,
+  devTunnelHeaders,
 } from '../testing/remoteTestApp.js'
-import { ACCESS_EMAIL, LOOPBACK_HEADERS, type TestApp } from '../testing/testApp.js'
+import { LOOPBACK_HEADERS, type TestApp } from '../testing/testApp.js'
 
 const openApps: FastifyInstance[] = []
 
@@ -43,18 +43,18 @@ describe('remote routes', () => {
     const wrong = await app.inject({
       method: 'POST',
       url: '/api/pair',
-      headers: remoteHeaders(),
+      headers: devTunnelHeaders(),
       payload: { code: 'ZZZZZZ', name: 'iPhone' },
     })
     const submitted = await app.inject({
       method: 'POST',
       url: '/api/pair',
-      headers: remoteHeaders(),
+      headers: devTunnelHeaders(),
       payload: { code, name: 'iPhone' },
     })
     const { requestId } = submitted.json<{ requestId: string }>()
     const statusUrl = `/api/pair/status?id=${requestId}`
-    const waiting = await app.inject({ url: statusUrl, headers: remoteHeaders() })
+    const waiting = await app.inject({ url: statusUrl, headers: devTunnelHeaders() })
     const pending = (await remoteStatus(testApp)).pairing.pending
 
     await app.inject({
@@ -62,8 +62,8 @@ describe('remote routes', () => {
       url: '/api/remote/pairing/approve',
       headers: LOOPBACK_HEADERS,
     })
-    const approved = await app.inject({ url: statusUrl, headers: remoteHeaders() })
-    const again = await app.inject({ url: statusUrl, headers: remoteHeaders() })
+    const approved = await app.inject({ url: statusUrl, headers: devTunnelHeaders() })
+    const again = await app.inject({ url: statusUrl, headers: devTunnelHeaders() })
 
     expect(wrong.statusCode).toBe(409)
     expect(wrong.json()).toEqual({ ok: false, error: { code: 'wrongCode' } })
@@ -71,9 +71,8 @@ describe('remote routes', () => {
     expect(waiting.headers['set-cookie']).toBeUndefined()
     expect(pending).toMatchObject({
       name: 'iPhone',
-      email: ACCESS_EMAIL,
-      ip: '203.0.113.7',
-      via: 'cloudflare',
+      ip: '203.0.113.9',
+      via: 'devTunnel',
     })
     expect(approved.json()).toEqual({ status: 'approved' })
     expect(approved.headers['cache-control']).toBe('no-store')
@@ -84,7 +83,7 @@ describe('remote routes', () => {
     )
     expect(again.headers['set-cookie']).toBeUndefined()
     const token = /^wd_device=([^;]+);/.exec(cookie)?.[1] ?? ''
-    const me = await app.inject({ url: '/api/me', headers: remoteHeaders(token) })
+    const me = await app.inject({ url: '/api/me', headers: devTunnelHeaders(token) })
     expect(me.json()).toMatchObject({ mode: 'remote', device: { name: 'iPhone' } })
     expect(JSON.stringify(me.json())).not.toContain('tokenHash')
   })
@@ -98,7 +97,7 @@ describe('remote routes', () => {
     await testApp.app.inject({
       method: 'POST',
       url: '/api/timesheet/week',
-      headers: remoteHeaders(token),
+      headers: devTunnelHeaders(token),
       payload,
     })
     await testApp.app.inject({
@@ -118,7 +117,7 @@ describe('remote routes', () => {
     const testApp = await remoteApp()
     const token = await pairDevice(testApp)
     const { id } = (await remoteStatus(testApp)).devices[0] ?? { id: '' }
-    const socket = await testApp.app.injectWS('/api/events', { headers: remoteHeaders(token) })
+    const socket = await testApp.app.injectWS('/api/events', { headers: devTunnelHeaders(token) })
     const closed = new Promise<number>((resolve) => {
       socket.on('close', resolve)
     })
@@ -131,7 +130,7 @@ describe('remote routes', () => {
 
     expect(revoked.json<RemoteStatusView>().devices).toEqual([])
     expect(await closed).toBe(1008)
-    const after = await testApp.app.inject({ url: '/api/board', headers: remoteHeaders(token) })
+    const after = await testApp.app.inject({ url: '/api/board', headers: devTunnelHeaders(token) })
     expect(after.statusCode).toBe(401)
   })
 
@@ -139,7 +138,7 @@ describe('remote routes', () => {
     const testApp = await remoteApp()
     const token = await pairDevice(testApp)
     const { id } = (await remoteStatus(testApp)).devices[0] ?? { id: '' }
-    const socket = await testApp.app.injectWS('/api/events', { headers: remoteHeaders(token) })
+    const socket = await testApp.app.injectWS('/api/events', { headers: devTunnelHeaders(token) })
     let closed = false
     socket.on('close', () => {
       closed = true
@@ -157,7 +156,7 @@ describe('remote routes', () => {
       pushEnabled: true,
     })
     expect(closed).toBe(false)
-    const board = await testApp.app.inject({ url: '/api/board', headers: remoteHeaders(token) })
+    const board = await testApp.app.inject({ url: '/api/board', headers: devTunnelHeaders(token) })
     expect(board.statusCode).toBe(200)
     socket.terminate()
   })
@@ -169,7 +168,7 @@ describe('remote routes', () => {
     await testApp.app.inject({
       method: 'POST',
       url: '/api/timesheet/queue',
-      headers: remoteHeaders(token),
+      headers: devTunnelHeaders(token),
       payload: { date: '2026-11-10', tickets: ['SECRET-42'], minutes: null },
     })
 
@@ -191,11 +190,11 @@ describe('remote routes', () => {
     const testApp = await remoteApp()
     const token = await pairDevice(testApp)
 
-    const reply = await testApp.app.inject({ url: '/api/remote', headers: remoteHeaders(token) })
+    const reply = await testApp.app.inject({ url: '/api/remote', headers: devTunnelHeaders(token) })
     const pairing = await testApp.app.inject({
       method: 'POST',
       url: '/api/remote/pairing',
-      headers: remoteHeaders(token),
+      headers: devTunnelHeaders(token),
     })
 
     expect(reply.statusCode).toBe(200)
@@ -207,7 +206,7 @@ describe('remote routes', () => {
     const testApp = await remoteApp()
     const token = await pairDevice(testApp)
     const remoteSocket = await testApp.app.injectWS('/api/events', {
-      headers: remoteHeaders(token),
+      headers: devTunnelHeaders(token),
     })
     const localSocket = await testApp.app.injectWS('/api/events', { headers: LOOPBACK_HEADERS })
     const closed = new Promise<number>((resolve) => {
@@ -218,7 +217,7 @@ describe('remote routes', () => {
       method: 'PUT',
       url: '/api/settings',
       headers: LOOPBACK_HEADERS,
-      payload: { remote: { ...ENABLED_REMOTE, enabled: false } },
+      payload: { devTunnel: { ...ENABLED_DEV_TUNNEL, enabled: false } },
     })
 
     expect(saved.statusCode).toBe(200)
@@ -238,7 +237,7 @@ describe('remote routes', () => {
 
     async function firewallApp(vpn?: VpnConfig) {
       const commands: string[] = []
-      const testApp = await buildRemoteApp(ENABLED_REMOTE, {
+      const testApp = await buildRemoteApp({
         ...(vpn === undefined ? {} : { vpn }),
         openFirewall: (command) => {
           commands.push(command)
@@ -286,7 +285,7 @@ describe('remote routes', () => {
       const reply = await testApp.app.inject({
         method: 'POST',
         url: '/api/remote/firewall',
-        headers: remoteHeaders(token),
+        headers: devTunnelHeaders(token),
       })
 
       expect(reply.statusCode).toBe(403)
@@ -296,7 +295,8 @@ describe('remote routes', () => {
 
   describe('dev tunnel', () => {
     async function devTunnelApp(stdout: string | null) {
-      const testApp = await buildRemoteApp(ENABLED_REMOTE, {
+      const testApp = await buildRemoteApp({
+        devTunnel: null,
         ...(stdout === null
           ? {}
           : {

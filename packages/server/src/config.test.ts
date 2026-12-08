@@ -12,7 +12,6 @@ import {
   loadAdoPat,
   loadHrmKey,
   loadSecrets,
-  loadTunnelToken,
   NO_SECRETS,
   parseDevTunnel,
   parseVpn,
@@ -52,7 +51,6 @@ describe('loadConfig', () => {
       seasonCursor: true,
       language: 'en',
       jira: null,
-      remote: null,
       vpn: null,
       devTunnel: null,
       workspace: DEFAULT_WORKSPACE,
@@ -152,12 +150,10 @@ describe('secrets', () => {
   it('has no token by default', () => {
     vi.stubEnv('WORKDAY_JIRA_API_TOKEN', '')
     vi.stubEnv('WORKDAY_HRM_API_KEY', '')
-    vi.stubEnv('WORKDAY_TUNNEL_TOKEN', '')
     vi.stubEnv('WORKDAY_ADO_PAT', '')
     expect(loadSecrets(directory)).toEqual({
       jiraApiToken: null,
       hrmApiKey: null,
-      tunnelToken: null,
       vapidPrivateKey: null,
       adoPat: null,
     })
@@ -181,12 +177,12 @@ describe('secrets', () => {
   })
 
   it('saveSecrets never writes a plain value', async () => {
-    await saveSecrets(directory, { ...NO_SECRETS, jiraApiToken: 'visible', tunnelToken: 'tt' })
+    await saveSecrets(directory, { ...NO_SECRETS, jiraApiToken: 'visible', adoPat: 'pat' })
     const text = readFileSync(join(directory, 'secrets.json'), 'utf8')
     expect(text).not.toContain('visible')
     expect(text).toContain('enc:v1:')
     expect(readFileSecrets(directory).jiraApiToken).toBe('visible')
-    expect(readFileSecrets(directory).tunnelToken).toBe('tt')
+    expect(readFileSecrets(directory).adoPat).toBe('pat')
   })
 
   it('a plain-text secrets.json is rewritten sealed on load', () => {
@@ -203,51 +199,27 @@ describe('secrets', () => {
     rmSync(join(directory, 'master.key'))
     expect(readFileSecrets(directory).hrmApiKey).toBeNull()
   })
-
-  it('the tunnel token from the environment wins over secrets.json', async () => {
-    await saveSecrets(directory, { ...NO_SECRETS, tunnelToken: 'from-file' })
-    vi.stubEnv('WORKDAY_TUNNEL_TOKEN', '')
-    expect(loadTunnelToken(directory)).toEqual({ token: 'from-file', source: 'file' })
-    vi.stubEnv('WORKDAY_TUNNEL_TOKEN', 'from-env')
-    expect(loadTunnelToken(directory)).toEqual({ token: 'from-env', source: 'env' })
-  })
 })
 
-describe('remote config', () => {
-  const REMOTE = {
-    enabled: true,
-    publicHost: 'workday.example.com',
-    accessTeamDomain: 'team.cloudflareaccess.com',
-    accessAud: 'aud123',
-  }
-
-  it('a remote config without accessAud loads as null', () => {
-    writeConfig({ remote: { ...REMOTE, accessAud: '' } })
-    expect(loadConfig(directory).remote).toBeNull()
+describe('a config from before Cloudflare was dropped', () => {
+  it('loads without its remote block and saves without it', async () => {
+    const remote = { enabled: true, publicHost: 'workday.example.com', accessAud: 'aud123' }
+    writeConfig({ remote, port: 4999 })
+    const loaded = loadConfig(directory)
+    expect(loaded.port).toBe(4999)
+    expect(loaded).not.toHaveProperty('remote')
+    await saveConfig(directory, loaded)
+    expect(readFileSync(join(directory, 'config.json'), 'utf8')).not.toContain('publicHost')
   })
 
-  it('publicHost drops the scheme and trailing slash', () => {
-    writeConfig({ remote: { ...REMOTE, publicHost: 'https://Workday.Example.com/' } })
-    expect(loadConfig(directory).remote).toEqual({
-      ...REMOTE,
-      cloudflaredPath: null,
-    })
-  })
-
-  it('enabled defaults to false', () => {
-    writeConfig({ remote: { ...REMOTE, enabled: undefined, cloudflaredPath: 'C:\\cf.exe' } })
-    const remote = loadConfig(directory).remote
-    expect(remote?.enabled).toBe(false)
-    expect(remote?.cloudflaredPath).toBe('C:\\cf.exe')
+  it('a secrets.json still holding a tunnel token loads its other secrets', () => {
+    writeFileSync(
+      join(directory, 'secrets.json'),
+      JSON.stringify({ tunnelToken: 'old', hrmApiKey: 'key' }),
+    )
+    expect(readFileSecrets(directory)).toEqual({ ...NO_SECRETS, hrmApiKey: 'key' })
   })
 })
-
-const REMOTE_FOR_VPN = {
-  enabled: true,
-  publicHost: 'workday.example.com',
-  accessTeamDomain: 'team.cloudflareaccess.com',
-  accessAud: 'aud123',
-}
 
 describe('vpn config', () => {
   const VPN = { enabled: true, address: '10.20.30.40', allowedRanges: ['10.20.0.0/16'] }
@@ -286,14 +258,11 @@ describe('vpn config', () => {
     expect(loadConfig(directory).vpn?.enabled).toBe(false)
   })
 
-  it('a saved Cloudflare remote config reads back unchanged next to vpn', async () => {
-    const remote = { ...REMOTE_FOR_VPN }
-    writeConfig({ remote, vpn: VPN })
+  it('a saved vpn config reads back unchanged', async () => {
+    writeConfig({ vpn: VPN })
     const loaded = loadConfig(directory)
     await saveConfig(directory, loaded)
-    const reloaded = loadConfig(directory)
-    expect(reloaded.remote).toEqual({ ...remote, cloudflaredPath: null })
-    expect(reloaded.vpn).toEqual(loaded.vpn)
+    expect(loadConfig(directory).vpn).toEqual(loaded.vpn)
   })
 })
 

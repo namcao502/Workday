@@ -5,16 +5,13 @@ import {
   type DevTunnelStatusView,
   type PairingView,
   type PushSubscriptionJson,
-  type RemoteConfig,
   type RemoteDevice,
   type RemoteStatusView,
   type RemoteVia,
   type VpnConfig,
   type VpnStatusView,
 } from '@workday/core'
-import { loadTunnelToken } from '../config.js'
 import type { EventHub } from '../events.js'
-import { AccessVerifier, type AccessIdentity, type AccessTokenVerifier } from './accessJwt.js'
 import { ActivityLog } from './activityLog.js'
 import { DeviceStore, type StoredDevice } from './deviceStore.js'
 import { Pairing, type PairingIdentity, type SubmitResult } from './pairing.js'
@@ -43,15 +40,12 @@ export interface RemoteServiceDeps {
   readonly dataDir: string
   readonly events: EventHub
   readonly now: () => Date
-  // Tests pass their own; by default the real Cloudflare Access verifier.
-  readonly createVerifier?: (remote: RemoteConfig) => AccessTokenVerifier
-  // Tests pass their own; by default web-push, cloudflared and the token from env or secrets.json.
+  // Tests pass their own; by default web-push and the real devtunnel process.
   readonly sendPush?: SendPush
   readonly localOrigin?: string | undefined // the app's origin on this PC, for local push links
   readonly spawnTunnel?: SpawnTunnel
   // Tests pass a fake; by default the real devtunnel at the resolved path.
   readonly devTunnelCli?: (path: string) => DevTunnelCli
-  readonly loadTunnelToken?: () => string | null
   readonly logError?: (message: string, error: unknown) => void
 }
 
@@ -72,12 +66,8 @@ function isIdle(device: StoredDevice, now: Date): boolean {
 }
 
 export function toRemoteDevice(device: StoredDevice): RemoteDevice {
-  const { id, name, email, via, pushEnabled, hasPushSubscription, createdAt, lastSeenAt } = device
-  return { id, name, email, via, pushEnabled, hasPushSubscription, createdAt, lastSeenAt }
-}
-
-function createAccessVerifier(remote: RemoteConfig): AccessTokenVerifier {
-  return new AccessVerifier({ teamDomain: remote.accessTeamDomain, aud: remote.accessAud })
+  const { id, name, via, pushEnabled, hasPushSubscription, createdAt, lastSeenAt } = device
+  return { id, name, via, pushEnabled, hasPushSubscription, createdAt, lastSeenAt }
 }
 
 const VPN_OFF: VpnStatusView = {
@@ -87,11 +77,6 @@ const VPN_OFF: VpnStatusView = {
   httpsUrl: null,
   setupUrl: null,
   caFingerprint: null,
-}
-
-interface TunnelTarget {
-  readonly path: string
-  readonly token: string
 }
 
 interface DevTunnelTarget {
@@ -117,13 +102,10 @@ function devTunnelCommand(path: string, tunnelId: string): TunnelCommand {
   }
 }
 
-// Owns the paired devices, the pairing window, the activity log, the Access verifier, push and the tunnel.
+// Owns the paired devices, the pairing window, the activity log, push, the dev tunnel and the VPN listener.
 export class RemoteService {
-  private remote: RemoteConfig | null = null
   private vpn: VpnConfig | null = null
   private devTunnel: DevTunnelConfig | null = null
-  private verifier: AccessTokenVerifier | null = null
-  private tunnelTarget: TunnelTarget | null = null
   private devTunnelTarget: DevTunnelTarget | null = null
   // What the CLI last said; the CLI never runs on a status read.
   private devTunnelCliFound = false
@@ -136,7 +118,6 @@ export class RemoteService {
   private readonly store: DeviceStore
   private readonly pairing: Pairing
   private readonly activity: ActivityLog
-  private readonly tunnel: TunnelSupervisor
   private readonly devTunnelHost: TunnelSupervisor
   readonly push: PushService
 
@@ -144,12 +125,6 @@ export class RemoteService {
     this.store = new DeviceStore(join(deps.dataDir, DEVICES_FILE))
     this.pairing = new Pairing(this.store)
     this.activity = new ActivityLog(join(deps.dataDir, ACTIVITY_FILE))
-    this.tunnel = new TunnelSupervisor({
-      ...(deps.spawnTunnel === undefined ? {} : { spawn: deps.spawnTunnel }),
-      onChange: () => {
-        this.changed()
-      },
-    })
     this.devTunnelHost = new TunnelSupervisor({
       ...(deps.spawnTunnel === undefined ? {} : { spawn: deps.spawnTunnel }),
       onChange: () => {
@@ -170,10 +145,6 @@ export class RemoteService {
       ...(deps.sendPush === undefined ? {} : { send: deps.sendPush }),
       ...(deps.logError === undefined ? {} : { logError: deps.logError }),
     })
-  }
-
-  get config(): RemoteConfig | null {
-    return this.remote
   }
 
   get vpnConfig(): VpnConfig | null {
@@ -277,35 +248,11 @@ export class RemoteService {
     this.applyLan(this.vpn)
   }
 
-  // The verifier is rebuilt only when the team or aud changes, so its certs cache survives other edits.
-  configure(remote: RemoteConfig | null): void {
-    const previous = this.remote
-    this.remote = remote
-    if (remote === null || !remote.enabled) {
-      this.deps.events.closeAllDevices()
-    }
-    if (remote === null) {
-      this.verifier = null
-    } else if (
-      this.verifier === null ||
-      previous?.accessTeamDomain !== remote.accessTeamDomain ||
-      previous.accessAud !== remote.accessAud
-    ) {
-      this.verifier = (this.deps.createVerifier ?? createAccessVerifier)(remote)
-    }
-    this.applyTunnel(remote)
-  }
-
   // Waits for the tunnel process to exit; called when the server shuts down.
   async shutdown(): Promise<void> {
-    this.tunnelTarget = null
     this.devTunnelTarget = null
     this.stopSetupWatch()
-    await Promise.all([this.tunnel.stop(), this.devTunnelHost.stop()])
-  }
-
-  async verifyAccess(token: string): Promise<AccessIdentity | null> {
-    return this.verifier === null ? null : this.verifier.verify(token)
+    await this.devTunnelHost.stop()
   }
 
   findDevice(token: string): StoredDevice | null {
@@ -345,10 +292,7 @@ export class RemoteService {
   }
 
   status(): RemoteStatusView {
-    const tunnel = this.tunnel.status()
     return {
-      tunnel: tunnel.state,
-      tunnelDetail: tunnel.detail,
       devices: this.store.list().map(toRemoteDevice),
       pairing: this.pairing.view(this.deps.now()),
       activity: this.activity.latest(ACTIVITY_SHOWN),
@@ -470,36 +414,7 @@ export class RemoteService {
     )
   }
 
-  // Runs only while remote is enabled with a binary path and a token.
-  private applyTunnel(remote: RemoteConfig | null): void {
-    const path = remote !== null && remote.enabled ? remote.cloudflaredPath : null
-    const token = path === null ? null : (this.deps.loadTunnelToken ?? this.readTunnelToken)()
-    const previous = this.tunnelTarget
-    if (path === null || token === null) {
-      if (previous !== null) {
-        this.tunnelTarget = null
-        this.tunnel.stop().catch((error: unknown) => {
-          this.logError('Stopping the tunnel failed', error)
-        })
-      }
-      return
-    }
-    // A failed tunnel (e.g. no binary) is retried on every configure.
-    const changed = previous === null || previous.path !== path || previous.token !== token
-    if (changed || this.tunnel.status().state === 'failed') {
-      this.tunnelTarget = { path, token }
-      this.tunnel.start({
-        path,
-        args: ['tunnel', '--no-autoupdate', 'run'],
-        env: { ...process.env, TUNNEL_TOKEN: token },
-        readyText: 'Registered tunnel connection',
-        secret: token,
-        name: 'cloudflared',
-      })
-    }
-  }
-
-  // Runs while the config is enabled with a tunnel id; same restart rule as applyTunnel.
+  // Runs while the config is enabled with a tunnel id; a failed host is retried on every configure.
   private applyDevTunnel(devTunnel: DevTunnelConfig | null): void {
     const previous = this.devTunnelTarget
     if (devTunnel === null || !devTunnel.enabled || devTunnel.tunnelId === '') {
@@ -544,11 +459,8 @@ export class RemoteService {
       : this.lan.status()
   }
 
-  // Cloudflare first, then Dev Tunnels, then the VPN address; null when none is on.
+  // Dev Tunnels first, then the VPN address; null when neither is on.
   private pushOrigin(): string | null {
-    if (this.remote !== null && this.remote.enabled) {
-      return `https://${this.remote.publicHost}`
-    }
     if (this.devTunnel !== null && this.devTunnel.enabled) {
       return `https://${this.devTunnel.publicHost}`
     }
@@ -594,8 +506,6 @@ export class RemoteService {
       this.logError('Changing the VPN setup page failed', error)
     })
   }
-
-  private readonly readTunnelToken = (): string | null => loadTunnelToken(this.deps.dataDir).token
 
   private changed(): void {
     this.deps.events.broadcast({ type: 'remote.changed' })
