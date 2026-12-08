@@ -101,6 +101,7 @@ pub fn create_main_window(
         .initialization_script(INIT_SCRIPT)
         .visible(false);
     let window = crate::bridge::configure_builder(app, builder).build()?;
+    set_taskbar_icon(&window);
 
     apply_bounds(&state, &window);
     let event_app = app.clone();
@@ -110,6 +111,49 @@ pub fn create_main_window(
         show_window(app);
     }
     Ok(window)
+}
+
+// Tauri sets only the small icon; the taskbar reads the big one and shows a blank icon without it.
+fn set_taskbar_icon(window: &WebviewWindow) {
+    use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{SendMessageW, ICON_BIG, WM_SETICON};
+
+    let (Ok(hwnd), Some(icon)) = (window.hwnd(), load_app_icon()) else {
+        return;
+    };
+    unsafe {
+        SendMessageW(
+            HWND(hwnd.0),
+            WM_SETICON,
+            Some(WPARAM(ICON_BIG as usize)),
+            Some(LPARAM(icon.0 as isize)),
+        );
+    }
+}
+
+// The exe's icon resource at the system's large icon size; Windows keeps it for the process lifetime.
+fn load_app_icon() -> Option<windows::Win32::UI::WindowsAndMessaging::HICON> {
+    use windows::core::PCWSTR;
+    use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetSystemMetrics, LoadImageW, HICON, IMAGE_ICON, LR_DEFAULTCOLOR, SM_CXICON, SM_CYICON,
+    };
+
+    unsafe {
+        let module = GetModuleHandleW(PCWSTR::null()).ok()?;
+        let resource =
+            PCWSTR(tauri::utils::platform::WINDOWS_APP_ICON_RESOURCE_ID as usize as *const u16);
+        let handle = LoadImageW(
+            Some(module.into()),
+            resource,
+            IMAGE_ICON,
+            GetSystemMetrics(SM_CXICON),
+            GetSystemMetrics(SM_CYICON),
+            LR_DEFAULTCOLOR,
+        )
+        .ok()?;
+        Some(HICON(handle.0))
+    }
 }
 
 fn apply_bounds(state: &AppState, window: &WebviewWindow) {
@@ -288,6 +332,11 @@ pub fn window_action(app: &AppHandle, action: WindowAction) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_app_icon_loads_from_the_exe_resource() {
+        assert!(load_app_icon().is_some());
+    }
 
     const PRIMARY: Rect = Rect {
         x: 0,
