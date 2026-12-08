@@ -27,3 +27,8 @@ windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_WindowsA
 
 [dev-dependencies]
 tempfile = "3"
+
+# Rebuilding the shell after a code change: about 15s instead of 50s. The exe is a little larger, which a tray app
+# does not notice.
+[profile.release]
+incremental = true

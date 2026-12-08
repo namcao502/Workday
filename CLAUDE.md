@@ -21,9 +21,10 @@ npm run format
 
 cd desktop/tauri && cargo test   # desktop shell tests (run cargo inside desktop/tauri: rust-toolchain.toml pins MSVC)
 npm run desktop:build   # build, stage + smoke-test the bundled server, then the NSIS installer in desktop/tauri/target/release/bundle/nsis
+npm run desktop:build:shell   # the installer without the bundled server, ~30s after a change (install-desktop.ps1's default)
 node scripts/stage-desktop-server.mjs --verify   # only the staging: desktop/tauri/bundle-server (node.exe + server + prod node_modules)
 git tag v<version> && git push origin v<version>   # release: package.json version must match; release.yml publishes the setup + install.ps1
-powershell -File deploy/windows/install-desktop.ps1   # build + install the shell per user (-Remove uninstalls it)
+powershell -File deploy/windows/install-desktop.ps1   # build + install the shell per user (-Bundled: with the server; -Remove uninstalls it)
 
 # One workspace / one test file / one test
 npm test -w @workday/server

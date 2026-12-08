@@ -1,13 +1,17 @@
 <#
-Builds the Tauri desktop shell (npm run desktop:build) and installs it with its NSIS installer, per user, to
-%LOCALAPPDATA%\Workday (listed in Settings > Apps). Retires the old .NET shell (%LOCALAPPDATA%\Programs\Workday and its
-Start Menu shortcut) first. With -Remove it runs the uninstaller, removes the Run key value and the old .NET install.
+Builds the Tauri desktop shell and installs it with its NSIS installer, per user, to %LOCALAPPDATA%\Workday (listed in
+Settings > Apps). Retires the old .NET shell (%LOCALAPPDATA%\Programs\Workday and its Start Menu shortcut) first. With
+-Remove it runs the uninstaller, removes the Run key value and the old .NET install.
+By default it builds the shell alone (npm run desktop:build:shell, about a minute): installed from a clone, the app
+runs this clone's server (serverDir), so the bundled server would be minutes of packing for nothing. -Bundled builds
+the full release installer with the bundled server (npm run desktop:build).
 Windows PowerShell 5.1 compatible.
 The tray's "Update desktop app" runs it with -WaitPid (the exiting app), -Relaunch and -LogPath.
 #>
 param(
     [string]$RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path,
     [switch]$Remove,
+    [switch]$Bundled,
     [int]$WaitPid = 0,
     [switch]$Relaunch,
     [string]$LogPath = ''
@@ -72,7 +76,8 @@ if (($env:Path -split ';') -notcontains $cargoBin) {
 
 Push-Location $RepoDir
 try {
-    npm run desktop:build
+    $buildScript = if ($Bundled) { 'desktop:build' } else { 'desktop:build:shell' }
+    npm run $buildScript
     $buildExit = $LASTEXITCODE
 }
 finally {
@@ -92,7 +97,7 @@ function Stop-WithInstalledApp([string]$message) {
 }
 
 if ($buildExit -ne 0) {
-    Stop-WithInstalledApp "npm run desktop:build failed with exit code $buildExit."
+    Stop-WithInstalledApp "npm run $buildScript failed with exit code $buildExit."
 }
 
 # Notifications, Task Manager and Properties show the exe's version resource; without it they show the file name.

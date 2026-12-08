@@ -137,10 +137,12 @@ All of these are optional overrides; secrets normally live in `secrets.json`, sa
 powershell -File deploy/windows/install-desktop.ps1
 ```
 
-This builds the installer from this clone (`npm run desktop:build`: the server and client, a staged copy of the server
-with its own `node.exe`, then the Tauri shell, `desktop/tauri`, Rust + WebView2, as an NSIS setup) and installs it per
-user to `%LOCALAPPDATA%\Workday`, with a **Workday** Start Menu shortcut and an entry in Settings > Apps; `-Remove`
-uninstalls it. When `%AppData%\Workday\desktop.json` has no `serverDir` yet, it sets it to this clone.
+This builds the Tauri shell (`desktop/tauri`, Rust + WebView2) from this clone as an NSIS setup
+(`npm run desktop:build:shell`, under a minute after a change) and installs it per user to `%LOCALAPPDATA%\Workday`,
+with a **Workday** Start Menu shortcut and an entry in Settings > Apps; `-Remove` uninstalls it. When
+`%AppData%\Workday\desktop.json` has no `serverDir` yet, it sets it to this clone, whose server the app then runs. The
+shell alone is enough for that; `-Bundled` builds the full release installer with the bundled server instead
+(`npm run desktop:build`, several minutes, mostly packing its 13,000 files).
 
 The app shows the UI in its own window, stays in the tray and starts the server. Which server it runs:
 
@@ -219,18 +221,19 @@ npm run dev
 Open http://localhost:5173. Vite serves the UI with hot reload and proxies `/api` (the WebSocket too) to the server
 on port 4870, which restarts on every change (`node --watch`). The dev server adds Vite's port to the allowed hosts.
 
-| Command                 | Does                                                                     |
-| ----------------------- | ------------------------------------------------------------------------ |
-| `npm run dev`           | server + Vite client in watch mode                                       |
-| `npm run build`         | `tsc -b` for core and server, then the client's typecheck and Vite build |
-| `npm start`             | the built server, serving the built client                               |
-| `npm test`              | the unit and integration tests of core, server and client (Vitest)       |
-| `npm run test:coverage` | the same with v8 coverage; HTML report in `packages/*/coverage/`         |
-| `npm run test:e2e`      | end-to-end tests against the built app (run `npm run build` first)       |
-| `npm run typecheck`     | `tsc` in every workspace                                                 |
-| `npm run lint`          | ESLint, `strictTypeChecked`, no `any`                                    |
-| `npm run format`        | Prettier over the repo                                                   |
-| `npm run desktop:build` | the desktop installer, with the staged server (see below)                |
+| Command                       | Does                                                                     |
+| ----------------------------- | ------------------------------------------------------------------------ |
+| `npm run dev`                 | server + Vite client in watch mode                                       |
+| `npm run build`               | `tsc -b` for core and server, then the client's typecheck and Vite build |
+| `npm start`                   | the built server, serving the built client                               |
+| `npm test`                    | the unit and integration tests of core, server and client (Vitest)       |
+| `npm run test:coverage`       | the same with v8 coverage; HTML report in `packages/*/coverage/`         |
+| `npm run test:e2e`            | end-to-end tests against the built app (run `npm run build` first)       |
+| `npm run typecheck`           | `tsc` in every workspace                                                 |
+| `npm run lint`                | ESLint, `strictTypeChecked`, no `any`                                    |
+| `npm run format`              | Prettier over the repo                                                   |
+| `npm run desktop:build`       | the desktop installer, with the staged server (see below)                |
+| `npm run desktop:build:shell` | the desktop installer without the server (a clone's own app)             |
 
 One workspace, file or test:
 
