@@ -16,6 +16,8 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "publisher": "namcao502",
+    "copyright": "namcao502",
     "icon": ["icons/icon.ico"],
     "windows": {
       "nsis": {

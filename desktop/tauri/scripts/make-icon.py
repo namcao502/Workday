@@ -1,7 +1,7 @@
 """Generates desktop/tauri/icons/icon.ico, the app icon (exe, window, Start menu, installer).
 
-A rounded tile in the app's accent blue with a white Segoe UI Bold "W", drawn separately at every
-size so small sizes stay sharp. Needs Pillow; run once after changing the design and commit the .ico:
+A Windows-blue rounded tile with a white Segoe UI Bold "W" (the same design as VnKey's icon), drawn
+separately at every size so small sizes stay sharp. Needs Pillow; run once after changing the design and commit the .ico:
     python desktop/tauri/scripts/make-icon.py
 """
 
@@ -11,12 +11,10 @@ from PIL import Image, ImageDraw, ImageFont
 
 SIZES = [16, 20, 24, 32, 40, 48, 64, 256]
 SUPERSAMPLE = 8
-# The client's light-theme --accent, oklch(0.47 0.085 250), in sRGB.
-TILE_COLOR = (51, 94, 137, 255)
+TILE_COLOR = (0, 103, 192, 255)  # #0067C0
 LETTER_COLOR = (255, 255, 255, 255)
 CORNER_RADIUS = 0.22
-# W is wider than V, so its cap height is a little lower to keep side margins.
-LETTER_HEIGHT = 0.52
+LETTER_HEIGHT = 0.58
 FONT = r"C:\Windows\Fonts\segoeuib.ttf"
 OUTPUT = Path(__file__).resolve().parent.parent / "icons" / "icon.ico"
 

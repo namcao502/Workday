@@ -80,6 +80,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         });
     builder = builder.icon(crate::tray_icon::current_tray_icon());
     builder.build(app)?;
+    crate::tray_icon::watch_taskbar_theme(app.clone());
 
     // Disabled while a restart runs, so a second one cannot start on top of it.
     let _ = state.busy_listener.set(Box::new(move |is_busy| {

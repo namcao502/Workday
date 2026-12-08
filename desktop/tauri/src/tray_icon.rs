@@ -1,4 +1,4 @@
-//! Tray icon drawn at runtime: a bold monochrome W that follows the taskbar theme.
+//! Tray icon drawn at runtime: a thin monochrome W that follows the taskbar theme.
 
 use std::ffi::c_void;
 use std::ptr::null_mut;
@@ -6,29 +6,29 @@ use std::ptr::null_mut;
 use tauri::image::Image;
 use tauri::AppHandle;
 use windows::core::PCWSTR;
-use windows::Win32::Foundation::COLORREF;
+use windows::Win32::Foundation::{CloseHandle, COLORREF, WAIT_OBJECT_0};
 use windows::Win32::Graphics::Gdi::{
     CreateCompatibleDC, CreateDIBSection, CreateFontW, DeleteDC, DeleteObject, GdiFlush,
     SelectObject, SetBkMode, SetTextColor, TextOutW, ANTIALIASED_QUALITY, BITMAPINFO,
     BITMAPINFOHEADER, BI_RGB, CLIP_DEFAULT_PRECIS, DEFAULT_CHARSET, DEFAULT_PITCH, DIB_RGB_COLORS,
-    FW_BOLD, HGDIOBJ, OUT_TT_PRECIS, TRANSPARENT,
+    FW_NORMAL, HGDIOBJ, OUT_TT_PRECIS, TRANSPARENT,
 };
+use windows::Win32::System::Registry::{
+    RegCloseKey, RegNotifyChangeKeyValue, RegOpenKeyExW, HKEY, HKEY_CURRENT_USER, KEY_NOTIFY,
+    REG_NOTIFY_CHANGE_LAST_SET,
+};
+use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject, INFINITE};
 use windows::Win32::UI::HiDpi::{GetDpiForSystem, GetSystemMetricsForDpi};
 use windows::Win32::UI::WindowsAndMessaging::SM_CXSMICON;
-use winreg::enums::HKEY_CURRENT_USER;
+use winreg::enums::HKEY_CURRENT_USER as WINREG_HKCU;
 use winreg::RegKey;
 
 const PERSONALIZE_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
-/// Cap height of the letter as a fraction of the icon size: large and bold, so it reads as well
-/// as the system's own tray glyphs.
-const LETTER_HEIGHT: f32 = 0.8;
-/// Cap height of Segoe UI Bold as a fraction of the em size.
-const CAP_HEIGHT_PER_EM: f32 = 0.7;
 const FALLBACK_SIZE: u32 = 16;
 
 /// True when the taskbar uses the light theme, so the glyph must be dark.
 pub fn taskbar_is_light() -> bool {
-    RegKey::predef(HKEY_CURRENT_USER)
+    RegKey::predef(WINREG_HKCU)
         .open_subkey(PERSONALIZE_KEY)
         .and_then(|key| key.get_value::<u32, _>("SystemUsesLightTheme"))
         .is_ok_and(|value| value == 1)
@@ -44,13 +44,13 @@ pub fn tray_icon_size() -> u32 {
         .unwrap_or(FALLBACK_SIZE)
 }
 
-/// Renders `letter` in Segoe UI Bold: anti-aliased coverage (0-255), size*size, centred on its ink.
+/// Renders `letter` in Segoe UI Regular with the font height equal to the icon size, like the
+/// system tray glyphs: anti-aliased coverage (0-255), size*size, centred on its ink.
 pub fn render_letter(letter: char, size: u32) -> Vec<u8> {
     let size = size as i32;
-    let em = (size as f32 * LETTER_HEIGHT / CAP_HEIGHT_PER_EM).round() as i32;
     // Draw on a canvas twice the icon size so no stroke is clipped, then crop to the ink.
     let canvas = size * 2;
-    let pixels = draw_on_canvas(letter, em, size, canvas);
+    let pixels = draw_on_canvas(letter, size, canvas);
     // White on black: every colour channel is the coverage; BGRA, so take blue.
     let coverage_at = |x: i32, y: i32| pixels[((y * canvas + x) * 4) as usize];
     let ink: Vec<(i32, i32)> = (0..canvas)
@@ -76,7 +76,7 @@ pub fn render_letter(letter: char, size: u32) -> Vec<u8> {
 }
 
 /// White text on a black canvas x canvas BGRA bitmap; returns its pixels.
-fn draw_on_canvas(letter: char, em: i32, size: i32, canvas: i32) -> Vec<u8> {
+fn draw_on_canvas(letter: char, size: i32, canvas: i32) -> Vec<u8> {
     let info = BITMAPINFO {
         bmiHeader: BITMAPINFOHEADER {
             biSize: size_of::<BITMAPINFOHEADER>() as u32,
@@ -101,11 +101,11 @@ fn draw_on_canvas(letter: char, em: i32, size: i32, canvas: i32) -> Vec<u8> {
         };
         let dc = CreateCompatibleDC(None);
         let font = CreateFontW(
-            -em,
+            -size,
             0,
             0,
             0,
-            FW_BOLD.0 as i32,
+            FW_NORMAL.0 as i32,
             0,
             0,
             0,
@@ -155,6 +155,56 @@ pub fn refresh(app: &AppHandle) {
     }
 }
 
+/// Starts a thread that redraws the tray icon whenever the Personalize key changes, the
+/// equivalent of WM_SETTINGCHANGE for SystemUsesLightTheme. Ends quietly if the key cannot be watched.
+pub fn watch_taskbar_theme(app: AppHandle) {
+    std::thread::spawn(move || {
+        let key_path: Vec<u16> = PERSONALIZE_KEY.encode_utf16().chain([0]).collect();
+        let mut key = HKEY::default();
+        // SAFETY: `key_path` is NUL-terminated and outlives the call; `key` is closed below.
+        let opened = unsafe {
+            RegOpenKeyExW(
+                HKEY_CURRENT_USER,
+                PCWSTR(key_path.as_ptr()),
+                None,
+                KEY_NOTIFY,
+                &mut key,
+            )
+        };
+        if opened.is_err() {
+            return;
+        }
+        // SAFETY: a fresh auto-reset event, closed before the thread ends.
+        if let Ok(event) = unsafe { CreateEventW(None, false, false, PCWSTR::null()) } {
+            loop {
+                // SAFETY: `key` and `event` stay valid for the whole loop.
+                let registered = unsafe {
+                    RegNotifyChangeKeyValue(
+                        key,
+                        false,
+                        REG_NOTIFY_CHANGE_LAST_SET,
+                        Some(event),
+                        true,
+                    )
+                };
+                if registered.is_err()
+                    || unsafe { WaitForSingleObject(event, INFINITE) } != WAIT_OBJECT_0
+                {
+                    break;
+                }
+                let handle = app.clone();
+                if app.run_on_main_thread(move || refresh(&handle)).is_err() {
+                    break;
+                }
+            }
+            // SAFETY: the event is owned by this thread.
+            let _ = unsafe { CloseHandle(event) };
+        }
+        // SAFETY: `key` was opened above.
+        let _ = unsafe { RegCloseKey(key) };
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -183,8 +233,68 @@ mod tests {
             assert!(margins[0].abs_diff(margins[1]) <= 1, "@{size}: {margins:?}");
             assert!(margins[2].abs_diff(margins[3]) <= 1, "@{size}: {margins:?}");
             let height = (bottom - top + 1) as f32 / size as f32;
-            assert!((0.7..=0.9).contains(&height), "@{size} height {height}");
+            assert!((0.5..=0.8).contains(&height), "@{size} height {height}");
         }
+    }
+
+    /// Writes 8x previews of the icon on dark and light taskbars to target/tray-preview.bmp.
+    #[test]
+    #[ignore = "writes a preview file for a visual check"]
+    fn write_previews() {
+        let scale = 8usize;
+        let sizes = [16usize, 24];
+        let cell = 24 * scale;
+        let (width, height) = (cell * sizes.len() * 2, cell);
+        let mut rgb = vec![0u8; width * height * 3];
+        for (b, (background, is_light)) in [(0x20u8, false), (0xF3u8, true)].into_iter().enumerate()
+        {
+            let shade = if is_light { 0u32 } else { 255 };
+            for (s, &size) in sizes.iter().enumerate() {
+                let coverage = render_letter('W', size as u32);
+                let origin = (b * sizes.len() + s) * cell;
+                let inset = (cell - size * scale) / 2;
+                for y in 0..cell {
+                    for x in 0..cell {
+                        let value = match (x.checked_sub(inset), y.checked_sub(inset)) {
+                            (Some(px), Some(py)) if px < size * scale && py < size * scale => {
+                                let a = u32::from(coverage[(py / scale) * size + px / scale]);
+                                ((shade * a + u32::from(background) * (255 - a)) / 255) as u8
+                            }
+                            _ => background,
+                        };
+                        let i = (y * width + origin + x) * 3;
+                        rgb[i..i + 3].fill(value);
+                    }
+                }
+            }
+        }
+        write_bmp(&preview_path(), width, height, &rgb);
+    }
+
+    fn preview_path() -> std::path::PathBuf {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/tray-preview.bmp")
+    }
+
+    /// 24-bit bottom-up BMP; the width is a multiple of 4, so rows need no padding.
+    fn write_bmp(path: &std::path::Path, width: usize, height: usize, rgb_top_down: &[u8]) {
+        let data_len = (width * height * 3) as u32;
+        let mut file = Vec::new();
+        file.extend_from_slice(b"BM");
+        file.extend_from_slice(&(54 + data_len).to_le_bytes());
+        file.extend_from_slice(&[0; 4]);
+        file.extend_from_slice(&54u32.to_le_bytes());
+        file.extend_from_slice(&40u32.to_le_bytes());
+        file.extend_from_slice(&(width as i32).to_le_bytes());
+        file.extend_from_slice(&(height as i32).to_le_bytes());
+        file.extend_from_slice(&1u16.to_le_bytes());
+        file.extend_from_slice(&24u16.to_le_bytes());
+        file.extend_from_slice(&[0; 24]);
+        for y in (0..height).rev() {
+            let start = y * width * 3;
+            file.extend_from_slice(&rgb_top_down[start..start + width * 3]);
+        }
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, file).unwrap();
     }
 
     #[test]

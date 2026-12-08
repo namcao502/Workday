@@ -78,8 +78,8 @@ try {
 finally {
     Pop-Location
 }
-if ($buildExit -ne 0) {
-    # A failed build still reopens the installed app, so the tray never just disappears.
+# A failed build still reopens the installed app, so the tray never just disappears.
+function Stop-WithInstalledApp([string]$message) {
     if ($Relaunch) {
         if (Test-Path $tauriExe) {
             Start-Process -FilePath $tauriExe
@@ -88,7 +88,21 @@ if ($buildExit -ne 0) {
             Start-Process -FilePath $oldExe
         }
     }
-    throw "npm run desktop:build failed with exit code $buildExit."
+    throw $message
+}
+
+if ($buildExit -ne 0) {
+    Stop-WithInstalledApp "npm run desktop:build failed with exit code $buildExit."
+}
+
+# Notifications, Task Manager and Properties show the exe's version resource; without it they show the file name.
+$builtExe = Join-Path $RepoDir 'desktop\tauri\target\release\Workday.exe'
+$expectedVersion = (Get-Content (Join-Path $RepoDir 'package.json') -Raw | ConvertFrom-Json).version
+$versionInfo = (Get-Item $builtExe).VersionInfo
+if ($versionInfo.ProductName -ne 'Workday' -or $versionInfo.FileDescription -ne 'Workday' -or
+    $versionInfo.ProductVersion -ne $expectedVersion) {
+    Stop-WithInstalledApp ("$builtExe has no Workday version resource: '$($versionInfo.ProductName)' " +
+        "'$($versionInfo.FileDescription)' '$($versionInfo.ProductVersion)', expected version $expectedVersion.")
 }
 
 Remove-OldDotnetInstall
@@ -102,11 +116,23 @@ if (-not $setup) {
 $runningApp = @(Get-Process -Name 'Workday' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $tauriExe })
 $runningApp | Stop-Process -Force
 $runningApp | Wait-Process -Timeout 15 -ErrorAction SilentlyContinue
-$install =Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait -PassThru
+$install = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait -PassThru
 if ($install.ExitCode -ne 0) {
     throw "The installer $($setup.Name) failed with exit code $($install.ExitCode)."
 }
 Write-Host "Installed $($setup.Name) to $tauriDir."
+
+# NSIS leaves the shortcut's icon unset; name the exe's icon so a cached default icon cannot stick to it.
+if (Test-Path $shortcut) {
+    $shell = New-Object -ComObject WScript.Shell
+    $link = $shell.CreateShortcut($shortcut)
+    if ($link.TargetPath -eq $tauriExe) {
+        $link.IconLocation = "$tauriExe,0"
+        $link.Save()
+    }
+}
+# Windows keeps the old icon in its cache; this refreshes it without waiting.
+Start-Process -WindowStyle Hidden "$env:SystemRoot\System32\ie4uinit.exe" -ArgumentList '-show' -ErrorAction SilentlyContinue
 
 # The installed exe sits outside the repo, so it cannot find the server by walking up: record the repo once.
 $dataDir = if ($env:WORKDAY_DATA_DIR) { $env:WORKDAY_DATA_DIR } else { Join-Path $env:APPDATA 'Workday' }
