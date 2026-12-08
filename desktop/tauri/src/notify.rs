@@ -1,5 +1,6 @@
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 
 use tauri::AppHandle;
 use tauri_winrt_notification::Toast;
@@ -49,7 +50,15 @@ fn toast_lines(title: &str, body: &str) -> (String, String) {
     }
 }
 
-fn show_toast(app: &AppHandle, title: &str, body: &str, id: u64) -> bool {
+pub type ToastAction = Arc<dyn Fn(&AppHandle) + Send + Sync>;
+
+fn show_toast(
+    app: &AppHandle,
+    title: &str,
+    body: &str,
+    id: u64,
+    on_click: Option<ToastAction>,
+) -> bool {
     let clicked_app = app.clone();
     let dismissed_app = app.clone();
     let (title, body) = toast_lines(title, body);
@@ -58,10 +67,14 @@ fn show_toast(app: &AppHandle, title: &str, body: &str, id: u64) -> bool {
         .text1(&body)
         .on_activated(move |_| {
             let app = clicked_app.clone();
+            let on_click = on_click.clone();
             let _ = clicked_app.run_on_main_thread(move || {
                 show_window(&app);
                 if let Some(notification) = take_current(id) {
                     let _ = unsafe { notification.ReportClicked() };
+                }
+                if let Some(action) = &on_click {
+                    action(&app);
                 }
             });
             Ok(())
@@ -85,7 +98,18 @@ pub fn notify(app: &AppHandle, body: &str) {
     let _ = app.run_on_main_thread(move || {
         CURRENT.with(|current| current.borrow_mut().take());
         let id = NEXT_TOAST_ID.fetch_add(1, Ordering::SeqCst);
-        show_toast(&app_, "", &body, id);
+        show_toast(&app_, "", &body, id, None);
+    });
+}
+
+// A toast that runs `on_click` (after showing the window) when it is clicked.
+pub fn notify_then(app: &AppHandle, body: &str, on_click: ToastAction) {
+    let app_ = app.clone();
+    let body = body.to_string();
+    let _ = app.run_on_main_thread(move || {
+        CURRENT.with(|current| current.borrow_mut().take());
+        let id = NEXT_TOAST_ID.fetch_add(1, Ordering::SeqCst);
+        show_toast(&app_, "", &body, id, Some(on_click));
     });
 }
 
@@ -101,7 +125,7 @@ pub fn show_web_notification(app: &AppHandle, notification: ICoreWebView2Notific
     };
     let id = NEXT_TOAST_ID.fetch_add(1, Ordering::SeqCst);
     CURRENT.with(|current| *current.borrow_mut() = Some((id, notification.clone())));
-    if show_toast(app, &title, &body, id) {
+    if show_toast(app, &title, &body, id, None) {
         let _ = unsafe { notification.ReportShown() };
     }
 }

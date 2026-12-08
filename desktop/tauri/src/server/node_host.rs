@@ -117,10 +117,24 @@ impl ServerHost for NodeServerHost {
 }
 
 fn run_build(server_dir: &Path, log_path: &Path) -> io::Result<bool> {
+    run_npm(server_dir, "npm run build", "build", log_path)
+}
+
+// After a pull that changed package-lock.json; its output goes to the server log like a build's.
+pub fn npm_install(server_dir: &Path, log_path: &Path) -> io::Result<bool> {
+    run_npm(server_dir, "npm install", "npm install", log_path)
+}
+
+fn run_npm(
+    server_dir: &Path,
+    command_line: &str,
+    label: &str,
+    log_path: &Path,
+) -> io::Result<bool> {
     let log = open_shared_log(log_path)?;
-    write_line(&log, &format!("==== build {} ====", timestamp()));
+    write_line(&log, &format!("==== {label} {} ====", timestamp()));
     let mut command = Command::new("cmd.exe");
-    command.args(["/c", "npm run build"]);
+    command.args(["/c", command_line]);
     let (mut child, readers) = spawn_logged(command, server_dir, &log)?;
     let status = child.wait()?;
     for reader in readers {

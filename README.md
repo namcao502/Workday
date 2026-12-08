@@ -146,11 +146,17 @@ shell alone is enough for that; `-Bundled` builds the full release installer wit
 The app shows the UI in its own window, stays in the tray and starts the server. Which server it runs:
 
 - **From source**, when `desktop.json` has a `serverDir` holding a built server (this script, or `install.ps1 -Source`):
-  `node` from PATH runs that clone. The tray offers **Build & restart server** (after a `git pull`), and **Update
-  desktop app** runs `install-desktop.ps1` again.
+  `node` from PATH runs that clone. The tray offers **Build & restart server** (after a `git pull`). **Update desktop
+  app** pulls new commits from GitHub when there are any (not over uncommitted changes), runs `npm install` when
+  `package-lock.json` changed, builds and restarts the server, and reinstalls the shell when `desktop/tauri` changed;
+  with nothing new it rebuilds and reinstalls the shell from the clone.
 - **Bundled** otherwise (the one-line install): the `node.exe` and server inside the install folder. **Update desktop
   app** asks GitHub for the latest release and, when it is newer, downloads the setup, checks its SHA-256 digest,
   installs it silently and reopens the app; a failed setup reopens the current one.
+
+Either way the app looks for an update two minutes after it starts and every six hours, and shows a toast when it
+finds one (once per update); clicking it starts **Update desktop app**. A failed check only goes to
+`desktop/update.log` in the data dir.
 
 The tray menu also has: open Workday, start with Windows, restart the server if it stops, the server log, and quit.
 Toasts show the notice itself as their title. The tray icon is a plain "W" drawn at run time, black or white to match
@@ -269,9 +275,11 @@ typed against `en`, so a missing one fails the typecheck).
 
 ### Releasing
 
-Bump `version` in the root `package.json`, commit, then push the tag `v<version>`
-(`git tag v0.2.0 && git push origin v0.2.0`). `.github/workflows/release.yml` checks the tag against the version, runs the
-checks and tests, builds the installer, installs it once to run the bundled server, and publishes
+Every Monday (or from **Actions > Release > Run workflow**) `.github/workflows/release.yml` releases `main` when it has
+commits since the last tag, as the next patch after the higher of that tag and `package.json`; the version is set only
+in that build, nothing is committed. To release a chosen version, bump `version` in the root `package.json`, commit,
+then push the tag `v<version>` (`git tag v0.2.0 && git push origin v0.2.0`). Either way the workflow runs the checks
+and tests, builds the installer, installs it once to run the bundled server, and publishes
 `Workday_<version>_x64-setup.exe` and `install.ps1` as a GitHub release.
 
 ## Testing and CI
@@ -303,7 +311,7 @@ deploy/
   linux/                        systemd user unit (untested)
 scripts/                        dev helpers; stage-desktop-server.mjs stages desktop/tauri/bundle-server
 .github/workflows/ci.yml        CI
-.github/workflows/release.yml   tag-triggered release
+.github/workflows/release.yml   release on a tag, and weekly when main moved
 ```
 
 Inside each package, code is grouped by feature: `server/src/jira`, `hrm`, `tsc`, `teams`, `workspace`, `remote`,

@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod actions;
+mod auto_update;
 mod autostart;
 mod bridge;
 mod confirms;
@@ -10,6 +11,7 @@ mod messages;
 mod notify;
 mod paths;
 mod presence;
+mod repo_update;
 mod server;
 mod settings;
 mod text;
@@ -46,6 +48,7 @@ fn main() {
                     let _ = autostart::repair_autostart(&exe);
                 }
             }
+            tauri::async_runtime::spawn(auto_update::start(handle.clone()));
             tauri::async_runtime::spawn(actions::start(handle));
             Ok(())
         })

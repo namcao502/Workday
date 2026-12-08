@@ -23,7 +23,7 @@ cd desktop/tauri && cargo test   # desktop shell tests (run cargo inside desktop
 npm run desktop:build   # build, stage + smoke-test the bundled server, then the NSIS installer in desktop/tauri/target/release/bundle/nsis
 npm run desktop:build:shell   # the installer without the bundled server, ~30s after a change (install-desktop.ps1's default)
 node scripts/stage-desktop-server.mjs --verify   # only the staging: desktop/tauri/bundle-server (node.exe + server + prod node_modules)
-git tag v<version> && git push origin v<version>   # release: package.json version must match; release.yml publishes the setup + install.ps1
+git tag v<version> && git push origin v<version>   # release: package.json version must match; release.yml publishes the setup + install.ps1 (it also releases the next patch every Monday when main moved)
 powershell -File deploy/windows/install-desktop.ps1   # build + install the shell per user (-Bundled: with the server; -Remove uninstalls it)
 
 # One workspace / one test file / one test
@@ -79,10 +79,11 @@ Each package has two tsconfigs: `tsconfig.json` (noEmit, includes tests; used by
   question and plan prompts arrive through `canUseTool` and wait as `ChatRequest`s; chat history is read from the
   transcript. No PTY, no hooks.
 - The desktop shell picks its server once at start (`desktop/tauri/src/server/source.rs`): `desktop.json`'s `serverDir`
-  with a built server, or a repo above the exe, is `Repo` (system `node`, tray "Build & restart", update via
-  `install-desktop.ps1`); otherwise the installed `server\` is `Bundled` (its own `node.exe`, update from the latest
+  with a built server, or a repo above the exe, is `Repo` (system `node`, tray "Build & restart", update pulls new commits
+  via `repo_update.rs`, then `install-desktop.ps1` when `desktop/tauri` changed); otherwise the installed `server\` is `Bundled` (its own `node.exe`, update from the latest
   GitHub release in `update.rs`, accepted only from this repo's release URL with a matching SHA-256 `digest`).
-  `deploy/windows/install.ps1 -Source <dir>` clones and builds the source and sets `serverDir`.
+  `deploy/windows/install.ps1 -Source <dir>` clones and builds the source and sets `serverDir`. `auto_update.rs` checks
+  for either kind of update at start and every six hours and toasts it once; the toast runs the same update.
 - Shell text lives in `desktop/tauri/src/text.rs` (en + vi). Toasts take a web notification's title as theirs. The
   tray "W" is drawn at run time (`tray_icon.rs`) and follows the taskbar theme; `icons/icon.ico` comes from
   `scripts/make-icon.py` and is committed. Tauri sets only the window's small icon, so `window.rs` sets the big one the

@@ -10,7 +10,8 @@ use crate::confirms::Confirms;
 use crate::notify::notify;
 use crate::paths::language;
 use crate::presence;
-use crate::server::node_host::{append_log, NodeServerHost};
+use crate::repo_update::{self, PullError};
+use crate::server::node_host::{append_log, npm_install, NodeServerHost};
 use crate::server::source::{select, ServerSource};
 use crate::server::{ServerProcess, ServerStartResult};
 use crate::settings::DesktopSettings;
@@ -246,6 +247,18 @@ pub async fn update_app(app: &AppHandle) {
         Some(ServerSource::Repo { dir }) => Some(dir.as_path()),
         _ => None,
     };
+    // New commits upstream: pull them; otherwise rebuild the shell from this clone as before.
+    if let Some(dir) = repo_dir {
+        let check_dir = dir.to_path_buf();
+        let behind =
+            tauri::async_runtime::spawn_blocking(move || repo_update::check(&check_dir)).await;
+        if let Ok(Ok(count)) = behind {
+            if count > 0 {
+                update_repo(app, dir, count).await;
+                return;
+            }
+        }
+    }
     let Some(script) = update_script_path(repo_dir) else {
         confirm(app, &title, &text.update_app_no_script, &text.ok, None).await;
         return;
@@ -268,6 +281,73 @@ pub async fn update_app(app: &AppHandle) {
     if spawn_hidden("powershell.exe", &arguments).is_err() {
         notify(app, &text.update_app_no_script);
         return;
+    }
+    exit_app(app);
+}
+
+// Pull, npm install when the lock changed, build and restart the server; reinstall the shell if it changed.
+async fn update_repo(app: &AppHandle, dir: &Path, count: u32) {
+    let state = app.state::<AppState>();
+    let text = &state.text;
+    if state.is_server_busy.load(Ordering::SeqCst) {
+        return;
+    }
+    let message = text
+        .update_repo_confirm
+        .replace("{count}", &count.to_string());
+    let title = dialog_title(&text.update_app);
+    let is_confirmed = confirm(
+        app,
+        &title,
+        &message,
+        &text.update_app_action,
+        Some(&text.cancel),
+    )
+    .await;
+    if !is_confirmed {
+        return;
+    }
+    let log = state.data_dir.join("desktop").join("update.log");
+    let pull_dir = dir.to_path_buf();
+    let pulled = match tauri::async_runtime::spawn_blocking(move || repo_update::pull(&pull_dir))
+        .await
+        .map_err(|error| PullError::Failed(error.to_string()))
+        .and_then(|result| result)
+    {
+        Ok(pulled) => pulled,
+        Err(PullError::Dirty) => return notify(app, &text.update_repo_dirty),
+        Err(PullError::Failed(error)) => {
+            append_log(&log, &format!("update: pull failed: {error}"));
+            return notify(app, &text.update_app_failed.replace("{error}", &error));
+        }
+    };
+    append_log(
+        &log,
+        &format!("update: pulled {} changed files", pulled.changed.len()),
+    );
+    if repo_update::needs_npm_install(&pulled.changed) {
+        let (install_dir, log_path) = (dir.to_path_buf(), state.log_path.clone());
+        let installed =
+            tauri::async_runtime::spawn_blocking(move || npm_install(&install_dir, &log_path))
+                .await;
+        if !matches!(installed, Ok(Ok(true))) {
+            let path = state.log_path.display().to_string();
+            return notify(
+                app,
+                &text.update_npm_install_failed.replace("{path}", &path),
+            );
+        }
+    }
+    restart_server(app, true).await;
+    if !repo_update::touches_shell(&pulled.changed) {
+        return;
+    }
+    let Some(script) = update_script_path(Some(dir)) else {
+        return notify(app, &text.update_app_no_script);
+    };
+    let arguments = update_arguments(&script, std::process::id(), &log);
+    if spawn_hidden("powershell.exe", &arguments).is_err() {
+        return notify(app, &text.update_app_no_script);
     }
     exit_app(app);
 }
