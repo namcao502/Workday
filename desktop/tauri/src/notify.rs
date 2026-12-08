@@ -39,12 +39,23 @@ fn take_current(id: u64) -> Option<ICoreWebView2Notification> {
     })
 }
 
-fn show_toast(app: &AppHandle, body: &str, id: u64) -> bool {
+// A web notification carries its text in the title (the client passes it there) and maybe a body.
+fn toast_lines(title: &str, body: &str) -> (String, String) {
+    let (title, body) = (title.trim(), body.trim());
+    if title.is_empty() {
+        (TOAST_TITLE.to_string(), body.to_string())
+    } else {
+        (title.to_string(), body.to_string())
+    }
+}
+
+fn show_toast(app: &AppHandle, title: &str, body: &str, id: u64) -> bool {
     let clicked_app = app.clone();
     let dismissed_app = app.clone();
+    let (title, body) = toast_lines(title, body);
     Toast::new(&app_id(app))
-        .title(TOAST_TITLE)
-        .text1(body)
+        .title(&title)
+        .text1(&body)
         .on_activated(move |_| {
             let app = clicked_app.clone();
             let _ = clicked_app.run_on_main_thread(move || {
@@ -74,22 +85,48 @@ pub fn notify(app: &AppHandle, body: &str) {
     let _ = app.run_on_main_thread(move || {
         CURRENT.with(|current| current.borrow_mut().take());
         let id = NEXT_TOAST_ID.fetch_add(1, Ordering::SeqCst);
-        show_toast(&app_, &body, id);
+        show_toast(&app_, "", &body, id);
     });
 }
 
 // Runs on the main thread, from WebView2's NotificationReceived.
 pub fn show_web_notification(app: &AppHandle, notification: ICoreWebView2Notification) {
-    let body = unsafe {
+    let (title, body) = unsafe {
+        let mut title = PWSTR::null();
         let mut body = PWSTR::null();
-        if notification.Body(&mut body).is_err() {
+        if notification.Title(&mut title).is_err() || notification.Body(&mut body).is_err() {
             return;
         }
-        take_pwstr(body)
+        (take_pwstr(title), take_pwstr(body))
     };
     let id = NEXT_TOAST_ID.fetch_add(1, Ordering::SeqCst);
     CURRENT.with(|current| *current.borrow_mut() = Some((id, notification.clone())));
-    if show_toast(app, &body, id) {
+    if show_toast(app, &title, &body, id) {
         let _ = unsafe { notification.ReportShown() };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn toast_shows_the_web_notification_title_and_body() {
+        assert_eq!(
+            toast_lines("PROJ-1 moved to Done", ""),
+            ("PROJ-1 moved to Done".to_string(), String::new())
+        );
+        assert_eq!(
+            toast_lines("New message", "Hello"),
+            ("New message".to_string(), "Hello".to_string())
+        );
+    }
+
+    #[test]
+    fn toast_falls_back_to_the_app_name_without_a_title() {
+        assert_eq!(
+            toast_lines("  ", "Server restarted"),
+            ("Workday".to_string(), "Server restarted".to_string())
+        );
     }
 }
