@@ -8,6 +8,13 @@ updates:
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # The types follow the Node major in .nvmrc; a newer major describes APIs the runtime lacks.
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
+      # Pinned to the version @heroui/react pins: two copies split React Aria's contexts (the Ctrl+K palette
+      # stops filtering). Bump it by hand together with HeroUI.
+      - dependency-name: react-aria-components
 
   - package-ecosystem: github-actions
     directory: /
