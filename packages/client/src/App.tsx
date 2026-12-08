@@ -46,7 +46,7 @@ function AppContent({ socketFactory }: AppProps): React.JSX.Element | null {
   const settings = useSettings()
   const theme = settings.data?.config.theme
   const language = settings.data?.config.language
-  const { season, level } = useSeasonShown()
+  const { season, level, active } = useSeasonShown()
 
   useLayoutEffect(() => {
     if (theme !== undefined) {
@@ -101,7 +101,7 @@ function AppContent({ socketFactory }: AppProps): React.JSX.Element | null {
   setLanguage(settings.data.config.language)
   return (
     <>
-      <SeasonLayer season={season} level={level} dark={theme === 'dark'} />
+      <SeasonLayer season={season} level={active ? level : 'off'} dark={theme === 'dark'} />
       <Shell page={page} />
       <UpdateBanner />
     </>

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { Shell } from './Shell.js'
 import { badgeText } from './Sidebar.js'
@@ -217,6 +217,15 @@ it('the season shows above Settings, and not when its effects are off', async ()
   )
   const { unmount } = renderWithQuery(<Shell page="tickets" />)
   expect(await screen.findByTestId('season-badge')).toHaveClass('season-badge--moving')
+  // The window out of use: the picture stays but stands still.
+  act(() => {
+    window.dispatchEvent(new Event('blur'))
+  })
+  expect(screen.getByTestId('season-badge')).not.toHaveClass('season-badge--moving')
+  act(() => {
+    window.dispatchEvent(new Event('focus'))
+  })
+  expect(screen.getByTestId('season-badge')).toHaveClass('season-badge--moving')
   unmount()
   stubFetch((url) =>
     url === '/api/settings' ? jsonResponse(settingsWithSeason('off')) : jsonResponse({}, 500),

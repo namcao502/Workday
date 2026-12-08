@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { App } from './App.js'
 import {
@@ -94,6 +94,24 @@ it('tells the CSS how much the season may decorate, and drops it with the season
   expect(await screen.findByRole('heading', { name: 'Tickets' })).toBeInTheDocument()
   expect(document.documentElement.dataset['season']).toBe('christmas')
   expect(document.documentElement.dataset['seasonEffects']).toBe('light')
+})
+
+it('stops the season particles while the window is not in use, and brings them back', async () => {
+  stubMatchMedia(false)
+  const config = { ...settingsView().config, season: 'christmas', seasonEffects: 'full' } as const
+  stubFetch((url) =>
+    url === '/api/me' ? jsonResponse({ mode: 'local' }) : jsonResponse(settingsView({ config })),
+  )
+  render(<App socketFactory={noSocket} />)
+  expect(await screen.findByTestId('season-canvas')).toBeInTheDocument()
+  act(() => {
+    window.dispatchEvent(new Event('blur'))
+  })
+  expect(screen.queryByTestId('season-canvas')).toBeNull()
+  act(() => {
+    window.dispatchEvent(new Event('focus'))
+  })
+  expect(screen.getByTestId('season-canvas')).toBeInTheDocument()
 })
 
 it('puts the season cursor on the page only when the setting allows it', async () => {

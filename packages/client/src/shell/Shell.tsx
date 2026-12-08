@@ -117,7 +117,7 @@ export function Shell({ page }: ShellProps): React.JSX.Element {
           boardBadge={todoAttention}
           collapsed={collapsed}
           season={shownSeason.level === 'off' ? null : shownSeason.season}
-          seasonMoving={shownSeason.level === 'full'}
+          seasonMoving={shownSeason.level === 'full' && shownSeason.active}
           today={shownSeason.today}
         />
       )}
