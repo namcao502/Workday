@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
@@ -8,14 +8,19 @@ use tauri::{AppHandle, Manager};
 use crate::bridge::{confirm, navigate_app, show_error_page};
 use crate::confirms::Confirms;
 use crate::notify::notify;
-use crate::paths::{find_server_dir, language};
+use crate::paths::language;
 use crate::presence;
 use crate::server::node_host::{append_log, NodeServerHost};
+use crate::server::source::{select, ServerSource};
 use crate::server::{ServerProcess, ServerStartResult};
 use crate::settings::DesktopSettings;
 use crate::text::dialog_title;
 use crate::text::ShellStrings;
-use crate::update::{update_arguments, update_script_path};
+use crate::update::{
+    bundled_update_arguments, download_setup, evaluate_release, fetch_latest_release,
+    update_arguments, update_script_path, DownloadError, ReleaseCheck, SetupAsset,
+    BUNDLED_UPDATE_SCRIPT,
+};
 use crate::window::save_bounds;
 use crate::window::Rect;
 
@@ -27,6 +32,8 @@ pub struct AppState {
     pub log_path: PathBuf,
     pub text: ShellStrings,
     pub settings: Mutex<DesktopSettings>,
+    // Chosen once at startup; None when neither a repo nor the bundled server exists.
+    pub server_source: Option<ServerSource>,
     pub confirms: Mutex<Confirms>,
     pub server: tokio::sync::Mutex<ServerProcess>,
     pub is_server_busy: AtomicBool,
@@ -42,18 +49,6 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn server_dir(&self) -> Option<PathBuf> {
-        let configured = self
-            .settings
-            .lock()
-            .ok()
-            .and_then(|settings| settings.server_dir.clone());
-        configured.map(PathBuf::from).or_else(|| {
-            let exe = std::env::current_exe().ok()?;
-            find_server_dir(exe.parent()?)
-        })
-    }
-
     pub fn is_auto_restart_enabled(&self) -> bool {
         self.settings
             .lock()
@@ -72,16 +67,20 @@ impl AppState {
 pub async fn restart_server(app: &AppHandle, is_build_needed: bool) {
     let state = app.state::<AppState>();
     state.set_server_busy(true);
-    if is_build_needed {
+    // A bundled server has nothing to build, so it gets no "building" toast either.
+    if is_build_needed && matches!(state.server_source, Some(ServerSource::Repo { .. })) {
         notify(app, &state.text.building);
     }
 
-    let server_dir = state.server_dir();
     let result = state
         .server
         .lock()
         .await
-        .restart(server_dir.as_deref(), &state.log_path, is_build_needed)
+        .restart(
+            state.server_source.as_ref(),
+            &state.log_path,
+            is_build_needed,
+        )
         .await;
     let build_failed = || {
         let log = state.log_path.display().to_string();
@@ -114,12 +113,11 @@ pub async fn keep_server_alive(app: &AppHandle) {
         return;
     }
 
-    let server_dir = state.server_dir();
     let result = state
         .server
         .lock()
         .await
-        .keep_alive(server_dir.as_deref(), &state.log_path)
+        .keep_alive(state.server_source.as_ref(), &state.log_path)
         .await;
     match result {
         Ok(Some(ServerStartResult::Started)) => {
@@ -165,12 +163,20 @@ const KEEP_ALIVE_INTERVAL: Duration = Duration::from_secs(30);
 const SERVER_START_TIMEOUT: Duration = Duration::from_secs(30);
 const SERVER_POLL_INTERVAL: Duration = Duration::from_millis(500);
 
-pub fn new_app_state(data_dir: PathBuf, port: u16) -> AppState {
+pub fn new_app_state(data_dir: PathBuf, port: u16, resource_dir: Option<PathBuf>) -> AppState {
     let host = Arc::new(NodeServerHost::new(port));
+    let settings = DesktopSettings::load(&data_dir);
+    let exe = std::env::current_exe().ok();
+    let server_source = select(
+        settings.server_dir.as_deref().map(Path::new),
+        exe.as_deref().and_then(Path::parent),
+        resource_dir.as_deref(),
+    );
     AppState {
+        server_source,
         log_path: data_dir.join("desktop").join("server.log"),
         text: ShellStrings::for_language(language(&data_dir)),
-        settings: Mutex::new(DesktopSettings::load(&data_dir)),
+        settings: Mutex::new(settings),
         confirms: Mutex::new(Confirms::default()),
         server: tokio::sync::Mutex::new(ServerProcess::new(
             host,
@@ -192,12 +198,11 @@ pub fn new_app_state(data_dir: PathBuf, port: u16) -> AppState {
 // Starts the server if nobody else did, shows the app or the error page, then the keep-alive and presence loops.
 pub async fn start(app: AppHandle) {
     let state = app.state::<AppState>();
-    let server_dir = state.server_dir();
     let result = state
         .server
         .lock()
         .await
-        .ensure_running(server_dir.as_deref(), &state.log_path)
+        .ensure_running(state.server_source.as_ref(), &state.log_path)
         .await;
     match result {
         Ok(ServerStartResult::AlreadyRunning | ServerStartResult::Started) => navigate_app(&app),
@@ -228,12 +233,20 @@ pub fn toggle_auto_restart(app: &AppHandle) {
     let _ = settings.save(&state.data_dir);
 }
 
-// The server is left running, so Claude sessions survive and the reopened app finds it.
+// The repo path leaves the server running, so Claude sessions survive and the reopened app finds it.
 pub async fn update_app(app: &AppHandle) {
     let state = app.state::<AppState>();
+    if matches!(state.server_source, Some(ServerSource::Bundled { .. })) {
+        update_bundled(app).await;
+        return;
+    }
     let text = &state.text;
     let title = dialog_title(&text.update_app);
-    let Some(script) = update_script_path(state.server_dir().as_deref()) else {
+    let repo_dir = match &state.server_source {
+        Some(ServerSource::Repo { dir }) => Some(dir.as_path()),
+        _ => None,
+    };
+    let Some(script) = update_script_path(repo_dir) else {
         confirm(app, &title, &text.update_app_no_script, &text.ok, None).await;
         return;
     };
@@ -257,6 +270,108 @@ pub async fn update_app(app: &AppHandle) {
         return;
     }
     exit_app(app);
+}
+
+// Bundled mode: install the latest GitHub release over this one, then reopen.
+async fn update_bundled(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let text = &state.text;
+    let log = state.data_dir.join("desktop").join("update.log");
+    let fail = |message: &str| {
+        append_log(&log, message);
+        notify(app, &text.update_app_failed.replace("{error}", message));
+    };
+    let current = app.package_info().version.to_string();
+    let checked = {
+        let current = current.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            fetch_latest_release().and_then(|json| evaluate_release(&json, &current))
+        })
+        .await
+    };
+    let asset = match checked {
+        Ok(Ok(ReleaseCheck::Newer(asset))) => asset,
+        Ok(Ok(ReleaseCheck::UpToDate)) => {
+            notify(
+                app,
+                &text.update_app_up_to_date.replace("{version}", &current),
+            );
+            return;
+        }
+        Ok(Err(error)) => return fail(&error),
+        Err(error) => return fail(&error.to_string()),
+    };
+
+    let message = text
+        .update_app_available
+        .replace("{latest}", &asset.version)
+        .replace("{current}", &current);
+    let is_confirmed = confirm(
+        app,
+        &dialog_title(&text.update_app),
+        &message,
+        &text.update_app_action,
+        Some(&text.cancel),
+    )
+    .await;
+    if !is_confirmed {
+        return;
+    }
+    install_bundled(app, asset, &log).await;
+}
+
+async fn install_bundled(app: &AppHandle, asset: SetupAsset, log: &Path) {
+    let state = app.state::<AppState>();
+    let text = &state.text;
+    let tmp_dir = state.data_dir.join("tmp");
+    let download_dir = tmp_dir.clone();
+    let downloaded =
+        tauri::async_runtime::spawn_blocking(move || download_setup(&asset, &download_dir)).await;
+    let setup = match downloaded {
+        Ok(Ok(setup)) => setup,
+        Ok(Err(DownloadError::HashMismatch)) => {
+            append_log(log, "update: the downloaded installer failed its checksum");
+            notify(app, &text.update_app_hash_mismatch);
+            return;
+        }
+        Ok(Err(DownloadError::Failed(error))) => {
+            append_log(log, &format!("update: download failed: {error}"));
+            notify(app, &text.update_app_failed.replace("{error}", &error));
+            return;
+        }
+        Err(error) => {
+            append_log(log, &format!("update: download task failed: {error}"));
+            notify(
+                app,
+                &text
+                    .update_app_failed
+                    .replace("{error}", &error.to_string()),
+            );
+            return;
+        }
+    };
+
+    let script = tmp_dir.join("update-bundled.ps1");
+    let exe = std::env::current_exe();
+    let started = exe.map_err(|error| error.to_string()).and_then(|exe| {
+        std::fs::write(&script, BUNDLED_UPDATE_SCRIPT).map_err(|error| error.to_string())?;
+        // Stop the server first so the installer can replace node.exe.
+        let mut server = state.server.try_lock().map_err(|error| error.to_string())?;
+        server.stop_if_owned();
+        server.stop_listener();
+        let arguments = bundled_update_arguments(&script, &setup, std::process::id(), &exe, log);
+        spawn_hidden("powershell.exe", &arguments).map_err(|error| error.to_string())
+    });
+    match started {
+        Ok(()) => exit_app(app),
+        Err(error) => {
+            append_log(
+                log,
+                &format!("update: could not start the installer: {error}"),
+            );
+            notify(app, &text.update_app_failed.replace("{error}", &error));
+        }
+    }
 }
 
 fn spawn_hidden(program: &str, arguments: &[String]) -> std::io::Result<()> {

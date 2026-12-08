@@ -9,6 +9,7 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use super::netstat::listener_process_ids;
+use super::source::{launch_command, ServerSource};
 use super::{RunningServer, ServerHost};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -57,13 +58,12 @@ impl ServerHost for NodeServerHost {
         .unwrap_or(false)
     }
 
-    fn start(&self, server_dir: &Path, log_path: &Path) -> io::Result<Box<dyn RunningServer>> {
+    fn start(&self, source: &ServerSource, log_path: &Path) -> io::Result<Box<dyn RunningServer>> {
         let log = open_shared_log(log_path)?;
-        let mut command = Command::new("node");
-        command
-            .arg("--env-file-if-exists=.env")
-            .arg("packages/server/dist/main.js");
-        let (mut child, readers) = spawn_logged(command, server_dir, &log)?;
+        let launch = launch_command(source);
+        let mut command = Command::new(&launch.program);
+        command.args(&launch.args);
+        let (mut child, readers) = spawn_logged(command, &launch.cwd, &log)?;
 
         let process_id = child.id();
         write_stamped(&log, &format!("server started, pid {process_id}"));
@@ -88,8 +88,12 @@ impl ServerHost for NodeServerHost {
         }))
     }
 
-    async fn build(&self, server_dir: &Path, log_path: &Path) -> io::Result<bool> {
-        let server_dir = server_dir.to_path_buf();
+    async fn build(&self, source: &ServerSource, log_path: &Path) -> io::Result<bool> {
+        // Only a repo has anything to build.
+        let ServerSource::Repo { dir } = source else {
+            return Ok(true);
+        };
+        let server_dir = dir.clone();
         let log_path = log_path.to_path_buf();
         tokio::task::spawn_blocking(move || run_build(&server_dir, &log_path))
             .await

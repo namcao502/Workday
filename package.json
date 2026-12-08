@@ -19,7 +19,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "desktop:build": "cd desktop/tauri && tauri build"
+    "desktop:build": "npm run build && node scripts/stage-desktop-server.mjs --verify && cd desktop/tauri && tauri build --config tauri.bundle.conf.json"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

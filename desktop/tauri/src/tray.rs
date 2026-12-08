@@ -4,6 +4,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::actions::{self, AppState};
 use crate::autostart::{is_autostart_enabled, set_autostart};
+use crate::server::source::ServerSource;
 use crate::text::dialog_title;
 use crate::window::show_window;
 
@@ -27,7 +28,18 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         is_autostart_enabled(),
         None::<&str>,
     )?;
-    let build_item = MenuItem::with_id(app, ID_BUILD, &text.build_and_restart, true, None::<&str>)?;
+    // Only a repo has anything to build; a bundled server just restarts.
+    let build_item = if matches!(state.server_source, Some(ServerSource::Repo { .. })) {
+        Some(MenuItem::with_id(
+            app,
+            ID_BUILD,
+            &text.build_and_restart,
+            true,
+            None::<&str>,
+        )?)
+    } else {
+        None
+    };
     let auto_restart_item = CheckMenuItem::with_id(
         app,
         ID_AUTO_RESTART,
@@ -36,10 +48,13 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         state.is_auto_restart_enabled(),
         None::<&str>,
     )?;
-    let menu = MenuBuilder::new(app)
+    let mut menu_builder = MenuBuilder::new(app)
         .text(ID_OPEN, &text.open_workday)
-        .item(&autostart_item)
-        .item(&build_item)
+        .item(&autostart_item);
+    if let Some(item) = &build_item {
+        menu_builder = menu_builder.item(item);
+    }
+    let menu = menu_builder
         .item(&auto_restart_item)
         .text(ID_UPDATE, &text.update_app)
         .item(&PredefinedMenuItem::separator(app)?)
@@ -84,7 +99,9 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 
     // Disabled while a restart runs, so a second one cannot start on top of it.
     let _ = state.busy_listener.set(Box::new(move |is_busy| {
-        let _ = build_item.set_enabled(!is_busy);
+        if let Some(item) = &build_item {
+            let _ = item.set_enabled(!is_busy);
+        }
     }));
     Ok(())
 }

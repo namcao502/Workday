@@ -1,0 +1,78 @@
+# Builds, tests and publishes a release when a version tag (v1.2.3) is pushed.
+# The assets are what deploy/windows/install.ps1 and the in-app updater download.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the tag matches the package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:TAG -ne "v$version") {
+            throw "Tag $env:TAG does not match the package.json version $version."
+          }
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx prettier --check .
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/tauri
+      - run: cargo test
+        working-directory: desktop/tauri
+
+      - name: Build the installer
+        run: npm run desktop:build
+
+      - name: Check the exe's version resource
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $info = (Get-Item desktop/tauri/target/release/Workday.exe).VersionInfo
+          if ($info.ProductName -ne 'Workday' -or $info.FileDescription -ne 'Workday' -or $info.ProductVersion -ne $version) {
+            throw "Workday.exe has no Workday version resource: '$($info.ProductName)' '$($info.FileDescription)' '$($info.ProductVersion)', expected $version."
+          }
+
+      - name: Install the setup, run the bundled server, uninstall
+        run: |
+          $setup = (Get-ChildItem desktop/tauri/target/release/bundle/nsis -Filter 'Workday_*_x64-setup.exe' | Select-Object -First 1).FullName
+          if (-not $setup) {
+            throw 'No Workday_*_x64-setup.exe was built.'
+          }
+          ./deploy/windows/check-installed-bundle.ps1 -Setup $setup
+
+      - name: Publish
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          $setup = (Get-ChildItem desktop/tauri/target/release/bundle/nsis -Filter 'Workday_*_x64-setup.exe' | Select-Object -First 1).FullName
+          gh release create $env:TAG $setup deploy/windows/install.ps1 --title "Workday $env:TAG" --generate-notes
+          if ($LASTEXITCODE -ne 0) {
+            throw "gh release create failed with exit code $LASTEXITCODE."
+          }

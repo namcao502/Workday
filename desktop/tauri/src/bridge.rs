@@ -208,7 +208,12 @@ pub fn navigate_app(app: &AppHandle) {
 
 pub fn show_error_page(app: &AppHandle, result: ServerStartResult) {
     let state = app.state::<AppState>();
-    let html = error_page(&state.text, result, &state.log_path);
+    let has_configured_dir = state
+        .settings
+        .lock()
+        .map(|settings| settings.server_dir.is_some())
+        .unwrap_or(false);
+    let html = error_page(&state.text, result, &state.log_path, has_configured_dir);
     with_core(app, move |core| {
         let _ = unsafe { core.NavigateToString(&HSTRING::from(html)) };
     });

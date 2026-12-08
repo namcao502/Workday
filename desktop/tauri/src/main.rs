@@ -33,7 +33,8 @@ fn main() {
             let data_dir = paths::data_dir(&env);
             let port = paths::port(&data_dir, &env);
             let theme = paths::theme(&data_dir);
-            app.manage(actions::new_app_state(data_dir, port));
+            let resource_dir = app.path().resource_dir().ok();
+            app.manage(actions::new_app_state(data_dir, port, resource_dir));
 
             let handle = app.handle().clone();
             window::create_main_window(&handle, theme, is_start_minimized)?;

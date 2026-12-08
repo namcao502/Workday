@@ -1,10 +1,13 @@
 pub mod netstat;
 pub mod node_host;
+pub mod source;
 
 use std::io;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+
+use source::ServerSource;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ServerStartResult {
@@ -23,8 +26,8 @@ pub trait RunningServer: Send + Sync {
 #[async_trait::async_trait]
 pub trait ServerHost: Send + Sync {
     async fn is_healthy(&self) -> bool;
-    fn start(&self, server_dir: &Path, log_path: &Path) -> io::Result<Box<dyn RunningServer>>;
-    async fn build(&self, server_dir: &Path, log_path: &Path) -> io::Result<bool>;
+    fn start(&self, source: &ServerSource, log_path: &Path) -> io::Result<Box<dyn RunningServer>>;
+    async fn build(&self, source: &ServerSource, log_path: &Path) -> io::Result<bool>;
     fn stop_listener(&self);
 }
 
@@ -52,17 +55,17 @@ impl ServerProcess {
 
     pub async fn ensure_running(
         &mut self,
-        server_dir: Option<&Path>,
+        source: Option<&ServerSource>,
         log: &Path,
     ) -> io::Result<ServerStartResult> {
         if self.host.is_healthy().await {
             return Ok(ServerStartResult::AlreadyRunning);
         }
-        let Some(server_dir) = server_dir else {
+        let Some(source) = source else {
             return Ok(ServerStartResult::NoServerDir);
         };
 
-        self.owned = Some(self.host.start(server_dir, log)?);
+        self.owned = Some(self.host.start(source, log)?);
         let deadline = Instant::now() + self.timeout;
         while Instant::now() < deadline {
             tokio::time::sleep(self.poll_interval).await;
@@ -75,14 +78,16 @@ impl ServerProcess {
 
     pub async fn restart(
         &mut self,
-        server_dir: Option<&Path>,
+        source: Option<&ServerSource>,
         log: &Path,
         is_build_needed: bool,
     ) -> io::Result<ServerStartResult> {
-        let Some(server_dir) = server_dir else {
+        let Some(source) = source else {
             return Ok(ServerStartResult::NoServerDir);
         };
-        if is_build_needed && !self.host.build(server_dir, log).await? {
+        // A bundled server has nothing to build; it only restarts.
+        let is_repo = matches!(source, ServerSource::Repo { .. });
+        if is_build_needed && is_repo && !self.host.build(source, log).await? {
             return Ok(ServerStartResult::BuildFailed);
         }
 
@@ -93,7 +98,7 @@ impl ServerProcess {
             return Ok(ServerStartResult::TimedOut);
         }
 
-        self.owned = Some(self.host.start(server_dir, log)?);
+        self.owned = Some(self.host.start(source, log)?);
         if self.wait_for_health(true).await {
             Ok(ServerStartResult::Started)
         } else {
@@ -104,7 +109,7 @@ impl ServerProcess {
     // None while the server answers, or after a single miss; otherwise the result of starting it again.
     pub async fn keep_alive(
         &mut self,
-        server_dir: Option<&Path>,
+        source: Option<&ServerSource>,
         log: &Path,
     ) -> io::Result<Option<ServerStartResult>> {
         if self.host.is_healthy().await {
@@ -118,7 +123,12 @@ impl ServerProcess {
         }
 
         self.missed_checks = 0;
-        Ok(Some(self.ensure_running(server_dir, log).await?))
+        Ok(Some(self.ensure_running(source, log).await?))
+    }
+
+    // Also stops a server some other process started on the port.
+    pub fn stop_listener(&self) {
+        self.host.stop_listener();
     }
 
     pub fn stop_if_owned(&mut self) {
@@ -212,12 +222,12 @@ mod tests {
             self.check_count.fetch_add(1, Ordering::SeqCst) >= self.healthy_after_checks
         }
 
-        fn start(&self, _: &Path, _: &Path) -> io::Result<Box<dyn RunningServer>> {
+        fn start(&self, _: &ServerSource, _: &Path) -> io::Result<Box<dyn RunningServer>> {
             self.shared.start_count.fetch_add(1, Ordering::SeqCst);
             Ok(Box::new(FakeRunning(self.shared.clone())))
         }
 
-        async fn build(&self, _: &Path, _: &Path) -> io::Result<bool> {
+        async fn build(&self, _: &ServerSource, _: &Path) -> io::Result<bool> {
             Ok(true)
         }
 
@@ -255,14 +265,14 @@ mod tests {
             self.is_server_up.load(Ordering::SeqCst)
         }
 
-        fn start(&self, _: &Path, _: &Path) -> io::Result<Box<dyn RunningServer>> {
+        fn start(&self, _: &ServerSource, _: &Path) -> io::Result<Box<dyn RunningServer>> {
             self.shared.record("Start");
             self.is_server_up
                 .store(self.is_start_effective, Ordering::SeqCst);
             Ok(Box::new(FakeRunning(self.shared.clone())))
         }
 
-        async fn build(&self, _: &Path, _: &Path) -> io::Result<bool> {
+        async fn build(&self, _: &ServerSource, _: &Path) -> io::Result<bool> {
             self.shared.record("Build");
             Ok(self.is_build_successful)
         }
@@ -299,12 +309,12 @@ mod tests {
             self.answers.get(index).copied().unwrap_or(true)
         }
 
-        fn start(&self, _: &Path, _: &Path) -> io::Result<Box<dyn RunningServer>> {
+        fn start(&self, _: &ServerSource, _: &Path) -> io::Result<Box<dyn RunningServer>> {
             self.shared.start_count.fetch_add(1, Ordering::SeqCst);
             Ok(Box::new(FakeRunning(self.shared.clone())))
         }
 
-        async fn build(&self, _: &Path, _: &Path) -> io::Result<bool> {
+        async fn build(&self, _: &ServerSource, _: &Path) -> io::Result<bool> {
             Ok(true)
         }
 
@@ -315,8 +325,17 @@ mod tests {
         ServerProcess::new(host, Duration::from_millis(200), Duration::from_millis(10))
     }
 
-    fn dir() -> Option<&'static Path> {
-        Some(Path::new("C:\\repo"))
+    fn dir() -> Option<ServerSource> {
+        Some(ServerSource::Repo {
+            dir: r"C:\repo".into(),
+        })
+    }
+
+    fn bundled() -> Option<ServerSource> {
+        Some(ServerSource::Bundled {
+            node: r"C:\res\node.exe".into(),
+            app: r"C:\res\app".into(),
+        })
     }
 
     fn log() -> &'static Path {
@@ -330,7 +349,10 @@ mod tests {
     #[tokio::test]
     async fn ensure_running_does_not_start_when_already_healthy() {
         let (host, shared) = counting_host(0);
-        let result = create(host).ensure_running(dir(), log()).await.unwrap();
+        let result = create(host)
+            .ensure_running(dir().as_ref(), log())
+            .await
+            .unwrap();
         assert_eq!(result, ServerStartResult::AlreadyRunning);
         assert_eq!(shared.start_count.load(Ordering::SeqCst), 0);
     }
@@ -338,7 +360,10 @@ mod tests {
     #[tokio::test]
     async fn ensure_running_starts_once_and_waits_until_healthy() {
         let (host, shared) = counting_host(3);
-        let result = create(host).ensure_running(dir(), log()).await.unwrap();
+        let result = create(host)
+            .ensure_running(dir().as_ref(), log())
+            .await
+            .unwrap();
         assert_eq!(result, ServerStartResult::Started);
         assert_eq!(shared.start_count.load(Ordering::SeqCst), 1);
     }
@@ -346,7 +371,10 @@ mod tests {
     #[tokio::test]
     async fn ensure_running_times_out_when_never_healthy() {
         let (host, shared) = counting_host(u32::MAX);
-        let result = create(host).ensure_running(dir(), log()).await.unwrap();
+        let result = create(host)
+            .ensure_running(dir().as_ref(), log())
+            .await
+            .unwrap();
         assert_eq!(result, ServerStartResult::TimedOut);
         assert_eq!(shared.start_count.load(Ordering::SeqCst), 1);
     }
@@ -363,7 +391,10 @@ mod tests {
     async fn stop_if_owned_does_nothing_when_server_was_already_running() {
         let (host, shared) = counting_host(0);
         let mut server_process = create(host);
-        server_process.ensure_running(dir(), log()).await.unwrap();
+        server_process
+            .ensure_running(dir().as_ref(), log())
+            .await
+            .unwrap();
         server_process.stop_if_owned();
         assert_eq!(shared.kill_count.load(Ordering::SeqCst), 0);
     }
@@ -372,7 +403,10 @@ mod tests {
     async fn stop_if_owned_kills_only_server_it_started_and_not_after_exit() {
         let (host, shared) = counting_host(1);
         let mut server_process = create(host);
-        server_process.ensure_running(dir(), log()).await.unwrap();
+        server_process
+            .ensure_running(dir().as_ref(), log())
+            .await
+            .unwrap();
 
         server_process.stop_if_owned();
         assert_eq!(shared.kill_count.load(Ordering::SeqCst), 1);
@@ -393,7 +427,10 @@ mod tests {
     #[tokio::test]
     async fn restart_returns_build_failed_and_leaves_server_when_build_fails() {
         let (host, shared) = restart_host(true, false, true, true);
-        let result = create(host).restart(dir(), log(), true).await.unwrap();
+        let result = create(host)
+            .restart(dir().as_ref(), log(), true)
+            .await
+            .unwrap();
         assert_eq!(result, ServerStartResult::BuildFailed);
         assert_eq!(shared.calls(), strings(&["Build"]));
     }
@@ -402,7 +439,10 @@ mod tests {
     async fn restart_builds_stops_and_starts_in_that_order() {
         let (host, shared) = restart_host(true, true, true, true);
         let mut server_process = create(host);
-        let result = server_process.restart(dir(), log(), true).await.unwrap();
+        let result = server_process
+            .restart(dir().as_ref(), log(), true)
+            .await
+            .unwrap();
         assert_eq!(result, ServerStartResult::Started);
         assert_eq!(shared.calls(), strings(&["Build", "StopListener", "Start"]));
         server_process.stop_if_owned();
@@ -412,7 +452,21 @@ mod tests {
     #[tokio::test]
     async fn restart_skips_build_when_not_needed() {
         let (host, shared) = restart_host(true, true, true, true);
-        let result = create(host).restart(dir(), log(), false).await.unwrap();
+        let result = create(host)
+            .restart(dir().as_ref(), log(), false)
+            .await
+            .unwrap();
+        assert_eq!(result, ServerStartResult::Started);
+        assert_eq!(shared.calls(), strings(&["StopListener", "Start"]));
+    }
+
+    #[tokio::test]
+    async fn restart_of_bundled_server_skips_build_even_when_asked() {
+        let (host, shared) = restart_host(true, true, true, true);
+        let result = create(host)
+            .restart(bundled().as_ref(), log(), true)
+            .await
+            .unwrap();
         assert_eq!(result, ServerStartResult::Started);
         assert_eq!(shared.calls(), strings(&["StopListener", "Start"]));
     }
@@ -421,10 +475,16 @@ mod tests {
     async fn restart_kills_owned_server_before_stopping_listener() {
         let (host, shared) = restart_host(false, true, true, true);
         let mut server_process = create(host);
-        server_process.ensure_running(dir(), log()).await.unwrap();
+        server_process
+            .ensure_running(dir().as_ref(), log())
+            .await
+            .unwrap();
         shared.clear_calls();
 
-        let result = server_process.restart(dir(), log(), true).await.unwrap();
+        let result = server_process
+            .restart(dir().as_ref(), log(), true)
+            .await
+            .unwrap();
 
         assert_eq!(result, ServerStartResult::Started);
         assert_eq!(
@@ -436,7 +496,10 @@ mod tests {
     #[tokio::test]
     async fn restart_times_out_without_starting_when_old_server_never_stops() {
         let (host, shared) = restart_host(true, true, false, true);
-        let result = create(host).restart(dir(), log(), true).await.unwrap();
+        let result = create(host)
+            .restart(dir().as_ref(), log(), true)
+            .await
+            .unwrap();
         assert_eq!(result, ServerStartResult::TimedOut);
         assert_eq!(shared.calls(), strings(&["Build", "StopListener"]));
     }
@@ -444,7 +507,10 @@ mod tests {
     #[tokio::test]
     async fn restart_times_out_when_new_server_never_healthy() {
         let (host, shared) = restart_host(true, true, true, false);
-        let result = create(host).restart(dir(), log(), true).await.unwrap();
+        let result = create(host)
+            .restart(dir().as_ref(), log(), true)
+            .await
+            .unwrap();
         assert_eq!(result, ServerStartResult::TimedOut);
         assert_eq!(shared.calls(), strings(&["Build", "StopListener", "Start"]));
     }
@@ -452,7 +518,10 @@ mod tests {
     #[tokio::test]
     async fn keep_alive_does_nothing_when_healthy() {
         let (host, shared) = scripted_host(&[true]);
-        let result = create(host).keep_alive(dir(), log()).await.unwrap();
+        let result = create(host)
+            .keep_alive(dir().as_ref(), log())
+            .await
+            .unwrap();
         assert_eq!(result, None);
         assert_eq!(shared.start_count.load(Ordering::SeqCst), 0);
     }
@@ -460,7 +529,10 @@ mod tests {
     #[tokio::test]
     async fn keep_alive_waits_one_more_check_when_one_check_fails() {
         let (host, shared) = scripted_host(&[false]);
-        let result = create(host).keep_alive(dir(), log()).await.unwrap();
+        let result = create(host)
+            .keep_alive(dir().as_ref(), log())
+            .await
+            .unwrap();
         assert_eq!(result, None);
         assert_eq!(shared.start_count.load(Ordering::SeqCst), 0);
     }
@@ -470,8 +542,17 @@ mod tests {
         // Two failed keep-alive checks, then ensure_running's own check fails, then the started server answers.
         let (host, shared) = scripted_host(&[false, false, false, true]);
         let mut server_process = create(host);
-        assert_eq!(server_process.keep_alive(dir(), log()).await.unwrap(), None);
-        let result = server_process.keep_alive(dir(), log()).await.unwrap();
+        assert_eq!(
+            server_process
+                .keep_alive(dir().as_ref(), log())
+                .await
+                .unwrap(),
+            None
+        );
+        let result = server_process
+            .keep_alive(dir().as_ref(), log())
+            .await
+            .unwrap();
         assert_eq!(result, Some(ServerStartResult::Started));
         assert_eq!(shared.start_count.load(Ordering::SeqCst), 1);
     }
@@ -480,9 +561,27 @@ mod tests {
     async fn keep_alive_counts_again_after_a_healthy_check() {
         let (host, shared) = scripted_host(&[false, true, false]);
         let mut server_process = create(host);
-        assert_eq!(server_process.keep_alive(dir(), log()).await.unwrap(), None);
-        assert_eq!(server_process.keep_alive(dir(), log()).await.unwrap(), None);
-        assert_eq!(server_process.keep_alive(dir(), log()).await.unwrap(), None);
+        assert_eq!(
+            server_process
+                .keep_alive(dir().as_ref(), log())
+                .await
+                .unwrap(),
+            None
+        );
+        assert_eq!(
+            server_process
+                .keep_alive(dir().as_ref(), log())
+                .await
+                .unwrap(),
+            None
+        );
+        assert_eq!(
+            server_process
+                .keep_alive(dir().as_ref(), log())
+                .await
+                .unwrap(),
+            None
+        );
         assert_eq!(shared.start_count.load(Ordering::SeqCst), 0);
     }
 }

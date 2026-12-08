@@ -10,6 +10,7 @@ pub struct ShellStrings {
     pub quit: String,
     pub error_title: String,
     pub error_no_server_dir: String,
+    pub error_no_server: String,
     pub error_timed_out: String,
     pub error_log_path: String,
     pub build_and_restart: String,
@@ -20,6 +21,10 @@ pub struct ShellStrings {
     pub update_app: String,
     pub update_app_confirm: String,
     pub update_app_no_script: String,
+    pub update_app_up_to_date: String,
+    pub update_app_available: String,
+    pub update_app_failed: String,
+    pub update_app_hash_mismatch: String,
     pub auto_restart_server: String,
     pub server_restarted_automatically: String,
     pub server_restart_failed: String,
@@ -44,6 +49,7 @@ impl ShellStrings {
             quit: "Quit".to_string(),
             error_title: "Workday could not start".to_string(),
             error_no_server_dir: "The Workday server folder was not found. Set serverDir in desktop.json or run npm run build.".to_string(),
+            error_no_server: "The Workday server was not found in this installation. Reinstall Workday.".to_string(),
             error_timed_out: "The Workday server did not answer in time.".to_string(),
             error_log_path: "Server log".to_string(),
             build_and_restart: "Build && restart server".to_string(),
@@ -54,6 +60,10 @@ impl ShellStrings {
             update_app: "Update desktop app".to_string(),
             update_app_confirm: "Build and reinstall the desktop app and reopen it? The window closes for a moment; the server keeps running.".to_string(),
             update_app_no_script: "The install script was not found in the Workday folder (deploy/windows/install-desktop.ps1).".to_string(),
+            update_app_up_to_date: "Workday is already up to date (v{version}).".to_string(),
+            update_app_available: "Workday v{latest} is available (you have v{current}). Download and install it? The window closes for a moment; the server restarts.".to_string(),
+            update_app_failed: "The update failed: {error}".to_string(),
+            update_app_hash_mismatch: "The downloaded installer did not match its checksum and was deleted.".to_string(),
             auto_restart_server: "Restart the server if it stops".to_string(),
             server_restarted_automatically: "The server had stopped; it is running again.".to_string(),
             server_restart_failed: "The server stopped and could not be started again. Log: {path}".to_string(),
@@ -71,6 +81,7 @@ impl ShellStrings {
             quit: "Thoát".to_string(),
             error_title: "Workday không khởi động được".to_string(),
             error_no_server_dir: "Không tìm thấy thư mục server của Workday. Đặt serverDir trong desktop.json hoặc chạy npm run build.".to_string(),
+            error_no_server: "Không tìm thấy server của Workday trong bản cài này. Hãy cài lại Workday.".to_string(),
             error_timed_out: "Server của Workday không phản hồi kịp.".to_string(),
             error_log_path: "Nhật ký server".to_string(),
             build_and_restart: "Build && khởi động lại server".to_string(),
@@ -81,6 +92,10 @@ impl ShellStrings {
             update_app: "Cập nhật app desktop".to_string(),
             update_app_confirm: "Build và cài lại app desktop rồi mở lại? Cửa sổ sẽ tắt một lát, server vẫn chạy.".to_string(),
             update_app_no_script: "Không tìm thấy script cài trong thư mục Workday (deploy/windows/install-desktop.ps1).".to_string(),
+            update_app_up_to_date: "Workday đã là bản mới nhất (v{version}).".to_string(),
+            update_app_available: "Có Workday v{latest} (đang dùng v{current}). Tải và cài? Cửa sổ sẽ tắt một lát, server sẽ chạy lại.".to_string(),
+            update_app_failed: "Cập nhật lỗi: {error}".to_string(),
+            update_app_hash_mismatch: "Bản cài tải về không khớp mã kiểm tra nên đã bị xóa.".to_string(),
             auto_restart_server: "Tự chạy lại server khi dừng".to_string(),
             server_restarted_automatically: "Server đã dừng và vừa được chạy lại.".to_string(),
             server_restart_failed: "Server đã dừng và không chạy lại được. Log: {path}".to_string(),
@@ -105,11 +120,19 @@ fn escape_html(text: &str) -> String {
         .replace('\'', "&#39;")
 }
 
-pub fn error_page(text: &ShellStrings, result: ServerStartResult, log_path: &Path) -> String {
-    let message = if result == ServerStartResult::NoServerDir {
+// has_configured_dir: desktop.json names a serverDir, so the "fix serverDir" hint applies; otherwise reinstall.
+pub fn error_page(
+    text: &ShellStrings,
+    result: ServerStartResult,
+    log_path: &Path,
+    has_configured_dir: bool,
+) -> String {
+    let message = if result != ServerStartResult::NoServerDir {
+        &text.error_timed_out
+    } else if has_configured_dir {
         &text.error_no_server_dir
     } else {
-        &text.error_timed_out
+        &text.error_no_server
     };
     format!(
         "<!doctype html><html><head><meta charset=\"utf-8\"><style>\
@@ -157,6 +180,7 @@ mod tests {
             &text,
             ServerStartResult::TimedOut,
             Path::new(r"C:\logs\<x>&y.log"),
+            false,
         );
         assert!(page.contains("&lt;b&gt;Title&lt;/b&gt;"));
         assert!(page.contains(r"C:\logs\&lt;x&gt;&amp;y.log"));
@@ -164,7 +188,19 @@ mod tests {
         assert!(page.contains("Server log"));
         assert!(!page.contains("<b>Title"));
 
-        let no_dir = error_page(&text, ServerStartResult::NoServerDir, Path::new("log"));
-        assert!(no_dir.contains(&text.error_no_server_dir));
+        let configured = error_page(
+            &text,
+            ServerStartResult::NoServerDir,
+            Path::new("log"),
+            true,
+        );
+        assert!(configured.contains(&text.error_no_server_dir));
+        let missing = error_page(
+            &text,
+            ServerStartResult::NoServerDir,
+            Path::new("log"),
+            false,
+        );
+        assert!(missing.contains(&text.error_no_server));
     }
 }

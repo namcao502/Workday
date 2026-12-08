@@ -20,7 +20,9 @@ npm run lint
 npm run format
 
 cd desktop/tauri && cargo test   # desktop shell tests (run cargo inside desktop/tauri: rust-toolchain.toml pins MSVC)
-npm run desktop:build   # the Tauri shell's NSIS installer, in desktop/tauri/target/release/bundle/nsis
+npm run desktop:build   # build, stage + smoke-test the bundled server, then the NSIS installer in desktop/tauri/target/release/bundle/nsis
+node scripts/stage-desktop-server.mjs --verify   # only the staging: desktop/tauri/bundle-server (node.exe + server + prod node_modules)
+git tag v<version> && git push origin v<version>   # release: package.json version must match; release.yml publishes the setup + install.ps1
 powershell -File deploy/windows/install-desktop.ps1   # build + install the shell per user (-Remove uninstalls it)
 
 # One workspace / one test file / one test
@@ -37,6 +39,9 @@ npx vitest run -t "health returns ok" --root packages/server
 - `packages/e2e` (`@workday/e2e`): end-to-end tests (`*.e2e.ts`) against the built app with no integrations configured.
 - `desktop/tauri`: Tauri 2 (Rust + WebView2) shell (tray, notifications, starts the server), unit tests inline. The page talks to it
   through `window.chrome.webview` messages (`packages/client/src/shell/desktopHost.ts`), not Tauri IPC.
+- `desktop/tauri/bundle-server/` (gitignored): staged by `scripts/stage-desktop-server.mjs`, bundled into the installer as `server\`
+  through `tauri.bundle.conf.json` (only `tauri build` reads it, so plain cargo builds need no staging).
+- `.github/workflows/release.yml`: on a `v*` tag, Windows: checks, build, installs the setup to smoke-test it (`deploy/windows/check-installed-bundle.ps1`, CI only), then a GitHub release with the setup and `deploy/windows/install.ps1`.
 - `.github/workflows/ci.yml`: on push to main and on PRs, Windows: format, lint, typecheck, test, build, e2e; and the desktop tests.
 
 `@workday/core` exports a `development` condition pointing at `src`, so dev and tests need no core build;
@@ -72,10 +77,21 @@ Each package has two tsconfigs: `tsconfig.json` (noEmit, includes tests; used by
   (`server/src/workspace/agentSession.ts`, port `ClaudeAgent` in core), started by the first prompt. Permission,
   question and plan prompts arrive through `canUseTool` and wait as `ChatRequest`s; chat history is read from the
   transcript. No PTY, no hooks.
+- The desktop shell picks its server once at start (`desktop/tauri/src/server/source.rs`): `desktop.json`'s `serverDir`
+  with a built server, or a repo above the exe, is `Repo` (system `node`, tray "Build & restart", update via
+  `install-desktop.ps1`); otherwise the installed `server\` is `Bundled` (its own `node.exe`, update from the latest
+  GitHub release in `update.rs`, accepted only from this repo's release URL with a matching SHA-256 `digest`).
+  `deploy/windows/install.ps1 -Source <dir>` clones and builds the source and sets `serverDir`.
+- Shell text lives in `desktop/tauri/src/text.rs` (en + vi). Toasts take a web notification's title as theirs. The
+  tray "W" is drawn at run time (`tray_icon.rs`) and follows the taskbar theme; `icons/icon.ico` comes from
+  `scripts/make-icon.py` and is committed. Tauri sets only the window's small icon, so `window.rs` sets the big one the
+  taskbar shows.
 
 ## Rules
 
 - Core does no I/O: no fs, network, clock or env access; those arrive as arguments or port implementations.
+- Never run a built `Workday_*_x64-setup.exe` (or `install.ps1`, `check-installed-bundle.ps1`) on a machine with Workday
+  installed to try it: same identifier, it replaces that install. Check its contents with 7-Zip; CI installs it.
 - Every company-specific value (URLs, project keys, names) lives in config, never in code.
 - Each integration is an interface in `packages/core/src/ports`; adapters live in the server.
 - The server listens on 127.0.0.1 only (plus the VPN HTTPS listener when VPN mode is on) and rejects a foreign `Host` or WebSocket `Origin`

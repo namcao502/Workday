@@ -9,3 +9,4 @@ bin/
 obj/
 desktop/tauri/target/
 desktop/tauri/gen/
+desktop/tauri/bundle-server/
