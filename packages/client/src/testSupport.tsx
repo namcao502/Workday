@@ -38,6 +38,7 @@ export function settingsView(overrides: Partial<SettingsView> = {}): SettingsVie
         siblingRepoGlob: null,
         startPrompt: null,
         autoStartTickets: true,
+        autoCleanupDays: 3,
         claudeExecutable: null,
         localOnlyPaths: [],
       },

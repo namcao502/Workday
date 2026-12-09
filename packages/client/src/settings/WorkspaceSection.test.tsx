@@ -41,6 +41,7 @@ it('Save sends the workspace block with trimmed values and lines', async () => {
     siblingRepoGlob: '*-Angular',
     startPrompt: 'ship {key}',
     autoStartTickets: true,
+    autoCleanupDays: 3,
     claudeExecutable: null,
     localOnlyPaths: ['.claude/', '.env.local'],
   })
@@ -58,6 +59,21 @@ it('the auto start switch is saved with the workspace block', async () => {
     expect(fetchMock).toHaveBeenCalled()
   })
   expect(sentJson(fetchMock)['workspace']).toMatchObject({ autoStartTickets: false })
+})
+
+it('the auto cleanup switch is on at 3 days and saves null when turned off', async () => {
+  const fetchMock = stubFetch(() => jsonResponse(settingsView()))
+  renderWithQuery(<WorkspaceSection settings={settingsView()} />)
+  const toggle = screen.getByRole('switch', {
+    name: /Remove the worktree of a ticket Done for 3 days/,
+  })
+  expect(toggle).toBeChecked()
+  fireEvent.click(toggle)
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => {
+    expect(fetchMock).toHaveBeenCalled()
+  })
+  expect(sentJson(fetchMock)['workspace']).toMatchObject({ autoCleanupDays: null })
 })
 
 it('the Clean up worktrees button opens the cleanup dialog', async () => {

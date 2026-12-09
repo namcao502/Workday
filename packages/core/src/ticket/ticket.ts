@@ -6,6 +6,7 @@ export interface Ticket {
   readonly devPriority: number | null
   readonly status: string | null
   readonly statusCategory: string | null
+  readonly statusCategoryChangedAt: string | null // ISO; when Jira last moved it between To Do, In Progress and Done
   readonly issueType: string | null
   readonly timeSpentSeconds: number | null
   readonly updated: string | null

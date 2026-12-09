@@ -509,6 +509,21 @@ describe('workspace auto start', () => {
   })
 })
 
+describe('workspace auto cleanup', () => {
+  it('removes a Done ticket worktree after 3 days by default, also for an older config', () => {
+    expect(DEFAULT_WORKSPACE.autoCleanupDays).toBe(3)
+    expect(parseWorkspace({ devRepoPath: 'C:/Dev' }).autoCleanupDays).toBe(3)
+  })
+
+  it('takes a whole number of days, null for off, and the default for anything else', () => {
+    expect(parseWorkspace({ autoCleanupDays: 7 }).autoCleanupDays).toBe(7)
+    expect(parseWorkspace({ autoCleanupDays: null }).autoCleanupDays).toBeNull()
+    expect(parseWorkspace({ autoCleanupDays: 0 }).autoCleanupDays).toBe(3)
+    expect(parseWorkspace({ autoCleanupDays: 2.5 }).autoCleanupDays).toBe(3)
+    expect(parseWorkspace({ autoCleanupDays: '3' }).autoCleanupDays).toBe(3)
+  })
+})
+
 describe('parseNoticeRouting', () => {
   it('takes the defaults for a missing value', () => {
     expect(parseNoticeRouting(undefined)).toEqual({

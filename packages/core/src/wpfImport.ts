@@ -446,6 +446,7 @@ function ticketOf(raw: unknown): Ticket | null {
     devPriority: numberOrNull(raw['DevPriority']),
     status: textOrNull(raw['Status']),
     statusCategory: textOrNull(raw['StatusCategory']),
+    statusCategoryChangedAt: null,
     issueType: textOrNull(raw['IssueType']),
     timeSpentSeconds: numberOrNull(raw['TimeSpentSeconds']),
     updated: textOrNull(raw['Updated']),

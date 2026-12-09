@@ -71,6 +71,7 @@ describe('getAssignedTickets', () => {
         'summary',
         'duedate',
         'status',
+        'statuscategorychangedate',
         'timespent',
         'issuetype',
         'updated',
@@ -93,6 +94,7 @@ describe('getAssignedTickets', () => {
       devPriority: 3,
       status: 'PR & Code Review',
       statusCategory: 'indeterminate',
+      statusCategoryChangedAt: null,
       issueType: 'New Feature',
       timeSpentSeconds: 5400,
       updated: '2026-10-19T10:15:30.123+0700',
@@ -110,6 +112,7 @@ describe('getAssignedTickets', () => {
       devPriority: null,
       status: null,
       statusCategory: null,
+      statusCategoryChangedAt: null,
       timeSpentSeconds: null,
     })
   })

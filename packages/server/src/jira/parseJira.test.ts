@@ -25,3 +25,12 @@ it('parseIssue reads issuelinks without duplicates, inward and outward', () => {
 it('parseIssue gives no linked keys without issuelinks', () => {
   expect(parseIssue({ key: 'MDP-1', fields: {} }, fieldIds)?.linkedKeys).toEqual([])
 })
+
+it('parseIssue reads when the status category last changed, null without it', () => {
+  const moved = parseIssue(
+    { key: 'MDP-1', fields: { statuscategorychangedate: '2026-12-05T10:00:00.000+0700' } },
+    fieldIds,
+  )
+  expect(moved?.statusCategoryChangedAt).toBe('2026-12-05T10:00:00.000+0700')
+  expect(parseIssue({ key: 'MDP-1', fields: {} }, fieldIds)?.statusCategoryChangedAt).toBeNull()
+})

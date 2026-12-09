@@ -10,6 +10,7 @@ export function makeTicket(key: string, overrides: Partial<Ticket> = {}): Ticket
     devPriority: null,
     status: null,
     statusCategory: null,
+    statusCategoryChangedAt: null,
     issueType: null,
     timeSpentSeconds: null,
     updated: null,

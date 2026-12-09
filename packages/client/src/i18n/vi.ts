@@ -598,6 +598,7 @@ export const vi: Messages = {
     viaUnknown: 'Chưa rõ đường vào',
     pick: 'Tự chọn',
     seasons: 'Các mùa',
+    onThePcOnly: 'Chỉ trên PC',
     pcOnlyNote:
       'Chỉ chỉnh được trên PC: điện thoại xem được các cài đặt này, còn muốn đổi thì mở Workday trên máy tính.',
     pairADevice: 'Ghép nối thiết bị',
@@ -653,6 +654,8 @@ export const vi: Messages = {
     signedInToTsc: 'Đã đăng nhập TSC',
     signedOutOfTeams: 'Chưa đăng nhập Teams.',
     spring: 'Xuân',
+    autoCleanupWorktrees:
+      'Tự xóa worktree của ticket đã Done {days} ngày (chỉ khi đã push, đã merge và không còn thay đổi)',
     startANewlyAssignedTicketBy:
       'Tự bắt đầu ticket mới được giao (worktree, lời nhắc, đưa vào queue hôm nay)',
     startPrompt: 'Lời nhắc khi bắt đầu',
@@ -963,6 +966,10 @@ export const vi: Messages = {
     nothingIsDueYet: 'Chưa có gì tới hạn',
     nothingIsQueuedForTodayLog:
       'Hôm nay chưa có gì trong hàng đợi - hãy log công việc trước khi nghỉ.',
+    tscAndHrmNotConnected: 'Chưa kết nối TSC và HRM - mở Cài đặt',
+    nothingLogged: 'Chưa log',
+    logHours: 'Log giờ',
+    closeLogInput: 'Đóng',
     nothingLoggedTypeATicketAbove: 'Chưa log gì - hãy gõ ticket ở trên',
     ofTheWeek: '{percent}% của tuần',
     openSettings: 'Mở Cài đặt',
@@ -1045,6 +1052,9 @@ export const vi: Messages = {
     cannotRewindToThisMessage: 'Không thể hoàn tác về tin nhắn này: {reason}',
     changedFileS: '{count} tệp thay đổi',
     changes: 'Thay đổi',
+    chatPane: 'Chat',
+    showTicketDetails: 'Xem chi tiết ticket',
+    hideTicketDetails: 'Ẩn chi tiết ticket',
     check: 'Kiểm tra',
     checkingWhatWouldChange: 'Đang kiểm tra những gì sẽ đổi...',
     chooseAFolder: 'Chọn thư mục',

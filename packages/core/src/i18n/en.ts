@@ -65,6 +65,7 @@ export const en = {
     newTickets: 'New ticket(s): {keys}',
     qcBugLogged: 'QC logged bug {key} on {parentKey}: {summary}',
     ticketsDone: 'Done in Jira, moved to Done: {keys}',
+    worktreesCleaned: 'Done a few days, worktree removed: {keys}',
     ticketsReopened: 'Sent back for more work, moved to In progress: {keys}',
     autoStartFailed: '{key}: could not start it automatically ({code}). Start it from the board.',
     movedToReadyToTest: '{key} moved to Ready to Test.',

@@ -12,6 +12,7 @@ function row(key: string, summary: string): BoardRow {
       devPriority: null,
       status: 'In Progress',
       statusCategory: null,
+      statusCategoryChangedAt: null,
       issueType: null,
       timeSpentSeconds: null,
       updated: null,

@@ -1,4 +1,4 @@
-import { FaceSmile, ListCheck, PlugConnection } from '@gravity-ui/icons'
+import { ArrowsRotateRight, FaceSmile, ListCheck, PlugConnection } from '@gravity-ui/icons'
 import { Button, SearchField, Spinner } from '@heroui/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { parseTicketKey, type BoardAction, type BoardView } from '@workday/core'
@@ -12,7 +12,7 @@ import { useWorkspace } from '../api/useWorkspace.js'
 import { errorText } from '../errors.js'
 import { formatClock, t, type Language } from '../i18n.js'
 import { navigateToSettings } from '../settings/settingsNav.js'
-import { useCompact } from '../shell/useNarrow.js'
+import { useCompact, useNarrow } from '../shell/useNarrow.js'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
 import { Page } from '../ui/Page.js'
 import { Segmented } from '../ui/Segmented.js'
@@ -114,6 +114,7 @@ function PollStatus({
 export function BoardPage(): React.JSX.Element {
   // Cards on a phone or tablet: below 1024px the table squeezes the summary to a letter.
   const narrow = useCompact()
+  const phone = useNarrow()
   const queryClient = useQueryClient()
   const settings = useSettings()
   const access = useAccess()
@@ -229,8 +230,9 @@ export function BoardPage(): React.JSX.Element {
   // Wraps below 1024px, where it sits under the top bar (phoneActionsBelow): the search then takes a line.
   const headerControls = (
     <div className="flex min-w-0 items-center gap-2 max-[1023px]:flex-wrap">
-      {/* min-w-0 lets the switch shrink and scroll sideways before it pushes the search off the bar. */}
-      <div className="flex min-w-0">
+      {/* min-w-0 lets the switch shrink and scroll sideways before it pushes the search off the bar. A phone gives
+          it a row of its own, so the search and Check now share the next one. */}
+      <div className="flex min-w-0 max-[719px]:basis-full">
         <Segmented
           label={t('board.boardView')}
           value={activeView}
@@ -247,7 +249,7 @@ export function BoardPage(): React.JSX.Element {
       </div>
       <SearchField
         variant="secondary"
-        className="w-56 shrink-0 max-[719px]:w-full max-[719px]:shrink"
+        className="w-56 shrink-0 max-[719px]:w-auto max-[719px]:min-w-0 max-[719px]:flex-1 max-[719px]:shrink"
         aria-label={canAct ? t('board.searchOrAddATicket') : t('board.searchTickets')}
         value={search}
         onChange={(value) => {
@@ -283,13 +285,21 @@ export function BoardPage(): React.JSX.Element {
           variant="secondary"
           size="sm"
           className="shrink-0"
+          isIconOnly={phone}
+          aria-label={t('board.checkNow')}
           isDisabled={check.isPending}
           onPress={() => {
             check.mutate()
           }}
         >
           {check.isPending ? <Spinner size="sm" /> : null}
-          {t('board.checkNow')}
+          {phone ? (
+            check.isPending ? null : (
+              <ArrowsRotateRight aria-hidden="true" />
+            )
+          ) : (
+            t('board.checkNow')
+          )}
         </Button>
       ) : null}
       {board.data === undefined ? null : (

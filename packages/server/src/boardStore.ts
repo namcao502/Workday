@@ -20,6 +20,11 @@ function isNullableNumber(value: unknown): value is number | null {
   return value === null || typeof value === 'number'
 }
 
+// A board.json written before this field existed has none; that reads as unknown.
+function isOptionalNullableText(value: unknown): value is string | null | undefined {
+  return value === undefined || isNullableText(value)
+}
+
 // A board.json written before linked keys existed has none; that reads as no links.
 function isLinkedKeys(value: unknown): value is readonly string[] | undefined {
   return (
@@ -37,6 +42,7 @@ function parseTicket(raw: unknown): Ticket | null {
     !isNullableNumber(raw['devPriority']) ||
     !isNullableText(raw['status']) ||
     !isNullableText(raw['statusCategory']) ||
+    !isOptionalNullableText(raw['statusCategoryChangedAt']) ||
     !isNullableText(raw['issueType']) ||
     !isNullableNumber(raw['timeSpentSeconds']) ||
     !isNullableText(raw['updated']) ||
@@ -53,6 +59,7 @@ function parseTicket(raw: unknown): Ticket | null {
     devPriority: raw['devPriority'],
     status: raw['status'],
     statusCategory: raw['statusCategory'],
+    statusCategoryChangedAt: raw['statusCategoryChangedAt'] ?? null,
     issueType: raw['issueType'],
     timeSpentSeconds: raw['timeSpentSeconds'],
     updated: raw['updated'],

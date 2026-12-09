@@ -1,4 +1,5 @@
 import type { CleanupReason, CleanupVerdict } from './api.js'
+import type { Ticket } from './ticket/ticket.js'
 
 // What the server read about one ticket's worktrees; the rules below turn it into a verdict.
 export interface WorktreeFacts {
@@ -114,4 +115,21 @@ export function classifyWorktree(facts: WorktreeFacts): WorktreeClassification {
     reasons.push(notShippedReason(facts))
   }
   return { verdict: reasons.length !== 0 ? 'check' : 'ready', reasons }
+}
+
+const DAY_MS = 86_400_000
+
+// Done tickets Jira moved to Done at least `days` ago, oldest first: their worktrees may go by themselves.
+// A ticket with no readable move time is never picked.
+export function autoCleanupKeys(
+  done: Readonly<Record<string, Ticket>>,
+  now: Date,
+  days: number,
+): readonly string[] {
+  const cutoff = now.getTime() - days * DAY_MS
+  return Object.values(done)
+    .map((ticket) => ({ key: ticket.key, at: Date.parse(ticket.statusCategoryChangedAt ?? '') }))
+    .filter(({ at }) => !Number.isNaN(at) && at <= cutoff)
+    .sort((left, right) => left.at - right.at)
+    .map(({ key }) => key)
 }

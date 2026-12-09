@@ -29,6 +29,7 @@ const BASE_FIELDS: readonly string[] = [
   'summary',
   'duedate',
   'status',
+  'statuscategorychangedate',
   'timespent',
   'issuetype',
   'updated',

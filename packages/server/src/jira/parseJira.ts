@@ -75,6 +75,7 @@ export function parseIssue(raw: unknown, fieldIds: JiraFieldIds): Ticket | null 
     status: textOrNull(status['name']),
     // The category key, not its name: the name is localized.
     statusCategory: textOrNull(objectOrEmpty(status['statusCategory'])['key']),
+    statusCategoryChangedAt: textOrNull(fields['statuscategorychangedate']),
     issueType: textOrNull(objectOrEmpty(fields['issuetype'])['name']),
     timeSpentSeconds: numberOrNull(fields['timespent']),
     updated: textOrNull(fields['updated']),

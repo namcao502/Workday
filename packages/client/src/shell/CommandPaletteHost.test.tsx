@@ -14,6 +14,7 @@ function boardRow(key: string, summary: string): BoardView['rows'][number] {
       devPriority: null,
       status: 'In Progress',
       statusCategory: null,
+      statusCategoryChangedAt: null,
       issueType: null,
       timeSpentSeconds: null,
       updated: null,

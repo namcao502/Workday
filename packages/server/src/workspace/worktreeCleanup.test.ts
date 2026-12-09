@@ -9,7 +9,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import type { WorkspaceConfig } from '@workday/core'
+import type { PrTracking, TrackedPr, WorkspaceConfig } from '@workday/core'
 import { describe, expect, it, vi } from 'vitest'
 import { removeWorktrees } from './cleanupRemove.js'
 import { slimTargets } from './slimTargets.js'
@@ -48,7 +48,11 @@ function devRepo(): string {
   return path
 }
 
-function service(repo: string | null, errors: string[] = []): WorktreeCleanupService {
+function service(
+  repo: string | null,
+  errors: string[] = [],
+  tracking: PrTracking = {},
+): WorktreeCleanupService {
   const config: WorkspaceConfig = {
     devRepoPath: repo,
     siblingRepoGlob: null,
@@ -56,7 +60,7 @@ function service(repo: string | null, errors: string[] = []): WorktreeCleanupSer
   } as unknown as WorkspaceConfig
   return new WorktreeCleanupService({
     config: () => config,
-    tracking: () => ({}),
+    tracking: () => tracking,
     inProgressKeys: () => new Set(),
     runningKeys: () => new Set(),
     logError: (message) => errors.push(message),
@@ -223,5 +227,38 @@ describe('rows', () => {
     expect(rows[0]?.reasons).toEqual([{ code: 'notMerged' }])
     expect(rows[1]?.slimBytes).toBe(4)
     expect((await findWorktrees(repo, null, KEY)).length).toBe(1)
+  })
+})
+
+function completedPr(): TrackedPr {
+  return {
+    status: 'completed',
+    repository: 'Backend',
+    url: 'https://example.com/pr/1',
+    commentCount: 0,
+    openThreadCount: null,
+    build: null,
+    merge: null,
+    vote: null,
+    mergeCommit: null,
+    mergedAt: null,
+    targetBranch: 'main',
+  }
+}
+
+describe('autoClean', () => {
+  it('removes only the ready worktrees and says which it removed', async () => {
+    const repo = devRepo()
+    const shipped = addWorktree(repo, 'MDP-1')
+    const dirty = addWorktree(repo, 'MDP-2')
+    write(join(dirty, 'scratch.txt'))
+    const tracking: PrTracking = {
+      'MDP-1|main|1': completedPr(),
+      'MDP-2|main|2': completedPr(),
+    }
+    const removed = await service(repo, [], tracking).autoClean(['MDP-1', 'MDP-2', 'MDP-3'])
+    expect(removed).toEqual(['MDP-1'])
+    expect(existsSync(shipped)).toBe(false)
+    expect(existsSync(dirty)).toBe(true)
   })
 })

@@ -62,7 +62,10 @@ export type NoticeEvent =
       readonly parentKey: string
       readonly summary: string
     }
-  | { readonly type: 'ticketsDone' | 'ticketsReopened'; readonly keys: readonly string[] }
+  | {
+      readonly type: 'ticketsDone' | 'ticketsReopened' | 'worktreesCleaned'
+      readonly keys: readonly string[]
+    }
   | { readonly type: 'autoStartFailed'; readonly key: string; readonly code: string }
   | { readonly type: 'dbReviewApproved'; readonly key: string; readonly approver: string }
   | {
@@ -303,6 +306,8 @@ function jiraPollText(event: NoticeEvent, say: Say): string | null {
       return say('notices.ticketsDone', { keys: event.keys.join(', ') })
     case 'ticketsReopened':
       return say('notices.ticketsReopened', { keys: event.keys.join(', ') })
+    case 'worktreesCleaned':
+      return say('notices.worktreesCleaned', { keys: event.keys.join(', ') })
     case 'autoStartFailed':
       return say('notices.autoStartFailed', { key: event.key, code: event.code })
     default:

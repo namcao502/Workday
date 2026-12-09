@@ -31,6 +31,7 @@ function row(
       devPriority: null,
       status: 'To Do',
       statusCategory: null,
+      statusCategoryChangedAt: null,
       issueType: null,
       timeSpentSeconds: null,
       updated: null,
@@ -422,4 +423,18 @@ it('below 1024px the tickets show as cards, not a table squeezing the summary', 
   await screen.findByText('Alpha work')
   expect(screen.queryByRole('table')).toBeNull()
   expect(screen.getAllByRole('listitem').length).toBeGreaterThan(0)
+})
+
+it('a phone keeps Check now as an icon beside the search, not a row of its own', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('max-width'),
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }))
+  stubBackend({ board: TWO_VIEWS })
+  renderWithQuery(<BoardPage />)
+  await screen.findByText('Alpha work')
+  const check = screen.getByRole('button', { name: 'Check now' })
+  expect(check).toHaveTextContent('')
+  expect(check.previousElementSibling?.querySelector('input[type="search"], input')).not.toBeNull()
 })

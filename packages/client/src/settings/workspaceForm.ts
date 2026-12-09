@@ -1,10 +1,14 @@
 import type { WorkspaceConfig } from '@workday/core'
 
+const DEFAULT_AUTO_CLEANUP_DAYS = 3
+
 export interface WorkspaceForm {
   readonly devRepoPath: string
   readonly siblingRepoGlob: string
   readonly startPrompt: string
   readonly autoStartTickets: boolean
+  readonly autoCleanup: boolean
+  readonly autoCleanupDays: number // kept while the switch is off, so turning it back on restores it
   readonly claudeExecutable: string
   readonly localOnlyPaths: string // one path per line
 }
@@ -15,6 +19,8 @@ export function formFromWorkspace(workspace: WorkspaceConfig): WorkspaceForm {
     siblingRepoGlob: workspace.siblingRepoGlob ?? '',
     startPrompt: workspace.startPrompt ?? '',
     autoStartTickets: workspace.autoStartTickets,
+    autoCleanup: workspace.autoCleanupDays !== null,
+    autoCleanupDays: workspace.autoCleanupDays ?? DEFAULT_AUTO_CLEANUP_DAYS,
     claudeExecutable: workspace.claudeExecutable ?? '',
     localOnlyPaths: workspace.localOnlyPaths.join('\n'),
   }
@@ -31,6 +37,7 @@ export function workspaceFromForm(form: WorkspaceForm): WorkspaceConfig {
     siblingRepoGlob: textOrNull(form.siblingRepoGlob),
     startPrompt: textOrNull(form.startPrompt),
     autoStartTickets: form.autoStartTickets,
+    autoCleanupDays: form.autoCleanup ? form.autoCleanupDays : null,
     claudeExecutable: textOrNull(form.claudeExecutable),
     localOnlyPaths: form.localOnlyPaths
       .split('\n')

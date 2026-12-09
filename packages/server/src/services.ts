@@ -12,6 +12,7 @@ import type {
   TscConfig,
   WorkdayConfig,
 } from '@workday/core'
+import { autoCleanupKeys } from '@workday/core'
 import { AzureDevOpsClient } from './azureDevOps/adoClient.js'
 import { BoardService } from './board/boardService.js'
 import { PollReactions } from './board/pollReactions.js'
@@ -149,8 +150,13 @@ export function createServices(options: ServicesOptions): Services {
     events,
     settings: { jira: config.jira, tracker: null, timeZone: config.timeZone },
     recordJob,
-    afterPoll: (tracker, jira) =>
-      ticketUpdates.check(tracker, { eta: jira.etaFieldId, devPriority: jira.devPriorityFieldId }),
+    afterPoll: async (tracker, jira) => {
+      await ticketUpdates.check(tracker, {
+        eta: jira.etaFieldId,
+        devPriority: jira.devPriorityFieldId,
+      })
+      await autoCleanDone()
+    },
     onPollChanges: (changes) => pollReactions.react(changes),
     ...logError,
   })
@@ -426,6 +432,25 @@ export function createServices(options: ServicesOptions): Services {
       reportError(message, null)
     },
   })
+  // After each poll: the ready worktrees of tickets Done for the set number of days go by themselves.
+  async function autoCleanDone(): Promise<void> {
+    const days = settings.view().config.workspace.autoCleanupDays
+    if (days === null) {
+      return
+    }
+    const removed = await cleanup.autoClean(
+      autoCleanupKeys(board.snapshot().done, new Date(), days),
+    )
+    if (removed.length !== 0) {
+      await notices.add({
+        topic: 'jira',
+        tone: 'info',
+        event: { type: 'worktreesCleaned', keys: removed },
+        target: { kind: 'board', key: removed[0] ?? '' },
+        place: 'board',
+      })
+    }
+  }
   const insights = createInsights({
     dataDir,
     homeDir,

@@ -597,6 +597,7 @@ export const en = {
     viaUnknown: 'Way in not known yet',
     pick: 'Pick',
     seasons: 'Seasons',
+    onThePcOnly: 'On the PC only',
     pcOnlyNote:
       'Only on the PC: this phone can read these settings, but changing them needs Workday on your computer.',
     pairADevice: 'Pair a device',
@@ -651,6 +652,8 @@ export const en = {
     signedInToTsc: 'Signed in to TSC',
     signedOutOfTeams: 'Signed out of Teams.',
     spring: 'Spring',
+    autoCleanupWorktrees:
+      'Remove the worktree of a ticket Done for {days} days by itself (only when pushed, merged and clean)',
     startANewlyAssignedTicketBy:
       'Start a newly assigned ticket by itself (worktree, start prompt, today in the queue)',
     startPrompt: 'Start prompt',
@@ -963,6 +966,10 @@ export const en = {
     notYours: 'not yours',
     nothingIsDueYet: 'Nothing is due yet',
     nothingIsQueuedForTodayLog: 'Nothing is queued for today - log your work before you leave.',
+    tscAndHrmNotConnected: 'TSC and HRM are not connected - open Settings',
+    nothingLogged: 'Nothing logged',
+    logHours: 'Log hours',
+    closeLogInput: 'Close',
     nothingLoggedTypeATicketAbove: 'Nothing logged - type a ticket above',
     ofTheWeek: '{percent}% of the week',
     openSettings: 'Open Settings',
@@ -1047,6 +1054,9 @@ export const en = {
     cannotRewindToThisMessage: 'Cannot rewind to this message: {reason}',
     changedFileS: '{count} changed file(s)',
     changes: 'Changes',
+    chatPane: 'Chat',
+    showTicketDetails: 'Show ticket details',
+    hideTicketDetails: 'Hide ticket details',
     check: 'Check',
     checkingWhatWouldChange: 'Checking what would change...',
     chooseAFolder: 'Choose a folder',

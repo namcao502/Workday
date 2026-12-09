@@ -438,6 +438,22 @@ export function parseConfig(raw: unknown): WorkdayConfig | null {
   }
 }
 
+const DEFAULT_AUTO_CLEANUP_DAYS = 3
+const MAX_AUTO_CLEANUP_DAYS = 365
+
+// null turns it off; a missing or invalid value keeps the default (the user, 2026-12-09: on, after 3 days).
+function parseAutoCleanupDays(raw: unknown): number | null {
+  if (raw === null) {
+    return null
+  }
+  return typeof raw === 'number' &&
+    Number.isInteger(raw) &&
+    raw >= 1 &&
+    raw <= MAX_AUTO_CLEANUP_DAYS
+    ? raw
+    : DEFAULT_AUTO_CLEANUP_DAYS
+}
+
 // A missing or wrong-typed field takes its default; never null.
 export function parseWorkspace(raw: unknown): WorkspaceConfig {
   if (!isRecord(raw)) {
@@ -448,6 +464,7 @@ export function parseWorkspace(raw: unknown): WorkspaceConfig {
     siblingRepoGlob: textOrNull(raw['siblingRepoGlob']),
     startPrompt: textOrNull(raw['startPrompt']),
     autoStartTickets: raw['autoStartTickets'] !== false,
+    autoCleanupDays: parseAutoCleanupDays(raw['autoCleanupDays']),
     claudeExecutable: textOrNull(raw['claudeExecutable']),
     localOnlyPaths: stringList(raw['localOnlyPaths']).filter((path) => path !== ''),
   }
@@ -514,6 +531,7 @@ export const DEFAULT_WORKSPACE: WorkspaceConfig = {
   siblingRepoGlob: null,
   startPrompt: null,
   autoStartTickets: true,
+  autoCleanupDays: DEFAULT_AUTO_CLEANUP_DAYS,
   claudeExecutable: null,
   localOnlyPaths: [],
 }

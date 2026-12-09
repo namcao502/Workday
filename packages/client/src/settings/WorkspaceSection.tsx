@@ -82,6 +82,19 @@ export function WorkspaceSection({
           {t('settings.startANewlyAssignedTicketBy')}
         </Switch.Content>
       </Switch>
+      <Switch
+        isSelected={form.autoCleanup}
+        onChange={(selected) => {
+          change({ autoCleanup: selected })
+        }}
+      >
+        <Switch.Content>
+          <Switch.Control>
+            <Switch.Thumb />
+          </Switch.Control>
+          {t('settings.autoCleanupWorktrees', { days: String(form.autoCleanupDays) })}
+        </Switch.Content>
+      </Switch>
       <TextField
         id="workspace-claude-executable"
         label={t('settings.claudeExecutable')}

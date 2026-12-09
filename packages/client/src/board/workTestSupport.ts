@@ -36,6 +36,7 @@ export function boardRow(
       devPriority: null,
       status,
       statusCategory: null,
+      statusCategoryChangedAt: null,
       issueType: null,
       timeSpentSeconds: null,
       updated: null,

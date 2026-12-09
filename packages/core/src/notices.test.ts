@@ -173,6 +173,9 @@ describe('noticeText', () => {
     expect(noticeText({ type: 'ticketsDone', keys: ['MDP-2'] }, 'en')).toBe(
       'Done in Jira, moved to Done: MDP-2',
     )
+    expect(noticeText({ type: 'worktreesCleaned', keys: ['MDP-2', 'MDP-3'] }, 'vi')).toBe(
+      'Đã Done vài ngày, đã tự xóa worktree: MDP-2, MDP-3',
+    )
     expect(noticeText({ type: 'ticketsReopened', keys: ['MDP-2'] }, 'vi')).toBe(
       'Bị trả về để làm tiếp, đã chuyển sang Đang làm: MDP-2',
     )

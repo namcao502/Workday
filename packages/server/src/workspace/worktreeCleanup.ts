@@ -117,6 +117,38 @@ export class WorktreeCleanupService {
     return this.enqueue(() => this.slimDocs(ticketKey))
   }
 
+  // The worktrees of these tickets that read as ready go without asking: shipped, pushed, clean, not in progress
+  // and no session running. Anything the dialog would only offer as "check" stays. Returns the removed keys.
+  autoClean(ticketKeys: readonly string[]): Promise<readonly string[]> {
+    return this.enqueue(async () => {
+      const repo = this.repo()
+      if (repo === null) {
+        return []
+      }
+      const removed: string[] = []
+      for (const ticketKey of ticketKeys.filter(isCleanupKey)) {
+        const worktrees = await this.worktreesOf(repo, ticketKey)
+        if (worktrees.length === 0) {
+          continue
+        }
+        const { verdict } = classifyWorktree(await this.facts(repo, ticketKey, worktrees))
+        if (verdict !== 'ready') {
+          continue
+        }
+        const error = await removeWorktrees(
+          repo.devRepoPath,
+          ticketKey,
+          worktrees,
+          this.deps.logError,
+        )
+        if (error === null) {
+          removed.push(ticketKey)
+        }
+      }
+      return removed
+    })
+  }
+
   private worktreesOf(repo: Repo, ticketKey: string): Promise<readonly TicketWorktree[]> {
     return findWorktrees(repo.devRepoPath, repo.siblingRepoGlob, ticketKey)
   }

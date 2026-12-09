@@ -30,6 +30,7 @@ export function makeTicket(key: string, overrides: Partial<Ticket> = {}): Ticket
     devPriority: null,
     status: 'To Do',
     statusCategory: 'new',
+    statusCategoryChangedAt: null,
     issueType: 'Task',
     timeSpentSeconds: null,
     updated: null,

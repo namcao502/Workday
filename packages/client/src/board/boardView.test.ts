@@ -12,6 +12,7 @@ function row(key: string, section: BoardRow['section'], overrides: Partial<Ticke
       devPriority: null,
       status: null,
       statusCategory: null,
+      statusCategoryChangedAt: null,
       issueType: null,
       timeSpentSeconds: null,
       updated: null,

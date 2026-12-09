@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  autoCleanupKeys,
   classifyWorktree,
   isCleanupKey,
   mergedTickets,
@@ -7,6 +8,7 @@ import {
   worktreeKeyOf,
   type WorktreeFacts,
 } from './worktreeCleanup.js'
+import { makeTicket } from './testing/ticketFixture.js'
 
 const CLEAN: WorktreeFacts = {
   inspectFailed: false,
@@ -131,5 +133,25 @@ describe('worktreeKeyOf', () => {
     expect(worktreeKeyOf('C:\\P\\Backend\\.claude\\worktrees\\MDP-1\\src')).toBe('MDP-1')
     expect(worktreeKeyOf('/p/b/.claude/worktrees/MDP-2/src')).toBe('MDP-2')
     expect(worktreeKeyOf('C:\\P\\Backend')).toBeNull()
+  })
+})
+
+describe('autoCleanupKeys', () => {
+  const now = new Date('2026-12-10T08:00:00Z')
+  const doneOn = (key: string, at: string | null) =>
+    makeTicket(key, { statusCategory: 'done', statusCategoryChangedAt: at })
+
+  it('picks the tickets Done for at least the given days, oldest move first', () => {
+    const done = {
+      'MDP-1': doneOn('MDP-1', '2026-12-07T08:00:00.000+0700'),
+      'MDP-2': doneOn('MDP-2', '2026-12-09T08:00:00.000+0700'),
+      'MDP-3': doneOn('MDP-3', '2026-11-30T10:00:00.000+0700'),
+    }
+    expect(autoCleanupKeys(done, now, 3)).toEqual(['MDP-3', 'MDP-1'])
+  })
+
+  it('skips a ticket with no or an unreadable move time', () => {
+    const done = { 'MDP-1': doneOn('MDP-1', null), 'MDP-2': doneOn('MDP-2', 'soon') }
+    expect(autoCleanupKeys(done, now, 3)).toEqual([])
   })
 })

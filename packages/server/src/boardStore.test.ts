@@ -25,6 +25,7 @@ function ticket(key: string, overrides: Partial<Ticket> = {}): Ticket {
     devPriority: 2,
     status: 'In Progress',
     statusCategory: 'indeterminate',
+    statusCategoryChangedAt: null,
     issueType: 'Task',
     timeSpentSeconds: 3600,
     updated: '2026-11-01T10:00:00.000+0700',

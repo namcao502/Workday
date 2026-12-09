@@ -67,6 +67,7 @@ export const vi: CoreMessages = {
     newTickets: 'Ticket mới: {keys}',
     qcBugLogged: 'QC log bug {key} cho {parentKey}: {summary}',
     ticketsDone: 'Đã Done trên Jira, đã chuyển sang Done: {keys}',
+    worktreesCleaned: 'Đã Done vài ngày, đã tự xóa worktree: {keys}',
     ticketsReopened: 'Bị trả về để làm tiếp, đã chuyển sang Đang làm: {keys}',
     autoStartFailed: '{key}: không tự bắt đầu được ({code}). Hãy bấm Start trên board.',
     movedToReadyToTest: '{key} đã chuyển sang Ready to Test.',
