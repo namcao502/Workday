@@ -40,6 +40,10 @@ it('export downloads the file with the typed password', async () => {
   })
   expect(sentJson(fetchMock)).toEqual({ password: 'long-enough' })
   expect(createUrl).toHaveBeenCalledTimes(1)
+  // The download lands silently in Downloads, so the page says where it went.
+  expect(
+    await screen.findByText('Saved workday-backup-20261120.wdbackup to the Downloads folder.'),
+  ).toBeInTheDocument()
 })
 
 it('mismatched passwords block export', () => {
@@ -56,6 +60,15 @@ function pickFile(): void {
   const file = new File(['{"format":"workday-backup"}'], 'a.wdbackup')
   fireEvent.change(screen.getByLabelText('Backup file'), { target: { files: [file] } })
 }
+
+it('the backup file is chosen with a button, and the chosen name shows beside it', () => {
+  stubFetch(() => new Response(''))
+  renderWithQuery(<BackupSection />)
+  expect(screen.getByRole('button', { name: 'Choose file' })).toBeInTheDocument()
+  expect(screen.getByText('No file chosen')).toBeInTheDocument()
+  pickFile()
+  expect(screen.getByText('a.wdbackup')).toBeInTheDocument()
+})
 
 it('import shows the files and a restart hint', async () => {
   const fetchMock = stubFetch(() => jsonResponse({ files: ['config.json', 'master.key'] }))

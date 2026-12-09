@@ -1,5 +1,5 @@
 import { Button, Label } from '@heroui/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { actionErrorText } from '../api/useWork.js'
 import { exportBackup, importBackup } from '../api/backupApi.js'
 import { t } from '../i18n.js'
@@ -43,6 +43,8 @@ function ExportPart(): React.JSX.Element {
     try {
       const file = await exportBackup(password)
       download(file.blob, file.filename)
+      // The browser and the desktop app both save it to Downloads without asking, so nothing else shows it.
+      setMessage({ ok: true, text: t('settings.backupSaved', { file: file.filename }) })
     } catch (failure) {
       setMessage({ ok: false, text: failureText(failure) })
     } finally {
@@ -92,6 +94,7 @@ function ImportPart(): React.JSX.Element {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<Message | null>(null)
   const [isImported, setImported] = useState(false)
+  const fileInput = useRef<HTMLInputElement>(null)
 
   async function run(): Promise<void> {
     if (file === null) {
@@ -118,15 +121,31 @@ function ImportPart(): React.JSX.Element {
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <Label htmlFor="backup-file">{t('settings.backupFile')}</Label>
+        {/* The browser's own file input shows as bare text; a button opens it instead. */}
         <input
+          ref={fileInput}
           id="backup-file"
           type="file"
           accept=".wdbackup"
-          className="text-sm"
+          hidden
           onChange={(event) => {
             setFile(event.target.files?.[0] ?? null)
           }}
         />
+        <div className="flex min-w-0 items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onPress={() => {
+              fileInput.current?.click()
+            }}
+          >
+            {t('settings.backupChooseFile')}
+          </Button>
+          <span className={`truncate text-sm${file === null ? ' text-muted' : ''}`}>
+            {file === null ? t('settings.backupNoFile') : file.name}
+          </span>
+        </div>
       </div>
       <TextField
         id="backup-import-password"
