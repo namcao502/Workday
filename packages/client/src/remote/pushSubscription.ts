@@ -46,6 +46,7 @@ export async function subscribePush(): Promise<SubscribeResult> {
     return 'denied'
   }
   await putPush(subscription)
+  window.dispatchEvent(new Event(LOCAL_PUSH_CHANGED_EVENT))
   return 'subscribed'
 }
 
@@ -54,9 +55,10 @@ export async function unsubscribePush(): Promise<void> {
   const subscription = await registration?.pushManager.getSubscription()
   await subscription?.unsubscribe()
   await deletePush()
+  window.dispatchEvent(new Event(LOCAL_PUSH_CHANGED_EVENT))
 }
 
-// Tells useNotices to re-read localPushActive after the PC's subscription changes.
+// Tells useNotices to re-read localPushActive after this browser's subscription changes (PC or phone).
 export const LOCAL_PUSH_CHANGED_EVENT = 'workday:local-push-changed'
 
 async function currentSubscription(): Promise<PushSubscription | null> {

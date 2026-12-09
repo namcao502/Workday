@@ -1,5 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { AccessContext, accessFor } from '../api/useMe.js'
+import { remoteDevice } from '../testSupport.js'
 import { NoticeToasts, TOAST_MS } from './NoticeToasts.js'
 import { firstLoad, notice, renderNotices } from './noticeTestSupport.js'
 import { useNotices } from './useNotices.js'
@@ -121,6 +123,44 @@ it('no in-window desktop notification while local push is active', async () => {
   // The toast still shows; only the in-window desktop notification is left to the service worker.
   expect(await screen.findByText('MDP-2: Claude is done - your turn.')).toBeInTheDocument()
   expect(FakeNotification.shown).toEqual([])
+})
+
+function RemoteHarness(): React.JSX.Element {
+  return (
+    <AccessContext.Provider value={accessFor({ mode: 'remote', device: remoteDevice() })}>
+      <Harness />
+    </AccessContext.Provider>
+  )
+}
+
+async function claudeNoticeOnRemote(): Promise<void> {
+  const first = notice(1)
+  const harness = renderNotices(<RemoteHarness />, [first])
+  await firstLoad(harness)
+  await waitFor(() => {
+    expect(localPushActive).toHaveBeenCalled()
+  })
+  harness.setView([
+    first,
+    notice(2, {
+      topic: 'claude',
+      event: { type: 'claudeWait', subject: 'MDP-2', wait: 'finished' },
+    }),
+  ])
+  await act(() => harness.reload())
+  await screen.findByText('MDP-2: Claude is done - your turn.')
+}
+
+// The phone's push already shows the notice; a second one from the open page doubled it.
+it('a phone with push on leaves the notification to its service worker', async () => {
+  localPushActive.mockResolvedValue(true)
+  await claudeNoticeOnRemote()
+  expect(FakeNotification.shown).toEqual([])
+})
+
+it('a phone without push still gets the in-page notification', async () => {
+  await claudeNoticeOnRemote()
+  expect(FakeNotification.shown).toEqual(['MDP-2: Claude is done - your turn.'])
 })
 
 async function showSecondToast(): Promise<ReturnType<typeof renderNotices>> {

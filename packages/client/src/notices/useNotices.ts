@@ -63,13 +63,10 @@ export function useNotices(page: PageId): NoticeAlerts {
   const [toasts, setToasts] = useState<readonly Notice[]>([])
   const highestSeen = useRef<number | null>(null)
   const highestBoardRead = useRef(0)
-  // With a local push subscription the service worker shows the desktop notice, so the page must not.
+  // With a push subscription (the PC's local one, or a phone's) the service worker shows the notice, so the page must not.
   const localPush = useRef(false)
 
   useEffect(() => {
-    if (remote) {
-      return
-    }
     let active = true
     function refresh(): void {
       void localPushActive().then((value) => {
@@ -79,8 +76,10 @@ export function useNotices(page: PageId): NoticeAlerts {
       })
     }
     refresh()
-    // Best effort: when it cannot move, push stays where it was and the Settings switch still works.
-    adoptLocalPush().catch(() => undefined)
+    if (!remote) {
+      // Best effort: when it cannot move, push stays where it was and the Settings switch still works.
+      adoptLocalPush().catch(() => undefined)
+    }
     window.addEventListener(LOCAL_PUSH_CHANGED_EVENT, refresh)
     return () => {
       active = false
