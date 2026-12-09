@@ -125,6 +125,9 @@ pub fn create_main_window(
         .background_color(background)
         .data_directory(state.data_dir.join("desktop").join("webview"))
         .initialization_script(INIT_SCRIPT)
+        // Tauri's own handler swallows WebView2's drag events on Windows, which kills the page's HTML5 drag and drop
+        // (reordering workspace tabs, dropping a file on the chat). The shell does not use Tauri's DragDropEvent.
+        .disable_drag_drop_handler()
         .visible(false);
     let window = crate::bridge::configure_builder(app, builder).build()?;
     set_taskbar_icon(&window);
