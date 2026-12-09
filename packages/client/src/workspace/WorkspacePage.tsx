@@ -34,7 +34,7 @@ import { offerUndo } from '../ui/undo.js'
 import './workspace.css'
 import { EmptyState } from '../ui/EmptyState.js'
 import { LoadError } from '../ui/LoadError.js'
-import { SkeletonRows } from '../ui/Skeleton.js'
+import { SkeletonPanes } from '../ui/SkeletonLayouts.js'
 
 const DEFAULT_SHARE = 0.5
 const MIN_PANE_PX = 240
@@ -166,7 +166,7 @@ export function WorkspacePage(): React.JSX.Element {
         {workspace.isError ? (
           <LoadError error={workspace.error} onRetry={() => void workspace.refetch()} />
         ) : (
-          <SkeletonRows label={t('workspace.loading')} rows={3} />
+          <SkeletonPanes label={t('workspace.loading')} />
         )}
       </Page>
     )

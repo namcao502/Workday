@@ -8,7 +8,7 @@ import { ReportBody } from './ReportBody.js'
 import { ReportActions, ReportHeader, ReportRange, ReportStatus } from './ReportHeader.js'
 import { useInsights } from './useInsights.js'
 import { LoadError } from '../ui/LoadError.js'
-import { SkeletonRows } from '../ui/Skeleton.js'
+import { SkeletonReport } from '../ui/SkeletonLayouts.js'
 
 const UTF8_BOM = '\uFEFF'
 
@@ -106,7 +106,7 @@ export function InsightsPage(): React.JSX.Element {
       {view !== null ? (
         <ReportBody report={view.report} urlFor={urlFor} />
       ) : insights.error === null ? (
-        <SkeletonRows label={t('insights.readingTheReport')} rows={6} />
+        <SkeletonReport label={t('insights.readingTheReport')} />
       ) : (
         <LoadError error={insights.error} onRetry={insights.reread} />
       )}

@@ -21,7 +21,7 @@ import {
   pendingEchoes,
   useEchoes,
 } from './promptEchoes.js'
-import { SkeletonRows } from '../ui/Skeleton.js'
+import { SkeletonChat } from '../ui/SkeletonLayouts.js'
 
 const BOTTOM_SLACK_PX = 24
 
@@ -401,7 +401,7 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
               </p>
             ) : null}
             {chat.data === undefined ? (
-              <SkeletonRows label={t('workspace.loadingTheConversation')} rows={4} />
+              <SkeletonChat label={t('workspace.loadingTheConversation')} />
             ) : null}
             {empty ? (
               <p className="m-auto max-w-sm text-center text-sm text-muted" role="status">

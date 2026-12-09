@@ -45,7 +45,7 @@ import { WeekMatrix } from './WeekMatrix.js'
 import { WeekTotals } from './WeekTotals.js'
 import { Tip } from '../ui/Tip.js'
 import { LoadError } from '../ui/LoadError.js'
-import { SkeletonRows } from '../ui/Skeleton.js'
+import { SkeletonCardGrid } from '../ui/SkeletonLayouts.js'
 
 const WORKDAYS = 5
 type Confirming = 'off' | 'clear' | null
@@ -391,7 +391,7 @@ export function TimesheetPage(): React.JSX.Element {
         ) : settings.isError ? (
           <LoadError error={settings.error} onRetry={() => void settings.refetch()} />
         ) : (
-          <SkeletonRows label={t('timesheet.loading')} rows={4} />
+          <SkeletonCardGrid label={t('timesheet.loading')} />
         )}
       </Page>
     )

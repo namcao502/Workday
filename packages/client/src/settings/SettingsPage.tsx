@@ -15,7 +15,7 @@ import {
   type SettingsEntry,
 } from './settingsGroups.js'
 import { SettingsMenu } from './SettingsMenu.js'
-import { SkeletonRows } from '../ui/Skeleton.js'
+import { SkeletonSections } from '../ui/SkeletonLayouts.js'
 
 function subscribeToHash(onChange: () => void): () => void {
   window.addEventListener('hashchange', onChange)
@@ -94,11 +94,7 @@ export function SettingsPage(): React.JSX.Element {
               </p>
             )}
             {settings.data === undefined ? (
-              <SkeletonRows
-                label={t('settings.loading')}
-                rows={2}
-                className="[&>div:not(.sr-only)]:h-40"
-              />
+              <SkeletonSections label={t('settings.loading')} />
             ) : entries.length === 0 ? null : (
               // One flat pane; its sections (an entry may render several) read apart by a 1px divider.
               <FlatSections>

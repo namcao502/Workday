@@ -37,7 +37,7 @@ import {
   type BoardViewId,
 } from './boardView.js'
 import { LoadError } from '../ui/LoadError.js'
-import { SkeletonRows } from '../ui/Skeleton.js'
+import { SkeletonTable, SkeletonTicketCards } from '../ui/SkeletonLayouts.js'
 import { EmptyState } from '../ui/EmptyState.js'
 
 const SEARCH_DEBOUNCE_MS = 200
@@ -352,7 +352,11 @@ export function BoardPage(): React.JSX.Element {
       {board.data === undefined && board.isError ? (
         <LoadError error={board.error} onRetry={() => void board.refetch()} />
       ) : board.data === undefined ? (
-        <SkeletonRows label={t('board.loading')} rows={4} className="[&>div:not(.sr-only)]:h-16" />
+        narrow ? (
+          <SkeletonTicketCards label={t('board.loading')} />
+        ) : (
+          <SkeletonTable label={t('board.loading')} />
+        )
       ) : !board.data.connected ? (
         <EmptyState
           icon={<PlugConnection aria-hidden="true" />}

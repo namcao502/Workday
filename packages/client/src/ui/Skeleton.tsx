@@ -11,10 +11,12 @@ interface SkeletonRowsProps {
 const ROW_WIDTHS: readonly string[] = ['w-full', 'w-5/6', 'w-2/3', 'w-3/4']
 
 export function Skeleton({ className = '' }: SkeletonProps): React.JSX.Element {
+  // A given rounding (a round avatar) replaces the default; both in one class list, the stylesheet order would pick.
+  const rounding = className.includes('rounded') ? '' : 'rounded-xl'
   return (
     <div
       aria-hidden="true"
-      className={`animate-pulse rounded-xl bg-default motion-reduce:animate-none ${className}`}
+      className={`animate-pulse ${rounding} bg-default motion-reduce:animate-none ${className}`}
     />
   )
 }
