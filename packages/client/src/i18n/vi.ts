@@ -340,7 +340,6 @@ export const vi: Messages = {
     couldNotSaveTheScanSettings: 'Không lưu được cài đặt quét',
     couldNotStartTheKnowledgeScan: 'Không khởi động được quét knowledge',
     day: 'Ngày',
-    every2Min: 'mỗi 2 phút',
     every5Min: 'mỗi 5 phút',
     everyDay: 'Mỗi ngày',
     everyDayAt: 'mỗi ngày lúc {logTime}',

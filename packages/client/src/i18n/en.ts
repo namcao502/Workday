@@ -338,7 +338,6 @@ export const en = {
     couldNotSaveTheScanSettings: 'Could not save the scan settings',
     couldNotStartTheKnowledgeScan: 'Could not start the knowledge scan',
     day: 'Day',
-    every2Min: 'every 2 min',
     every5Min: 'every 5 min',
     everyDay: 'Every day',
     everyDayAt: 'every day at {logTime}',

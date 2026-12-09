@@ -226,7 +226,7 @@ describe('TeamsWatcher.check', () => {
     h.teams.signedOut = false
     await h.service.signIn()
 
-    expect(h.scheduler.starts).toEqual([2])
+    expect(h.scheduler.starts).toEqual([5])
   })
 })
 
@@ -435,24 +435,27 @@ describe('TeamsWatcher failure backoff', () => {
 
     await h.watcher.check()
     expect(reads).toBe(1)
-    clock += 1 * minute
-    await h.watcher.check()
-    expect(reads).toBe(1)
-    clock += 1 * minute
+    clock += 5 * minute
     await h.watcher.check()
     expect(reads).toBe(2)
-    clock += 4 * minute
+    clock += 10 * minute
     await h.watcher.check()
     expect(reads).toBe(2)
-    clock += 1 * minute
+    clock += 5 * minute
     await h.watcher.check()
     expect(reads).toBe(3)
-
-    h.teams.readError = null
-    clock += 15 * minute
+    clock += 25 * minute
+    await h.watcher.check()
+    expect(reads).toBe(3)
+    clock += 5 * minute
     await h.watcher.check()
     expect(reads).toBe(4)
+
+    h.teams.readError = null
+    clock += 30 * minute
     await h.watcher.check()
     expect(reads).toBe(5)
+    await h.watcher.check()
+    expect(reads).toBe(6)
   })
 })

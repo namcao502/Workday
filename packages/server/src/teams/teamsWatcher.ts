@@ -28,12 +28,12 @@ import { BugFixReplies, type FixToAnnounce } from './bugFixReplies.js'
 import type { TeamsLookup } from './teamsLookup.js'
 import type { TeamsState } from './teamsStore.js'
 
-export const TEAMS_CHECK_MINUTES = 2
+export const TEAMS_CHECK_MINUTES = 5
 const STARTED_TICKET_LIMIT = 10
 
 // After a failed check the next ones wait longer (minutes), so a broken Teams session does not open the
-// sign-in browser, and raise a Microsoft prompt, every two minutes.
-const FAILURE_WAIT_MINUTES: readonly number[] = [2, 5, 15, 30]
+// sign-in browser, and raise a Microsoft prompt, every five minutes. One failure just retries on the next tick.
+const FAILURE_WAIT_MINUTES: readonly number[] = [0, 15, 30]
 const MILLISECONDS_PER_MINUTE = 60_000
 
 export interface TeamsWatcherDeps {

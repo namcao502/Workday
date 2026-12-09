@@ -19,11 +19,11 @@ function scheduleText(job: AppJobName, pollMinutes: number, logTime: string): st
   switch (job) {
     case 'jiraPoll':
       return t('schedules.everyMin', { pollMinutes: String(pollMinutes) })
-    // Fixed server intervals (PrScheduler 5 min, Teams watcher 2 min), not the Jira poll setting.
+    // Fixed server intervals (PrScheduler 5 min, Teams watcher 5 min), not the Jira poll setting.
     case 'prCheck':
       return t('schedules.every5Min')
     case 'teamsCheck':
-      return t('schedules.every2Min')
+      return t('schedules.every5Min')
     case 'timesheetRun':
       return t('schedules.everyDayAt', { logTime })
     case 'catchUp':
