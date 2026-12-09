@@ -21,6 +21,7 @@ import { TicketInfoBar } from './TicketInfoBar.js'
 import { ClaudePane, sessionLabel } from './ClaudePane.js'
 import { isOpenFileRequest, OPEN_FILE_EVENT, type OpenFileRequest } from './fileLinks.js'
 import { LeftPane } from './LeftPane.js'
+import { writeTab, type PhonePane } from './paneTabs.js'
 import {
   rememberedSelection,
   rememberSelection,
@@ -108,6 +109,15 @@ export function WorkspacePage(): React.JSX.Element {
   const onePane = useCompact()
   const [phonePane, setPhonePane] = useState<'claude' | 'files'>('claude')
   const hidden = onePane ? (phonePane === 'claude' ? 'left' : 'right') : split.hidden
+  // A phone picks any pane from one tab row: the left pane opens on the tab picked from the chat.
+  function pickPhonePane(paneTabId: string, pane: PhonePane): void {
+    if (pane === 'chat') {
+      setPhonePane('claude')
+      return
+    }
+    writeTab(paneTabId, pane)
+    setPhonePane('files')
+  }
   const showBoth = useRef(() => {})
   useEffect(() => {
     showBoth.current = () => {
@@ -214,6 +224,7 @@ export function WorkspacePage(): React.JSX.Element {
     <section className="flex h-full min-h-0 flex-col gap-3 px-3 pb-4 md:px-6">
       <PageHeading
         title={t('workspace.workspace')}
+        titleOnPhone={false}
         actions={
           <div className="min-w-0 flex-1">
             <WorkspaceTabs
@@ -287,6 +298,13 @@ export function WorkspacePage(): React.JSX.Element {
                 tab={tab}
                 teamsConversation={teamsConversation}
                 fileRequest={fileRequest?.tabId === tab.id ? fileRequest : null}
+                onPhoneChat={
+                  onePane
+                    ? () => {
+                        pickPhonePane(tab.id, 'chat')
+                      }
+                    : undefined
+                }
                 toggle={
                   hidden === 'right'
                     ? {
@@ -335,6 +353,14 @@ export function WorkspacePage(): React.JSX.Element {
                 onClose={(name) => {
                   closeSessionOf(paneTab, name)
                 }}
+                onPhonePane={
+                  // While the left pane shows, the chat pane is hidden and its row with it.
+                  onePane && phonePane === 'claude'
+                    ? (pane) => {
+                        pickPhonePane(paneTab.id, pane)
+                      }
+                    : undefined
+                }
               />
             )
           })}

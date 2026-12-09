@@ -34,6 +34,7 @@ export interface DayCardProps {
   readonly big?: boolean // the bento layout's 2x2 cell
   readonly summaries: Readonly<Record<string, string>> // ticket key -> Jira summary, for queued tickets
   readonly extra?: React.ReactNode // shown under the body: the day's worked-on suggestions in the big cell
+  readonly compact?: boolean // a phone: an empty day is one line
   readonly canLog: boolean
   readonly working: boolean
   readonly reading: boolean // the week read is still running: an empty day may only be unread
@@ -279,6 +280,8 @@ export function DayCard(props: DayCardProps): React.JSX.Element {
   const today = day.date === clock.date
   const label = stateLabel(props)
   const off = day.state === 'off'
+  // On a phone an empty day says so beside its name instead of under it.
+  const emptyLine = props.compact === true && day.state === 'empty' && !props.reading
   return (
     <Card
       role="group"
@@ -307,6 +310,11 @@ export function DayCard(props: DayCardProps): React.JSX.Element {
             {t('timesheet.today')}
           </span>
         ) : null}
+        {emptyLine ? (
+          <span className={day.date < clock.date ? 'text-sm text-warning' : 'text-sm text-muted'}>
+            {t('timesheet.nothingLogged')}
+          </span>
+        ) : null}
         <span className="flex-1" />
         {label === '' ? null : (
           <Chip size="sm" color={STATE_COLOR[day.state]} className={off ? OFF_CHIP : ''}>
@@ -316,7 +324,7 @@ export function DayCard(props: DayCardProps): React.JSX.Element {
         )}
         {day.state === 'queued' ? <QueuedMenu props={props} /> : null}
       </div>
-      <Body props={props} />
+      {emptyLine ? null : <Body props={props} />}
       {props.extra ?? null}
     </Card>
   )

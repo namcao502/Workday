@@ -26,6 +26,9 @@ import {
 } from '../api/useTimesheet.js'
 import { errorText } from '../errors.js'
 import { t } from '../i18n.js'
+import { useNarrow } from '../shell/useNarrow.js'
+import { Plus, Xmark } from '@gravity-ui/icons'
+import { Button } from '@heroui/react'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
 import { Page } from '../ui/Page.js'
 import { DayCard } from './DayCard.js'
@@ -88,6 +91,10 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
   const refresh = useRefreshTimesheet()
   const actions = useTimesheetActions(language)
   const canAct = useAccess().canAct('timesheet')
+  // A phone leads with the week; the log input waits behind a floating button.
+  const narrow = useNarrow()
+  const [logOpen, setLogOpen] = useState(false)
+  const logInputShown = canAct && (!narrow || logOpen)
   // The page's own clock, not the server's today: a page left open must follow a new day and week.
   const thisMonday = mondayOf(clock.date)
   const [monday, setMonday] = useState(thisMonday)
@@ -198,6 +205,7 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
         language={language}
         logTime={view.logTime}
         logTimeMinutes={logTimeMinutes(view.logTime)}
+        compact={narrow}
         selected={day.date === date}
         big={day.date === bento.big}
         summaries={summaries}
@@ -222,10 +230,11 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
     entries.map((entry) => ({ date: entry.date, state: 'queued', coverage: null, queued: entry }))
 
   return (
-    <Page title={t('timesheet.timesheet')} wide className="max-w-[1300px]">
+    // A phone's floating Log button must not cover the last day.
+    <Page title={t('timesheet.timesheet')} wide className="max-w-[1300px] max-[719px]:pb-24">
       <TimesheetBanners view={view} reminder={showReminder(view, clock, timeZone)} />
       {suggestionsInCard ? null : suggestions}
-      {canAct ? (
+      {logInputShown ? (
         <LogInput
           date={date}
           text={text}
@@ -322,6 +331,24 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
         weekdays={weekdays}
         urlFor={urlFor}
       />
+      {narrow && canAct ? (
+        <Button
+          variant="primary"
+          className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-20 shadow-overlay"
+          onPress={() => {
+            setLogOpen(!logOpen)
+            // The input sits at the top of the page; the scroll may be far below it.
+            // jsdom has no scrollTo, so the call is guarded.
+            const main = document.querySelector('main')
+            if (main !== null && typeof main.scrollTo === 'function') {
+              main.scrollTo({ top: 0, behavior: 'smooth' })
+            }
+          }}
+        >
+          {logOpen ? <Xmark aria-hidden="true" /> : <Plus aria-hidden="true" />}
+          {logOpen ? t('timesheet.closeLogInput') : t('timesheet.logHours')}
+        </Button>
+      ) : null}
       {confirming === 'off' ? (
         <LogOffDialog
           date={date}

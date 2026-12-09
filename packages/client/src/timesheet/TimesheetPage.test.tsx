@@ -519,3 +519,25 @@ it('at midnight into a new week the page follows: it reads the new week and logs
     expect(bodyOf(fetchMock, '/api/timesheet/queue')).toMatchObject({ date: '2026-11-16' })
   })
 })
+
+it('a phone says TSC and HRM are not connected in one line, not two banners', async () => {
+  stubMatchMedia(true)
+  backend(timesheetView({ tscConnected: false, hrmConnected: false }))
+  renderWithQuery(<TimesheetPage />)
+  expect(
+    await screen.findByText('TSC and HRM are not connected - open Settings'),
+  ).toBeInTheDocument()
+  expect(screen.queryByText('TSC is not connected - open Settings')).not.toBeInTheDocument()
+  expect(screen.getAllByRole('button', { name: 'Open Settings' })).toHaveLength(1)
+})
+
+it('a phone shows an empty day as one line, and the log input behind a Log button', async () => {
+  stubMatchMedia(true)
+  backend(timesheetView())
+  renderWithQuery(<TimesheetPage />)
+  const wednesday = await screen.findByRole('group', { name: /WED 11/ })
+  expect(within(wednesday).getByText('Nothing logged')).toBeInTheDocument()
+  expect(screen.queryByRole('textbox', { name: 'Tickets' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Log hours' }))
+  expect(await screen.findByRole('textbox', { name: 'Tickets' })).toBeInTheDocument()
+})

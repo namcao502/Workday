@@ -1,7 +1,13 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { SessionView, WorkspaceTab, WorkspaceView } from '@workday/core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { jsonResponse, renderWithQuery, stubFetch, type FetchMock } from '../testSupport.js'
+import {
+  jsonResponse,
+  renderRemote,
+  renderWithQuery,
+  stubFetch,
+  type FetchMock,
+} from '../testSupport.js'
 import { openWorkspaceFile } from './fileLinks.js'
 import { WorkspacePage } from './WorkspacePage.js'
 import { clearUndo } from '../ui/undo.js'
@@ -408,7 +414,7 @@ it('with no tabs open the page says how to start one and links to Tickets', asyn
   expect(window.location.hash).toBe('#/tickets')
 })
 
-it('below 1024px the workspace shows one pane at a time, Claude first, with a Files button', async () => {
+it('below 1024px the workspace shows one pane at a time, Claude first, with a Files tab', async () => {
   vi.stubGlobal(
     'matchMedia',
     vi.fn((query: string) => ({
@@ -421,8 +427,71 @@ it('below 1024px the workspace shows one pane at a time, Claude first, with a Fi
   window.location.hash = '#/workspace/MDP-1'
   stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)
-  // Every tab's Claude pane stays mounted (hidden by class); the first is the open MDP-1.
-  const [filesButton] = await screen.findAllByRole('button', { name: 'Files' })
-  fireEvent.click(filesButton as HTMLElement)
+  fireEvent.click(await screen.findByRole('tab', { name: 'Files' }))
   expect(await screen.findByTestId('workspace-left')).toBeInTheDocument()
+})
+
+// A folder tab with one file, opened in the Files pane: the PC offers VS Code twice, a phone not at all.
+async function openFolderFile(render: typeof renderWithQuery): Promise<void> {
+  const folderTab: WorkspaceTab = {
+    id: 'claude',
+    kind: 'terminal',
+    folder: null,
+    sessions: ['claude'],
+  }
+  stubFetch((url) => {
+    if (url === '/api/workspace') {
+      return jsonResponse(view({ tabs: [folderTab], sessions: [session('claude')] }))
+    }
+    if (url === '/api/workspace/tabs/claude/files') {
+      return jsonResponse([
+        { id: 'repo', label: 'repo', root: 'C:/r', paths: ['README.md'], error: null },
+      ])
+    }
+    return jsonResponse({})
+  })
+  render(<WorkspacePage />)
+  fireEvent.click(await screen.findByRole('tab', { name: 'Files' }))
+  // The first file opens on its own; its path shows above it.
+  expect(await screen.findAllByRole('button', { name: 'README.md' })).toHaveLength(2)
+}
+
+it('the PC offers VS Code for the folder and the open file', async () => {
+  await openFolderFile(renderWithQuery)
+  expect(await screen.findByRole('button', { name: 'Open in VS Code' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'VS Code' })).toBeInTheDocument()
+})
+
+it('a phone gets no VS Code button: it would open on the PC', async () => {
+  await openFolderFile(renderRemote)
+  expect(screen.queryByRole('button', { name: 'Open in VS Code' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'VS Code' })).not.toBeInTheDocument()
+})
+
+function onPhone(): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('max-width'),
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }))
+}
+
+it('a phone picks the chat or any left tab from one row, with no pane toggle', async () => {
+  onPhone()
+  stubWorkspace(view())
+  renderWithQuery(<WorkspacePage />)
+  const chat = await screen.findByRole('tab', { name: 'Chat' })
+  expect(chat).toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByRole('tab', { name: 'Teams' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Files' })).not.toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('tab', { name: 'Changes' }))
+  const left = await screen.findByTestId('workspace-left')
+  expect(screen.getByRole('tab', { name: 'Changes' })).toHaveAttribute('aria-selected', 'true')
+  expect(within(left).queryByRole('button', { name: 'Claude' })).not.toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('tab', { name: 'Chat' }))
+  await waitFor(() => {
+    expect(screen.queryByTestId('workspace-left')).not.toBeInTheDocument()
+  })
 })

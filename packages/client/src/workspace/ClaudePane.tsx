@@ -4,6 +4,7 @@ import type { WorkspaceTab } from '@workday/core'
 import { t } from '../i18n.js'
 import { SEGMENT_GROUP_WRAP, segmentClass } from '../ui/segmentedStyle.js'
 import { ChatView } from './ChatView.js'
+import { PaneTabs, type PhonePane } from './paneTabs.js'
 import type { PaneToggle } from './paneToggle.js'
 
 // "MDP-1" / "claude2" -> "Claude"; "MDP-1~3" -> "Claude 3".
@@ -20,6 +21,7 @@ interface ClaudePaneProps {
   readonly onSelect: (session: string) => void
   readonly onAdd: () => void
   readonly onClose: (session: string) => void
+  readonly onPhonePane?: ((pane: PhonePane) => void) | undefined // a phone: one tab row in place of the toggle
 }
 
 // Every session stays mounted (hidden) so its scroll position and draft survive a switch, within a tab and between tabs.
@@ -31,11 +33,24 @@ export function ClaudePane({
   onSelect,
   onAdd,
   onClose,
+  onPhonePane,
 }: ClaudePaneProps): React.JSX.Element {
   return (
     <div
       className={`h-full min-h-0 min-w-0 flex-1 flex-col rounded-2xl bg-surface p-3 shadow-surface ${active ? 'flex' : 'hidden'}`}
     >
+      {/* Only the open tab's pane draws the row; the others stay mounted but hidden. */}
+      {onPhonePane === undefined || !active ? null : (
+        <div className="pb-2">
+          <PaneTabs
+            tabId={tab.id}
+            isTicket={tab.kind === 'ticket'}
+            current="chat"
+            withChat
+            onPick={onPhonePane}
+          />
+        </div>
+      )}
       <div
         className="flex flex-wrap items-center gap-1 pb-2"
         // A group, not a tablist: it also holds the close, new-session and chat toggle buttons.
@@ -77,9 +92,11 @@ export function ClaudePane({
         >
           <Plus />
         </Button>
-        <Button className="ml-auto" variant="secondary" size="sm" onPress={toggle.onPress}>
-          {toggle.label}
-        </Button>
+        {onPhonePane === undefined ? (
+          <Button className="ml-auto" variant="secondary" size="sm" onPress={toggle.onPress}>
+            {toggle.label}
+          </Button>
+        ) : null}
       </div>
       {tab.sessions.map((name) => (
         <div

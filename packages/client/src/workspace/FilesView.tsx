@@ -2,6 +2,7 @@ import { LayoutSideContent } from '@gravity-ui/icons'
 import { Button } from '@heroui/react'
 import { useEffect, useRef, useState } from 'react'
 import { useFileContent, useFiles, useRefreshTabFiles } from '../api/useWorkspace.js'
+import { useAccess } from '../api/useMe.js'
 import { openInVsCode } from '../api/workspaceApi.js'
 import { t } from '../i18n.js'
 import { SkeletonRows } from '../ui/Skeleton.js'
@@ -72,6 +73,8 @@ function OpenFile({
 export function FilesView({ tabId, request = null }: FilesViewProps): React.JSX.Element {
   const { data } = useFiles(tabId)
   const { refresh, refreshing } = useRefreshTabFiles(tabId)
+  // VS Code opens on the PC, so a phone gets no button for it.
+  const remote = useAccess().mode === 'remote'
   const [chosen, setChosen] = useState<FileRef | null>(
     request === null ? null : { group: request.group, path: request.path },
   )
@@ -126,7 +129,7 @@ export function FilesView({ tabId, request = null }: FilesViewProps): React.JSX.
           {t('workspace.refresh')}
         </Button>
         {selected === null ? null : <CopyPath text={selected.path} />}
-        {selected === null ? null : (
+        {selected === null || remote ? null : (
           <Button
             variant="secondary"
             size="sm"

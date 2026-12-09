@@ -1,7 +1,10 @@
+import { ChevronDown, ChevronUp } from '@gravity-ui/icons'
 import { Button } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import type { BoardRow, StatusFlow } from '@workday/core'
 import { getBoard, queryKeys } from '../api/client.js'
+import { useAccess } from '../api/useMe.js'
 import { openInVsCode } from '../api/workspaceApi.js'
 import { useRepoLabels, useWork } from '../api/useWork.js'
 import { KeyPill } from '../board/KeyPill.js'
@@ -11,6 +14,7 @@ import { PrPills } from '../board/PrPills.js'
 import { statusColor, useStatusFlow } from '../board/StatusText.js'
 import { useReadyToTest } from '../board/useReadyToTest.js'
 import { formatDateOnly, getLanguage, t } from '../i18n.js'
+import { useNarrow } from '../shell/useNarrow.js'
 import { Tip } from '../ui/Tip.js'
 
 const SECONDS_PER_HOUR = 3600
@@ -64,10 +68,17 @@ export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): Re
   const work = useWork().data
   const repoLabels = useRepoLabels()
   const readyToTest = useReadyToTest()
+  // VS Code opens on the PC, so a phone gets no button for it.
+  const remote = useAccess().mode === 'remote'
   const statusFlow = useStatusFlow()
   const row = board.data?.rows.find((candidate) => candidate.ticket.key === ticketKey)
   const steps = work?.readyToTest[ticketKey]
   const facts = row === undefined ? [] : ticketFacts(row, statusFlow)
+  // A phone keeps the chat high: only the key and status until the bar is opened.
+  const narrow = useNarrow()
+  const [open, setOpen] = useState(false)
+  const folded = narrow && !open
+  const shownFacts = folded ? facts.slice(0, 1) : facts
   return (
     <div
       className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-surface px-3 py-2 shadow-surface"
@@ -78,7 +89,7 @@ export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): Re
       ) : (
         <KeyPill ticketKey={ticketKey} url={row.url} />
       )}
-      {row === undefined ? null : (
+      {row === undefined || folded ? null : (
         // Two lines before the cut: the facts and buttons beside it would otherwise leave a stub.
         <Tip
           className="min-w-48 flex-1 line-clamp-2 text-base"
@@ -88,9 +99,9 @@ export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): Re
           {row.ticket.summary}
         </Tip>
       )}
-      {facts.length === 0 ? null : (
+      {shownFacts.length === 0 ? null : (
         <span className="text-sm text-muted">
-          {facts.map((fact, index) => (
+          {shownFacts.map((fact, index) => (
             <span key={fact.label ?? fact.value}>
               {index === 0 ? null : ' · '}
               {fact.label === null ? null : `${fact.label} `}
@@ -99,8 +110,23 @@ export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): Re
           ))}
         </span>
       )}
-      <PrPills prs={work?.prs[ticketKey] ?? []} repoLabels={repoLabels} />
-      <span className="ml-auto flex items-center gap-1">
+      {narrow ? (
+        <Button
+          isIconOnly
+          size="sm"
+          variant="ghost"
+          className="ml-auto"
+          aria-label={open ? t('workspace.hideTicketDetails') : t('workspace.showTicketDetails')}
+          aria-expanded={open}
+          onPress={() => {
+            setOpen(!open)
+          }}
+        >
+          {open ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+        </Button>
+      ) : null}
+      {folded ? null : <PrPills prs={work?.prs[ticketKey] ?? []} repoLabels={repoLabels} />}
+      <span className={`ml-auto flex items-center gap-1${folded ? ' hidden' : ''}`}>
         {steps === undefined ? null : (
           <Button
             size="sm"
@@ -112,15 +138,17 @@ export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): Re
             Ready to Test
           </Button>
         )}
-        <Button
-          size="sm"
-          variant="secondary"
-          onPress={() => {
-            void openInVsCode(ticketKey)
-          }}
-        >
-          VS Code
-        </Button>
+        {remote ? null : (
+          <Button
+            size="sm"
+            variant="secondary"
+            onPress={() => {
+              void openInVsCode(ticketKey)
+            }}
+          >
+            VS Code
+          </Button>
+        )}
       </span>
       {readyToTest.dialog}
       {readyToTest.message === null ? null : (

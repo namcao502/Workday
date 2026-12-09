@@ -509,11 +509,12 @@ body {
 /* VS Code-style auto-hide scrollbars. useAutoHideScrollbars sets data-scrollon on the scroll container the
    pointer is over or that is scrolling; toggling an attribute repaints the webkit thumb reliably, where a
    bare :hover rule does not. The gutter stays reserved, so nothing reflows. Pointer devices only; touch
-   keeps the native overlay scrollbar. */
+   keeps the native overlay scrollbar. The thumb is 10px (12px under the pointer): the old 4px was hard to grab
+   (user, 2026-12-09). Only its border changes on hover, never the gutter, so nothing reflows. */
 @media (hover: hover) {
   ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 14px;
+    height: 14px;
   }
 
   ::-webkit-scrollbar-track {
@@ -521,7 +522,7 @@ body {
   }
 
   ::-webkit-scrollbar-thumb {
-    border: 3px solid transparent;
+    border: 2px solid transparent;
     border-radius: 9999px;
     background-color: transparent;
     background-clip: padding-box;
@@ -532,6 +533,7 @@ body {
   }
 
   [data-scrollon]::-webkit-scrollbar-thumb:hover {
+    border-width: 1px;
     background-color: color-mix(in oklch, var(--foreground) 40%, transparent);
   }
 }

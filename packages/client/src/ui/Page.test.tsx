@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { stubMatchMedia } from '../testSupport.js'
 import { HeaderSlotContext } from './HeaderSlot.js'
-import { Page } from './Page.js'
+import { Page, PageHeading } from './Page.js'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -40,10 +40,25 @@ it('moves the actions under the top bar on a phone when the page asks for it', (
   expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument()
 })
 
-it('hides the title on a phone, where the tab bar names the page, but keeps it for screen readers', () => {
+it('shows a smaller title on a phone, so the top bar says where you are', () => {
   stubMatchMedia(true)
-  renderInShell(false)
-  expect(screen.getByRole('heading', { level: 1, name: 'Insights' })).toHaveClass('sr-only')
+  const slot = renderInShell(false)
+  const title = screen.getByRole('heading', { level: 1, name: 'Insights' })
+  expect(title).not.toHaveClass('sr-only')
+  expect(title).not.toHaveClass('heading-page')
+  expect(slot).toContainElement(title)
+})
+
+it('a page whose top bar is full keeps the title for screen readers only on a phone', () => {
+  stubMatchMedia(true)
+  const slot = document.createElement('div')
+  document.body.append(slot)
+  render(
+    <HeaderSlotContext.Provider value={slot}>
+      <PageHeading title="Workspace" titleOnPhone={false} actions={<button>Tab</button>} />
+    </HeaderSlotContext.Provider>,
+  )
+  expect(screen.getByRole('heading', { level: 1, name: 'Workspace' })).toHaveClass('sr-only')
 })
 
 it('shows the title on a wide screen', () => {

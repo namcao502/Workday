@@ -44,7 +44,8 @@ export interface SettingsGroup {
 
 export const DEFAULT_GROUP: SettingsGroupId = 'general'
 
-// Built on each render so the labels follow the UI language; isRemote adds this device's card.
+// Built on each render so the labels follow the UI language; isRemote adds this device's card and moves the
+// PC-only entries to a last group, so a phone lists first what it can change.
 export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
   const groups: readonly SettingsGroup[] = [
     {
@@ -195,10 +196,17 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
       ],
     },
   ]
-  return groups.map((group) => ({
-    ...group,
-    entries: group.entries.filter((entry) => isRemote || entry.id !== 'thisDevice'),
-  }))
+  if (!isRemote) {
+    return groups.map((group) => ({
+      ...group,
+      entries: group.entries.filter((entry) => entry.id !== 'thisDevice'),
+    }))
+  }
+  const personal = groups
+    .map((group) => ({ ...group, entries: group.entries.filter((entry) => entry.pcOnly !== true) }))
+    .filter((group) => group.entries.length !== 0)
+  const pcOnly = groups.flatMap((group) => group.entries.filter((entry) => entry.pcOnly === true))
+  return [...personal, { id: 'pcOnly', label: t('settings.onThePcOnly'), entries: pcOnly }]
 }
 
 export interface SettingsLocation {

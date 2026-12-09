@@ -129,7 +129,28 @@ it('remote settings shows the full settings page with this device', async () => 
   expect(await screen.findByRole('heading', { level: 2, name: 'Device' })).toBeInTheDocument()
   expect(await screen.findByText('iPhone')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Appearance' })).toBeInTheDocument()
-  expect(settingsGroups(true)[3]?.entries[0]?.id).toBe('thisDevice')
+  const remoteGroup = settingsGroups(true).find((group) => group.id === 'remote')
+  expect(remoteGroup?.entries[0]?.id).toBe('thisDevice')
+})
+
+it('on a phone the PC-only entries move to a last group of their own', () => {
+  const groups = settingsGroups(true)
+  const last = groups.at(-1)
+  expect(last?.id).toBe('pcOnly')
+  expect(last?.entries.map((entry) => entry.id)).toEqual([
+    'backup',
+    'jira',
+    'ado',
+    'teams',
+    'timesheet',
+    'workspace',
+    'vpn',
+    'devTunnel',
+  ])
+  expect(groups.map((group) => group.id)).toEqual(['general', 'work', 'remote', 'guide', 'pcOnly'])
+  expect(
+    groups.slice(0, -1).some((group) => group.entries.some((entry) => entry.pcOnly === true)),
+  ).toBe(false)
 })
 
 it('local settings hides this device', async () => {

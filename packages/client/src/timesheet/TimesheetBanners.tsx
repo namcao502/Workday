@@ -1,6 +1,7 @@
 import { Alert, Button } from '@heroui/react'
 import type { TimesheetView } from '@workday/core'
 import { t } from '../i18n.js'
+import { useNarrow } from '../shell/useNarrow.js'
 import { navigateToSettings } from '../settings/settingsNav.js'
 
 interface TimesheetBannersProps {
@@ -38,6 +39,8 @@ function Banner({ status, text, withSettings }: BannerProps): React.JSX.Element 
 
 export function TimesheetBanners({ view, reminder }: TimesheetBannersProps): React.JSX.Element {
   const { lastRun } = view
+  // A phone says both missing connections in one line: two banners filled a quarter of its screen.
+  const bothMissing = useNarrow() && !view.tscConnected && !view.hrmConnected
   const kept =
     lastRun !== null && lastRun.kind === 'drained' && view.queue.length !== 0 ? lastRun : null
   return (
@@ -55,10 +58,13 @@ export function TimesheetBanners({ view, reminder }: TimesheetBannersProps): Rea
           })}
         />
       ) : null}
-      {view.tscConnected ? null : (
+      {bothMissing ? (
+        <Banner status="danger" withSettings text={t('timesheet.tscAndHrmNotConnected')} />
+      ) : null}
+      {view.tscConnected || bothMissing ? null : (
         <Banner status="danger" withSettings text={t('timesheet.tscIsNotConnectedOpenSettings')} />
       )}
-      {view.hrmConnected ? null : (
+      {view.hrmConnected || bothMissing ? null : (
         <Banner status="danger" withSettings text={t('timesheet.hrmIsNotConnectedOpenSettings')} />
       )}
     </>

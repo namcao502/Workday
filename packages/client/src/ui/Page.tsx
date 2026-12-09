@@ -16,6 +16,7 @@ interface PageHeadingProps {
   readonly title: string
   readonly actions?: React.ReactNode
   readonly phoneActionsBelow?: boolean
+  readonly titleOnPhone?: boolean // false: the actions fill a phone's top bar (the Workspace tabs)
 }
 
 // The title and actions sit in the TopBar next to the menu button when the shell provides a slot,
@@ -24,14 +25,18 @@ export function PageHeading({
   title,
   actions,
   phoneActionsBelow = false,
+  titleOnPhone = true,
 }: PageHeadingProps): React.JSX.Element {
   const slot = useContext(HeaderSlotContext)
   const narrow = useNarrow()
   const compact = useCompact()
-  // On a phone the tab bar already names the page, so the title is kept for screen readers only.
-  const titleElement = (
-    <h1 className={narrow ? 'sr-only' : 'heading-page shrink-0 truncate'}>{title}</h1>
-  )
+  // A phone shows a smaller title, unless the page's own controls need the whole bar.
+  const titleClass = !narrow
+    ? 'heading-page shrink-0 truncate'
+    : titleOnPhone
+      ? 'shrink-0 truncate font-[family-name:var(--font-serif)] text-xl font-medium'
+      : 'sr-only'
+  const titleElement = <h1 className={titleClass}>{title}</h1>
   if (slot === null) {
     return (
       <div className="flex items-center justify-between gap-3">
