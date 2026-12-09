@@ -55,7 +55,7 @@ export interface TeamsComposerProps {
   readonly onSend: (draft: TeamsDraft, subject: string, confirm: boolean) => Promise<ComposeOutcome>
   readonly onCancel?: () => void
   readonly onChange?: () => void // the user typed in the subject or the body
-  readonly testImages?: readonly TestImage[] // a post or a reply offers the ticket's test screenshots
+  readonly testImages?: readonly TestImage[] // a post, a reply or an edit offers the ticket's test screenshots
 }
 
 const NO_MENTIONS: readonly TeamsMention[] = []
@@ -207,15 +207,19 @@ export function TeamsComposer({
     }
   }
 
-  // Images join the text where the caret is; every other file is listed under it.
+  // Images join the text where the caret is; every other file is listed under it. An edit takes images only:
+  // Teams keeps a message's attached files apart from its text.
   function addDropped(list: FileList | undefined): boolean {
     const all = Array.from(list ?? [])
-    if (mode === 'edit' || all.length === 0) {
+    const images = imageFiles(list)
+    const others = all.filter((file) => !images.includes(file))
+    if (mode === 'edit' ? images.length === 0 : all.length === 0) {
       return false
     }
-    const images = imageFiles(list)
     void addImages(images)
-    void addFiles(all.filter((file) => !images.includes(file)))
+    if (mode !== 'edit') {
+      void addFiles(others)
+    }
     return true
   }
 
@@ -406,14 +410,16 @@ export function TeamsComposer({
         }}
         onKeyDown={onKeyDown}
         onDragOver={(event) => {
-          if (mode !== 'edit' && event.dataTransfer.types.includes('Files')) {
+          if (event.dataTransfer.types.includes('Files')) {
             event.preventDefault()
           }
         }}
         onDrop={(event) => {
-          if (addDropped(event.dataTransfer.files)) {
+          // A dropped file never falls through to the browser, which would open it in place of the app.
+          if (event.dataTransfer.files.length !== 0) {
             event.preventDefault()
           }
+          addDropped(event.dataTransfer.files)
         }}
         onPaste={(event) => {
           event.preventDefault()
@@ -481,20 +487,20 @@ export function TeamsComposer({
         </ul>
       )}
       <div className="flex flex-wrap items-center gap-2">
+        <input
+          ref={fileInput}
+          type="file"
+          hidden
+          multiple
+          accept="image/png,image/jpeg,image/gif"
+          aria-label={t('teams.chooseImages')}
+          onChange={(event) => {
+            void addImages([...(event.target.files ?? [])])
+            event.target.value = ''
+          }}
+        />
         {mode === 'edit' ? null : (
           <>
-            <input
-              ref={fileInput}
-              type="file"
-              hidden
-              multiple
-              accept="image/png,image/jpeg,image/gif"
-              aria-label={t('teams.chooseImages')}
-              onChange={(event) => {
-                void addImages([...(event.target.files ?? [])])
-                event.target.value = ''
-              }}
-            />
             <input
               ref={attachInput}
               type="file"
@@ -520,33 +526,33 @@ export function TeamsComposer({
                 <Paperclip />
               </Tip>
             </Button>
-            <Button
-              isIconOnly
-              variant="secondary"
-              size="sm"
-              aria-label={t('teams.addAnImage')}
-              isDisabled={sending}
-              onPress={() => {
-                fileInput.current?.click()
-              }}
-            >
-              <Tip content={t('teams.addAnImage')} className="flex">
-                <Picture />
-              </Tip>
-            </Button>
-            {testImages.length === 0 ? null : (
-              <TestImagesButton
-                images={testImages}
-                disabled={sending}
-                onInsert={(picked) => addImages(picked, 'testImage')}
-                onOpen={() => {
-                  const editor = editorRef.current
-                  testImageRangeRef.current =
-                    editor === null ? null : (currentRange(editor)?.cloneRange() ?? null)
-                }}
-              />
-            )}
           </>
+        )}
+        <Button
+          isIconOnly
+          variant="secondary"
+          size="sm"
+          aria-label={t('teams.addAnImage')}
+          isDisabled={sending}
+          onPress={() => {
+            fileInput.current?.click()
+          }}
+        >
+          <Tip content={t('teams.addAnImage')} className="flex">
+            <Picture />
+          </Tip>
+        </Button>
+        {testImages.length === 0 ? null : (
+          <TestImagesButton
+            images={testImages}
+            disabled={sending}
+            onInsert={(picked) => addImages(picked, 'testImage')}
+            onOpen={() => {
+              const editor = editorRef.current
+              testImageRangeRef.current =
+                editor === null ? null : (currentRange(editor)?.cloneRange() ?? null)
+            }}
+          />
         )}
         <Button
           isIconOnly

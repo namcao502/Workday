@@ -83,6 +83,30 @@ describe('TeamsWrites images', () => {
     expect(teams.sent[0]?.body.html).toContain('views/imgo')
   })
 
+  it('an edit uploads its new image to the thread and carries the object id; it takes no file', async () => {
+    const { teams, service } = postedRig()
+    const edit = { conversationId: 'c1', messageId: 'reply-mine', subject: null }
+    const withImage: TeamsDraft = {
+      html: '<p>see</p><img data-image="0">',
+      mentions: [],
+      images: [PICTURE],
+    }
+    const file = { data: Buffer.from('hello').toString('base64'), fileName: 'notes.txt' }
+
+    const result = await service.write.edit('MDP-1', { ...edit, draft: withImage })
+    const withFile = await service.write.edit('MDP-1', {
+      ...edit,
+      draft: { html: '<p>x</p>', mentions: [], files: [file] },
+    })
+
+    expect(result).toEqual({ ok: true, id: 'reply-mine' })
+    expect(teams.uploads).toEqual([{ conversationId: 'c1', fileName: 'shot.png', size: 11 }])
+    expect(teams.editBodies[0]?.amsReferences).toEqual(['0-test-d1-1'])
+    expect(teams.editBodies[0]?.html).toContain('views/imgo')
+    expect(withFile).toBe('invalid')
+    expect(teams.edits).toHaveLength(1)
+  })
+
   it('refuses bytes that are not an image, and sends nothing', async () => {
     const { teams, service } = serviceRig(['c1'])
     const fake = { ...PICTURE, data: Buffer.from('<html>').toString('base64') }

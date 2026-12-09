@@ -199,6 +199,14 @@ describe('isEditable', () => {
     expect(edit(`<p>${span(0, 'Minh')}</p>`)).toBe(false)
     expect(edit('<p><span>plain</span></p>')).toBe(false)
   })
+
+  it('accepts an image Teams stored (AMS), not one from anywhere else', () => {
+    const ams = 'https://eu-api.asm.skype.com/v1/objects/0-weu-d3-abc/views/imgo'
+    expect(edit(`<p>see</p><p><img src="${ams}" width="250" height="125"></p>`)).toBe(true)
+    expect(edit('<p><img src="https://evil.example.com/v1/objects/0-x/views/imgo"></p>')).toBe(
+      false,
+    )
+  })
 })
 
 describe('buildBody on hostile input stays linear', () => {
@@ -272,5 +280,29 @@ describe('buildBody images', () => {
     )
     expect(twice?.amsReferences).toEqual(['0-x-1'])
     expect(buildBody({ html: '<img src="http://evil/x.png">', mentions: [] })).toBeNull()
+  })
+
+  it('keeps an image the message already had, from its AMS address, and lists its object id', () => {
+    const ams = 'https://eu-api.asm.skype.com/v1/objects/0-weu-d3-abc/views/imgo'
+    const body = buildBody(
+      {
+        html: `<p>old</p><img data-ams-src="${ams}" src="/api/teams/image?x" width="250" height="125"><img data-image="0">`,
+        mentions: [],
+        images: [image],
+      },
+      ['0-x-1'],
+    )
+    expect(body?.amsReferences).toEqual(['0-weu-d3-abc', '0-x-1'])
+    expect(body?.html).toContain(`src="${ams}" width="250" height="125" id="0-weu-d3-abc"`)
+    expect(body?.html).not.toContain('/api/teams/image')
+  })
+
+  it('drops a kept image whose address is not AMS', () => {
+    const body = buildBody({
+      html: '<p>x</p><img data-ams-src="https://evil.example.com/v1/objects/0-a/views/imgo">',
+      mentions: [],
+    })
+    expect(body?.html).toBe('<p>x</p>')
+    expect(body?.amsReferences).toEqual([])
   })
 })

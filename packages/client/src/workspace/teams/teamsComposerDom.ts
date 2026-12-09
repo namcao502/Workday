@@ -1,4 +1,6 @@
 import {
+  isAmsImageUrl,
+  KEPT_IMAGE_ATTRIBUTE,
   paragraphsFromText,
   shortName,
   type TeamsDraft,
@@ -8,6 +10,7 @@ import {
   type TeamsPerson,
 } from '@workday/core'
 import DOMPurify from 'dompurify'
+import { teamsImageSrc } from '../../api/teamsApi.js'
 
 export const MAX_SUGGESTIONS = 8
 const MENTION_ATTRIBUTE = 'data-mention'
@@ -305,6 +308,16 @@ export function loadMessage(message: TeamsMessage): LoadedDraft {
       span.removeAttribute(name)
     }
     span.setAttribute(MENTION_ATTRIBUTE, String(mentions.length - 1))
+  }
+  // A stored image shows through the proxy; its AMS address rides along so the save writes it back.
+  for (const image of parsed.body.querySelectorAll('img')) {
+    const src = image.getAttribute('src') ?? ''
+    if (isAmsImageUrl(src)) {
+      image.setAttribute(KEPT_IMAGE_ATTRIBUTE, src)
+      image.setAttribute('src', teamsImageSrc(src))
+    } else {
+      image.remove()
+    }
   }
   return { html: DOMPurify.sanitize(parsed.body.innerHTML), mentions }
 }

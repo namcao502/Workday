@@ -76,6 +76,7 @@ export function TeamsEditBox({
   onClose,
 }: EditBoxProps): React.JSX.Element {
   const loaded = loadMessage(message)
+  const testImages = useTestImages(ticket)
   return (
     <TeamsComposer
       mode="edit"
@@ -87,6 +88,7 @@ export function TeamsEditBox({
       withSubject={isRoot}
       initialSubject={message.subject ?? ''}
       locked={locked}
+      testImages={testImages}
       onCancel={onClose}
       onSend={async (draft, subject) => {
         const outcome = await send(() =>

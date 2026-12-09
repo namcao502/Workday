@@ -1,6 +1,6 @@
 // Builds a Teams message body from browser HTML, which is untrusted: only whitelisted output is written.
 import type { TeamsMessage, TeamsThread } from './teamsChat.js'
-import { escapeHtml, htmlDecode, indexAfterClosingTag } from './teamsHtml.js'
+import { escapeHtml, htmlDecode, indexAfterClosingTag, isAmsImageUrl } from './teamsHtml.js'
 import { getAttribute, tokenizeTags } from './teamsTags.js'
 
 export interface TeamsMention {
@@ -58,6 +58,9 @@ const MENTION_ITEM_TYPE = 'http://schema.skype.com/Mention'
 const PERSON_MRI = /^8:orgid:[0-9a-f-]{36}$/
 const URL_PATTERN = /https?:\/\/[^\s<>"']+/g
 const DIGITS = /^[0-9]+$/
+const AMS_OBJECT_ID = /\/objects\/([A-Za-z0-9-]+)\/views\//
+/** Marks an image the message already had: its AMS address, while src shows it through the proxy. */
+export const KEPT_IMAGE_ATTRIBUTE = 'data-ams-src'
 
 const KEPT_TAGS: ReadonlySet<string> = new Set([
   'p',
@@ -204,6 +207,11 @@ export function isEditable(message: TeamsMessage): boolean {
       if (!isMention || !Object.hasOwn(message.mentionMris, itemId)) {
         return false
       }
+    } else if (tag.name === 'img') {
+      // An image Teams stored is kept on save (buildBody); any other picture would be lost.
+      if (!isAmsImageUrl(htmlDecode(getAttribute(tag.attributes, 'src') ?? ''))) {
+        return false
+      }
     } else if (!EDITABLE_TAGS.has(tag.name)) {
       return false
     }
@@ -313,6 +321,30 @@ export function displaySize(width: number, height: number): { width: number; hei
   }
 }
 
+// An image the edited message already had, written back from its AMS address; any other address writes nothing.
+function appendKeptImage(
+  output: string[],
+  references: string[],
+  attributes: string,
+  url: string,
+): void {
+  const objectId = AMS_OBJECT_ID.exec(url)?.[1]
+  if (!isAmsImageUrl(url) || objectId === undefined || references.includes(objectId)) {
+    return
+  }
+  const width = getAttribute(attributes, 'width') ?? ''
+  const height = getAttribute(attributes, 'height') ?? ''
+  const size =
+    DIGITS.test(width) && DIGITS.test(height) ? displaySize(Number(width), Number(height)) : null
+  const sizeText =
+    size === null ? '' : ` width="${String(size.width)}" height="${String(size.height)}"`
+  const id = escapeHtml(objectId)
+  output.push(
+    `<img itemtype="${AMS_IMAGE_ITEM_TYPE}" src="${escapeHtml(url)}"${sizeText} id="${id}" itemscope="" alt="image">`,
+  )
+  references.push(objectId)
+}
+
 // The AMS object an uploaded image became, once per marker; an unknown or repeated marker writes nothing.
 function appendImage(
   output: string[],
@@ -321,6 +353,11 @@ function appendImage(
   draft: TeamsDraft,
   uploaded: readonly string[],
 ): void {
+  const kept = htmlDecode(getAttribute(attributes, KEPT_IMAGE_ATTRIBUTE) ?? '')
+  if (kept !== '') {
+    appendKeptImage(output, references, attributes, kept)
+    return
+  }
   const marker = getAttribute(attributes, 'data-image')
   const index = marker !== null && DIGITS.test(marker) ? Number(marker) : -1
   const objectId = uploaded[index]

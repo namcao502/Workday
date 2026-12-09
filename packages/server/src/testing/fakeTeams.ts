@@ -70,6 +70,7 @@ export class FakeTeams implements TeamsGateway {
   readonly forbidden = new Set<string>()
   readonly sent: Sent[] = []
   readonly edits: (readonly [string, string, string | null])[] = []
+  readonly editBodies: TeamsMessageBody[] = []
   readonly deletes: (readonly [string, string])[] = []
   readonly reactions: (readonly [string, string, string, boolean])[] = []
   readonly imageCalls: string[] = []
@@ -136,8 +137,14 @@ export class FakeTeams implements TeamsGateway {
     return this.write(chatId, null, body)
   }
 
-  editMessage(conversationId: string, messageId: string, subject: string | null): Promise<void> {
+  editMessage(
+    conversationId: string,
+    messageId: string,
+    subject: string | null,
+    body: TeamsMessageBody,
+  ): Promise<void> {
     this.edits.push([conversationId, messageId, subject])
+    this.editBodies.push(body)
     return this.writeError === null ? Promise.resolve() : Promise.reject(this.writeError)
   }
 

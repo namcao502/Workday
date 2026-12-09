@@ -1,6 +1,5 @@
 // Port of TeamsThreadService's writes: one queue per ticket, and a write that may have reached Teams is never blindly repeated.
 import {
-  buildBody,
   canReact,
   isEditable,
   TeamsBusy,
@@ -143,12 +142,16 @@ export class TeamsWrites {
       }
       const isRoot = !thread.isChat && message.id === thread.rootId
       const subject = isRoot ? (request.subject?.trim() ?? '') : null
-      const body = buildBody(request.draft)
       const keepsKey = subject === null || subject.toUpperCase().startsWith(ticketKey.toUpperCase())
-      if (body === null || !keepsKey) {
+      if (!keepsKey) {
         return 'invalid'
       }
-      await chat.editMessage(conversationOf(thread, message.id), message.id, subject, body)
+      // New images upload like a reply's; no channel is given, so an edit carrying files is refused.
+      const outcome = await bodyWithImages(chat, thread.conversationId, request.draft, undefined)
+      if (outcome.kind === 'invalid') {
+        return 'invalid'
+      }
+      await chat.editMessage(conversationOf(thread, message.id), message.id, subject, outcome.body)
       return { ok: true, id: message.id }
     })
   }
