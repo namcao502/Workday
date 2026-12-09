@@ -132,6 +132,9 @@
   --border: var(--paper-line);
   --separator: var(--paper-line);
   --field-background: var(--paper-card);
+  /* HeroUI's default is transparent, which left fields edgeless (in dark, with no shadow, fully). The hover
+     and focus borders are mixed from this one, so they darken from the same hairline. */
+  --field-border: var(--paper-line-strong);
   --segment: var(--paper-card);
   --surface-shadow: inset 0 0 0 1px var(--paper-line);
   --surface-shadow-raised: var(--paper-raised);

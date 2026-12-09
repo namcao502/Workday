@@ -3,7 +3,7 @@ import { Button, CloseButton, Dropdown } from '@heroui/react'
 import { Plus } from '@gravity-ui/icons'
 import { useState } from 'react'
 import { t } from '../i18n.js'
-import { SEGMENT_GROUP } from '../ui/segmentedStyle.js'
+import { SEGMENT_GROUP, SEGMENT_SELECTED } from '../ui/segmentedStyle.js'
 import { FolderPickerDialog } from './FolderPickerDialog.js'
 import { Tip } from '../ui/Tip.js'
 
@@ -215,7 +215,7 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
                 dragging === tab.id ? ' opacity-50' : ''
               }${
                 selected
-                  ? ' segment-on bg-surface shadow-surface'
+                  ? ` ${SEGMENT_SELECTED}`
                   : over === tab.id
                     ? ' bg-default'
                     : ' text-muted hover:bg-surface hover:text-foreground'
