@@ -5,7 +5,13 @@ import type { AgentModel, AgentRewind, ChatAnswer, ChatMessage, UsageWindow } fr
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { chatKey, useChat, useRefreshFilesAfterTurn } from '../api/useWorkspace.js'
 import { actionErrorText } from '../api/useWork.js'
-import { answerRequest, rewindFiles, sendPrompt, setSessionModel } from '../api/workspaceApi.js'
+import {
+  answerRequest,
+  rewindFiles,
+  sendPrompt,
+  setSessionModel,
+  stopBackground,
+} from '../api/workspaceApi.js'
 import { t } from '../i18n.js'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
 import { ChatFileLinks } from './chatFileLinks.js'
@@ -499,6 +505,21 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
             <span className="truncate">
               {t('workspace.runningInTheBackground')}: {background.join(', ')}
             </span>
+            {/* The turn's Stop is gone once it ended; this ends what it left running. */}
+            <Button
+              size="sm"
+              variant="danger"
+              className="h-6 shrink-0 px-2 text-xs"
+              aria-label={t('workspace.stopTheBackgroundTasks')}
+              onPress={() => {
+                setCommandError(null)
+                stopBackground(session).catch((error: unknown) => {
+                  setCommandError(actionErrorText(error))
+                })
+              }}
+            >
+              {t('workspace.stop')}
+            </Button>
           </div>
         )}
         {commandError === null ? null : (

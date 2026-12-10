@@ -464,6 +464,15 @@ export class WorkspaceService {
     return true
   }
 
+  // False for an unknown session.
+  async stopBackground(name: string): Promise<boolean> {
+    if (this.tabOf(name) === undefined) {
+      return false
+    }
+    await this.sessions.get(name)?.stopBackground()
+    return true
+  }
+
   // Null for a name that is no session of an open tab.
   pastChats(name: string): readonly PastChat[] | null {
     if (this.tabOf(name) === undefined) {

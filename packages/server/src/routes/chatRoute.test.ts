@@ -103,10 +103,13 @@ describe('chat routes', () => {
     const replies = await Promise.all([
       post(testApp, 'prompt', { text: 'x' }, 'ghost'),
       post(testApp, 'interrupt', {}, 'ghost'),
+      post(testApp, 'background/stop', {}, 'ghost'),
       post(testApp, 'mode', { mode: 'plan' }, 'ghost'),
       post(testApp, 'requests/call-1', { kind: 'approvePlan' }, 'ghost'),
     ])
-    expect([chat, ...replies].map((reply) => reply.statusCode)).toEqual([404, 404, 404, 404, 404])
+    expect([chat, ...replies].map((reply) => reply.statusCode)).toEqual([
+      404, 404, 404, 404, 404, 404,
+    ])
   })
 
   it('a worktree-missing start answers the prompt route with 409 worktreeMissing', async () => {
@@ -156,6 +159,21 @@ describe('chat routes', () => {
     expect(badMode.statusCode).toBe(400)
     expect(testApp.agent.last().interrupts).toBe(1)
     expect(testApp.agent.last().modes).toEqual(['acceptEdits'])
+  })
+
+  it('background/stop ends every background task of the session', async () => {
+    const { testApp } = await setup()
+    await post(testApp, 'prompt', { text: 'review it' })
+    testApp.agent.last().emit({
+      type: 'backgroundTasks',
+      tasks: [
+        { id: 't1', description: 'Plan review' },
+        { id: 't2', description: 'npm test' },
+      ],
+    })
+    const stop = await post(testApp, 'background/stop', {})
+    expect(stop.json()).toEqual({ ok: true })
+    expect(testApp.agent.last().stoppedTasks).toEqual(['t1', 't2'])
   })
 
   it('chat reads the transcript of the session id from init', async () => {

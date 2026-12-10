@@ -179,6 +179,14 @@ export function registerChatRoutes(app: FastifyInstance, workspace: WorkspaceSer
   )
 
   app.post<{ Params: { name: string } }>(
+    '/api/workspace/sessions/:name/background/stop',
+    async (request, reply) => {
+      const found = await workspace.stopBackground(request.params.name)
+      return found ? OK : reply.code(404).send(SESSION_NOT_FOUND)
+    },
+  )
+
+  app.post<{ Params: { name: string } }>(
     '/api/workspace/sessions/:name/mode',
     async (request, reply) => {
       const { name } = request.params

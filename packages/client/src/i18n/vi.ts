@@ -1182,6 +1182,7 @@ export const vi: Messages = {
     teamsAnalyses: '{count} lượt phân tích Teams',
     teamsAnalysisIssues: 'Phân tích Teams: {total} vấn đề, {open} chưa xử lý',
     stop: 'Dừng',
+    stopTheBackgroundTasks: 'Dừng các tác vụ chạy nền',
     stoppedByYou: 'Bạn đã dừng yêu cầu',
     submit: 'Gửi',
     suggestions: 'Gợi ý',

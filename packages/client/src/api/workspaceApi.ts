@@ -262,6 +262,11 @@ export function interruptSession(session: string): Promise<void> {
   return expectOk('POST', sessionPath(session, 'interrupt'))
 }
 
+// Ends every background task (subagent, shell) the session started.
+export function stopBackground(session: string): Promise<void> {
+  return expectOk('POST', sessionPath(session, 'background/stop'))
+}
+
 export function answerRequest(session: string, id: string, answer: ChatAnswer): Promise<void> {
   return expectOk('POST', sessionPath(session, `requests/${encodeURIComponent(id)}`), answer)
 }

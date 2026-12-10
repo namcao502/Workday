@@ -98,6 +98,17 @@ it('a background task left running after the turn keeps the spinner and names th
   expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument()
 })
 
+it('the background line stops what the ended turn left running', async () => {
+  const fetchMock = stubChat({ messages: [tool(1)], running: true, background: ['Plan review'] })
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Stop the background tasks' }))
+  await waitFor(() => {
+    expect(posts(fetchMock).map((call) => call.url)).toContain(
+      '/api/workspace/sessions/claude/background/stop',
+    )
+  })
+})
+
 it('the chat shows transcript rows and a permission card that allows', async () => {
   const fetchMock = stubChat({
     messages: [

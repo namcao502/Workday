@@ -1186,6 +1186,7 @@ export const en = {
     teamsAnalyses: '{count} Teams analyses',
     teamsAnalysisIssues: 'Teams analysis: {total} issue(s), {open} open',
     stop: 'Stop',
+    stopTheBackgroundTasks: 'Stop the background tasks',
     stoppedByYou: 'Stopped by you',
     submit: 'Submit',
     suggestions: 'Suggestions',

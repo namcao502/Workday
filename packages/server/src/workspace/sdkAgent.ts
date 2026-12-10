@@ -131,7 +131,10 @@ export function toEvent(message: SDKMessage, startMode: AgentMode): AgentEvent |
   if (message.type === 'system' && message.subtype === 'background_tasks_changed') {
     // A level signal: the full list each time. Ambient tasks (watchers) are not activity.
     const tasks = message.tasks.filter((task) => task.ambient !== true)
-    return { type: 'backgroundTasks', tasks: tasks.map((task) => task.description) }
+    return {
+      type: 'backgroundTasks',
+      tasks: tasks.map((task) => ({ id: task.task_id, description: task.description })),
+    }
   }
   if (
     message.type === 'system' &&
@@ -141,6 +144,10 @@ export function toEvent(message: SDKMessage, startMode: AgentMode): AgentEvent |
     return message.hook_event === 'Stop'
       ? { type: 'stopHook', id: message.hook_id, running: message.subtype === 'hook_started' }
       : null
+  }
+  if (message.type === 'system' && message.subtype === 'session_state_changed') {
+    // requires_action: waiting on a permission or a question, still inside the turn.
+    return { type: 'busy', busy: message.state !== 'idle' }
   }
   if (message.type === 'result') {
     return {
@@ -210,7 +217,8 @@ function start(deps: SdkAgentDeps, options: AgentStartOptions): AgentSessionHand
       permissionMode: options.mode,
       allowDangerouslySkipPermissions: options.mode === 'bypassPermissions',
       pathToClaudeCodeExecutable: deps.executable(),
-      env: { ...deps.env() },
+      // Session state events say when Claude works on a turn it started by itself (a background task reporting).
+      env: { ...deps.env(), CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: '1' },
       settingSources: ['user', 'project', 'local'],
       ...(options.resume === null ? {} : { resume: options.resume }),
       continue: options.continueLatest,
@@ -249,6 +257,9 @@ function start(deps: SdkAgentDeps, options: AgentStartOptions): AgentSessionHand
   return {
     send: (text, images = []) => {
       prompts.push(text, images)
+    },
+    stopTask: async (taskId) => {
+      await session.stopTask(taskId)
     },
     interrupt: async () => {
       await session.interrupt()

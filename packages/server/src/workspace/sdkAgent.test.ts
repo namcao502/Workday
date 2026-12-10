@@ -157,6 +157,20 @@ beforeEach(() => {
 })
 
 describe('toEvent', () => {
+  it('turns the session state into busy: running and requires_action are busy, idle is not', () => {
+    const state = (value: string): SDKMessage =>
+      ({
+        type: 'system',
+        subtype: 'session_state_changed',
+        state: value,
+        uuid: '00000000-0000-0000-0000-000000000000',
+        session_id: 's-1',
+      }) as unknown as SDKMessage
+    expect(toEvent(state('running'), 'default')).toEqual({ type: 'busy', busy: true })
+    expect(toEvent(state('requires_action'), 'default')).toEqual({ type: 'busy', busy: true })
+    expect(toEvent(state('idle'), 'default')).toEqual({ type: 'busy', busy: false })
+  })
+
   it('turns a Stop hook start and end into stopHook events and drops a tool hook', () => {
     const hook = (subtype: string, event: string): SDKMessage =>
       ({
@@ -198,7 +212,7 @@ describe('toEvent', () => {
     } as unknown as SDKMessage
     expect(toEvent(message, 'default')).toEqual({
       type: 'backgroundTasks',
-      tasks: ['Independent plan review: plan.md'],
+      tasks: [{ id: 't1', description: 'Independent plan review: plan.md' }],
     })
   })
 })

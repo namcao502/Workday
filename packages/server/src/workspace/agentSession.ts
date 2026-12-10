@@ -12,6 +12,7 @@ import {
   type AgentImage,
   type AgentRewind,
   type AgentUsage,
+  type BackgroundTask,
   type AgentToolCall,
   type ChatAnswer,
   type ChatRequest,
@@ -94,7 +95,7 @@ export class AgentSession {
   private sessionId: string | null = null
   private cwd: string | null = null
   private pending: readonly PendingRequest[] = []
-  private background: readonly string[] = []
+  private background: readonly BackgroundTask[] = []
   // A prompted turn ended while background tasks ran: the finish is told once they and their report-back turn are done.
   private owed = false
   private stopHooks: ReadonlySet<string> = new Set()
@@ -108,7 +109,7 @@ export class AgentSession {
   get state(): AgentSessionState {
     return {
       ...this.progress,
-      background: this.background,
+      background: this.background.map((task) => task.description),
       stopHooks: this.stopHooks.size,
       mode: this.handle === null ? (this.nextMode ?? this.deps.mode()) : this.runningMode,
       model: this.model,
@@ -178,6 +179,15 @@ export class AgentSession {
     }
     this.settle(requestId, decision)
     return 'ok'
+  }
+
+  // Ends every background task; each one's end arrives as a new task list.
+  async stopBackground(): Promise<void> {
+    const handle = this.handle
+    if (handle === null) {
+      return
+    }
+    await Promise.all(this.background.map((task) => handle.stopTask(task.id)))
   }
 
   async interrupt(): Promise<void> {
@@ -309,9 +319,10 @@ export class AgentSession {
         // The SDK's own count wins: a prompt sent mid-turn may be folded into this turn and get no result of its own.
         this.turns = event.queued ?? Math.max(0, this.turns - 1)
         this.stopHooks = new Set() // the turn ends after its Stop hooks; a lost response must not keep one
-        if (this.turns === 0 && prompted) {
+        if (this.turns === 0) {
+          // Also a turn Claude started by itself: its busy event set working.
           this.update({ working: false })
-          if (this.guardedFrom !== null) {
+          if (prompted && this.guardedFrom !== null) {
             // A failed switch leaves the session in default mode, the safe side; the next start uses the config mode.
             void this.setMode(this.guardedFrom).catch(() => undefined)
           }
@@ -327,6 +338,16 @@ export class AgentSession {
         void this.refreshUsage()
         return
       }
+      case 'busy':
+        if (this.turns === 0) {
+          // A turn nobody prompted (a finished background task reporting back) still shows as work.
+          if (event.busy) {
+            this.clearSettle()
+          }
+          this.update({ working: event.busy })
+          this.deps.onChange()
+        }
+        return
       case 'stopHook': {
         const others = [...this.stopHooks].filter((id) => id !== event.id)
         this.stopHooks = new Set(event.running ? [...others, event.id] : others)

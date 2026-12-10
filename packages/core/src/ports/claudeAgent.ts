@@ -15,6 +15,11 @@ export type AgentDecision =
     }
   | { readonly kind: 'deny'; readonly message: string }
 
+export interface BackgroundTask {
+  readonly id: string // the SDK's task id, which stopTask takes
+  readonly description: string
+}
+
 export type AgentEvent =
   | {
       readonly type: 'init'
@@ -27,10 +32,12 @@ export type AgentEvent =
   // queued: prompts the SDK still holds; sends merged into the ended turn are not counted. Absent on older CLIs.
   | { readonly type: 'turnEnded'; readonly ok: boolean; readonly queued?: number | undefined }
   | { readonly type: 'exited'; readonly error: string | null }
-  // Every live background task (a subagent, a shell) by description, replacing the last list; ambient ones left out.
-  | { readonly type: 'backgroundTasks'; readonly tasks: readonly string[] }
+  // Every live background task (a subagent, a shell), replacing the last list; ambient ones left out.
+  | { readonly type: 'backgroundTasks'; readonly tasks: readonly BackgroundTask[] }
   // A Stop hook started or ended; they run after the reply and the turn ends only once they are done.
   | { readonly type: 'stopHook'; readonly id: string; readonly running: boolean }
+  // Claude Code's own run state: busy from the start of any turn (also one it starts by itself) until idle.
+  | { readonly type: 'busy'; readonly busy: boolean }
 
 // The part of AbortSignal the port uses; core builds without DOM or Node types.
 export interface AbortSignalLike {
@@ -102,6 +109,7 @@ export interface AgentSessionHandle {
   // Puts the files back to how they were when the user message with this id was sent.
   rewind(messageId: string, dryRun: boolean): Promise<AgentRewind>
   interrupt(): Promise<void>
+  stopTask(taskId: string): Promise<void> // ends one background task (a subagent, a shell)
   setMode(mode: AgentMode): Promise<void>
   close(): void
 }

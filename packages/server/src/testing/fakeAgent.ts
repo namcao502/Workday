@@ -38,6 +38,13 @@ export class FakeAgentHandle implements AgentSessionHandle {
     return Promise.resolve()
   }
 
+  readonly stoppedTasks: string[] = []
+
+  stopTask(taskId: string): Promise<void> {
+    this.stoppedTasks.push(taskId)
+    return Promise.resolve()
+  }
+
   failSetMode = false
 
   setMode(mode: AgentMode): Promise<void> {

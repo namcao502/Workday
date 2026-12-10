@@ -136,7 +136,12 @@ describe('AgentSession', () => {
     session.send('review the plan')
     expect(session.state.background).toEqual([])
     // The main turn hands the review to a background subagent and ends; the subagent keeps running.
-    agent.last().emit({ type: 'backgroundTasks', tasks: ['Independent plan review: plan.md'] })
+    agent
+      .last()
+      .emit({
+        type: 'backgroundTasks',
+        tasks: [{ id: 'task-1', description: 'Independent plan review: plan.md' }],
+      })
     agent.last().emit({ type: 'turnEnded', ok: true })
     expect(session.state).toMatchObject({
       working: false,
@@ -144,7 +149,9 @@ describe('AgentSession', () => {
     })
     agent.last().emit({ type: 'backgroundTasks', tasks: [] })
     expect(session.state.background).toEqual([])
-    agent.last().emit({ type: 'backgroundTasks', tasks: ['npm install'] })
+    agent
+      .last()
+      .emit({ type: 'backgroundTasks', tasks: [{ id: 'task-1', description: 'npm install' }] })
     agent.last().emit({ type: 'exited', error: null })
     expect(session.state.background).toEqual([])
   })
@@ -162,6 +169,29 @@ describe('AgentSession', () => {
     expect(session.state).toMatchObject({ working: false, stopHooks: 0 })
   })
 
+  it('a turn Claude starts by itself shows as working until it ends', () => {
+    const { session, agent } = build()
+    session.send('hi')
+    agent.last().emit({ type: 'turnEnded', ok: true })
+    session.seen()
+    // A finished background task wakes Claude: no prompt, but it works.
+    agent.last().emit({ type: 'busy', busy: true })
+    expect(session.state).toMatchObject({ working: true, finished: false })
+    agent.last().emit({ type: 'turnEnded', ok: true })
+    agent.last().emit({ type: 'busy', busy: false })
+    expect(session.state).toMatchObject({ working: false, finished: false })
+  })
+
+  it('the busy signal of a prompted turn changes nothing on its own', () => {
+    const { session, agent } = build()
+    session.send('hi')
+    agent.last().emit({ type: 'busy', busy: true })
+    agent.last().emit({ type: 'turnEnded', ok: true })
+    expect(session.state).toMatchObject({ working: false, finished: true })
+    agent.last().emit({ type: 'busy', busy: false })
+    expect(session.state).toMatchObject({ working: false, finished: true })
+  })
+
   describe('a turn that hands work to a background subagent', () => {
     afterEach(() => {
       vi.useRealTimers()
@@ -170,7 +200,9 @@ describe('AgentSession', () => {
     function handOff(): Built {
       const built = build()
       built.session.send('review the plan')
-      built.agent.last().emit({ type: 'backgroundTasks', tasks: ['Plan review'] })
+      built.agent
+        .last()
+        .emit({ type: 'backgroundTasks', tasks: [{ id: 'task-1', description: 'Plan review' }] })
       built.agent.last().emit({ type: 'turnEnded', ok: true })
       return built
     }
@@ -195,7 +227,9 @@ describe('AgentSession', () => {
       const { session, agent } = handOff()
       agent.last().emit({ type: 'backgroundTasks', tasks: [] })
       agent.last().emit({ type: 'message' })
-      agent.last().emit({ type: 'backgroundTasks', tasks: ['Impl review'] })
+      agent
+        .last()
+        .emit({ type: 'backgroundTasks', tasks: [{ id: 'task-1', description: 'Impl review' }] })
       agent.last().emit({ type: 'turnEnded', ok: true })
       expect(session.state.finished).toBe(false)
       agent.last().emit({ type: 'backgroundTasks', tasks: [] })
