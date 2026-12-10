@@ -53,8 +53,16 @@ export function readEchoes(session: string): Echoes | null {
   return echoes.get(session) ?? null
 }
 
-function arrived(state: Echoes, messages: readonly ChatMessage[]): readonly ChatMessage[] {
+// The send point in the transcript the chat shows now. In one file the newest user row is never older than it,
+// so an older one means /clear moved the chat to a new file, whose ids start over: all its rows count.
+function sendPoint(state: Echoes, messages: readonly ChatMessage[]): number | null {
   const after = state.afterId
+  const newest = newestUserId(messages)
+  return after !== null && newest !== -1 && newest < after ? -1 : after
+}
+
+function arrived(state: Echoes, messages: readonly ChatMessage[]): readonly ChatMessage[] {
+  const after = sendPoint(state, messages)
   if (after === null) {
     return []
   }

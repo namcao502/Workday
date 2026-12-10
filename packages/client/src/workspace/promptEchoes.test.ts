@@ -67,3 +67,23 @@ it('an empty chat counts every user row as new', () => {
   addEcho('s', 'hi', newestUserId([]))
   expect(pendingEchoes(readEchoes('s'), [row(10, 'user', 'hi')])).toEqual([])
 })
+
+it('after /clear the new transcript starts its ids over, and its rows still take over the echoes', () => {
+  const old = [row(800_000_000, 'user', 'earlier'), row(800_000_100, 'assistant', 'ok')]
+  addEcho('s', '/clear', newestUserId(old))
+  addEcho('s', 'next question', newestUserId(old))
+
+  const fresh = [row(534_000, 'user', '/clear')]
+  expect(pendingEchoes(readEchoes('s'), fresh)).toEqual(['next question'])
+  consumeEchoes('s', fresh)
+
+  const answered = [...fresh, row(680_900, 'user', 'next question')]
+  expect(pendingEchoes(readEchoes('s'), answered)).toEqual([])
+  consumeEchoes('s', answered)
+  expect(readEchoes('s')).toBeNull()
+})
+
+it('a new transcript with no user row yet keeps every echo', () => {
+  addEcho('s', '/clear', newestUserId([row(800_000_000, 'user', 'earlier')]))
+  expect(pendingEchoes(readEchoes('s'), [])).toEqual(['/clear'])
+})
