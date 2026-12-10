@@ -17,6 +17,7 @@ import { survivePipeErrors } from './brokenPipe.js'
 import { dpapiProtector } from './security/dpapi.js'
 import { setKeyProtector } from './security/secretBox.js'
 import { logServerLife } from './serverLifeLog.js'
+import { IDLE_EXIT_VARIABLE, parseIdleExitMinutes, watchIdle } from './idleExit.js'
 
 const LISTEN_HOST = '127.0.0.1'
 const TSC_BROWSER_FOLDER = 'tsc-browser'
@@ -102,17 +103,9 @@ async function main(): Promise<void> {
       console.error(message, error)
     },
   })
-  await app.listen({ host: LISTEN_HOST, port })
-  services.remote.attachLan(lan)
-  services.settings.start()
-  services.timesheet.catchUp().catch((error: unknown) => {
-    console.error('Startup catch-up failed', error)
-  })
 
-  logServerLife(dataDir, `started pid ${String(process.pid)} port ${String(port)}`, new Date())
-
-  const shutdown = (signal: NodeJS.Signals): void => {
-    logServerLife(dataDir, `received ${signal}, shutting down`, new Date())
+  const shutdown = (reason: string): void => {
+    logServerLife(dataDir, `${reason}, shutting down`, new Date())
     services.scheduler.stop()
     services.prScheduler.stop()
     services.teamsScheduler.stop()
@@ -127,8 +120,30 @@ async function main(): Promise<void> {
       },
     )
   }
+
+  const idleMinutes = parseIdleExitMinutes(process.env[IDLE_EXIT_VARIABLE])
+  if (idleMinutes !== null) {
+    const touch = watchIdle(idleMinutes, () => {
+      shutdown(`idle for ${String(idleMinutes)} min`)
+    })
+    app.addHook('onRequest', (_request, _reply, done) => {
+      touch()
+      done()
+    })
+  }
+  await app.listen({ host: LISTEN_HOST, port })
+  services.remote.attachLan(lan)
+  services.settings.start()
+  services.timesheet.catchUp().catch((error: unknown) => {
+    console.error('Startup catch-up failed', error)
+  })
+
+  logServerLife(dataDir, `started pid ${String(process.pid)} port ${String(port)}`, new Date())
+
   for (const signal of SHUTDOWN_SIGNALS) {
-    process.once(signal, shutdown)
+    process.once(signal, () => {
+      shutdown(`received ${signal}`)
+    })
   }
 }
 

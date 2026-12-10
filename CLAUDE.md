@@ -12,6 +12,7 @@ npm install
 npm run dev        # server (tsx watch, port 4870) + Vite client (port 5173)
 npm run build      # tsc -b for core + server, then vite build
 npm start          # node --env-file-if-exists=.env packages/server/dist/main.js (serves packages/client/dist)
+WORKDAY_DATA_DIR=<tmp> WORKDAY_PORT=<port> WORKDAY_EXIT_AFTER_IDLE_MINUTES=30 node packages/server/dist/main.js   # a scratch server: ends itself after 30 min with no request
 npm test           # all three workspaces
 npm run test:coverage   # the same with v8 coverage (text summary + packages/*/coverage/index.html)
 npm run test:e2e   # after npm run build: the built server on a temp data dir, driven through Edge (packages/e2e)
