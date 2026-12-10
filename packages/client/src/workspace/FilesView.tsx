@@ -23,7 +23,8 @@ interface FilesViewProps {
 const LIST_SHARE = 0.3
 const LIST_MIN_PX = 200
 const DOCS_GROUP = 'docs'
-const DEFAULT_DOCS = ['plan.md', 'ticket.md']
+// plan.md / ticket.md at the root: ticket folders from before the docs moved into subfolders.
+const DEFAULT_DOCS = ['plan/plan.md', 'ticket/ticket.md', 'plan.md', 'ticket.md']
 
 function OpenFile({
   tabId,

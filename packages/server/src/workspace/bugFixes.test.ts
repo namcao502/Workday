@@ -19,8 +19,9 @@ function writeDraft(
   bug: string,
   text: string,
   ageDays: number,
+  subfolder = 'ship',
 ): void {
-  const folder = join(root, 'docs', parent, 'bugs', bug)
+  const folder = join(root, 'docs', parent, 'bugs', bug, subfolder)
   mkdirSync(folder, { recursive: true })
   const file = join(folder, 'teams-post.md')
   writeFileSync(file, text)
@@ -35,7 +36,8 @@ function bug(key: string, parentKey: string, statusCategory = 'indeterminate') {
 describe('readBugFixes', () => {
   it('bugFixes_picks_the_newer_draft_copy', async () => {
     const dev = repo()
-    writeDraft(dev, 'MDP-1', 'MDP-9', 'Old title\nold text\n', 3)
+    // The older copy sits where drafts were written before the docs moved into subfolders.
+    writeDraft(dev, 'MDP-1', 'MDP-9', 'Old title\nold text\n', 3, '')
     writeDraft(worktreePathOf(dev, 'MDP-1'), 'MDP-1', 'MDP-9', DRAFT, 1)
 
     const fixes = await readBugFixes([bug('MDP-9', 'MDP-1')], dev, NOW, () => undefined)
@@ -51,7 +53,9 @@ describe('readBugFixes', () => {
     writeDraft(dev, 'MDP-1', 'MDP-10', DRAFT, 1)
     writeDraft(dev, 'MDP-1', 'MDP-11', DRAFT, 1)
     // A folder where the draft file should be cannot be read.
-    mkdirSync(join(dev, 'docs', 'MDP-1', 'bugs', 'MDP-12', 'teams-post.md'), { recursive: true })
+    mkdirSync(join(dev, 'docs', 'MDP-1', 'bugs', 'MDP-12', 'ship', 'teams-post.md'), {
+      recursive: true,
+    })
     const errors: string[] = []
 
     const fixes = await readBugFixes(

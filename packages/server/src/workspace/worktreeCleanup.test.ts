@@ -146,22 +146,28 @@ describe('slim', () => {
     const repo = devRepo()
     const docs = join(repo, 'docs', KEY)
     for (const file of [
-      'plan.md',
-      'ticket.md',
-      'ticket.2026-10-19.bak.md',
-      'Plan-Review.md',
-      'migrate.sql',
-      'Translation.sql',
-      'revert.sql',
+      'session-notes.md',
+      'plan/plan.md',
+      'ticket/ticket.md',
+      'ticket/ticket.2026-10-19.bak.md',
+      'ticket/.issue.json',
+      'plan/Plan-Review.md',
+      'impl/impl-review.md',
+      'ship/teams-post.md',
+      'ship/teams-analysis.json',
+      'sql/Schema_Migrate.sql',
+      'sql/Translation.sql',
+      'sql/revert.sql',
       'sql/prod-check.sql',
-      'sql/Data.CSV',
-      'attachments/a.png',
-      'sandbox/mock.json',
-      'local-test/drop.sql',
-      'local-test/audit.json',
-      'bugs/MDP-2/extra.sql',
-      'bugs/MDP-2/test-plan.md',
-      'bugs/MDP-2/Schema_Migrate.sql',
+      'notes/Data.CSV',
+      'ticket/attachments/a.png',
+      'notes/sandbox/mock.json',
+      'test/drop.sql',
+      'test/audit.json',
+      'test/test-plan.md',
+      'bugs/MDP-2/sql/extra.sql',
+      'bugs/MDP-2/test/test-plan.md',
+      'bugs/MDP-2/sql/Schema_Migrate.sql',
       'bugs/loose.sql',
     ]) {
       write(join(docs, file))
@@ -169,31 +175,37 @@ describe('slim', () => {
     return { repo, docs }
   }
 
-  it('slim_keeps_migration_sql_and_local_test', async () => {
+  it('slim_keeps_migration_sql_and_test_scripts', async () => {
     const { repo, docs } = docsFixture()
     expect(await service(repo).slim(KEY)).toEqual({ ok: true })
     for (const kept of [
-      'plan.md',
-      'ticket.md',
-      'migrate.sql',
-      'Translation.sql',
-      'revert.sql',
-      'local-test/drop.sql',
-      'local-test/audit.json',
-      'bugs/MDP-2/Schema_Migrate.sql',
+      'session-notes.md',
+      'plan/plan.md',
+      'ticket/ticket.md',
+      'ship/teams-post.md',
+      'sql/Schema_Migrate.sql',
+      'sql/Translation.sql',
+      'sql/revert.sql',
+      'test/drop.sql',
+      'test/audit.json',
+      'bugs/MDP-2/sql/Schema_Migrate.sql',
       'bugs/loose.sql',
     ]) {
       expect(existsSync(join(docs, kept)), kept).toBe(true)
     }
     for (const gone of [
-      'ticket.2026-10-19.bak.md',
-      'Plan-Review.md',
+      'ticket/ticket.2026-10-19.bak.md',
+      'ticket/.issue.json',
+      'plan/Plan-Review.md',
+      'impl/impl-review.md',
+      'ship/teams-analysis.json',
       'sql/prod-check.sql',
-      'sql/Data.CSV',
-      'attachments',
-      'sandbox',
-      'bugs/MDP-2/extra.sql',
-      'bugs/MDP-2/test-plan.md',
+      'notes/Data.CSV',
+      'ticket/attachments',
+      'notes/sandbox',
+      'test/test-plan.md',
+      'bugs/MDP-2/sql/extra.sql',
+      'bugs/MDP-2/test/test-plan.md',
     ]) {
       expect(existsSync(join(docs, gone)), gone).toBe(false)
     }
@@ -218,7 +230,7 @@ describe('rows', () => {
   it('reads a clean worktree as check (not merged) and a docs-only ticket as noWorktree', async () => {
     const repo = devRepo()
     addWorktree(repo, KEY)
-    write(join(repo, 'docs', 'MDP-2', 'attachments', 'a.bin'), 'abcd')
+    write(join(repo, 'docs', 'MDP-2', 'ticket', 'attachments', 'a.bin'), 'abcd')
     const rows = await service(repo).rows()
     expect(rows.map((row) => [row.ticketKey, row.verdict])).toEqual([
       [KEY, 'check'],

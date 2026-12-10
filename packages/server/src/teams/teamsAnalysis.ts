@@ -204,7 +204,7 @@ export function analysisLine(taskPath: string): string {
   return `Read ${taskPath} and do the analysis it asks for.`
 }
 
-// ---- the saved analysis of each conversation: docs/<KEY>/teams-analysis.json of the dev repo ----
+// ---- the saved analysis of each conversation: docs/<KEY>/ship/teams-analysis.json of the dev repo ----
 
 export interface StoredAnalysis {
   readonly lastMessageId: string
@@ -226,7 +226,7 @@ function storedOf(raw: unknown): StoredAnalysis | null {
 }
 
 export function analysisPath(devRepoPath: string, ticketKey: string): string {
-  return join(devRepoPath, 'docs', ticketKey, 'teams-analysis.json')
+  return join(devRepoPath, 'docs', ticketKey, 'ship', 'teams-analysis.json')
 }
 
 function readAll(path: string): StoredAnalyses {

@@ -15,7 +15,8 @@ import {
 import { marked } from 'marked'
 import { worktreePathOf } from '../workspace/ticketWorktrees.js'
 
-const DRAFT_FILE = 'teams-post.md'
+// ship/ first; the root is where teams-post wrote it before the docs moved into subfolders.
+const DRAFT_FILES = [join('ship', 'teams-post.md'), 'teams-post.md']
 
 export interface PostDraft {
   readonly subject: string
@@ -43,13 +44,15 @@ async function readDraftFile(
   }
   const roots = [devRepoPath, worktreePathOf(devRepoPath, ticketKey)]
   for (const root of roots) {
-    try {
-      const text = await readFile(join(root, 'docs', ticketKey, DRAFT_FILE), 'utf8')
-      if (text.trim() !== '') {
-        return text
+    for (const file of DRAFT_FILES) {
+      try {
+        const text = await readFile(join(root, 'docs', ticketKey, file), 'utf8')
+        if (text.trim() !== '') {
+          return text
+        }
+      } catch {
+        // A missing or unreadable file falls through to the next place.
       }
-    } catch {
-      // A missing or unreadable file falls through to the next place.
     }
   }
   return null

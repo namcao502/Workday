@@ -1,25 +1,29 @@
 import { readdirSync, lstatSync, type Dirent } from 'node:fs'
-import { basename, extname, join } from 'node:path'
+import { basename, extname, join, relative, sep } from 'node:path'
 
-const SLIM_FOLDERS: ReadonlySet<string> = new Set(['attachments', '.pr-scratch', 'sandbox'])
+// Paths below a ticket folder (docs/<KEY>, or one bug's docs/<KEY>/bugs/<BUG>), lower case with "/".
+const SLIM_FOLDERS: ReadonlySet<string> = new Set([
+  'ticket/attachments',
+  '.pr-scratch',
+  'notes/sandbox',
+])
 const SLIM_FILES: ReadonlySet<string> = new Set([
-  'plan-review.md',
-  'impl-review.md',
-  'test-plan.md',
-  '.issue.json',
-  'teams-analysis.json',
+  'plan/plan-review.md',
+  'impl/impl-review.md',
+  'test/test-plan.md',
+  'ticket/.issue.json',
+  'ship/teams-analysis.json',
 ])
 const KEPT_DATA_FILES: ReadonlySet<string> = new Set([
-  'migrate.sql',
   'translation.sql',
   'schema_migrate.sql',
   'revert.sql',
 ])
 const DATA_EXTENSIONS: ReadonlySet<string> = new Set(['.sql', '.csv'])
-// The bugs tree is handled per bug folder; local-test keeps its scripts (the user's call).
-const UNTOUCHED_FOLDERS: ReadonlySet<string> = new Set(['bugs', 'local-test'])
+// The bugs tree is handled per bug folder; test keeps its scripts and SP copies (the user's call).
+const UNTOUCHED_FOLDERS: ReadonlySet<string> = new Set(['bugs', 'test'])
 // jira-fetch keeps the previous ticket.md here on every re-fetch.
-const TICKET_BACKUP = /^ticket\..*\.bak\.md$/i
+const TICKET_BACKUP = /^ticket\/ticket\..*\.bak\.md$/i
 
 export function entriesOf(folder: string): Dirent[] {
   try {
@@ -40,27 +44,31 @@ export function listFiles(folder: string, skip: ReadonlySet<string>): string[] {
   })
 }
 
+function relativeOf(root: string, path: string): string {
+  return relative(root, path).split(sep).join('/').toLowerCase()
+}
+
 function targetsOfRoot(root: string): string[] {
-  const entries = entriesOf(root)
-  const folders = entries
-    .filter((entry) => entry.isDirectory() && SLIM_FOLDERS.has(entry.name.toLowerCase()))
-    .map((entry) => entry.name.toLowerCase())
-  const files = entries.filter(
-    (entry) =>
-      entry.isFile() &&
-      (SLIM_FILES.has(entry.name.toLowerCase()) || TICKET_BACKUP.test(entry.name)),
-  )
-  const skip = new Set([...UNTOUCHED_FOLDERS, ...folders])
-  const dataFiles = listFiles(root, skip).filter((path) => {
+  const folderPaths = [...SLIM_FOLDERS]
+    .map((folder) => join(root, ...folder.split('/')))
+    .filter((path) => lstatIsDirectory(path))
+  const slimFolders = new Set(folderPaths.map((path) => relativeOf(root, path)))
+  const files = listFiles(root, new Set(['bugs'])).filter((path) => {
+    const rel = relativeOf(root, path)
+    if ([...slimFolders].some((folder) => rel.startsWith(`${folder}/`))) {
+      return false // the whole folder goes
+    }
+    if (SLIM_FILES.has(rel) || TICKET_BACKUP.test(rel)) {
+      return true
+    }
+    const isUntouched = UNTOUCHED_FOLDERS.has(rel.split('/')[0] ?? '')
     return (
+      !isUntouched &&
       DATA_EXTENSIONS.has(extname(path).toLowerCase()) &&
       !KEPT_DATA_FILES.has(basename(path).toLowerCase())
     )
   })
-  const folderPaths = entries
-    .filter((entry) => entry.isDirectory() && folders.includes(entry.name.toLowerCase()))
-    .map((entry) => join(root, entry.name))
-  return [...folderPaths, ...files.map((entry) => join(root, entry.name)), ...dataFiles]
+  return [...folderPaths, ...files]
 }
 
 // What Slim docs deletes under docs/<KEY>: the ticket folder and each docs/<KEY>/bugs/<BUG> as its own root.

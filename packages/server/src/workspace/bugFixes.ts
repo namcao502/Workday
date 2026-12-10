@@ -51,10 +51,12 @@ async function newestDraft(
   parentKey: string,
   bugKey: string,
 ): Promise<Draft | null> {
-  const relative = join('docs', parentKey, 'bugs', bugKey, 'teams-post.md')
+  const bugDocs = join('docs', parentKey, 'bugs', bugKey)
+  // ship/ is the current place; the bug folder's root holds drafts written before the docs moved into subfolders.
+  const relatives = [join(bugDocs, 'ship', 'teams-post.md'), join(bugDocs, 'teams-post.md')]
   let newest: { path: string; modifiedAt: Date } | null = null
-  for (const root of [devRepoPath, worktreePathOf(devRepoPath, parentKey)]) {
-    const path = join(root, relative)
+  const roots = [devRepoPath, worktreePathOf(devRepoPath, parentKey)]
+  for (const path of roots.flatMap((root) => relatives.map((relative) => join(root, relative)))) {
     try {
       const { mtime } = await stat(path)
       if (newest === null || mtime > newest.modifiedAt) {

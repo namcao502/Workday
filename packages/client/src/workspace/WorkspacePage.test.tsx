@@ -346,6 +346,31 @@ it('asks before closing a tab even when no session is running, and a running Cla
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false)
 })
 
+it('a ticket tab opens plan/plan.md in the Files view', async () => {
+  stubFetch((url) => {
+    if (url === '/api/workspace') {
+      return jsonResponse(view())
+    }
+    if (url === '/api/workspace/tabs/MDP-1/files') {
+      return jsonResponse([
+        {
+          id: 'docs',
+          label: 'Docs - MDP-1',
+          root: 'C:/wt/MDP-1/docs/MDP-1',
+          paths: ['notes/a.md', 'plan/plan.md', 'ticket/ticket.md'],
+          error: null,
+        },
+      ])
+    }
+    return jsonResponse({})
+  })
+  window.location.hash = '#/workspace/MDP-1'
+  renderWithQuery(<WorkspacePage />)
+  fireEvent.click(await screen.findByRole('tab', { name: 'Files' }))
+  // The open file's path shows above it, next to its entry in the tree.
+  expect(await screen.findAllByRole('button', { name: 'plan/plan.md' })).toHaveLength(1)
+})
+
 it('a file link from the chat opens the file in the Files view of that tab', async () => {
   const groups = [
     {
