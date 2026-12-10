@@ -4,7 +4,8 @@ use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{AppHandle, Manager, Url, WebviewWindow, WebviewWindowBuilder, Wry};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2, ICoreWebView2_24, COREWEBVIEW2_PERMISSION_KIND,
-    COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS, COREWEBVIEW2_PERMISSION_STATE_ALLOW,
+    COREWEBVIEW2_PERMISSION_KIND_CLIPBOARD_READ, COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS,
+    COREWEBVIEW2_PERMISSION_STATE_ALLOW,
 };
 use webview2_com::{
     take_pwstr, NotificationReceivedEventHandler, PermissionRequestedEventHandler,
@@ -94,6 +95,12 @@ pub fn attach(app: &AppHandle, window: &WebviewWindow) {
     });
 }
 
+// Notifications for the toasts; clipboard read for Paste in the page's own right-click menu.
+fn is_granted_permission(kind: COREWEBVIEW2_PERMISSION_KIND) -> bool {
+    kind == COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS
+        || kind == COREWEBVIEW2_PERMISSION_KIND_CLIPBOARD_READ
+}
+
 unsafe fn add_handlers(app: &AppHandle, core: &ICoreWebView2) -> windows::core::Result<()> {
     let mut token = 0i64;
     let message_app = app.clone();
@@ -119,7 +126,7 @@ unsafe fn add_handlers(app: &AppHandle, core: &ICoreWebView2) -> windows::core::
             };
             let mut kind = COREWEBVIEW2_PERMISSION_KIND::default();
             args.PermissionKind(&mut kind)?;
-            if kind == COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS {
+            if is_granted_permission(kind) {
                 args.SetState(COREWEBVIEW2_PERMISSION_STATE_ALLOW)?;
             }
             Ok(())
@@ -263,4 +270,21 @@ async fn message_box(app: &AppHandle, title: &str, message: &str, is_question: b
     })
     .await
     .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_PERMISSION_KIND_CAMERA;
+
+    #[test]
+    fn grants_notifications_and_clipboard_read_only() {
+        assert!(is_granted_permission(
+            COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS
+        ));
+        assert!(is_granted_permission(
+            COREWEBVIEW2_PERMISSION_KIND_CLIPBOARD_READ
+        ));
+        assert!(!is_granted_permission(COREWEBVIEW2_PERMISSION_KIND_CAMERA));
+    }
 }

@@ -4,6 +4,7 @@ import type { MeView } from '@workday/core'
 import { useLayoutEffect, useState } from 'react'
 import { ApiError, queryKeys } from './api/client.js'
 import { AccessContext, accessFor, useMe } from './api/useMe.js'
+import { ContextMenuHost } from './ui/ContextMenuHost.js'
 import { ErrorBoundary } from './ui/ErrorBoundary.js'
 import { useEvents, type SocketFactory } from './api/useEvents.js'
 import { useSettings } from './api/useSettings.js'
@@ -104,6 +105,7 @@ function AppContent({ socketFactory }: AppProps): React.JSX.Element | null {
       <SeasonLayer season={season} level={active ? level : 'off'} dark={theme === 'dark'} />
       <Shell page={page} />
       <UpdateBanner />
+      <ContextMenuHost />
     </>
   )
 }

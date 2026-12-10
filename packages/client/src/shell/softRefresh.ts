@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { inAppWindow } from './appHash.js'
 import { CHECK_VERSION_EVENT } from './newVersion.js'
@@ -16,6 +16,12 @@ export function isSoftRefreshKey(event: KeyboardEvent): boolean {
   )
 }
 
+// Refetches every query and asks whether a newer build is out (UpdateBanner then offers the one real reload).
+export function softRefresh(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries()
+  window.dispatchEvent(new Event(CHECK_VERSION_EVENT))
+}
+
 // In the app window a page reload made Edge raise another Edge window, so F5 refetches every query instead
 // and asks whether a newer build is out (UpdateBanner then offers the one real reload).
 export function useSoftRefresh(): void {
@@ -29,8 +35,7 @@ export function useSoftRefresh(): void {
         return
       }
       event.preventDefault()
-      void queryClient.invalidateQueries()
-      window.dispatchEvent(new Event(CHECK_VERSION_EVENT))
+      softRefresh(queryClient)
     }
     window.addEventListener('keydown', onKeyDown, true)
     return () => {
