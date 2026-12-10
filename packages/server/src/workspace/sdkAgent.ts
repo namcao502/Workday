@@ -133,6 +133,15 @@ export function toEvent(message: SDKMessage, startMode: AgentMode): AgentEvent |
     const tasks = message.tasks.filter((task) => task.ambient !== true)
     return { type: 'backgroundTasks', tasks: tasks.map((task) => task.description) }
   }
+  if (
+    message.type === 'system' &&
+    (message.subtype === 'hook_started' || message.subtype === 'hook_response')
+  ) {
+    // Only Stop hooks outlast the reply; a tool's hooks run inside its own row, and are not chat changes.
+    return message.hook_event === 'Stop'
+      ? { type: 'stopHook', id: message.hook_id, running: message.subtype === 'hook_started' }
+      : null
+  }
   if (message.type === 'result') {
     return {
       type: 'turnEnded',
@@ -206,6 +215,7 @@ function start(deps: SdkAgentDeps, options: AgentStartOptions): AgentSessionHand
       ...(options.resume === null ? {} : { resume: options.resume }),
       continue: options.continueLatest,
       enableFileCheckpointing: true,
+      includeHookEvents: true, // tells when the Stop hooks still run after the reply
       ...(options.model === null ? {} : { model: options.model }),
       canUseTool,
       stderr: (data) => {

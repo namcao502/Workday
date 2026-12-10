@@ -52,6 +52,7 @@ export interface AgentSessionState {
   readonly finished: boolean // a turn ended since the user last looked
   readonly quiet: boolean // that turn only ran prompts the app sent by itself, so nobody needs telling
   readonly background: readonly string[] // live background tasks, which can outlast the turn that started them
+  readonly stopHooks: number // Stop hooks running after the reply
   readonly mode: AgentMode
   readonly model: string | null
   readonly usage: AgentUsage | null
@@ -71,6 +72,8 @@ type Progress = Pick<AgentSessionState, 'running' | 'working' | 'finished' | 'qu
 
 const SESSION_ENDED: AgentDecision = { kind: 'deny', message: 'Session ended.' }
 const CANCELLED: AgentDecision = { kind: 'deny', message: 'Cancelled.' }
+// After the last background task ends, how long to wait for the turn in which Claude reads its result.
+export const BACKGROUND_SETTLE_MS = 15_000
 // Modes that run a tool with no question; a quiet prompt carries other people's text, so it is not sent in them.
 const UNGUARDED_MODES: ReadonlySet<AgentMode> = new Set(['bypassPermissions', 'acceptEdits'])
 
@@ -92,6 +95,10 @@ export class AgentSession {
   private cwd: string | null = null
   private pending: readonly PendingRequest[] = []
   private background: readonly string[] = []
+  // A prompted turn ended while background tasks ran: the finish is told once they and their report-back turn are done.
+  private owed = false
+  private stopHooks: ReadonlySet<string> = new Set()
+  private settleTimer: ReturnType<typeof setTimeout> | null = null
   private disposed = false
 
   constructor(private readonly deps: AgentSessionDeps) {
@@ -102,6 +109,7 @@ export class AgentSession {
     return {
       ...this.progress,
       background: this.background,
+      stopHooks: this.stopHooks.size,
       mode: this.handle === null ? (this.nextMode ?? this.deps.mode()) : this.runningMode,
       model: this.model,
       usage: this.usage,
@@ -120,6 +128,8 @@ export class AgentSession {
     const handle = this.handle ?? this.start()
     this.turns += 1
     this.loud = this.loud || !quiet
+    this.owed = false
+    this.clearSettle()
     this.update({ running: true, working: true, finished: false })
     if (quiet && UNGUARDED_MODES.has(this.runningMode)) {
       void this.sendGuarded(handle, text, images)
@@ -289,6 +299,8 @@ export class AgentSession {
         this.deps.onChange()
         return
       case 'message':
+        // Claude is reading a finished background task's result: its turn end tells the finish.
+        this.clearSettle()
         this.deps.onChange()
         return
       case 'turnEnded': {
@@ -296,20 +308,36 @@ export class AgentSession {
         const prompted = this.turns !== 0
         // The SDK's own count wins: a prompt sent mid-turn may be folded into this turn and get no result of its own.
         this.turns = event.queued ?? Math.max(0, this.turns - 1)
+        this.stopHooks = new Set() // the turn ends after its Stop hooks; a lost response must not keep one
         if (this.turns === 0 && prompted) {
-          this.update({ working: false, finished: true, quiet: !this.loud })
-          this.loud = false
+          this.update({ working: false })
           if (this.guardedFrom !== null) {
             // A failed switch leaves the session in default mode, the safe side; the next start uses the config mode.
             void this.setMode(this.guardedFrom).catch(() => undefined)
+          }
+        }
+        if (this.turns === 0 && (prompted || this.owed)) {
+          if (this.background.length === 0) {
+            this.finishTurn()
+          } else {
+            this.owed = true // a subagent still works for this prompt: not the user's turn yet
           }
         }
         this.deps.onChange()
         void this.refreshUsage()
         return
       }
+      case 'stopHook': {
+        const others = [...this.stopHooks].filter((id) => id !== event.id)
+        this.stopHooks = new Set(event.running ? [...others, event.id] : others)
+        this.deps.onChange()
+        return
+      }
       case 'backgroundTasks':
         this.background = event.tasks
+        if (this.owed && this.turns === 0 && event.tasks.length === 0) {
+          this.startSettle()
+        }
         this.deps.onChange()
         return
       case 'exited':
@@ -392,11 +420,40 @@ export class AgentSession {
     this.deps.onChange()
   }
 
+  private finishTurn(): void {
+    this.clearSettle()
+    this.owed = false
+    this.update({ working: false, finished: true, quiet: !this.loud })
+    this.loud = false
+  }
+
+  // A finished background task usually wakes Claude to report; with no word from it, the work is done.
+  private startSettle(): void {
+    this.clearSettle()
+    this.settleTimer = setTimeout(() => {
+      this.settleTimer = null
+      if (this.owed && this.turns === 0 && this.background.length === 0) {
+        this.finishTurn()
+        this.deps.onChange()
+      }
+    }, BACKGROUND_SETTLE_MS)
+  }
+
+  private clearSettle(): void {
+    if (this.settleTimer !== null) {
+      clearTimeout(this.settleTimer)
+      this.settleTimer = null
+    }
+  }
+
   // The process is gone: every open request is denied so no SDK call is left hanging.
   private end(): void {
     const pending = this.pending
     this.turns = 0
     this.loud = false
+    this.owed = false
+    this.clearSettle()
+    this.stopHooks = new Set()
     // The SDK's task list is per process: a new process starts with none until it reports.
     this.background = []
     this.update({ running: false, working: false }, [])

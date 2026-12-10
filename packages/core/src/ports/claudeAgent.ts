@@ -29,6 +29,8 @@ export type AgentEvent =
   | { readonly type: 'exited'; readonly error: string | null }
   // Every live background task (a subagent, a shell) by description, replacing the last list; ambient ones left out.
   | { readonly type: 'backgroundTasks'; readonly tasks: readonly string[] }
+  // A Stop hook started or ended; they run after the reply and the turn ends only once they are done.
+  | { readonly type: 'stopHook'; readonly id: string; readonly running: boolean }
 
 // The part of AbortSignal the port uses; core builds without DOM or Node types.
 export interface AbortSignalLike {

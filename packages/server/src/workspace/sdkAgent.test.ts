@@ -157,6 +157,30 @@ beforeEach(() => {
 })
 
 describe('toEvent', () => {
+  it('turns a Stop hook start and end into stopHook events and drops a tool hook', () => {
+    const hook = (subtype: string, event: string): SDKMessage =>
+      ({
+        type: 'system',
+        subtype,
+        hook_id: 'h1',
+        hook_name: event,
+        hook_event: event,
+        uuid: '00000000-0000-0000-0000-000000000000',
+        session_id: 's-1',
+      }) as unknown as SDKMessage
+    expect(toEvent(hook('hook_started', 'Stop'), 'default')).toEqual({
+      type: 'stopHook',
+      id: 'h1',
+      running: true,
+    })
+    expect(toEvent(hook('hook_response', 'Stop'), 'default')).toEqual({
+      type: 'stopHook',
+      id: 'h1',
+      running: false,
+    })
+    expect(toEvent(hook('hook_started', 'PreToolUse'), 'default')).toBeNull()
+  })
+
   it('turns the background task list into descriptions, leaving ambient watchers out', () => {
     const message = {
       type: 'system',

@@ -1,5 +1,5 @@
 import { ArrowDown, Cpu } from '@gravity-ui/icons'
-import { Button, Dropdown, Popover, Spinner } from '@heroui/react'
+import { Button, Dropdown, Popover } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { AgentModel, AgentRewind, ChatAnswer, ChatMessage, UsageWindow } from '@workday/core'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -209,6 +209,7 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
   const [confirmingClear, setConfirmingClear] = useState(false)
   const [commandError, setCommandError] = useState<string | null>(null)
   const background = chat.data?.background ?? []
+  const stopHooks = chat.data?.stopHooks ?? 0
   const model = chat.data?.model ?? null
   const running = chat.data?.running === true
   const mode = chat.data?.mode
@@ -477,14 +478,24 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
             }}
           />
         )}
-        {/* The turn can end while a subagent or shell it started keeps going; say so, or the chat looks idle. */}
+        {/* The reply is done but the turn waits for the Stop hooks (typecheck, backups); say so, or the spinner looks stuck. */}
+        {working && stopHooks !== 0 ? (
+          <div
+            role="status"
+            className="flex min-w-0 items-center gap-2 px-3 pb-1 text-xs text-muted"
+          >
+            <span className="truncate">
+              {t('workspace.runningStopHooks', { count: String(stopHooks) })}
+            </span>
+          </div>
+        ) : null}
+        {/* The turn can end while a subagent or shell it started keeps going; name it (the composer spins for it). */}
         {working || background.length === 0 ? null : (
           <div
             role="status"
             aria-label={t('workspace.runningInTheBackground')}
             className="flex min-w-0 items-center gap-2 px-3 pb-1 text-xs text-muted"
           >
-            <Spinner size="sm" />
             <span className="truncate">
               {t('workspace.runningInTheBackground')}: {background.join(', ')}
             </span>
@@ -520,6 +531,7 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
           tabId={tabId}
           commands={chat.data?.catalog?.commands ?? []}
           working={working}
+          inBackground={background.length !== 0}
           history={prompts}
           status={modelChip}
           onSending={(text) => {

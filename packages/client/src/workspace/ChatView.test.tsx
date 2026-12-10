@@ -33,6 +33,7 @@ function chatData(overrides: Partial<ChatData> = {}): ChatData {
     hasMore: false,
     working: false,
     background: [],
+    stopHooks: 0,
     requests: [],
     running: false,
     mode: 'default',
@@ -71,15 +72,30 @@ it('folds four or more tool lines into an N steps row', async () => {
   expect(await screen.findByText('4 steps')).toBeInTheDocument()
 })
 
-it('a background task left running after the turn shows a spinner with its name', async () => {
+it('the Stop hooks still running after the reply are named under the chat', async () => {
+  stubChat({ messages: [tool(1)], running: true, working: true, stopHooks: 3 })
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  expect(
+    await screen.findByText('Running 3 end-of-turn hook(s): checks and backups'),
+  ).toBeInTheDocument()
+})
+
+it('a background task left running after the turn keeps the spinner and names the task', async () => {
   stubChat({
     messages: [tool(1)],
     running: true,
     background: ['Independent plan review: plan.md'],
   })
   renderWithQuery(<ChatView session="claude" tabId="claude" />)
-  const status = await screen.findByRole('status', { name: 'Running in the background' })
-  expect(status).toHaveTextContent('Independent plan review: plan.md')
+  // The line naming the task, and the composer's spinner as in a turn.
+  const [line, spinner] = await screen.findAllByRole('status', {
+    name: 'Running in the background',
+  })
+  expect(line).toHaveTextContent('Independent plan review: plan.md')
+  expect(spinner).toBeInTheDocument()
+  // A prompt still sends at once: no Stop, no queue.
+  expect(screen.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument()
 })
 
 it('the chat shows transcript rows and a permission card that allows', async () => {

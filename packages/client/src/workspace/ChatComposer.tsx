@@ -58,6 +58,7 @@ interface ChatComposerProps {
   readonly tabId: string
   readonly commands: readonly AgentCommand[]
   readonly working: boolean
+  readonly inBackground?: boolean // the turn ended but a subagent or shell it started still runs: spinner, no Stop
   readonly onSending?: (text: string) => void // the prompt is on its way: the chat shows it at once
   readonly onSendFailed?: () => void
   readonly history?: readonly string[] // the user's earlier prompts, oldest first; Up recalls them
@@ -83,6 +84,7 @@ export function ChatComposer({
   tabId,
   commands,
   working,
+  inBackground = false,
   history = [],
   onSending,
   onSendFailed,
@@ -395,9 +397,14 @@ export function ChatComposer({
                 }}
               />
             )}
-            {working ? (
+            {working || inBackground ? (
               <span className="flex items-center" role="status">
-                <Spinner size="sm" aria-label={t('workspace.working')} />
+                <Spinner
+                  size="sm"
+                  aria-label={
+                    working ? t('workspace.working') : t('workspace.runningInTheBackground')
+                  }
+                />
               </span>
             ) : null}
           </div>

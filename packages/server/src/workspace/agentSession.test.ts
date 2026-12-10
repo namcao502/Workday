@@ -2,9 +2,14 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AgentMode } from '@workday/core'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FakeClaudeAgent } from '../testing/fakeAgent.js'
-import { AgentSession, type AgentSessionDeps, type SessionDirectory } from './agentSession.js'
+import {
+  AgentSession,
+  BACKGROUND_SETTLE_MS,
+  type AgentSessionDeps,
+  type SessionDirectory,
+} from './agentSession.js'
 import { WorkspaceStartError } from './workspaceStartError.js'
 
 interface Built {
@@ -142,6 +147,83 @@ describe('AgentSession', () => {
     agent.last().emit({ type: 'backgroundTasks', tasks: ['npm install'] })
     agent.last().emit({ type: 'exited', error: null })
     expect(session.state.background).toEqual([])
+  })
+
+  it('counts the Stop hooks running after the reply until the turn ends', () => {
+    const { session, agent } = build()
+    session.send('hi')
+    agent.last().emit({ type: 'stopHook', id: 'a', running: true })
+    agent.last().emit({ type: 'stopHook', id: 'b', running: true })
+    expect(session.state).toMatchObject({ working: true, stopHooks: 2 })
+    agent.last().emit({ type: 'stopHook', id: 'a', running: false })
+    expect(session.state.stopHooks).toBe(1)
+    // The turn ends after its hooks; one whose end was lost is not left counted.
+    agent.last().emit({ type: 'turnEnded', ok: true })
+    expect(session.state).toMatchObject({ working: false, stopHooks: 0 })
+  })
+
+  describe('a turn that hands work to a background subagent', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    function handOff(): Built {
+      const built = build()
+      built.session.send('review the plan')
+      built.agent.last().emit({ type: 'backgroundTasks', tasks: ['Plan review'] })
+      built.agent.last().emit({ type: 'turnEnded', ok: true })
+      return built
+    }
+
+    it('is not finished while the subagent runs', () => {
+      const { session } = handOff()
+      expect(session.state).toMatchObject({ working: false, finished: false })
+    })
+
+    it('finishes when the turn reading the subagent result ends', () => {
+      vi.useFakeTimers()
+      const { session, agent } = handOff()
+      agent.last().emit({ type: 'backgroundTasks', tasks: [] })
+      agent.last().emit({ type: 'message' })
+      vi.advanceTimersByTime(BACKGROUND_SETTLE_MS)
+      expect(session.state.finished).toBe(false)
+      agent.last().emit({ type: 'turnEnded', ok: true })
+      expect(session.state).toMatchObject({ finished: true, quiet: false })
+    })
+
+    it('waits for a second subagent the report-back turn starts', () => {
+      const { session, agent } = handOff()
+      agent.last().emit({ type: 'backgroundTasks', tasks: [] })
+      agent.last().emit({ type: 'message' })
+      agent.last().emit({ type: 'backgroundTasks', tasks: ['Impl review'] })
+      agent.last().emit({ type: 'turnEnded', ok: true })
+      expect(session.state.finished).toBe(false)
+      agent.last().emit({ type: 'backgroundTasks', tasks: [] })
+      agent.last().emit({ type: 'message' })
+      agent.last().emit({ type: 'turnEnded', ok: true })
+      expect(session.state.finished).toBe(true)
+    })
+
+    it('finishes on its own when no report-back turn comes', () => {
+      vi.useFakeTimers()
+      const { session, agent } = handOff()
+      agent.last().emit({ type: 'backgroundTasks', tasks: [] })
+      vi.advanceTimersByTime(BACKGROUND_SETTLE_MS - 1)
+      expect(session.state.finished).toBe(false)
+      vi.advanceTimersByTime(1)
+      expect(session.state.finished).toBe(true)
+    })
+
+    it('a new prompt takes over: its own turn end decides', () => {
+      vi.useFakeTimers()
+      const { session, agent } = handOff()
+      session.send('and also this')
+      agent.last().emit({ type: 'backgroundTasks', tasks: [] })
+      vi.advanceTimersByTime(BACKGROUND_SETTLE_MS)
+      expect(session.state).toMatchObject({ working: true, finished: false })
+      agent.last().emit({ type: 'turnEnded', ok: true })
+      expect(session.state.finished).toBe(true)
+    })
   })
 
   it('a prompt sent mid-turn keeps working until its own turn ends', () => {

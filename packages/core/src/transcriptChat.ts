@@ -34,6 +34,7 @@ export interface ChatView {
   readonly hasMore: boolean
   readonly working: boolean
   readonly background: readonly string[] // background tasks still running, often after the turn ended
+  readonly stopHooks: number // Stop hooks (checks, backups) still running after the reply; the turn ends after them
   readonly requests: readonly ChatRequest[]
   readonly running: boolean
   readonly mode: AgentMode
