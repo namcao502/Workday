@@ -72,6 +72,31 @@ it('shows both tabs and a dot only on the tab with a waiting session', async () 
   expect(within(second).queryByTestId('tab-dot')).not.toBeInTheDocument()
 })
 
+it('a dot marks which session of the tab is waiting', async () => {
+  const tab: WorkspaceTab = {
+    id: 'MDP-1',
+    kind: 'ticket',
+    folder: null,
+    sessions: ['MDP-1', 'MDP-1~2'],
+  }
+  stubWorkspace(
+    view({
+      tabs: [tab],
+      sessions: [
+        { name: 'MDP-1', running: true, working: false, wait: null },
+        { name: 'MDP-1~2', running: true, working: false, wait: 'finished' },
+      ],
+    }),
+  )
+  window.location.hash = '#/workspace/MDP-1'
+  renderWithQuery(<WorkspacePage />)
+  const sessions = await screen.findByRole('group', { name: 'Claude sessions' })
+  const first = within(sessions).getByRole('button', { name: 'Claude' })
+  const second = within(sessions).getByRole('button', { name: 'Claude 2' })
+  expect(within(first).queryByTestId('session-dot')).not.toBeInTheDocument()
+  expect(within(second).getByTestId('session-dot')).toBeInTheDocument()
+})
+
 it('asks before closing a tab with a running session, then deletes it', async () => {
   const fetchMock = stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)

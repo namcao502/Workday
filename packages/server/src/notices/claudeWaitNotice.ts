@@ -1,4 +1,4 @@
-import type { WaitReason, WorkspaceTab } from '@workday/core'
+import { sessionLabel, type WaitReason, type WorkspaceTab } from '@workday/core'
 import type { NoticeInput } from './noticeService.js'
 
 function folderName(folder: string | null): string {
@@ -15,7 +15,9 @@ export function claudeWaitNotice(
   tab: WorkspaceTab,
   wait: WaitReason,
 ): NoticeInput {
-  const subject = tab.kind === 'ticket' ? tab.id : `Terminal ${folderName(tab.folder)}`
+  const place = tab.kind === 'ticket' ? tab.id : `Terminal ${folderName(tab.folder)}`
+  // A second session of the tab says which one, as its button in the Claude pane does.
+  const subject = session.includes('~') ? `${place} - ${sessionLabel(session)}` : place
   return {
     topic: 'claude',
     tone: 'info',

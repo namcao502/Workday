@@ -1,5 +1,5 @@
 import { PlugConnection, SquareDashed } from '@gravity-ui/icons'
-import type { SessionView, WorkspaceTab } from '@workday/core'
+import { sessionLabel, type SessionView, type WorkspaceTab } from '@workday/core'
 import { Alert, Button } from '@heroui/react'
 import { useEffect, useRef, useState } from 'react'
 import { useStartWarning, useWorkspace, useWorkspaceActions } from '../api/useWorkspace.js'
@@ -18,7 +18,7 @@ import { Page, PageHeading } from '../ui/Page.js'
 import { SplitView } from '../ui/SplitView.js'
 import { useStoredSplit } from '../ui/useStoredSplit.js'
 import { TicketInfoBar } from './TicketInfoBar.js'
-import { ClaudePane, sessionLabel } from './ClaudePane.js'
+import { ClaudePane } from './ClaudePane.js'
 import { isOpenFileRequest, OPEN_FILE_EVENT, type OpenFileRequest } from './fileLinks.js'
 import { LeftPane } from './LeftPane.js'
 import { writeTab, type PhonePane } from './paneTabs.js'
@@ -322,6 +322,11 @@ export function WorkspacePage(): React.JSX.Element {
             )
           }
           right={view.tabs.map((paneTab) => {
+            const waitingSessions = new Set(
+              view.sessions
+                .filter((candidate) => candidate.wait !== null)
+                .map((candidate) => candidate.name),
+            )
             const active = paneTab.id === tab.id
             // A hidden pane shows nothing, so any of its sessions will do; every one stays mounted.
             const shown = active ? session : (paneTab.sessions[0] ?? '')
@@ -331,6 +336,7 @@ export function WorkspacePage(): React.JSX.Element {
                 tab={paneTab}
                 active={active}
                 selected={shown}
+                waiting={waitingSessions}
                 toggle={
                   hidden === 'left'
                     ? {

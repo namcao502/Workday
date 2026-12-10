@@ -35,6 +35,12 @@ export function nextTerminalName(usedNames: readonly string[]): string {
   return FIRST_TERMINAL + String(number)
 }
 
+// "MDP-1" / "claude2" -> "Claude"; "MDP-1~3" -> "Claude 3".
+export function sessionLabel(name: string): string {
+  const [, number] = name.split('~')
+  return number === undefined ? 'Claude' : `Claude ${number}`
+}
+
 // "<tab>~N" with the lowest free N from 2, so "Claude 2" comes back once it was closed.
 export function nextSessionName(tabId: string, sessions: readonly string[]): string {
   let number = 2

@@ -1,22 +1,17 @@
 import { Button, CloseButton } from '@heroui/react'
 import { Plus } from '@gravity-ui/icons'
-import type { WorkspaceTab } from '@workday/core'
+import { sessionLabel, type WorkspaceTab } from '@workday/core'
 import { t } from '../i18n.js'
 import { SEGMENT_GROUP_WRAP, segmentClass } from '../ui/segmentedStyle.js'
 import { ChatView } from './ChatView.js'
 import { PaneTabs, type PhonePane } from './paneTabs.js'
 import type { PaneToggle } from './paneToggle.js'
 
-// "MDP-1" / "claude2" -> "Claude"; "MDP-1~3" -> "Claude 3".
-export function sessionLabel(name: string): string {
-  const [, number] = name.split('~')
-  return number === undefined ? 'Claude' : `Claude ${number}`
-}
-
 interface ClaudePaneProps {
   readonly tab: WorkspaceTab
   readonly active: boolean // false: another ticket tab is open; stay mounted but hidden
   readonly selected: string
+  readonly waiting: ReadonlySet<string> // sessions waiting for the user: a dot, as on the tab
   readonly toggle: PaneToggle // hides this pane, or brings the other one back
   readonly onSelect: (session: string) => void
   readonly onAdd: () => void
@@ -29,6 +24,7 @@ export function ClaudePane({
   tab,
   active,
   selected,
+  waiting,
   toggle,
   onSelect,
   onAdd,
@@ -63,13 +59,20 @@ export function ClaudePane({
             <div key={name} className={segmentClass(name === selected)}>
               <button
                 type="button"
-                className="self-stretch"
+                className="flex items-center gap-1.5 self-stretch"
                 aria-current={name === selected ? 'true' : undefined}
                 onClick={() => {
                   onSelect(name)
                 }}
               >
                 {sessionLabel(name)}
+                {waiting.has(name) ? (
+                  <span
+                    className="size-2 flex-none rounded-full bg-danger"
+                    data-testid="session-dot"
+                    aria-hidden="true"
+                  />
+                ) : null}
               </button>
               {index === 0 ? null : (
                 <CloseButton

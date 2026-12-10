@@ -1,10 +1,12 @@
 import {
   noticeText,
   repoLabel,
+  sessionLabel,
   type DevDeploy,
   type Ticket,
   type TicketPr,
   type TodoItem,
+  type WaitReason,
 } from '@workday/core'
 import { formatClock, formatDateOnly, t, type Language } from '../i18n.js'
 
@@ -60,8 +62,8 @@ export function prProblems(pr: TicketPr['pr']): readonly string[] {
   return problems
 }
 
-function claudeWaitingText(item: Extract<TodoItem, { kind: 'claudeWaiting' }>): string {
-  switch (item.wait) {
+function claudeWaitingSentence(wait: WaitReason): string {
+  switch (wait) {
     case 'permission':
       return t('board.claudeNeedsYourPermission')
     case 'question':
@@ -69,6 +71,12 @@ function claudeWaitingText(item: Extract<TodoItem, { kind: 'claudeWaiting' }>): 
     case 'finished':
       return t('board.claudeIsDoneYourTurn')
   }
+}
+
+// A second session of the tab says which one, as its button in the Claude pane does.
+function claudeWaitingText(item: Extract<TodoItem, { kind: 'claudeWaiting' }>): string {
+  const sentence = claudeWaitingSentence(item.wait)
+  return item.session.includes('~') ? `${sessionLabel(item.session)}: ${sentence}` : sentence
 }
 
 export function deployTitle(deploy: DevDeploy | null): string {
