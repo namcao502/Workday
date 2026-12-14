@@ -743,6 +743,7 @@ export const en = {
     workspace: 'Workspace',
   },
   shell: {
+    workspaceShort: 'Workspace',
     reconnecting: 'Reconnecting...',
     lostConnection: 'Lost connection to Workday',
     newVersionReady: 'A new version of Workday is ready.',

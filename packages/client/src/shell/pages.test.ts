@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { navigateTo, navigateToWorkspace } from './pages.js'
+import { setLanguage } from '../i18n.js'
+import { navigateTo, navigateToWorkspace, pageLabel, tabBarLabel } from './pages.js'
 
 describe('navigateTo', () => {
   afterEach(() => {
@@ -33,5 +34,19 @@ describe('navigateTo', () => {
 
     expect(listener).not.toHaveBeenCalled()
     expect(window.history.length).toBe(length)
+  })
+})
+
+describe('tabBarLabel', () => {
+  afterEach(() => {
+    setLanguage('en')
+  })
+
+  it('shortens a page name too long for a phone tab, and keeps the others', () => {
+    setLanguage('vi')
+    expect(tabBarLabel('workspace')).toBe('Không gian')
+    expect(tabBarLabel('timesheet')).toBe(pageLabel('timesheet'))
+    setLanguage('en')
+    expect(tabBarLabel('workspace')).toBe('Workspace')
   })
 })

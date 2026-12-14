@@ -744,6 +744,7 @@ export const vi: Messages = {
     workspace: 'Không gian làm việc',
   },
   shell: {
+    workspaceShort: 'Không gian',
     reconnecting: 'Đang kết nối lại...',
     lostConnection: 'Mất kết nối tới Workday',
     newVersionReady: 'Đã có bản Workday mới.',

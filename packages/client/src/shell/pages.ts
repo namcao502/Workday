@@ -28,6 +28,11 @@ export function pageLabel(page: PageId): string {
   }
 }
 
+// A phone's tab is about 75px wide: a name that does not fit takes a short form.
+export function tabBarLabel(page: PageId): string {
+  return page === 'workspace' ? t('shell.workspaceShort') : pageLabel(page)
+}
+
 // "#/settings" -> "settings"; anything unknown falls back to the default page.
 export function pageFromHash(hash: string): PageId {
   const name = hash.replace(/^#\/?/, '').split('?')[0]?.split('/')[0]

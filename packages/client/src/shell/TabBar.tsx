@@ -1,7 +1,7 @@
 import { Badge } from '@heroui/react'
 import { t } from '../i18n.js'
 import { PageIcon } from './pageIcons.js'
-import { PAGE_IDS, pageLabel, type PageId } from './pages.js'
+import { PAGE_IDS, tabBarLabel, type PageId } from './pages.js'
 
 interface TabBarProps {
   readonly current: PageId
@@ -57,7 +57,7 @@ export function TabBar({
                 </Badge>
               )}
             </Badge.Anchor>
-            <span className="max-w-full truncate">{pageLabel(page)}</span>
+            <span className="max-w-full truncate">{tabBarLabel(page)}</span>
           </button>
         )
       })}
