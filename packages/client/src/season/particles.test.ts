@@ -50,6 +50,18 @@ it('snow stays a light fall on a laptop screen, not several times the other seas
   expect(particleCount(christmasSnow, 1280, 800)).toBe(60)
 })
 
+it('on a dark page snow falls half as thick and fainter, so it does not cover the text', () => {
+  for (const season of ['winter', 'christmas'] as const) {
+    const [light] = seasonStyles(season, false)
+    const [dark] = seasonStyles(season, true)
+    if (light === undefined || dark === undefined) {
+      throw new Error('expected a snow layer')
+    }
+    expect(particleCount(dark, 1280, 800)).toBe(Math.floor(particleCount(light, 1280, 800) / 2))
+    expect(dark.colors).not.toEqual(light.colors)
+  }
+})
+
 it('each season draws its own layers; a summer day has sun motes, a summer night fireflies', () => {
   const shapes = (season: Parameters<typeof seasonStyles>[0], dark = false): readonly string[] =>
     seasonStyles(season, dark).map((style) => style.shape)

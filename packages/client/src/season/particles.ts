@@ -43,6 +43,18 @@ const SNOW: ParticleStyle = {
   colors: ['rgba(255,255,255,0.72)', 'rgba(255,255,255,0.52)'], // see-through: the flakes drift over text
 }
 
+// On a dark page white flakes stand out over the text: half as many, and fainter.
+function snow(dark: boolean, base: ParticleStyle = SNOW): ParticleStyle {
+  return dark
+    ? {
+        ...base,
+        areaPerParticle: base.areaPerParticle * 2,
+        maxCount: Math.floor(base.maxCount / 2),
+        colors: ['rgba(255,255,255,0.45)', 'rgba(255,255,255,0.3)'],
+      }
+    : base
+}
+
 const STARS: ParticleStyle = {
   shape: 'star',
   areaPerParticle: 70000,
@@ -133,9 +145,9 @@ function rain(dark: boolean): ParticleStyle {
 export function seasonStyles(season: Season, dark: boolean): readonly ParticleStyle[] {
   switch (season) {
     case 'winter':
-      return [SNOW]
+      return [snow(dark)]
     case 'christmas':
-      return [{ ...SNOW, areaPerParticle: 17000, maxCount: 80 }, STARS]
+      return [snow(dark, { ...SNOW, areaPerParticle: 17000, maxCount: 80 }), STARS]
     case 'spring':
       return [PETALS]
     case 'summer':
