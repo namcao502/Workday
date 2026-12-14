@@ -21,8 +21,9 @@ function detailOf(item: DaySuggestion): string {
   if (item.claude) {
     parts.push('Claude')
   }
+  // The ticket's share of the 8h day, worded as a proposal: a bare "8h" after "Claude" read as Claude's time.
   if (item.shareMinutes !== null) {
-    parts.push(formatMinutes(item.shareMinutes))
+    parts.push(t('timesheet.suggestsHours', { hours: formatMinutes(item.shareMinutes) }))
   }
   return parts.join(' - ')
 }

@@ -370,7 +370,9 @@ it('a worked-on ticket queues for the selected day with one press', async () => 
     [{ ticketKey: 'MDP-7', summary: 'Seven', commits: 2, claude: true, shareMinutes: 480 }],
   )
   renderWithQuery(<TimesheetPage />)
-  fireEvent.click(await screen.findByRole('button', { name: /MDP-7 2 commits - Claude - 8h/ }))
+  fireEvent.click(
+    await screen.findByRole('button', { name: /MDP-7 2 commits - Claude - suggests 8h/ }),
+  )
   await waitFor(() => {
     expect(bodyOf(fetchMock, '/api/timesheet/queue')).toEqual({
       date: '2026-11-12',

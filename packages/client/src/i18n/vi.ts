@@ -976,6 +976,7 @@ export const vi: Messages = {
     pastTheAutoLogTimeNot: 'Đã qua giờ tự log, chưa được log',
     previousWeek: 'Tuần trước',
     queueAll: 'Thêm tất cả',
+    suggestsHours: 'gợi ý {hours}',
     queueCleared: 'Đã xóa hàng đợi',
     queued: 'Trong hàng đợi',
     queued2: 'HÀNG ĐỢI',

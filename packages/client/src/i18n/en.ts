@@ -976,6 +976,7 @@ export const en = {
     pastTheAutoLogTimeNot: 'Past the auto-log time, not logged yet',
     previousWeek: 'Previous week',
     queueAll: 'Queue all',
+    suggestsHours: 'suggests {hours}',
     queueCleared: 'Queue cleared',
     queued: 'Queued',
     queued2: 'QUEUED',
