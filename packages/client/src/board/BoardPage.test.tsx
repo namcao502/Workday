@@ -266,6 +266,14 @@ it('without Jira the page links to Settings instead of a table', async () => {
   expect(window.location.hash).toBe('#/settings/jira')
 })
 
+it('without Jira the saved tickets are not counted in a view switch the page does not show', async () => {
+  stubBackend({ board: { ...TWO_VIEWS, connected: false } })
+  renderWithQuery(<BoardPage />)
+  expect(await screen.findByText('Jira is not connected yet.')).toBeInTheDocument()
+  expect(screen.queryByRole('radiogroup', { name: 'Board view' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Check now' })).not.toBeInTheDocument()
+})
+
 it('a board act device keeps Check now and the row menu', async () => {
   stubBackend({ board: TWO_VIEWS })
   renderRemote(<BoardPage />)

@@ -234,8 +234,6 @@ export function BoardPage(): React.JSX.Element {
     },
   }
 
-  // Top bar, left to right: view switch, search (and the Add it offers), Check now, then the poll status.
-  // Wraps below 1024px, where it sits under the top bar (phoneActionsBelow): the search then takes a line.
   // On a phone it gets its own line below the controls, so the search keeps its width.
   const pollStatus =
     board.data === undefined ? null : (
@@ -246,83 +244,87 @@ export function BoardPage(): React.JSX.Element {
         pollMinutes={settings.data?.config.pollMinutes ?? null}
       />
     )
-  const headerControls = (
-    <div className="flex min-w-0 items-center gap-2 max-[1023px]:flex-wrap">
-      {/* min-w-0 lets the switch shrink and scroll sideways before it pushes the search off the bar. A phone gives
+  // Top bar, left to right: view switch, search (and the Add it offers), Check now, then the poll status.
+  // Wraps below 1024px, where it sits under the top bar (phoneActionsBelow): the search then takes a line.
+  // Without Jira there is none: each control reads or asks Jira, and the page body says how to connect it.
+  const headerControls =
+    board.data?.connected === false ? null : (
+      <div className="flex min-w-0 items-center gap-2 max-[1023px]:flex-wrap">
+        {/* min-w-0 lets the switch shrink and scroll sideways before it pushes the search off the bar. A phone gives
           it a row of its own, so the search and Check now share the next one. */}
-      <div className="flex min-w-0 max-[719px]:basis-full">
-        <Segmented
-          label={t('board.boardView')}
-          value={activeView}
-          options={viewIds.map((id) => ({
-            value: id,
-            label: viewLabel(id, counts[id]),
-            dot: id === 'available' && availableDot,
-          }))}
-          onChange={(picked) => {
-            setView(picked)
-            setPickedForSearch(debouncedSearch)
-          }}
-        />
-      </div>
-      <SearchField
-        variant="secondary"
-        className="w-56 shrink-0 max-[719px]:w-auto max-[719px]:min-w-0 max-[719px]:flex-1 max-[719px]:shrink"
-        aria-label={canAct ? t('board.searchOrAddATicket') : t('board.searchTickets')}
-        value={search}
-        onChange={(value) => {
-          setSearch(value)
-          setAddError(null)
-        }}
-        onSubmit={() => {
-          void addTypedTicket()
-        }}
-      >
-        <SearchField.Group>
-          <SearchField.SearchIcon />
-          <SearchField.Input
-            placeholder={canAct ? t('board.searchOrAddATicket') : t('board.searchTickets')}
+        <div className="flex min-w-0 max-[719px]:basis-full">
+          <Segmented
+            label={t('board.boardView')}
+            value={activeView}
+            options={viewIds.map((id) => ({
+              value: id,
+              label: viewLabel(id, counts[id]),
+              dot: id === 'available' && availableDot,
+            }))}
+            onChange={(picked) => {
+              setView(picked)
+              setPickedForSearch(debouncedSearch)
+            }}
           />
-          <SearchField.ClearButton />
-        </SearchField.Group>
-      </SearchField>
-      {addableKey === null || !canAct ? null : (
-        <Button
-          variant="primary"
-          size="sm"
-          className="shrink-0"
-          onPress={() => {
+        </div>
+        <SearchField
+          variant="secondary"
+          className="w-56 shrink-0 max-[719px]:w-auto max-[719px]:min-w-0 max-[719px]:flex-1 max-[719px]:shrink"
+          aria-label={canAct ? t('board.searchOrAddATicket') : t('board.searchTickets')}
+          value={search}
+          onChange={(value) => {
+            setSearch(value)
+            setAddError(null)
+          }}
+          onSubmit={() => {
             void addTypedTicket()
           }}
         >
-          {t('board.add', { addableKey })}
-        </Button>
-      )}
-      {canAct ? (
-        <Button
-          variant="secondary"
-          size="sm"
-          className="shrink-0"
-          isIconOnly={phone}
-          aria-label={t('board.checkNow')}
-          isDisabled={check.isPending}
-          onPress={() => {
-            check.mutate()
-          }}
-        >
-          {check.isPending ? <Spinner size="sm" /> : null}
-          {phone ? (
-            check.isPending ? null : (
-              <ArrowsRotateRight aria-hidden="true" />
-            )
-          ) : (
-            t('board.checkNow')
-          )}
-        </Button>
-      ) : null}
-      {phone ? null : pollStatus}
-    </div>
-  )
+          <SearchField.Group>
+            <SearchField.SearchIcon />
+            <SearchField.Input
+              placeholder={canAct ? t('board.searchOrAddATicket') : t('board.searchTickets')}
+            />
+            <SearchField.ClearButton />
+          </SearchField.Group>
+        </SearchField>
+        {addableKey === null || !canAct ? null : (
+          <Button
+            variant="primary"
+            size="sm"
+            className="shrink-0"
+            onPress={() => {
+              void addTypedTicket()
+            }}
+          >
+            {t('board.add', { addableKey })}
+          </Button>
+        )}
+        {canAct ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="shrink-0"
+            isIconOnly={phone}
+            aria-label={t('board.checkNow')}
+            isDisabled={check.isPending}
+            onPress={() => {
+              check.mutate()
+            }}
+          >
+            {check.isPending ? <Spinner size="sm" /> : null}
+            {phone ? (
+              check.isPending ? null : (
+                <ArrowsRotateRight aria-hidden="true" />
+              )
+            ) : (
+              t('board.checkNow')
+            )}
+          </Button>
+        ) : null}
+        {phone ? null : pollStatus}
+      </div>
+    )
 
   return (
     <Page title={t('board.tickets')} wide phoneActionsBelow actions={headerControls}>
