@@ -9,6 +9,8 @@
   --color-leave: var(--leave);
   --color-leave-fill: var(--leave-fill);
   --color-chart-2: var(--chart-2);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
 }
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
@@ -81,6 +83,10 @@
   --ink: #141413;
   --ink-muted: #57564f;
   --accent: oklch(0.47 0.085 250);
+  /* A status meaning (work in progress, waiting, needed now) keeps this blue: a seasonal accent such as
+     Christmas red would read as an error next to --danger-text. */
+  --info: oklch(0.47 0.085 250);
+  --info-soft: color-mix(in oklab, var(--info) 13%, transparent);
   --paper-raised: inset 0 0 0 1px var(--paper-line-strong), 0 6px 18px -6px rgba(60, 50, 30, 0.16);
   --danger-text: #b8282c;
   --warning-text: #975400;
@@ -98,6 +104,8 @@
   --ink-muted: #afaca4;
   --accent: oklch(0.72 0.085 245);
   --accent-foreground: #1f1e1d;
+  --info: oklch(0.72 0.085 245);
+  --info-soft: color-mix(in oklab, var(--info) 14%, transparent);
   --paper-raised: inset 0 0 0 1px var(--paper-line-strong), 0 8px 22px -6px rgba(0, 0, 0, 0.5);
   --danger-text: #ff8a8c;
   --warning-text: var(--warning);

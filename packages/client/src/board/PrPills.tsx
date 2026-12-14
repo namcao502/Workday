@@ -64,7 +64,7 @@ const DOT_CLASS: Readonly<Record<TodoTone, string>> = {
   warning: 'bg-warning',
   orange: 'bg-warning',
   muted: 'bg-muted',
-  accent: 'bg-accent',
+  accent: 'bg-info',
   success: 'bg-success',
   ready: 'bg-success',
 }

@@ -17,7 +17,7 @@ const FLOW: StatusFlow = {
 
 it('statusColor follows the Jira status category without a flow', () => {
   expect(statusColor('To Do', 'new', undefined)).toBe('text-muted')
-  expect(statusColor('In Progress', 'indeterminate', undefined)).toBe('text-accent')
+  expect(statusColor('In Progress', 'indeterminate', undefined)).toBe('text-info')
   expect(statusColor('Closed', 'Done', undefined)).toBe('text-success')
   expect(statusColor(null, null, undefined)).toBe('')
 })
@@ -27,7 +27,7 @@ it('statusColor splits the in-progress category by the configured flow', () => {
   expect(statusColor('PR & Code Review', 'indeterminate', FLOW)).toBe('text-foreground')
   expect(statusColor('QA Failed', 'indeterminate', FLOW)).toBe('text-warning')
   // Pre-work as well as rework: the developer's own status, not a send-back.
-  expect(statusColor('In Progress', 'indeterminate', FLOW)).toBe('text-accent')
+  expect(statusColor('In Progress', 'indeterminate', FLOW)).toBe('text-info')
 })
 
 it('StatusText colors the status name', () => {
@@ -36,5 +36,5 @@ it('StatusText colors the status name', () => {
       <StatusText status="In Progress" statusCategory="indeterminate" />
     </QueryClientProvider>,
   )
-  expect(screen.getByText('In Progress')).toHaveClass('text-accent')
+  expect(screen.getByText('In Progress')).toHaveClass('text-info')
 })

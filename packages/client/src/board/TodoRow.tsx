@@ -2,7 +2,7 @@ import { Button, buttonVariants } from '@heroui/react'
 import type { TodoTone } from './todoText.js'
 
 const TONE_CLASS: Readonly<Record<TodoTone, string>> = {
-  accent: 'bg-accent-soft text-accent',
+  accent: 'bg-info-soft text-info',
   success: 'bg-success-soft text-success',
   ready: 'bg-success-soft text-success',
   danger: 'bg-danger-soft text-danger',

@@ -38,7 +38,7 @@ export function statusColor(
     case 'new':
       return 'text-muted'
     case 'indeterminate':
-      return 'text-accent'
+      return 'text-info'
     default:
       return ''
   }

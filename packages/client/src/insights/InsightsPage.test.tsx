@@ -110,7 +110,7 @@ it('the status cell is colored by the Jira status category', async () => {
     jsonResponse(url.startsWith('/api/insights') ? view([row('MDP-1')]) : settingsView()),
   )
   renderWithQuery(<InsightsPage />)
-  expect(await screen.findByText('In Progress')).toHaveClass('text-accent')
+  expect(await screen.findByText('In Progress')).toHaveClass('text-info')
 })
 
 it('the key and status columns are centered', async () => {

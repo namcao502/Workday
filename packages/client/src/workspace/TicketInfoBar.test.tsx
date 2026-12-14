@@ -35,7 +35,7 @@ it('ticketFacts colors the status by its category, an overdue due date red and a
     ticket: { ...base.ticket, statusCategory: 'indeterminate' },
   }
   expect(ticketFacts(row).map((fact) => fact.className)).toEqual([
-    'font-medium text-accent',
+    'font-medium text-info',
     'font-medium text-danger',
     'font-medium text-warning',
   ])
