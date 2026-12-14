@@ -78,6 +78,17 @@ export function TeamsPostCard({
         initialMentions={initial.mentions}
         locked={locked}
         testImages={testImages}
+        actions={
+          <Button
+            variant="secondary"
+            size="sm"
+            onPress={() => {
+              void reloadDraft()
+            }}
+          >
+            {t('teams.reloadDraft')}
+          </Button>
+        }
         onChange={() => {
           setFrozen((current) => current ?? { draft: view.draft, key: liveKey })
         }}
@@ -95,16 +106,6 @@ export function TeamsPostCard({
           )
         }}
       />
-      <Button
-        variant="secondary"
-        size="sm"
-        className="self-start"
-        onPress={() => {
-          void reloadDraft()
-        }}
-      >
-        {t('teams.reloadDraft')}
-      </Button>
     </div>
   )
 }

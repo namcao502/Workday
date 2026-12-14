@@ -52,6 +52,20 @@ it('post card warns first when the ticket was posted', async () => {
   })
 })
 
+it('keeps every button in one row below the editor: format, Post and Reload draft', () => {
+  const send: SendAction = async (action) => outcomeOf(await action())
+  renderWithQuery(
+    <TeamsPostCard ticket="MDP-1" view={view(false)} label="New post" locked={false} send={send} />,
+  )
+  const row = screen.getByRole('button', { name: 'Post' }).parentElement
+  const editor = screen.getByRole('textbox', { name: 'New post' })
+
+  expect(screen.getByRole('button', { name: 'Reload draft' }).parentElement).toBe(row)
+  expect(row?.contains(screen.getByRole('button', { name: /bold/i }))).toBe(true)
+  // The row follows the editor, so nothing sits between the subject and the text.
+  expect(editor.compareDocumentPosition(row as Node) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
+})
+
 it('reloads the draft of the shown channel', async () => {
   const fetchMock = stubFetch(() =>
     jsonResponse({ subject: 'MDP-1: Add a column', body: '', bodyHtml: '', lead: null }),

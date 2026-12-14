@@ -56,6 +56,7 @@ export interface TeamsComposerProps {
   readonly onCancel?: () => void
   readonly onChange?: () => void // the user typed in the subject or the body
   readonly testImages?: readonly TestImage[] // a post, a reply or an edit offers the ticket's test screenshots
+  readonly actions?: React.ReactNode // more buttons after Post, in the same row
 }
 
 const NO_MENTIONS: readonly TeamsMention[] = []
@@ -75,6 +76,7 @@ export function TeamsComposer({
   onCancel,
   onChange,
   testImages = NO_TEST_IMAGES,
+  actions,
 }: TeamsComposerProps): React.JSX.Element {
   const editorRef = useRef<HTMLDivElement>(null)
   const mentionsRef = useRef<readonly TeamsMention[]>(initialMentions)
@@ -355,28 +357,6 @@ export function TeamsComposer({
           }}
         />
       ) : null}
-      <TeamsComposerToolbar
-        disabled={sending}
-        active={formats}
-        linkRequest={linkRequest}
-        onFormat={format}
-        onLinkOpen={() => {
-          const editor = editorRef.current
-          linkRangeRef.current =
-            editor === null ? null : (currentRange(editor)?.cloneRange() ?? null)
-        }}
-        onLink={(url) => {
-          const range = linkRangeRef.current
-          editorRef.current?.focus()
-          if (range !== null) {
-            const selection = window.getSelection()
-            selection?.removeAllRanges()
-            selection?.addRange(range)
-            applyLink(range, url)
-            onChange?.()
-          }
-        }}
-      />
       <div
         ref={editorRef}
         className={`teams-content ${fills ? 'min-h-40 flex-1' : 'max-h-60 min-h-18'} overflow-y-auto whitespace-pre-wrap rounded-2xl bg-surface-secondary p-2 text-sm outline-none focus:inset-ring-2 focus:inset-ring-focus`}
@@ -499,6 +479,28 @@ export function TeamsComposer({
             event.target.value = ''
           }}
         />
+        <TeamsComposerToolbar
+          disabled={sending}
+          active={formats}
+          linkRequest={linkRequest}
+          onFormat={format}
+          onLinkOpen={() => {
+            const editor = editorRef.current
+            linkRangeRef.current =
+              editor === null ? null : (currentRange(editor)?.cloneRange() ?? null)
+          }}
+          onLink={(url) => {
+            const range = linkRangeRef.current
+            editorRef.current?.focus()
+            if (range !== null) {
+              const selection = window.getSelection()
+              selection?.removeAllRanges()
+              selection?.addRange(range)
+              applyLink(range, url)
+              onChange?.()
+            }
+          }}
+        />
         {mode === 'edit' ? null : (
           <>
             <input
@@ -584,6 +586,7 @@ export function TeamsComposer({
             {t('teams.cancel')}
           </Button>
         )}
+        {actions}
         {problem === null ? null : (
           <span className="text-sm text-danger" role="alert">
             {uncertain ? t('teams.mayHaveBeenSentCheckThe') : problem}
