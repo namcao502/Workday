@@ -177,4 +177,11 @@ describe('isDbReviewChannel', () => {
     expect(isDbReviewChannel(channel, { teamName: 'mdp team', channelName: 'other' })).toBe(false)
     expect(isDbReviewChannel(channel, null)).toBe(false)
   })
+
+  it('ignores symbols in the names, as the watch list does ("Database Review⚒")', () => {
+    const decorated = { id: 'c', teamName: 'MDP (Monster)', channelName: 'Database Review⚒' }
+    expect(
+      isDbReviewChannel(decorated, { teamName: 'MDP (Monster)', channelName: 'Database Review' }),
+    ).toBe(true)
+  })
 })

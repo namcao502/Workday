@@ -2,6 +2,7 @@
 import type { DbReviewApproval, DbReviewChannel } from './api.js'
 import type { TeamsChannel, TeamsMessage, TeamsThread } from './teams/teamsChat.js'
 import { htmlDecode, toPlainText } from './teams/teamsHtml.js'
+import { withoutSymbols } from './teams/teamsParse.js'
 
 // "approve", "appr", "approved", also after an "ok": only the reply's start counts.
 const APPROVAL_PATTERN = /^\s*(ok(e|ay)?\b[\s,.!]*)?appr(ove[ds]?)?\b/i
@@ -120,8 +121,9 @@ export function endsWithApproval(thread: TeamsThread, myId: string): boolean {
   return last !== null && !isMine(last, myId) && isApproval(last)
 }
 
+// Without symbols, as the watch list compares: Teams shows the channel as "Database Review" + U+2692.
 function sameText(a: string, b: string): boolean {
-  return a.trim().toLowerCase() === b.trim().toLowerCase()
+  return withoutSymbols(a).toLowerCase() === withoutSymbols(b).toLowerCase()
 }
 
 export function isDbReviewChannel(
