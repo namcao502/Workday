@@ -58,7 +58,7 @@ export function BoardTable({
   const th = 'px-3 py-2 text-left text-xs font-normal text-muted'
   const td = 'px-3 py-2'
   // Columns holding a pill or a short label are centered; the summary stays left.
-  const thCenter = th.replace('text-left', 'text-center')
+  const thCenter = `${th.replace('text-left', 'text-center')} whitespace-nowrap`
   const tdCenter = `${td} whitespace-nowrap text-center`
   // A column of its own so the PR buttons line up; left out when no row has one.
   const hasPrs = rows.some((row) => prsOf(work, view, row.ticket.key).length !== 0)

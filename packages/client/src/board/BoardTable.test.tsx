@@ -58,6 +58,8 @@ it('label columns are centered while the summary stays left', () => {
   const cells = within(screen.getAllByRole('row')[1] as HTMLElement).getAllByRole('cell')
   for (const index of [0, 2, 3, 4, 5]) {
     expect(headers[index]).toHaveClass('text-center')
+    // A short label ("Priority", "Ưu tiên") stays on one line instead of breaking in two.
+    expect(headers[index]).toHaveClass('whitespace-nowrap')
     expect(cells[index]).toHaveClass('text-center')
   }
   expect(headers[1]).not.toHaveClass('text-center')
