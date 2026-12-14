@@ -93,6 +93,11 @@ html[data-season]:not([data-season-effects='off']) .notice-bell::after {
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
 }
 
+/* The piece reaches 12px left of the bell: as much room again keeps it off a search field beside it. */
+html[data-season]:not([data-season-effects='off']) .notice-bell {
+  margin-left: 0.75rem;
+}
+
 /* The unread count stays above the piece. */
 html[data-season]:not([data-season-effects='off']) .notice-bell > .badge {
   z-index: 1;
