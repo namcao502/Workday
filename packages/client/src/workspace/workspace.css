@@ -106,15 +106,22 @@
   padding: 0.1em 0.4em;
 }
 
+/* The hairline parts the block from the composer, whose fill is nearly the block's own. */
 .teams-content pre {
   background: var(--surface-tertiary);
   border-radius: var(--radius-block);
+  box-shadow: inset 0 0 0 1px var(--border);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.875em;
   margin: 0.25rem 0;
   overflow-x: auto;
   padding: 0.5rem 0.75rem;
   white-space: pre;
+}
+
+/* In the composer the block takes the page's paper, set off from the composer's own fill. */
+.teams-content[contenteditable] pre {
+  background: var(--background);
 }
 
 .teams-content pre code {
