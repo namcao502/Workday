@@ -236,6 +236,16 @@ export function BoardPage(): React.JSX.Element {
 
   // Top bar, left to right: view switch, search (and the Add it offers), Check now, then the poll status.
   // Wraps below 1024px, where it sits under the top bar (phoneActionsBelow): the search then takes a line.
+  // On a phone it gets its own line below the controls, so the search keeps its width.
+  const pollStatus =
+    board.data === undefined ? null : (
+      <PollStatus
+        board={board.data}
+        language={language}
+        timeZone={timeZone}
+        pollMinutes={settings.data?.config.pollMinutes ?? null}
+      />
+    )
   const headerControls = (
     <div className="flex min-w-0 items-center gap-2 max-[1023px]:flex-wrap">
       {/* min-w-0 lets the switch shrink and scroll sideways before it pushes the search off the bar. A phone gives
@@ -310,19 +320,13 @@ export function BoardPage(): React.JSX.Element {
           )}
         </Button>
       ) : null}
-      {board.data === undefined ? null : (
-        <PollStatus
-          board={board.data}
-          language={language}
-          timeZone={timeZone}
-          pollMinutes={settings.data?.config.pollMinutes ?? null}
-        />
-      )}
+      {phone ? null : pollStatus}
     </div>
   )
 
   return (
     <Page title={t('board.tickets')} wide phoneActionsBelow actions={headerControls}>
+      {phone ? pollStatus : null}
       {check.isError ? (
         <p className="text-sm text-danger">{errorText({ code: 'pollFailed' })}</p>
       ) : null}

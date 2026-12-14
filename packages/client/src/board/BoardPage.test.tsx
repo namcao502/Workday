@@ -460,3 +460,21 @@ it('a phone keeps Check now as an icon beside the search, not a row of its own',
   expect(check).toHaveTextContent('')
   expect(check.previousElementSibling?.querySelector('input[type="search"], input')).not.toBeNull()
 })
+
+it('a phone shows a failed refresh on its own line, leaving the search its width', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('max-width'),
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }))
+  stubBackend({
+    board: {
+      ...TWO_VIEWS,
+      lastPoll: { at: '2026-11-12T03:00:00Z', ok: false, error: { code: 'pollFailed' } },
+    },
+  })
+  renderWithQuery(<BoardPage />)
+  const failed = await screen.findByText('The last refresh failed')
+  const check = screen.getByRole('button', { name: 'Check now' })
+  expect(check.parentElement?.contains(failed)).toBe(false)
+})
