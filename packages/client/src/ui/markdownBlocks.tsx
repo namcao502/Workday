@@ -66,7 +66,7 @@ export function nodeText(node: HastNode | undefined, depth = 0): string {
 // Code blocks and quotes of rendered markdown get a copy button (Claude's answers, files, the guide).
 export const COPY_BLOCKS: Components = {
   pre: ({ node, children }) => (
-    <CopyBlock text={nodeText(node).replace(/\n$/, '')}>
+    <CopyBlock text={nodeText(node).replace(/\n$/, '')} fullSize>
       <pre tabIndex={0}>{children}</pre>
     </CopyBlock>
   ),

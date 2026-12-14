@@ -1045,6 +1045,7 @@ export const vi: Messages = {
     resizeThePanes: 'Đổi độ rộng hai bên',
     retry: 'Thử lại',
     selectAll: 'Chọn tất cả',
+    showFullSize: 'Xem cỡ lớn',
     undo: 'Hoàn tác',
   },
   workspace: {

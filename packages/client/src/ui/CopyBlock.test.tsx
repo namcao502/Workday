@@ -59,3 +59,17 @@ it('a long block keeps its copy button in view while it scrolls: the button stic
   const button = screen.getByRole('button', { name: 'Copy' })
   expect(button.closest('.sticky')).not.toBeNull()
 })
+
+it('a code block opens full size in a dialog, for a long line the pane cuts', async () => {
+  render(
+    <ChatMarkdown text={'```ts\nconst sorted = units.sort((a, b) => a.seqNo - b.seqNo)\n```\n'} />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Show full size' }))
+  const dialog = await screen.findByRole('dialog')
+  expect(dialog).toHaveTextContent('const sorted = units.sort((a, b) => a.seqNo - b.seqNo)')
+})
+
+it('a quoted block has no full-size button: it wraps', () => {
+  render(<ChatMarkdown text={'> a quoted note'} />)
+  expect(screen.queryByRole('button', { name: 'Show full size' })).not.toBeInTheDocument()
+})

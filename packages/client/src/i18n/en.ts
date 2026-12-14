@@ -1047,6 +1047,7 @@ export const en = {
     resizeThePanes: 'Resize the panes',
     retry: 'Retry',
     selectAll: 'Select all',
+    showFullSize: 'Show full size',
     undo: 'Undo',
   },
   workspace: {
