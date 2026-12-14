@@ -7,6 +7,7 @@ import { ChangesView } from './ChangesView.js'
 import { FilesView } from './FilesView.js'
 import type { OpenFileRequest } from './fileLinks.js'
 import { PaneTabs, readTab, writeTab, type LeftTab } from './paneTabs.js'
+import { PaneToolbarSlot } from './paneToolbar.js'
 import type { PaneToggle } from './paneToggle.js'
 import { TeamsView } from './teams/TeamsView.js'
 
@@ -42,6 +43,8 @@ export function LeftPane({
       setTab('teams')
     }
   }, [teamsConversation, isTicket])
+  // The shown view's buttons go into this row, so they take no row of their own.
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null)
   const fileRequestId = fileRequest?.id
   useEffect(() => {
     if (fileRequestId !== undefined) {
@@ -53,7 +56,7 @@ export function LeftPane({
       className="flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl bg-surface p-3 shadow-surface"
       data-testid="workspace-left"
     >
-      <div className="flex flex-wrap items-center gap-1.5 pb-2">
+      <div className="flex flex-wrap items-center gap-1.5 pb-2" data-pane-header>
         <PaneTabs
           tabId={tabId}
           isTicket={isTicket}
@@ -79,8 +82,9 @@ export function LeftPane({
             VS Code
           </Button>
         )}
+        <div ref={setToolbarSlot} className="flex min-w-0 flex-1 items-center gap-1" />
         {onPhoneChat === undefined ? (
-          <Button className="ml-auto" variant="secondary" size="sm" onPress={toggle.onPress}>
+          <Button variant="secondary" size="sm" onPress={toggle.onPress}>
             {toggle.label}
           </Button>
         ) : null}
@@ -88,8 +92,10 @@ export function LeftPane({
       <div
         className={`min-h-0 flex-1 ${tab === 'teams' ? 'overflow-auto pr-2 [scrollbar-gutter:stable]' : 'overflow-hidden'}`}
       >
-        {tab === 'changes' ? <ChangesView tabId={tabId} /> : null}
-        {tab === 'files' ? <FilesView tabId={tabId} request={fileRequest} /> : null}
+        <PaneToolbarSlot.Provider value={toolbarSlot}>
+          {tab === 'changes' ? <ChangesView tabId={tabId} /> : null}
+          {tab === 'files' ? <FilesView tabId={tabId} request={fileRequest} /> : null}
+        </PaneToolbarSlot.Provider>
         {tab === 'teams' ? (
           <TeamsView
             ticket={tabId}

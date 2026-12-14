@@ -10,6 +10,7 @@ import { CopyPath } from '../ui/CopyPath.js'
 import { FindablePane } from '../ui/FindablePane.js'
 import { SplitView } from '../ui/SplitView.js'
 import { useStoredSplit } from '../ui/useStoredSplit.js'
+import { PaneToolbar } from './paneToolbar.js'
 import { useListPane } from './useListPane.js'
 import { FileViewer } from './FileViewer.js'
 import { GroupTrees, type FileRef } from './GroupTrees.js'
@@ -106,7 +107,7 @@ export function FilesView({ tabId, request = null }: FilesViewProps): React.JSX.
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
-      <div className="flex items-center gap-1 pb-1">
+      <PaneToolbar>
         <Button
           isIconOnly
           variant="secondary"
@@ -141,7 +142,7 @@ export function FilesView({ tabId, request = null }: FilesViewProps): React.JSX.
             {t('workspace.openInVsCode')}
           </Button>
         )}
-      </div>
+      </PaneToolbar>
       <SplitView
         className="flex-1"
         share={split.share ?? LIST_SHARE}

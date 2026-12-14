@@ -512,6 +512,15 @@ it('the PC offers VS Code for the folder and the open file', async () => {
   expect(screen.getByRole('button', { name: 'VS Code' })).toBeInTheDocument()
 })
 
+it('the Files buttons sit in the row of the pane tabs, saving a row', async () => {
+  await openFolderFile(renderWithQuery)
+  const row = screen.getByRole('tab', { name: 'Files' }).closest('[data-pane-header]')
+
+  expect(row?.contains(screen.getByRole('button', { name: 'Refresh' }))).toBe(true)
+  expect(row?.contains(screen.getByRole('button', { name: 'Open in VS Code' }))).toBe(true)
+  expect(row?.contains(screen.getByRole('button', { name: 'Hide panel' }))).toBe(true)
+})
+
 it('a phone gets no VS Code button: it would open on the PC', async () => {
   await openFolderFile(renderRemote)
   expect(screen.queryByRole('button', { name: 'Open in VS Code' })).not.toBeInTheDocument()

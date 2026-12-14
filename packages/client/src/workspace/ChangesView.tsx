@@ -9,6 +9,7 @@ import { FindablePane } from '../ui/FindablePane.js'
 import type { OverviewMark } from '../ui/OverviewRuler.js'
 import { SplitView } from '../ui/SplitView.js'
 import { useStoredSplit } from '../ui/useStoredSplit.js'
+import { PaneToolbar } from './paneToolbar.js'
 import { useListPane } from './useListPane.js'
 import { buildTree, treeOrder } from './buildTree.js'
 import { DiffView } from './DiffView.js'
@@ -75,7 +76,7 @@ export function ChangesView({ tabId }: ChangesViewProps): React.JSX.Element {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
-      <div className="flex items-center gap-1 pb-1">
+      <PaneToolbar>
         <Button
           isIconOnly
           variant="secondary"
@@ -99,7 +100,7 @@ export function ChangesView({ tabId }: ChangesViewProps): React.JSX.Element {
           {t('workspace.refresh')}
         </Button>
         {selected === null ? null : <CopyPath text={selected.path} />}
-      </div>
+      </PaneToolbar>
       <SplitView
         className="flex-1"
         share={split.share ?? LIST_SHARE}
