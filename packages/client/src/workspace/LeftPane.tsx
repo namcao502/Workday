@@ -82,7 +82,7 @@ export function LeftPane({
             VS Code
           </Button>
         )}
-        <div ref={setToolbarSlot} className="flex min-w-0 flex-1 items-center gap-1" />
+        <div ref={setToolbarSlot} className="flex min-w-0 flex-[1_1_auto] items-center gap-1" />
         {onPhoneChat === undefined ? (
           <Button variant="secondary" size="sm" onPress={toggle.onPress}>
             {toggle.label}

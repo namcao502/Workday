@@ -1,4 +1,4 @@
-import { LayoutSideContent } from '@gravity-ui/icons'
+import { ArrowsRotateRight, ArrowUpRightFromSquare, LayoutSideContent } from '@gravity-ui/icons'
 import { Button } from '@heroui/react'
 import { useEffect, useRef, useState } from 'react'
 import { useFileContent, useFiles, useRefreshTabFiles } from '../api/useWorkspace.js'
@@ -10,6 +10,7 @@ import { CopyPath } from '../ui/CopyPath.js'
 import { FindablePane } from '../ui/FindablePane.js'
 import { SplitView } from '../ui/SplitView.js'
 import { useStoredSplit } from '../ui/useStoredSplit.js'
+import { Tip } from '../ui/Tip.js'
 import { PaneToolbar } from './paneToolbar.js'
 import { useListPane } from './useListPane.js'
 import { FileViewer } from './FileViewer.js'
@@ -110,6 +111,7 @@ export function FilesView({ tabId, request = null }: FilesViewProps): React.JSX.
       <PaneToolbar>
         <Button
           isIconOnly
+          className="shrink-0"
           variant="secondary"
           size="sm"
           aria-label={t('workspace.showOrHideTheFileList')}
@@ -120,27 +122,35 @@ export function FilesView({ tabId, request = null }: FilesViewProps): React.JSX.
         >
           <LayoutSideContent />
         </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          isDisabled={refreshing}
-          onPress={() => {
-            void refresh()
-          }}
-        >
-          {t('workspace.refresh')}
-        </Button>
-        {selected === null ? null : <CopyPath text={selected.path} />}
-        {selected === null || remote ? null : (
+        <Tip className="shrink-0" content={t('workspace.refresh')}>
           <Button
+            isIconOnly
             variant="secondary"
             size="sm"
+            aria-label={t('workspace.refresh')}
+            isDisabled={refreshing}
             onPress={() => {
-              void openInVsCode(tabId, selected.group, selected.path)
+              void refresh()
             }}
           >
-            {t('workspace.openInVsCode')}
+            <ArrowsRotateRight />
           </Button>
+        </Tip>
+        {selected === null ? null : <CopyPath text={selected.path} />}
+        {selected === null || remote ? null : (
+          <Tip className="shrink-0" content={t('workspace.openInVsCode')}>
+            <Button
+              isIconOnly
+              variant="secondary"
+              size="sm"
+              aria-label={t('workspace.openInVsCode')}
+              onPress={() => {
+                void openInVsCode(tabId, selected.group, selected.path)
+              }}
+            >
+              <ArrowUpRightFromSquare />
+            </Button>
+          </Tip>
         )}
       </PaneToolbar>
       <SplitView

@@ -1,5 +1,5 @@
 import type { ChangeStatus } from '@workday/core'
-import { LayoutSideContent } from '@gravity-ui/icons'
+import { ArrowsRotateRight, LayoutSideContent } from '@gravity-ui/icons'
 import { Button } from '@heroui/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useChanges, useRefreshTabFiles } from '../api/useWorkspace.js'
@@ -9,6 +9,7 @@ import { FindablePane } from '../ui/FindablePane.js'
 import type { OverviewMark } from '../ui/OverviewRuler.js'
 import { SplitView } from '../ui/SplitView.js'
 import { useStoredSplit } from '../ui/useStoredSplit.js'
+import { Tip } from '../ui/Tip.js'
 import { PaneToolbar } from './paneToolbar.js'
 import { useListPane } from './useListPane.js'
 import { buildTree, treeOrder } from './buildTree.js'
@@ -79,6 +80,7 @@ export function ChangesView({ tabId }: ChangesViewProps): React.JSX.Element {
       <PaneToolbar>
         <Button
           isIconOnly
+          className="shrink-0"
           variant="secondary"
           size="sm"
           aria-label={t('workspace.showOrHideTheFileList')}
@@ -89,16 +91,20 @@ export function ChangesView({ tabId }: ChangesViewProps): React.JSX.Element {
         >
           <LayoutSideContent />
         </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          isDisabled={refreshing}
-          onPress={() => {
-            void refresh()
-          }}
-        >
-          {t('workspace.refresh')}
-        </Button>
+        <Tip className="shrink-0" content={t('workspace.refresh')}>
+          <Button
+            isIconOnly
+            variant="secondary"
+            size="sm"
+            aria-label={t('workspace.refresh')}
+            isDisabled={refreshing}
+            onPress={() => {
+              void refresh()
+            }}
+          >
+            <ArrowsRotateRight />
+          </Button>
+        </Tip>
         {selected === null ? null : <CopyPath text={selected.path} />}
       </PaneToolbar>
       <SplitView

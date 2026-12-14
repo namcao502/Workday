@@ -521,6 +521,12 @@ it('the Files buttons sit in the row of the pane tabs, saving a row', async () =
   expect(row?.contains(screen.getByRole('button', { name: 'Hide panel' }))).toBe(true)
 })
 
+it('Refresh and Open in VS Code are icons with their names, so the row fits a narrow pane', async () => {
+  await openFolderFile(renderWithQuery)
+  expect(screen.getByRole('button', { name: 'Refresh' })).toHaveTextContent('')
+  expect(screen.getByRole('button', { name: 'Open in VS Code' })).toHaveTextContent('')
+})
+
 it('a phone gets no VS Code button: it would open on the PC', async () => {
   await openFolderFile(renderRemote)
   expect(screen.queryByRole('button', { name: 'Open in VS Code' })).not.toBeInTheDocument()
