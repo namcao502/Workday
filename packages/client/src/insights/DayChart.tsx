@@ -23,7 +23,11 @@ function heightOf(value: number, max: number): number {
 }
 
 // Hours and tokens per day in one chart, each scaled to its own maximum, side by side in their own colors.
-export function DayChart({ days }: DayChartProps): React.JSX.Element {
+export function DayChart({ days }: DayChartProps): React.JSX.Element | null {
+  // One bar pair compares nothing, and the totals above the chart already hold its values.
+  if (days.length < 2) {
+    return null
+  }
   const withHours = days.some((day) => day.hours !== null)
   const maxHours = Math.max(0, ...days.map((day) => day.hours ?? 0))
   const maxTokens = Math.max(0, ...days.map((day) => day.tokens))

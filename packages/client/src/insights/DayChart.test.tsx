@@ -39,3 +39,8 @@ it('tokens are shown compactly', () => {
     '1M',
   ])
 })
+
+it('a single day draws no chart: the totals above already say it', () => {
+  const { container } = render(<DayChart days={[{ day: '2026-12-14', hours: 8, tokens: 1000 }]} />)
+  expect(container).toBeEmptyDOMElement()
+})
