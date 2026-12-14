@@ -6,7 +6,7 @@ import { DueDate } from './DueDate.js'
 import { KeyPill } from './KeyPill.js'
 import { PriorityText } from './PriorityText.js'
 import { PrPills } from './PrPills.js'
-import { RowMenu } from './RowMenu.js'
+import { RowMenu, useRowMenuOpen } from './RowMenu.js'
 import { StatusText } from './StatusText.js'
 
 export function BoardCards({
@@ -17,10 +17,17 @@ export function BoardCards({
   workspace,
   work,
 }: BoardListProps): React.JSX.Element {
+  const menu = useRowMenuOpen()
   return (
     <ul className="m-0 flex list-none flex-col gap-2 p-0">
       {rows.map((row) => (
-        <li key={row.ticket.key} data-ticket-key={row.ticket.key}>
+        <li
+          key={row.ticket.key}
+          data-ticket-key={row.ticket.key}
+          onContextMenu={(event) => {
+            menu.onContextMenu(row.ticket.key, event)
+          }}
+        >
           <Card className="gap-2 p-3">
             <div className="flex items-center justify-between gap-2">
               <KeyPill ticketKey={row.ticket.key} url={row.url} />
@@ -29,6 +36,10 @@ export function BoardCards({
                 view={view}
                 workspace={workspace}
                 onReadyToTest={readyToTestFor(work, row.ticket.key)}
+                open={menu.isOpen(row.ticket.key)}
+                onOpenChange={(open) => {
+                  menu.setOpen(row.ticket.key, open)
+                }}
                 onAction={(action) => {
                   onAction(row.ticket.key, action)
                 }}

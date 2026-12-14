@@ -1,6 +1,7 @@
 import type { BoardAction } from '@workday/core'
 import { Button, Dropdown } from '@heroui/react'
 import { EllipsisVertical } from '@gravity-ui/icons'
+import { useState } from 'react'
 import { useAccess } from '../api/useMe.js'
 import { t } from '../i18n.js'
 import type { RowViewId } from './boardView.js'
@@ -19,6 +20,37 @@ interface RowMenuProps {
   readonly onAction: (action: BoardAction) => void
   readonly workspace?: RowWorkspace | undefined
   readonly onReadyToTest?: (() => void) | undefined // set when the ticket has steps left
+  readonly open: boolean // from useRowMenuOpen: a right click on the row opens it, as does the button
+  readonly onOpenChange: (open: boolean) => void
+}
+
+export interface RowMenuOpen {
+  readonly isOpen: (ticketKey: string) => boolean
+  readonly setOpen: (ticketKey: string, open: boolean) => void
+  // A row's onContextMenu: its action menu in place of the page menu. A link or selected text keeps the page
+  // menu (Open link, Copy), and so does a device that may not act on the board.
+  readonly onContextMenu: (ticketKey: string, event: React.MouseEvent) => void
+}
+
+export function useRowMenuOpen(): RowMenuOpen {
+  const canAct = useAccess().canAct('board')
+  const [openKey, setOpenKey] = useState<string | null>(null)
+  return {
+    isOpen: (ticketKey) => openKey === ticketKey,
+    setOpen: (ticketKey, open) => {
+      setOpenKey(open ? ticketKey : null)
+    },
+    onContextMenu: (ticketKey, event) => {
+      const target = event.target instanceof Element ? event.target : null
+      const selected = window.getSelection()?.toString() ?? ''
+      const onLink = target !== null && target.closest('a') !== null
+      if (!canAct || event.shiftKey || onLink || selected !== '') {
+        return
+      }
+      event.preventDefault()
+      setOpenKey(ticketKey)
+    },
+  }
 }
 
 interface MenuItem {
@@ -81,13 +113,13 @@ function itemsFor(props: RowMenuProps): readonly MenuItem[] {
 }
 
 export function RowMenu(props: RowMenuProps): React.JSX.Element | null {
-  const { ticketKey } = props
+  const { ticketKey, open, onOpenChange } = props
   const canAct = useAccess().canAct('board')
   if (!canAct) {
     return null
   }
   return (
-    <Dropdown>
+    <Dropdown isOpen={open} onOpenChange={onOpenChange}>
       <Button
         isIconOnly
         variant="secondary"

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { createEvent, fireEvent, screen, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { renderWithQuery } from '../testSupport.js'
 import { BoardTable, type RowWork } from './BoardTable.js'
@@ -62,4 +62,20 @@ it('label columns are centered while the summary stays left', () => {
   }
   expect(headers[1]).not.toHaveClass('text-center')
   expect(cells[1]).not.toHaveClass('text-center')
+})
+
+it('a right click on a row opens its action menu, not the page menu', async () => {
+  renderWithQuery(
+    <BoardTable
+      rows={[boardRow('MDP-1', 'A summary')]}
+      view="working"
+      language="en"
+      onAction={vi.fn()}
+    />,
+  )
+  const summary = screen.getByText('A summary')
+  const event = createEvent.contextMenu(summary)
+  fireEvent(summary, event)
+  expect(event.defaultPrevented).toBe(true)
+  expect(await screen.findByRole('menuitem', { name: 'Done' })).toBeInTheDocument()
 })

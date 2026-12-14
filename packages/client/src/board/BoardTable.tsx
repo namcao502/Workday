@@ -6,7 +6,7 @@ import { DueDate } from './DueDate.js'
 import { KeyPill } from './KeyPill.js'
 import { PriorityText } from './PriorityText.js'
 import { PrPills } from './PrPills.js'
-import { RowMenu, type RowWorkspace } from './RowMenu.js'
+import { RowMenu, useRowMenuOpen, type RowWorkspace } from './RowMenu.js'
 import { StatusText } from './StatusText.js'
 import { Tip } from '../ui/Tip.js'
 
@@ -54,6 +54,7 @@ export function BoardTable({
   workspace,
   work,
 }: BoardListProps): React.JSX.Element {
+  const menu = useRowMenuOpen()
   const th = 'px-3 py-2 text-left text-xs font-normal text-muted'
   const td = 'px-3 py-2'
   // Columns holding a pill or a short label are centered; the summary stays left.
@@ -82,7 +83,13 @@ export function BoardTable({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.ticket.key} data-ticket-key={row.ticket.key}>
+            <tr
+              key={row.ticket.key}
+              data-ticket-key={row.ticket.key}
+              onContextMenu={(event) => {
+                menu.onContextMenu(row.ticket.key, event)
+              }}
+            >
               <td className={tdCenter}>
                 <KeyPill ticketKey={row.ticket.key} url={row.url} />
               </td>
@@ -140,6 +147,10 @@ export function BoardTable({
                   view={view}
                   workspace={workspace}
                   onReadyToTest={readyToTestFor(work, row.ticket.key)}
+                  open={menu.isOpen(row.ticket.key)}
+                  onOpenChange={(open) => {
+                    menu.setOpen(row.ticket.key, open)
+                  }}
                   onAction={(action) => {
                     onAction(row.ticket.key, action)
                   }}
