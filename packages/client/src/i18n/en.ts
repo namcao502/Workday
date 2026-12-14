@@ -638,6 +638,8 @@ export const en = {
     allSettings: 'All settings',
     statusOn: 'Set up and on',
     statusOff: 'Not set up or off',
+    statusOnShort: 'On',
+    statusOffShort: 'Off',
     setupPort: 'Setup port',
     sheetColumnsTheHoursAreWritten: 'Sheet columns the hours are written to, comma separated',
     sheetNamePattern: 'Sheet name pattern',

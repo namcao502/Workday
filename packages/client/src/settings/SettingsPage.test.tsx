@@ -64,6 +64,23 @@ it('the menu shows which connections are set up', async () => {
   expect(within(holidays).queryByRole('img')).toBeNull()
 })
 
+it('a status dot explains itself: a tooltip on a PC, a word beside it on a phone', async () => {
+  stubFetch(() => jsonResponse(settingsView()))
+  const { unmount } = renderWithQuery(<SettingsPage />)
+  await screen.findByRole('heading', { level: 2, name: 'Appearance' })
+  const dot = within(screen.getByRole('button', { name: /^Jira/ })).getByRole('img')
+  fireEvent.pointerMove(document.body, { pointerType: 'mouse' })
+  fireEvent.pointerEnter(dot, { pointerType: 'mouse' })
+  expect(await screen.findByRole('tooltip')).toHaveTextContent('Not set up or off')
+  unmount()
+
+  onPhone()
+  window.location.hash = '#/settings'
+  renderWithQuery(<SettingsPage />)
+  const jira = await screen.findByRole('button', { name: /^Jira/ })
+  expect(await within(jira).findByText('Off')).toBeInTheDocument()
+})
+
 it('the search box lists matching sections from every group', async () => {
   stubFetch(() => jsonResponse(settingsView()))
   renderWithQuery(<SettingsPage />)

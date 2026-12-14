@@ -2,6 +2,7 @@ import type { SettingsView } from '@workday/core'
 import { ChevronRight } from '@gravity-ui/icons'
 import { buttonVariants } from '@heroui/react'
 import { t } from '../i18n.js'
+import { Tip } from '../ui/Tip.js'
 import {
   navigateToSettings,
   type EntryStatus,
@@ -17,13 +18,34 @@ interface SettingsMenuProps {
   readonly onPick: () => void
 }
 
-function StatusDot({ status }: { readonly status: EntryStatus }): React.JSX.Element {
-  return (
+// A grey dot alone says nothing: a PC gets its meaning on hover, a phone (no hover) a word beside it.
+function StatusDot({
+  status,
+  withWord,
+}: {
+  readonly status: EntryStatus
+  readonly withWord: boolean
+}): React.JSX.Element {
+  const label = status === 'on' ? t('settings.statusOn') : t('settings.statusOff')
+  const dot = (
     <span
       className={`size-2 flex-none rounded-full ${status === 'on' ? 'bg-success' : 'bg-default-foreground/25'}`}
       role="img"
-      aria-label={status === 'on' ? t('settings.statusOn') : t('settings.statusOff')}
+      aria-label={label}
     />
+  )
+  if (!withWord) {
+    return (
+      <Tip className="flex flex-none" content={label}>
+        {dot}
+      </Tip>
+    )
+  }
+  return (
+    <span className="flex flex-none items-center gap-1.5 text-xs text-muted">
+      {dot}
+      {status === 'on' ? t('settings.statusOnShort') : t('settings.statusOffShort')}
+    </span>
   )
 }
 
@@ -67,7 +89,7 @@ export function SettingsMenu({
                 }}
               >
                 <span className="min-w-0 flex-1 truncate text-left">{entry.title}</span>
-                {status === undefined ? null : <StatusDot status={status} />}
+                {status === undefined ? null : <StatusDot status={status} withWord={asList} />}
                 {asList ? <ChevronRight className="size-4 text-muted" aria-hidden="true" /> : null}
               </button>
             )

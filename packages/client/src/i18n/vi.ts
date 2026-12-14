@@ -640,6 +640,8 @@ export const vi: Messages = {
     allSettings: 'Tất cả cài đặt',
     statusOn: 'Đã thiết lập và đang bật',
     statusOff: 'Chưa thiết lập hoặc đang tắt',
+    statusOnShort: 'Đang bật',
+    statusOffShort: 'Chưa bật',
     setupPort: 'Cổng cài đặt',
     sheetColumnsTheHoursAreWritten: 'Các cột của sheet nhận giờ, cách nhau bằng dấu phẩy',
     sheetNamePattern: 'Mẫu tên sheet',
