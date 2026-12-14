@@ -142,7 +142,7 @@ export function ReportTable({
                       text={hoursCell(row, report.hoursRead)}
                       value={row.hours}
                       max={maxHours}
-                      fill="bg-accent"
+                      fill="bg-info"
                     />
                   ) : (
                     <span className="block w-14 text-right">{EMPTY_CELL}</span>

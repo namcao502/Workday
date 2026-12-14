@@ -40,7 +40,7 @@ export function DayChart({ days }: DayChartProps): React.JSX.Element | null {
           <span className="flex items-center gap-3 text-xs text-muted">
             {withHours ? (
               <span className="flex items-center gap-1">
-                <span className="size-2.5 rounded-sm bg-accent" aria-hidden="true" />
+                <span className="size-2.5 rounded-sm bg-info" aria-hidden="true" />
                 {t('insights.hoursLegend')}
               </span>
             ) : null}
@@ -71,7 +71,7 @@ export function DayChart({ days }: DayChartProps): React.JSX.Element | null {
                 >
                   {day.hours === null ? null : (
                     <span
-                      className="w-3 rounded-t bg-accent"
+                      className="w-3 rounded-t bg-info"
                       style={{ height: heightOf(day.hours, maxHours) }}
                     />
                   )}
