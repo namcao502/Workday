@@ -105,7 +105,8 @@ export function ScanForm({
           placeholder={t('schedules.optionalTheScriptWritesItsOwn')}
         />
       </HeroTextField>
-      <div className="flex flex-wrap items-center gap-2">
+      {/* The switch, then when: one row held the switch, seven day segments and the time, and wrapped mid-way. */}
+      <div className="flex items-center" data-form-row>
         <Switch
           isSelected={current.enabled}
           onChange={(enabled) => {
@@ -119,6 +120,9 @@ export function ScanForm({
             <Label>{t('schedules.runOnSchedule')}</Label>
           </Switch.Content>
         </Switch>
+      </div>
+      <div className="flex flex-wrap items-center gap-2" data-form-row>
+        <span className="text-sm text-muted">{t('schedules.day')}</span>
         <Segmented
           label={t('schedules.day')}
           value={current.day}
