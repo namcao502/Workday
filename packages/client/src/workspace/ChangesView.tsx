@@ -125,9 +125,9 @@ export function ChangesView({ tabId }: ChangesViewProps): React.JSX.Element {
               defaultOpen
             />
             {/* A group git could not read is an error, not an empty list. */}
-            {data !== undefined &&
-            order.length === 0 &&
-            groups.every((group) => group.error === null) ? (
+            {data === undefined ? null : groups.length === 0 ? (
+              <p className="text-sm text-muted">{t('workspace.noFoldersYet')}</p>
+            ) : order.length === 0 && groups.every((group) => group.error === null) ? (
               <p className="text-sm text-muted">{t('workspace.noChanges')}</p>
             ) : null}
           </div>

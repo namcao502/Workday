@@ -1122,6 +1122,7 @@ export const vi: Messages = {
     newMessages: 'Có tin mới',
     newTerminal: 'Terminal mới',
     noChanges: 'Không có thay đổi',
+    noFoldersYet: 'Tab này chưa có worktree hay thư mục docs',
     noConversationYetSendAMessage: 'Chưa có cuộc trò chuyện. Gửi một tin nhắn để bắt đầu.',
     noEarlierChats: 'Thư mục này chưa có cuộc trò chuyện nào trước đó',
     noOpenTabs: 'Chưa có thẻ nào. Bắt đầu một ticket ở trang Ticket, hoặc mở thư mục bằng nút +',

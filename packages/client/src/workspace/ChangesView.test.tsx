@@ -37,3 +37,10 @@ it('a git failure is not also reported as no changes', async () => {
   expect(await screen.findByText('A git command failed')).toBeInTheDocument()
   expect(screen.queryByText('No changes')).not.toBeInTheDocument()
 })
+
+it('a tab with no worktree or docs folder says so instead of showing nothing', async () => {
+  stubFetch(() => jsonResponse([]))
+  renderWithQuery(<ChangesView tabId="MDP-1" />)
+  expect(await screen.findByText('This tab has no worktree or docs folder yet')).toBeInTheDocument()
+  expect(screen.queryByText('No changes')).not.toBeInTheDocument()
+})

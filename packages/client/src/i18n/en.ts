@@ -1124,6 +1124,7 @@ export const en = {
     newMessages: 'New messages',
     newTerminal: 'New terminal',
     noChanges: 'No changes',
+    noFoldersYet: 'This tab has no worktree or docs folder yet',
     noConversationYetSendAMessage: 'No conversation yet. Send a message to start one.',
     noEarlierChats: 'No earlier chats in this folder',
     noOpenTabs: 'No open tabs. Start a ticket from Tickets, or open a folder with +',

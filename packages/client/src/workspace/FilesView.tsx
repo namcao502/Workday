@@ -170,6 +170,9 @@ export function FilesView({ tabId, request = null }: FilesViewProps): React.JSX.
               }}
               defaultOpen={false}
             />
+            {groups.length === 0 ? (
+              <p className="text-sm text-muted">{t('workspace.noFoldersYet')}</p>
+            ) : null}
           </div>
         }
         right={
