@@ -541,6 +541,28 @@ function onPhone(): void {
   }))
 }
 
+it('a phone with one Claude session puts + in the tab row instead of a session row', async () => {
+  onPhone()
+  window.location.hash = '#/workspace/MDP-1'
+  stubWorkspace(view())
+  renderWithQuery(<WorkspacePage />)
+  const chat = await screen.findByRole('tab', { name: 'Chat' })
+  const pane = within(screen.getByTestId('claude-session-MDP-1').parentElement ?? document.body)
+  const add = pane.getByRole('button', { name: 'New Claude session' })
+  expect(chat.closest('[data-pane-header]')?.contains(add)).toBe(true)
+  expect(pane.queryByRole('group', { name: 'Claude sessions' })).not.toBeInTheDocument()
+})
+
+it('a phone with two Claude sessions keeps the session row to pick one', async () => {
+  onPhone()
+  window.location.hash = '#/workspace/MDP-2'
+  stubWorkspace(view())
+  renderWithQuery(<WorkspacePage />)
+  await screen.findByRole('tab', { name: 'Chat' })
+  const pane = within(screen.getByTestId('claude-session-MDP-2').parentElement ?? document.body)
+  expect(pane.getByRole('group', { name: 'Claude sessions' })).toBeInTheDocument()
+})
+
 it('a phone picks the chat or any left tab from one row, with no pane toggle', async () => {
   onPhone()
   stubWorkspace(view())

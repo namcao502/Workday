@@ -31,13 +31,26 @@ export function ClaudePane({
   onClose,
   onPhonePane,
 }: ClaudePaneProps): React.JSX.Element {
+  // A phone with one session: + joins the tab row, and the lone "Claude" segment, which picks nothing, is left out.
+  const phoneSingle = onPhonePane !== undefined && tab.sessions.length === 1
+  const addButton = (
+    <Button
+      isIconOnly
+      variant="secondary"
+      size="sm"
+      aria-label={t('workspace.newClaudeSession')}
+      onPress={onAdd}
+    >
+      <Plus />
+    </Button>
+  )
   return (
     <div
       className={`h-full min-h-0 min-w-0 flex-1 flex-col rounded-2xl bg-surface p-3 shadow-surface ${active ? 'flex' : 'hidden'}`}
     >
       {/* Only the open tab's pane draws the row; the others stay mounted but hidden. */}
       {onPhonePane === undefined || !active ? null : (
-        <div className="pb-2">
+        <div className="flex flex-wrap items-center gap-1.5 pb-2" data-pane-header>
           <PaneTabs
             tabId={tab.id}
             isTicket={tab.kind === 'ticket'}
@@ -45,62 +58,57 @@ export function ClaudePane({
             withChat
             onPick={onPhonePane}
           />
+          {phoneSingle ? addButton : null}
         </div>
       )}
-      <div
-        className="flex flex-wrap items-center gap-1 pb-2"
-        // A group, not a tablist: it also holds the close, new-session and chat toggle buttons.
-        role="group"
-        aria-label={t('workspace.claudeSessions')}
-      >
-        {/* The sessions as segments of one track, so a second session reads as a choice, not a label. */}
-        <div className={SEGMENT_GROUP_WRAP}>
-          {tab.sessions.map((name, index) => (
-            <div key={name} className={segmentClass(name === selected)}>
-              <button
-                type="button"
-                className="flex items-center gap-1.5 self-stretch"
-                aria-current={name === selected ? 'true' : undefined}
-                onClick={() => {
-                  onSelect(name)
-                }}
-              >
-                {sessionLabel(name)}
-                {waiting.has(name) ? (
-                  <span
-                    className="size-2 flex-none rounded-full bg-danger"
-                    data-testid="session-dot"
-                    aria-hidden="true"
-                  />
-                ) : null}
-              </button>
-              {index === 0 ? null : (
-                <CloseButton
-                  className="-mr-2 size-6 bg-transparent pointer-coarse:size-9 hover:bg-danger hover:text-danger-foreground"
-                  aria-label={t('workspace.close2', { name: sessionLabel(name) })}
-                  onPress={() => {
-                    onClose(name)
-                  }}
-                />
-              )}
-            </div>
-          ))}
-        </div>
-        <Button
-          isIconOnly
-          variant="secondary"
-          size="sm"
-          aria-label={t('workspace.newClaudeSession')}
-          onPress={onAdd}
+      {phoneSingle ? null : (
+        <div
+          className="flex flex-wrap items-center gap-1 pb-2"
+          // A group, not a tablist: it also holds the close, new-session and chat toggle buttons.
+          role="group"
+          aria-label={t('workspace.claudeSessions')}
         >
-          <Plus />
-        </Button>
-        {onPhonePane === undefined ? (
-          <Button className="ml-auto" variant="secondary" size="sm" onPress={toggle.onPress}>
-            {toggle.label}
-          </Button>
-        ) : null}
-      </div>
+          {/* The sessions as segments of one track, so a second session reads as a choice, not a label. */}
+          <div className={SEGMENT_GROUP_WRAP}>
+            {tab.sessions.map((name, index) => (
+              <div key={name} className={segmentClass(name === selected)}>
+                <button
+                  type="button"
+                  className="flex items-center gap-1.5 self-stretch"
+                  aria-current={name === selected ? 'true' : undefined}
+                  onClick={() => {
+                    onSelect(name)
+                  }}
+                >
+                  {sessionLabel(name)}
+                  {waiting.has(name) ? (
+                    <span
+                      className="size-2 flex-none rounded-full bg-danger"
+                      data-testid="session-dot"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </button>
+                {index === 0 ? null : (
+                  <CloseButton
+                    className="-mr-2 size-6 bg-transparent pointer-coarse:size-9 hover:bg-danger hover:text-danger-foreground"
+                    aria-label={t('workspace.close2', { name: sessionLabel(name) })}
+                    onPress={() => {
+                      onClose(name)
+                    }}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+          {addButton}
+          {onPhonePane === undefined ? (
+            <Button className="ml-auto" variant="secondary" size="sm" onPress={toggle.onPress}>
+              {toggle.label}
+            </Button>
+          ) : null}
+        </div>
+      )}
       {tab.sessions.map((name) => (
         <div
           key={name}
