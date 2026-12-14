@@ -520,8 +520,7 @@ it('at midnight into a new week the page follows: it reads the new week and logs
   })
 })
 
-it('a phone says TSC and HRM are not connected in one line, not two banners', async () => {
-  stubMatchMedia(true)
+it('TSC and HRM both missing make one banner, not two, on a PC as on a phone', async () => {
   backend(timesheetView({ tscConnected: false, hrmConnected: false }))
   renderWithQuery(<TimesheetPage />)
   expect(
