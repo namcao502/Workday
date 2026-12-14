@@ -2,7 +2,7 @@ import { ArrowsRotateRight, FaceSmile, ListCheck, PlugConnection } from '@gravit
 import { Button, SearchField, Spinner } from '@heroui/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { parseTicketKey, type BoardAction, type BoardView } from '@workday/core'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { addTicket, boardAction, checkBoard, getBoard, queryKeys } from '../api/client.js'
 import { useAccess } from '../api/useMe.js'
 import { useSettings } from '../api/useSettings.js'
@@ -25,6 +25,7 @@ import { TodoSection } from './TodoSection.js'
 import { TodoView } from './TodoView.js'
 import { useReadyToTest } from './useReadyToTest.js'
 import { useAvailableDot } from './useAvailableDot.js'
+import { useBoardTarget } from './useBoardTarget.js'
 import { useTicketLauncher } from './useTicketLauncher.js'
 import {
   countViews,
@@ -130,6 +131,13 @@ export function BoardPage(): React.JSX.Element {
   const [view, setView] = useState<BoardViewId>('working')
   const [pickedForSearch, setPickedForSearch] = useState<string | null>(null)
   const [addError, setAddError] = useState<string | null>(null)
+  // A notice's tab wins over a search left in the box, which would otherwise pick its own tab.
+  const showView = useCallback((target: BoardViewId) => {
+    setSearch('')
+    setPickedForSearch(null)
+    setView(target)
+  }, [])
+  useBoardTarget(board.data?.rows, showView)
 
   const showBoard = (updated: BoardView): void => {
     queryClient.setQueryData(queryKeys.board, updated)

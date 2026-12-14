@@ -172,10 +172,26 @@ describe('NoticeService', () => {
     expect(pushes[0]?.message).toEqual({
       title: 'Workday',
       body: 'MDP-1 was not found in Jira.',
-      url: '/#/board',
+      url: '/#/tickets',
       tag: 'notice-1',
     })
     expect(pushes[1]?.message.url).toBe('https://example.com/pr/1')
+  })
+
+  it('a board notice opens its tab: Available, or the one holding the ticket', async () => {
+    const { service, pushes } = harness({
+      prefs: { suggestions: { phone: true }, jira: { phone: true } },
+    })
+
+    await service.add(
+      input({ topic: 'suggestions', target: { kind: 'board', key: null, view: 'available' } }),
+    )
+    await service.add(input({ topic: 'jira', target: { kind: 'board', key: 'MDP-7' } }))
+
+    expect(pushes.map((push) => push.message.url)).toEqual([
+      '/#/tickets?view=available',
+      '/#/tickets?key=MDP-7',
+    ])
   })
 
   it('a Claude notice is pushed under its session tag, so the next one replaces it on the phone', async () => {

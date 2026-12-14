@@ -1,7 +1,8 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import type { AppError, BoardRow, BoardView, SettingsView, WorkView } from '@workday/core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { BoardPage } from './BoardPage.js'
+import { navigateToBoard } from '../shell/pages.js'
 import { clearUndo } from '../ui/undo.js'
 import { UndoHost } from '../ui/UndoHost.js'
 import { suggestion, workView } from './workTestSupport.js'
@@ -381,6 +382,27 @@ it('Available to take is its own view between Working and Done, not part of Work
   fireEvent.click(screen.getByRole('radio', { name: /^Available/ }))
   expect(await screen.findByText('Gamma task')).toBeInTheDocument()
   expect(screen.queryByText('Alpha work')).not.toBeInTheDocument()
+})
+
+it('an Available notice opens the Available view', async () => {
+  window.location.hash = '#/tickets?view=available'
+  stubBackend({ board: TWO_VIEWS, work: WITH_SUGGESTIONS })
+  renderWithQuery(<BoardPage />)
+  expect(await screen.findByText('Gamma task')).toBeInTheDocument()
+  expect(screen.getByRole('radio', { name: /^Available/ })).toHaveAttribute('aria-checked', 'true')
+  // The query is gone, so the same notice clicked again works again.
+  expect(window.location.hash).toBe('#/tickets')
+})
+
+it('a notice about a ticket opens the view holding its row, even when the page is already open', async () => {
+  stubBackend({ board: TWO_VIEWS })
+  renderWithQuery(<BoardPage />)
+  await screen.findByText('Alpha work')
+  act(() => {
+    navigateToBoard({ view: null, key: 'MDP-2' })
+  })
+  expect(await screen.findByText('Beta finished')).toBeInTheDocument()
+  expect(screen.getByRole('radio', { name: 'Done (1)' })).toHaveAttribute('aria-checked', 'true')
 })
 
 it('an unseen urgent suggestion puts a dot on Available until the view is opened', async () => {

@@ -135,7 +135,7 @@ describe('SuggestionService', () => {
         topic: 'suggestions',
         tone: 'info',
         event: { type: 'suggestionsUrgent', keys: ['MDP-13'] },
-        target: { kind: 'board', key: null },
+        target: { kind: 'board', key: null, view: 'available' },
         place: 'board',
       },
     ])

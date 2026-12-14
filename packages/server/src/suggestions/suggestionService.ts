@@ -225,7 +225,7 @@ export class SuggestionService {
       topic: 'suggestions',
       tone: 'info',
       event: { type: 'suggestionsUrgent', keys: noticeKeys },
-      target: { kind: 'board', key: null },
+      target: { kind: 'board', key: null, view: 'available' },
       place: 'board',
     }
   }

@@ -45,7 +45,6 @@ export interface NoticeServiceDeps {
   readonly logError: (message: string, error: unknown) => void
 }
 
-const BOARD_URL = '/#/board'
 const MINUTE_MS = 60_000
 
 // The phone cannot open the Workspace, so a workspace notice opens the board there.
@@ -53,7 +52,20 @@ function pushUrl(target: NoticeTarget | null): string {
   if (target?.kind === 'ticketUpdate') {
     return ticketUpdateUrl(target.key)
   }
-  return target !== null && target.kind === 'url' ? target.url : BOARD_URL
+  if (target?.kind === 'board') {
+    return boardUrl(target)
+  }
+  return target !== null && target.kind === 'url' ? target.url : boardUrl(null)
+}
+
+// The tickets page opens the tab in the query: Available, or the one holding the key's row.
+function boardUrl(target: Extract<NoticeTarget, { kind: 'board' }> | null): string {
+  if (target?.view !== undefined) {
+    return `/#/tickets?view=${target.view}`
+  }
+  return target === null || target.key === null
+    ? '/#/tickets'
+    : `/#/tickets?key=${encodeURIComponent(target.key)}`
 }
 
 // The tickets page opens the old / new comparison of the key in the query.
@@ -74,7 +86,7 @@ function localUrl(target: NoticeTarget | null): string {
     case 'timesheet':
       return '/#/timesheet'
     case 'board':
-      return '/#/tickets'
+      return boardUrl(target)
     case 'ticketUpdate':
       return ticketUpdateUrl(target.key)
     case 'workspace':

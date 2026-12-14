@@ -86,7 +86,8 @@ export type NoticeEvent =
 
 export type NoticeTarget =
   | { readonly kind: 'schedules' }
-  | { readonly kind: 'board'; readonly key: string | null }
+  // view: the board tab to show; without it the tab holding the key's row (Working when there is no key).
+  | { readonly kind: 'board'; readonly key: string | null; readonly view?: 'available' }
   | { readonly kind: 'workspace'; readonly tab: string; readonly session: string }
   | { readonly kind: 'url'; readonly url: string }
   | { readonly kind: 'teams'; readonly key: string; readonly conversationId: string }

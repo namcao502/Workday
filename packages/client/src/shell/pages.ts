@@ -64,6 +64,33 @@ export function ticketUpdateFromHash(hash: string): string | null {
   return query === undefined ? null : new URLSearchParams(query).get('update')
 }
 
+export interface BoardTarget {
+  readonly view: 'available' | null
+  readonly key: string | null
+}
+
+// "#/tickets?view=available" / "#/tickets?key=MDP-1" -> the board tab or row a notice points at; null when none.
+export function boardTargetFromHash(hash: string): BoardTarget | null {
+  const query = hash.split('?')[1]
+  if (query === undefined) {
+    return null
+  }
+  const params = new URLSearchParams(query)
+  const view = params.get('view') === 'available' ? 'available' : null
+  const key = params.get('key')
+  return view === null && key === null ? null : { view, key }
+}
+
+export function navigateToBoard(target: BoardTarget): void {
+  const query =
+    target.view !== null
+      ? `?view=${target.view}`
+      : target.key === null
+        ? ''
+        : `?key=${encodeURIComponent(target.key)}`
+  setHash(`#/tickets${query}`)
+}
+
 export function navigateToWorkspace(
   tab: string | null,
   session: string | null = null,

@@ -31,7 +31,10 @@ function isTarget(raw: unknown): raw is NoticeTarget {
   }
   switch (raw['kind']) {
     case 'board':
-      return raw['key'] === null || typeof raw['key'] === 'string'
+      return (
+        (raw['key'] === null || typeof raw['key'] === 'string') &&
+        (raw['view'] === undefined || raw['view'] === 'available')
+      )
     case 'ticketUpdate':
       return typeof raw['key'] === 'string'
     case 'schedules':
