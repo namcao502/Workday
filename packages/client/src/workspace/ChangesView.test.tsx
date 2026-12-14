@@ -28,3 +28,12 @@ it('Refresh rereads the open diff too, not only the list of changed files', asyn
     expect(diffReads()).toBe(2)
   })
 })
+
+it('a git failure is not also reported as no changes', async () => {
+  stubFetch(() =>
+    jsonResponse([{ id: 'wt0', label: 'BE - Backend', files: [], error: { code: 'gitFailed' } }]),
+  )
+  renderWithQuery(<ChangesView tabId="MDP-1" />)
+  expect(await screen.findByText('A git command failed')).toBeInTheDocument()
+  expect(screen.queryByText('No changes')).not.toBeInTheDocument()
+})
