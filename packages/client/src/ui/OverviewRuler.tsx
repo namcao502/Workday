@@ -15,10 +15,12 @@ interface OverviewRulerProps {
 const MIN_MARK_PX = 3
 
 // Monaco-style strip beside the scrollbar: where the changes sit in the whole file, and a click jumps there.
-export function OverviewRuler({ marks, scroller }: OverviewRulerProps): React.JSX.Element {
+export function OverviewRuler({ marks, scroller }: OverviewRulerProps): React.JSX.Element | null {
   const [scrollbar, setScrollbar] = useState(0)
+  const [overflows, setOverflows] = useState(false)
 
-  // Sits just left of the scrollbar, whose width depends on the platform.
+  // Sits just left of the scrollbar, whose width depends on the platform. Measured again with new marks:
+  // a new diff changes the content's height without resizing the pane.
   useLayoutEffect(() => {
     const element = scroller.current
     if (element === null) {
@@ -26,6 +28,7 @@ export function OverviewRuler({ marks, scroller }: OverviewRulerProps): React.JS
     }
     const measure = (): void => {
       setScrollbar(element.offsetWidth - element.clientWidth)
+      setOverflows(element.scrollHeight > element.clientHeight)
     }
     measure()
     if (typeof ResizeObserver === 'undefined') {
@@ -36,7 +39,7 @@ export function OverviewRuler({ marks, scroller }: OverviewRulerProps): React.JS
     return () => {
       observer.disconnect()
     }
-  }, [scroller])
+  }, [scroller, marks])
 
   function jump(mark: OverviewMark): void {
     const element = scroller.current
@@ -45,6 +48,10 @@ export function OverviewRuler({ marks, scroller }: OverviewRulerProps): React.JS
     }
   }
 
+  // Content that fits without scrolling shows every change already; a strip would float in the empty space.
+  if (!overflows) {
+    return null
+  }
   return (
     <div
       className="pointer-events-none absolute bottom-0 top-0 w-1.5"
