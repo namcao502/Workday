@@ -383,6 +383,89 @@ function appendLink(output: string[], open: OpenTags, attributes: string): void 
   open.push('a', isWebLink ? 'a' : null)
 }
 
+const CODE_BLOCK_ITEM_TYPE = 'http://schema.skype.com/CodeBlockEditor'
+// The open-tag name of the <code> a Teams code block writes itself; no real tag has it.
+const TEAMS_CODE = '#teams-code'
+const LANGUAGE_CLASS = /\blanguage-([a-z0-9+#-]+)/i
+const SQL_START =
+  /^\s*(alter|create|drop|select|insert|update|delete|merge|exec|execute|declare|with|if|begin|truncate|set)\b/i
+
+// The block's language: a language-* class on <pre> or its <code>, else SQL when it starts like SQL, else none.
+function codeLanguage(preAttributes: string, inner: string): string | null {
+  const firstTag = tokenizeTags(inner)[0]
+  const codeClass = firstTag?.name === 'code' ? getAttribute(firstTag.attributes, 'class') : null
+  const named = LANGUAGE_CLASS.exec(
+    `${getAttribute(preAttributes, 'class') ?? ''} ${codeClass ?? ''}`,
+  )?.[1]
+  if (named !== undefined) {
+    return named.toLowerCase()
+  }
+  return SQL_START.test(htmlDecode(stripTags(inner))) ? 'sql' : null
+}
+
+/** Code as HTML: escaped text and highlight.js spans only; null leaves the block uncoloured. */
+export type CodeHighlighter = (code: string, language: string) => string | null
+
+export interface BuildBodyOptions {
+  readonly newId?: () => string // names each code block (a GUID in Teams)
+  readonly highlight?: CodeHighlighter
+}
+
+const NO_BREAK_SPACE = String.fromCharCode(0xa0)
+// What a highlighter may write; anything else is not trusted into the message.
+const HIGHLIGHTED_HTML = /^(?:[^<]|<span class="hljs-[a-z0-9_ -]+">|<\/span>)*$/
+
+// The block's text as typed: <br> as a line break, entities decoded, non-breaking spaces plain.
+function blockText(inner: string): string {
+  return htmlDecode(stripTags(inner.replace(/<br\s*\/?>/gi, '\n'))).replaceAll(NO_BREAK_SPACE, ' ')
+}
+
+// A code block in Teams' own shape (label + Copy button): a marker paragraph, then <pre> naming it and its language.
+// Coloured, the block is written whole and true comes back: the caller skips to its </pre>.
+function appendCodeBlock(
+  output: string[],
+  open: OpenTags,
+  attributes: string,
+  inner: string,
+  options: Required<Pick<BuildBodyOptions, 'newId'>> & BuildBodyOptions,
+): boolean {
+  const language = codeLanguage(attributes, inner)
+  if (language === null) {
+    output.push('<pre>')
+    open.push('pre', 'pre')
+    return false
+  }
+  const id = `codeBlockEditor-${escapeHtml(options.newId())}`
+  output.push(
+    `<p itemtype="${CODE_BLOCK_ITEM_TYPE}" id="${id}">&nbsp;</p><pre class="language-${language}" itemid="${id}"><code>`,
+  )
+  const coloured = options.highlight?.(blockText(inner), language) ?? null
+  if (coloured !== null && HIGHLIGHTED_HTML.test(coloured)) {
+    output.push(`${coloured}</code></pre>`)
+    return true
+  }
+  open.push('pre', 'pre')
+  // Teams' block holds one <code>, written here; a <code> inside it writes nothing more.
+  open.push(TEAMS_CODE, 'code')
+  return false
+}
+
+function isCodeBlockMarker(attributes: string): boolean {
+  return (
+    (getAttribute(attributes, 'itemtype') ?? '').toLowerCase() ===
+    CODE_BLOCK_ITEM_TYPE.toLowerCase()
+  )
+}
+
+/** Ids for code blocks when the caller gives none: unique within the message, the same each run. */
+function sequentialIds(): () => string {
+  let next = 0
+  return () => {
+    next++
+    return `00000000-0000-4000-8000-${String(next).padStart(12, '0')}`
+  }
+}
+
 function appendText(output: string[], open: OpenTags, raw: string): void {
   const text = escapeHtml(htmlDecode(raw))
   output.push(open.has('pre') ? text.replaceAll('\u00a0', '&nbsp;') : text)
@@ -393,7 +476,9 @@ function appendText(output: string[], open: OpenTags, raw: string): void {
 export function buildBody(
   draft: TeamsDraft,
   uploaded: readonly string[] = [],
+  options: BuildBodyOptions = {},
 ): TeamsMessageBody | null {
+  const blockOptions = { ...options, newId: options.newId ?? sequentialIds() }
   const { html, mentions } = draft
   const lower = html.toLowerCase()
   const output: string[] = []
@@ -434,6 +519,17 @@ export function buildBody(
     } else if (name === 'div') {
       output.push('<p>')
       open.push('div', 'p')
+    } else if (name === 'p' && isCodeBlockMarker(attributes)) {
+      // An edited message's old marker: its block gets a new one below.
+      cursor = indexAfterClosingTag(html, lower, cursor, 'p')
+    } else if ((name === 'pre' && open.has('pre')) || (name === 'code' && open.has(TEAMS_CODE))) {
+      open.push(name, null)
+    } else if (name === 'pre') {
+      const end = lower.indexOf('</pre', cursor)
+      const inner = html.slice(cursor, end === -1 ? undefined : end)
+      if (appendCodeBlock(output, open, attributes, inner, blockOptions)) {
+        cursor = indexAfterClosingTag(html, lower, cursor, 'pre')
+      }
     } else if (KEPT_TAGS.has(name)) {
       output.push(`<${name}>`)
       open.push(name, name)

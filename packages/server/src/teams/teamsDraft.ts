@@ -68,6 +68,8 @@ export function draftHtml(markdown: string): string {
   const html = marked
     .parse(markdown, { async: false, breaks: true })
     .replace(/>\s*\n\s*</g, '><')
+    // marked ends a code block with a newline, which Teams shows as an empty last line.
+    .replace(/\n+<\/code><\/pre>/g, '</code></pre>')
     .trim()
   // A blank line between blocks becomes the empty paragraph Teams itself writes for one; without it they touch.
   const spaced = html.replace(

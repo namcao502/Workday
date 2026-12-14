@@ -161,6 +161,78 @@ describe('buildBody', () => {
   it('writes a non-breaking space as an entity only inside a pre', () => {
     expect(build(`<pre>a${NBSP}b</pre><p>c&nbsp;d</p>`)).toBe(`<pre>a&nbsp;b</pre><p>c${NBSP}d</p>`)
   })
+
+  describe('a code block in Teams shape (language label, Copy button)', () => {
+    const marker = (id: string): string =>
+      `<p itemtype="http://schema.skype.com/CodeBlockEditor" id="codeBlockEditor-${id}">&nbsp;</p>`
+
+    it('names the language of a SQL block and gives it one <code>', () => {
+      const body = buildBody(
+        { html: '<p>a</p><pre><code>ALTER TABLE dbo.T ADD X BIT;</code></pre>', mentions: [] },
+        [],
+        { newId: () => 'g1' },
+      )
+      expect(body?.html).toBe(
+        `<p>a</p>${marker('g1')}<pre class="language-sql" itemid="codeBlockEditor-g1"><code>ALTER TABLE dbo.T ADD X BIT;</code></pre>`,
+      )
+    })
+
+    it('takes a language-* class from the block, and gives each block its own id', () => {
+      const ids = ['g1', 'g2']
+      const body = buildBody(
+        {
+          html: '<pre class="language-csharp">var x = 1;</pre><pre><code class="language-json">{}</code></pre>',
+          mentions: [],
+        },
+        [],
+        { newId: () => ids.shift() ?? '' },
+      )
+      expect(body?.html).toBe(
+        `${marker('g1')}<pre class="language-csharp" itemid="codeBlockEditor-g1"><code>var x = 1;</code></pre>` +
+          `${marker('g2')}<pre class="language-json" itemid="codeBlockEditor-g2"><code>{}</code></pre>`,
+      )
+    })
+
+    it('drops the old marker of an edited block, so edits add no blank line', () => {
+      const html = `${marker('old')}<pre class="language-sql" itemid="codeBlockEditor-old"><code>SELECT 1</code></pre>`
+      expect(buildBody({ html, mentions: [] }, [], { newId: () => 'new' })?.html).toBe(
+        `${marker('new')}<pre class="language-sql" itemid="codeBlockEditor-new"><code>SELECT 1</code></pre>`,
+      )
+    })
+
+    it('leaves a block with no known language as a plain <pre>', () => {
+      expect(build('<pre><code>npm test</code></pre>')).toBe('<pre><code>npm test</code></pre>')
+    })
+
+    it('colours the block with the highlighter, given its text with line breaks', () => {
+      const seen: string[] = []
+      const body = buildBody(
+        { html: '<pre>SELECT a &lt; 1<br>GO</pre><p>x</p>', mentions: [] },
+        [],
+        {
+          newId: () => 'g1',
+          highlight: (code, language) => {
+            seen.push(`${language}:${code}`)
+            return '<span class="hljs-keyword">SELECT</span> a &lt; 1\nGO'
+          },
+        },
+      )
+      expect(seen).toEqual(['sql:SELECT a < 1\nGO'])
+      expect(body?.html).toBe(
+        `${marker('g1')}<pre class="language-sql" itemid="codeBlockEditor-g1"><code><span class="hljs-keyword">SELECT</span> a &lt; 1\nGO</code></pre><p>x</p>`,
+      )
+    })
+
+    it('ignores a highlighter that writes anything but hljs spans', () => {
+      const body = buildBody({ html: '<pre>SELECT 1</pre>', mentions: [] }, [], {
+        newId: () => 'g1',
+        highlight: () => '<img src=x onerror=alert(1)>',
+      })
+      expect(body?.html).toBe(
+        `${marker('g1')}<pre class="language-sql" itemid="codeBlockEditor-g1"><code>SELECT 1</code></pre>`,
+      )
+    })
+  })
 })
 
 describe('isEmptyHtml', () => {

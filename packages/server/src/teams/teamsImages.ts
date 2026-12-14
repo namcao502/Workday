@@ -1,4 +1,5 @@
 // The images of a draft: checked here (the browser is not trusted), then uploaded before the message is built.
+import { randomUUID } from 'node:crypto'
 import {
   buildBody,
   filesJson,
@@ -16,6 +17,7 @@ import {
   type TeamsUploadedFile,
 } from '@workday/core'
 import type { TeamsGateway } from './teamsChatClient.js'
+import { highlightCode } from './codeHighlight.js'
 
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
 const MAX_FILE_NAME_LENGTH = 100
@@ -137,7 +139,8 @@ export async function bodyWithImages(
   for (const file of files) {
     sent.push(await chat.uploadFile(file, channel ?? null))
   }
-  const body = buildBody(draft, uploaded) ?? EMPTY_BODY
+  const body =
+    buildBody(draft, uploaded, { newId: randomUUID, highlight: highlightCode }) ?? EMPTY_BODY
   return {
     kind: 'body',
     body: sent.length === 0 ? body : { ...body, filesJson: filesJson(sent) },
