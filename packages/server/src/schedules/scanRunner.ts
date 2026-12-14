@@ -243,7 +243,8 @@ export class ScanRunner {
       try {
         child = this.deps.spawn(config.command, config.args, {
           cwd: scriptFolder(config.args),
-          env: sessionEnvironment(this.deps.environment),
+          // WORKDAY_SCAN: the app tells a bad run itself, so the script shows no toast of its own.
+          env: { ...sessionEnvironment(this.deps.environment), WORKDAY_SCAN: '1' },
         })
       } catch (error: unknown) {
         write(`Could not start: ${String(error)}\n`)

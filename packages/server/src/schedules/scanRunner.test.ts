@@ -132,6 +132,7 @@ describe('ScanRunner', () => {
     expect(env['PATH']).toBe('p')
     expect(env['CLAUDE_CODE_SSE_PORT']).toBeUndefined()
     expect(env['ANTHROPIC_API_KEY']).toBeUndefined()
+    expect(env['WORKDAY_SCAN']).toBe('1')
     processes[0]?.end(0)
     await runner.idle()
   })
