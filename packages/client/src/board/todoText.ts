@@ -42,6 +42,12 @@ export interface TodoTextContext {
   readonly repoLabels: Readonly<Record<string, string>>
   readonly language: Language
   readonly timeZone?: string | undefined // the message time; UTC when unknown
+  readonly summaryInHeader?: boolean // the group header shows the ticket's summary: the detail leaves it out
+}
+
+// "summary - rest", or the one that is not empty.
+function joinDetail(summary: string, rest: string): string {
+  return [summary, rest].filter((part) => part !== '').join(' - ')
 }
 
 // An open PR's blockers and the reviewer's ask, worst first (the words of TodoText.cs, PrBlocked).
@@ -101,7 +107,7 @@ function plural(count: number, one: string, many: string): string {
 export function todoText(item: TodoItem, context: TodoTextContext): TodoTextParts {
   const ticket =
     'ticketKey' in item && item.ticketKey !== null ? context.ticketOf(item.ticketKey) : undefined
-  const summary = ticket?.summary ?? ''
+  const summary = context.summaryInHeader === true ? '' : (ticket?.summary ?? '')
   switch (item.kind) {
     case 'claudeWaiting':
       return {
@@ -117,14 +123,14 @@ export function todoText(item: TodoItem, context: TodoTextContext): TodoTextPart
       )
       return {
         title: `${item.item.title}: ${item.item.senderName}`,
-        detail: summary === '' ? sent : `${summary} - ${sent}`,
+        detail: joinDetail(summary, sent),
         tone: item.item.mentionsMe ? 'danger' : 'accent',
       }
     }
     case 'readyToTest':
       return {
         title: deployTitle(item.deploy),
-        detail: ticket === undefined ? '' : `${summary} - Jira: ${ticket.status ?? ''}`,
+        detail: ticket === undefined ? '' : joinDetail(summary, `Jira: ${ticket.status ?? ''}`),
         tone: item.deploy?.state === 'failed' ? 'danger' : 'ready',
       }
     case 'prReview': {

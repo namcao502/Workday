@@ -62,6 +62,11 @@ interface GroupHeaderProps {
   readonly rows: readonly BoardRow[]
 }
 
+// GroupHeader shows the summary when the ticket is on the board, so its rows need not repeat it.
+function hasHeaderSummary(ticketKey: string | null, rows: readonly BoardRow[]): boolean {
+  return ticketKey !== null && rows.some((row) => row.ticket.key === ticketKey)
+}
+
 function GroupHeader({ ticketKey, rows }: GroupHeaderProps): React.JSX.Element | null {
   if (ticketKey === null) {
     return null
@@ -76,7 +81,7 @@ function GroupHeader({ ticketKey, rows }: GroupHeaderProps): React.JSX.Element |
       ) : (
         <KeyPill ticketKey={ticketKey} url={row.url} />
       )}
-      <span className="text-xs font-medium text-muted uppercase [overflow-wrap:anywhere]">
+      <span className="text-sm font-medium [overflow-wrap:anywhere]">
         {row?.ticket.summary ?? ''}
       </span>
     </div>
@@ -304,7 +309,13 @@ export function TodoView({
           <GroupHeader ticketKey={group.ticketKey} rows={rows} />
           <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
             {group.items.map((item, itemIndex) => {
-              const text = todoText(item, { ticketOf, repoLabels, language, timeZone })
+              const text = todoText(item, {
+                ticketOf,
+                repoLabels,
+                language,
+                timeZone,
+                summaryInHeader: hasHeaderSummary(group.ticketKey, rows),
+              })
               return (
                 <TodoRow
                   key={`${item.kind}-${String(itemIndex)}`}
