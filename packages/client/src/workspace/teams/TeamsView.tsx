@@ -287,7 +287,15 @@ export function TeamsView({
       ) : null}
       {view.state === 'notPosted' ? (
         <div className="flex min-h-0 flex-1 flex-col py-2" data-testid="teams-compose-slot">
-          <TeamsPostCard ticket={ticket} view={view} label={label} locked={writing} send={send} />
+          {/* Keyed by channel: the Database Review channel has its own draft, and text typed for one stays there. */}
+          <TeamsPostCard
+            key={view.channelId}
+            ticket={ticket}
+            view={view}
+            label={label}
+            locked={writing}
+            send={send}
+          />
         </div>
       ) : null}
     </div>

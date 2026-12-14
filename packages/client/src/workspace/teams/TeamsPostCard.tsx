@@ -53,7 +53,7 @@ export function TeamsPostCard({
     setWarned(false)
     setVersion((current) => current + 1)
     try {
-      const fresh = await getTeamsDraft(ticket)
+      const fresh = await getTeamsDraft(ticket, view.channelId)
       setFrozen(null)
       queryClient.setQueriesData<TeamsReadView>({ queryKey: ['teams', ticket] }, (old) =>
         old !== undefined && old.state === 'notPosted' ? { ...old, draft: fresh } : old,

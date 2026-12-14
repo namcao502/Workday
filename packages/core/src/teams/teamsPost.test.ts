@@ -79,6 +79,10 @@ describe('postedKey', () => {
   it('is the ticket key', () => {
     expect(postedKey('MDP-1')).toBe('MDP-1')
   })
+
+  it('marks a Database Review post apart, as the WPF app does', () => {
+    expect(postedKey('MDP-1', true)).toBe('MDP-1|db-review')
+  })
 })
 
 describe('splitSubject', () => {

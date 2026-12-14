@@ -132,7 +132,7 @@ export function withGreeting(
   return lines.join(lineBreak)
 }
 
-/** The key the post is remembered under once posted. */
-export function postedKey(ticketKey: string): string {
-  return ticketKey
+/** The key the post is remembered under once posted; a Database Review post has its own, as in the WPF app. */
+export function postedKey(ticketKey: string, isDbReview = false): string {
+  return isDbReview ? `${ticketKey}|db-review` : ticketKey
 }

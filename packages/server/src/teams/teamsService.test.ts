@@ -1,6 +1,10 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import type { TeamsConversationView } from '@workday/core'
 import { describe, expect, it } from 'vitest'
 import { ME, NOON, pageOf, teamsMessage, threadOf } from '../testing/fakeTeams.js'
+import { EMPTY_TEAMS_STATE } from './teamsStore.js'
 import { indexedOwnPost, serviceRig } from '../testing/teamsServiceRig.js'
 
 function threadIn(view: TeamsConversationView): { conversationId: string; rootId: string } | null {
@@ -118,6 +122,76 @@ describe('TeamsService.read', () => {
 
     expect(draft.subject).toBe('MDP-1 Summary of MDP-1')
     expect(teams.pageCalls).toHaveLength(0)
+  })
+
+  describe('the Database Review channel', () => {
+    const LEAD = {
+      mri: '8:orgid:00000000-0000-0000-0000-00000000000a',
+      displayName: 'Minh Dinh (Lead)',
+    }
+
+    // Watches c1 (posts) and c2 (Database Review); the dev repo holds MDP-1's db-review.md and teams-post.md.
+    function dbReviewRig(): ReturnType<typeof serviceRig> {
+      const rig = serviceRig(['c1', 'c2'], {}, { ...EMPTY_TEAMS_STATE, people: [LEAD] })
+      const repo = mkdtempSync(join(tmpdir(), 'teams-db-review-'))
+      mkdirSync(join(repo, 'docs', 'MDP-1', 'plan'), { recursive: true })
+      mkdirSync(join(repo, 'docs', 'MDP-1', 'ship'), { recursive: true })
+      writeFileSync(
+        join(repo, 'docs', 'MDP-1', 'plan', 'db-review.md'),
+        'MDP-1: Add a column\n\ne thêm cột **IsNike**\n\n```sql\nALTER TABLE dbo.MergeBin ADD IsNike BIT NULL;\n```\n',
+      )
+      writeFileSync(join(repo, 'docs', 'MDP-1', 'ship', 'teams-post.md'), 'MDP-1 Shipped\n\ndone\n')
+      rig.service.configure({
+        chat: rig.teams,
+        config: {
+          watchedChannels: ['team > c1', 'team > c2'],
+          postLeadName: 'Minh Dinh',
+          postGreeting: 'a {lead}, dạ ',
+          dbReviewChannel: { teamName: 'Team', channelName: 'C2' },
+        },
+        devRepoPath: repo,
+        repoLabels: {},
+        timeZone: 'Asia/Ho_Chi_Minh',
+      })
+      return rig
+    }
+
+    it('drafts db-review.md there, greeting the tagged lead, and the ticket post elsewhere', async () => {
+      const { service } = dbReviewRig()
+
+      const review = await service.read('MDP-1', 'c2')
+      const post = await service.read('MDP-1', 'c1')
+
+      const draft = review.state === 'notPosted' ? review.draft : null
+      expect(draft?.subject).toBe('MDP-1: Add a column')
+      expect(draft?.body.startsWith('a Minh Dinh (Lead), dạ e thêm cột **IsNike**')).toBe(true)
+      expect(draft?.bodyHtml).toContain('ALTER TABLE dbo.MergeBin ADD IsNike BIT NULL;')
+      expect(draft?.lead).toEqual(LEAD)
+      expect(post.state === 'notPosted' && post.draft.subject).toBe('MDP-1 Shipped')
+    })
+
+    it('draft() with the channel reloads the same db-review draft', async () => {
+      const { service } = dbReviewRig()
+
+      const draft = await service.draft('MDP-1', 'c2')
+
+      expect(draft.subject).toBe('MDP-1: Add a column')
+    })
+
+    it('posting the schema change does not mark the ticket post as posted', async () => {
+      const { service } = dbReviewRig()
+
+      const sent = await service.write.post('MDP-1', {
+        channelId: 'c2',
+        subject: 'MDP-1: Add a column',
+        draft: { html: '<p>x</p>', mentions: [] },
+        confirm: false,
+      })
+      const post = await service.read('MDP-1', 'c1')
+
+      expect(sent !== 'invalid' && sent.ok).toBe(true)
+      expect(post.state === 'notPosted' && post.posted).toBe(false)
+    })
   })
 
   it('opens the first ticket chat when no post exists', async () => {

@@ -17,6 +17,8 @@ import { worktreePathOf } from '../workspace/ticketWorktrees.js'
 
 // ship/ first; the root is where teams-post wrote it before the docs moved into subfolders.
 const DRAFT_FILES = [join('ship', 'teams-post.md'), 'teams-post.md']
+// The schema change plan-write writes for the Database Review channel; the root again before the move.
+const DB_REVIEW_FILES = [join('plan', 'db-review.md'), 'db-review.md']
 
 export interface PostDraft {
   readonly subject: string
@@ -38,13 +40,14 @@ export interface DraftSources {
 async function readDraftFile(
   devRepoPath: string | null,
   ticketKey: string,
+  files: readonly string[],
 ): Promise<string | null> {
   if (devRepoPath === null) {
     return null
   }
   const roots = [devRepoPath, worktreePathOf(devRepoPath, ticketKey)]
   for (const root of roots) {
-    for (const file of DRAFT_FILES) {
+    for (const file of files) {
       try {
         const text = await readFile(join(root, 'docs', ticketKey, file), 'utf8')
         if (text.trim() !== '') {
@@ -74,12 +77,18 @@ export function draftHtml(markdown: string): string {
   return safeHtml(spaced, false)
 }
 
-export async function loadPostDraft(ticketKey: string, sources: DraftSources): Promise<PostDraft> {
+/** The ticket's post, or with isDbReview its Database Review post (db-review.md, no PRs); both open with the greeting. */
+export async function loadPostDraft(
+  ticketKey: string,
+  sources: DraftSources,
+  isDbReview = false,
+): Promise<PostDraft> {
+  const files = isDbReview ? DB_REVIEW_FILES : DRAFT_FILES
   const draft =
-    (await readDraftFile(sources.devRepoPath, ticketKey)) ??
+    (await readDraftFile(sources.devRepoPath, ticketKey, files)) ??
     buildPostDraft(
       { key: ticketKey, summary: sources.summary ?? '' },
-      sources.prs,
+      isDbReview ? [] : sources.prs,
       sources.repoLabels,
     )
   const lead = resolvePostLead(sources.people, sources.config.postLeadName)

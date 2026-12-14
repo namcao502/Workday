@@ -89,17 +89,19 @@ export class TeamsWrites {
         return 'invalid'
       }
       const { body } = outcome
+      const isDbReview = this.lookup.isDbReview(channel)
       const place = `${ticketKey}|post`
       const content = `${subject}\n${body.html}`
       const warned =
-        this.lookup.postedAt(ticketKey) !== null || this.uncertain.get(place) === content
+        this.lookup.postedAt(ticketKey, isDbReview) !== null ||
+        this.uncertain.get(place) === content
       if (warned && !request.confirm) {
         return UNCERTAIN
       }
       const id = await this.send(place, content, () =>
         chat.postMessage(request.channelId, subject, body),
       )
-      await this.recordPost(ticketKey, request.channelId, id)
+      await this.recordPost(ticketKey, request.channelId, id, isDbReview)
       return { ok: true, id }
     })
   }
@@ -202,9 +204,14 @@ export class TeamsWrites {
   }
 
   // The post is out: a failed save is logged, never reported as a failed post.
-  private async recordPost(ticketKey: string, channelId: string, rootId: string): Promise<void> {
+  private async recordPost(
+    ticketKey: string,
+    channelId: string,
+    rootId: string,
+    isDbReview: boolean,
+  ): Promise<void> {
     try {
-      await this.lookup.recordPost(ticketKey)
+      await this.lookup.recordPost(ticketKey, isDbReview)
       const post = { rootId, sentAt: this.lookup.now().toISOString(), mine: true }
       await this.lookup.posts.update(channelId, (index) => ({
         ...index,

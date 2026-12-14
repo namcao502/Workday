@@ -52,6 +52,24 @@ it('post card warns first when the ticket was posted', async () => {
   })
 })
 
+it('reloads the draft of the shown channel', async () => {
+  const fetchMock = stubFetch(() =>
+    jsonResponse({ subject: 'MDP-1: Add a column', body: '', bodyHtml: '', lead: null }),
+  )
+  const send: SendAction = async (action) => outcomeOf(await action())
+  renderWithQuery(
+    <TeamsPostCard ticket="MDP-1" view={view(false)} label="New post" locked={false} send={send} />,
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: 'Reload draft' }))
+
+  await waitFor(() => {
+    expect(fetchMock.mock.calls.some(([url]) => url === '/api/teams/MDP-1/draft?channel=ch1')).toBe(
+      true,
+    )
+  })
+})
+
 it('the post editor grows into the free height instead of a fixed box', () => {
   const send: SendAction = async (action) => outcomeOf(await action())
   renderWithQuery(

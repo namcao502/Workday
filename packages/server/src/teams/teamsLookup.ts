@@ -3,12 +3,14 @@ import {
   findTicketChats,
   fullSizeImageUrl,
   isAmsImageUrl,
+  isDbReviewChannel,
   MAX_PEOPLE,
   parseWatchList,
   people,
   postedKey,
   TeamsSignedOut,
   watched,
+  type DbReviewChannel,
   type TeamsChannel,
   type TeamsGroupChat,
   type TeamsMessage,
@@ -51,6 +53,7 @@ export class TeamsLookup {
   readonly now: () => Date
   private chatClient: TeamsGateway | null = null
   private watchedChannels: readonly string[] = []
+  private dbReviewChannel: DbReviewChannel | null = null
   private state: TeamsState
   private stateWrites: Promise<unknown> = Promise.resolve()
   private channelCache: Cached<readonly TeamsChannel[]> | null = null
@@ -82,12 +85,17 @@ export class TeamsLookup {
   }
 
   // A new client or watch list starts the channel and chat lists over; returns whether it changed.
-  configure(chat: TeamsGateway | null, watchedChannels: readonly string[]): boolean {
+  configure(
+    chat: TeamsGateway | null,
+    watchedChannels: readonly string[],
+    dbReviewChannel: DbReviewChannel | null = null,
+  ): boolean {
     const changed =
       chat !== this.chatClient ||
       JSON.stringify(watchedChannels) !== JSON.stringify(this.watchedChannels)
     this.chatClient = chat
     this.watchedChannels = watchedChannels
+    this.dbReviewChannel = dbReviewChannel
     if (changed) {
       this.channelCache = null
       this.chatCache = null
@@ -107,6 +115,11 @@ export class TeamsLookup {
     }
     this.channelCache = { value: found, at: now }
     return found
+  }
+
+  /** The watched channel behind the id is the configured Database Review channel. */
+  isDbReview(channel: TeamsChannel | undefined): boolean {
+    return channel !== undefined && isDbReviewChannel(channel, this.dbReviewChannel)
   }
 
   // The ticket's chats; a failed refresh keeps the old list and its time, a list never read gives none.
@@ -190,22 +203,23 @@ export class TeamsLookup {
     })
   }
 
-  postedAt(ticketKey: string): string | null {
-    const key = postedKey(ticketKey)
+  postedAt(ticketKey: string, isDbReview = false): string | null {
+    const key = postedKey(ticketKey, isDbReview)
     const at = this.postedThisRun.get(key) ?? this.state.postedAt[key]
     const isKept = at !== undefined && this.now().getTime() - Date.parse(at) < POSTED_KEEP_MS
     return isKept ? at : null
   }
 
   // In memory first, so a failed save still blocks a second post; marks older than 180 days are dropped.
-  recordPost(ticketKey: string): Promise<void> {
+  recordPost(ticketKey: string, isDbReview = false): Promise<void> {
     const now = this.now()
-    this.postedThisRun.set(postedKey(ticketKey), now.toISOString())
+    const key = postedKey(ticketKey, isDbReview)
+    this.postedThisRun.set(key, now.toISOString())
     return this.changeState((state) => {
       const kept = Object.entries(state.postedAt).filter(
         ([, at]) => now.getTime() - Date.parse(at) < POSTED_KEEP_MS,
       )
-      const postedAt = { ...Object.fromEntries(kept), [postedKey(ticketKey)]: now.toISOString() }
+      const postedAt = { ...Object.fromEntries(kept), [key]: now.toISOString() }
       return { ...state, postedAt }
     })
   }

@@ -167,7 +167,11 @@ export class TeamsService {
   // True when the client or the watch list changed.
   configure(settings: TeamsSettings): boolean {
     this.settings = settings
-    const changed = this.lookup.configure(settings.chat, settings.config.watchedChannels)
+    const changed = this.lookup.configure(
+      settings.chat,
+      settings.config.watchedChannels,
+      settings.config.dbReviewChannel,
+    )
     if (changed) {
       this.signedIn = null
     }
@@ -312,7 +316,9 @@ export class TeamsService {
     if (onlyChannel === null && firstChat !== undefined) {
       return this.readChat(chat, ticketKey, firstChat.id, channels, chats, myId)
     }
-    return this.notPosted(ticketKey, options, onlyChannel ?? lookup[0] ?? '')
+    const channelId = onlyChannel ?? lookup[0] ?? ''
+    const isDbReview = this.lookup.isDbReview(channels.find((tc) => tc.id === channelId))
+    return this.notPosted(ticketKey, options, channelId, isDbReview)
   }
 
   private async readChat(
@@ -344,27 +350,41 @@ export class TeamsService {
     return this.threadView(options, chatId, thread, myId)
   }
 
-  // Rebuilds only the post draft from the ticket, PRs and the dev-repo file. No Teams call, so a reload of
-  // the draft needs no channel scan (the slow part of a full read).
-  async draft(ticketKey: string): Promise<PostDraft> {
+  // Rebuilds only the post draft from the ticket, PRs and the dev-repo file. Only the cached channel list is read
+  // to tell the Database Review channel, so a reload of the draft needs no channel scan (the slow part of a read).
+  async draft(ticketKey: string, channelId: string | null = null): Promise<PostDraft> {
+    const { chat } = this.settings
+    const channels = chat === null || channelId === null ? [] : await this.lookup.channels(chat)
+    return this.buildDraft(
+      ticketKey,
+      this.lookup.isDbReview(channels.find((tc) => tc.id === channelId)),
+    )
+  }
+
+  private buildDraft(ticketKey: string, isDbReview: boolean): Promise<PostDraft> {
     const { config, devRepoPath, repoLabels } = this.settings
-    return loadPostDraft(ticketKey, {
-      devRepoPath,
-      summary: ticketSummary(this.deps.board.snapshot(), ticketKey),
-      prs: latestPrs(ticketKey, this.deps.prs.state().tracking, repoLabels),
-      repoLabels,
-      config,
-      people: this.lookup.known,
-    })
+    return loadPostDraft(
+      ticketKey,
+      {
+        devRepoPath,
+        summary: ticketSummary(this.deps.board.snapshot(), ticketKey),
+        prs: latestPrs(ticketKey, this.deps.prs.state().tracking, repoLabels),
+        repoLabels,
+        config,
+        people: this.lookup.known,
+      },
+      isDbReview,
+    )
   }
 
   private async notPosted(
     ticketKey: string,
     options: readonly TeamsOption[],
     channelId: string,
+    isDbReview: boolean,
   ): Promise<TeamsConversationView> {
-    const draft = await this.draft(ticketKey)
-    const posted = this.lookup.postedAt(ticketKey) !== null
+    const draft = await this.buildDraft(ticketKey, isDbReview)
+    const posted = this.lookup.postedAt(ticketKey, isDbReview) !== null
     return { state: 'notPosted', options, channelId, draft, posted, people: this.lookup.known }
   }
 

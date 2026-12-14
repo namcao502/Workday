@@ -27,9 +27,9 @@ export async function getTeams(ticket: string, conversation: string): Promise<Te
 
 type NotPostedDraft = Extract<TeamsReadView, { state: 'notPosted' }>['draft']
 
-// Rebuilds just the post draft (no channel scan), for the Reload draft button.
-export async function getTeamsDraft(ticket: string): Promise<NotPostedDraft> {
-  const path = `/api/teams/${encodeURIComponent(ticket)}/draft`
+// Rebuilds just the post draft of the channel (no channel scan), for the Reload draft button.
+export async function getTeamsDraft(ticket: string, channelId: string): Promise<NotPostedDraft> {
+  const path = `/api/teams/${encodeURIComponent(ticket)}/draft?channel=${encodeURIComponent(channelId)}`
   const raw = await send('GET', path)
   if (!raw.ok || !isRecord(raw.body) || typeof raw.body['subject'] !== 'string') {
     throw new ApiError(raw.status, path)
