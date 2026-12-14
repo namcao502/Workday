@@ -22,4 +22,9 @@ describe('EmptyState', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open Settings' }))
     expect(onPress).toHaveBeenCalledOnce()
   })
+
+  it('keeps one centered width, so a full-width page and a narrow one show the same card', () => {
+    const { container } = render(<EmptyState icon={<svg />} message="Nothing here" />)
+    expect(container.firstElementChild).toHaveClass('mx-auto', 'w-full', 'max-w-xl')
+  })
 })
