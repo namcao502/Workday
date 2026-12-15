@@ -136,12 +136,10 @@ describe('AgentSession', () => {
     session.send('review the plan')
     expect(session.state.background).toEqual([])
     // The main turn hands the review to a background subagent and ends; the subagent keeps running.
-    agent
-      .last()
-      .emit({
-        type: 'backgroundTasks',
-        tasks: [{ id: 'task-1', description: 'Independent plan review: plan.md' }],
-      })
+    agent.last().emit({
+      type: 'backgroundTasks',
+      tasks: [{ id: 'task-1', description: 'Independent plan review: plan.md' }],
+    })
     agent.last().emit({ type: 'turnEnded', ok: true })
     expect(session.state).toMatchObject({
       working: false,
@@ -327,17 +325,11 @@ describe('AgentSession', () => {
     expect(session.state.mode).toBe('plan')
   })
 
-  it('a quiet prompt in bypass mode runs in default mode, and the turn end puts bypass back', async () => {
+  it('a quiet prompt (a Teams analysis) runs at once in the mode the session is in, with no switch', () => {
     const { session, agent } = build({ mode: () => 'bypassPermissions' })
     session.send('analyze the thread', [], true)
-    expect(agent.last().sent).toEqual([])
-    await settle()
-    expect(agent.last().modes).toEqual(['default'])
     expect(agent.last().sent).toEqual(['analyze the thread'])
-    expect(session.state.mode).toBe('default')
-    agent.last().emit({ type: 'turnEnded', ok: true })
-    await settle()
-    expect(agent.last().modes).toEqual(['default', 'bypassPermissions'])
+    expect(agent.last().modes).toEqual([])
     expect(session.state.mode).toBe('bypassPermissions')
   })
 
@@ -347,50 +339,4 @@ describe('AgentSession', () => {
     expect(agent.last().sent).toEqual(['fix the bug'])
     expect(agent.last().modes).toEqual([])
   })
-
-  it('a mode the user picks during a guarded turn is kept when the turn ends', async () => {
-    const { session, agent } = build({ mode: () => 'bypassPermissions' })
-    session.send('analyze the thread', [], true)
-    await settle()
-    await session.setMode('plan')
-    agent.last().emit({ type: 'turnEnded', ok: true })
-    await settle()
-    expect(agent.last().modes).toEqual(['default', 'plan'])
-    expect(session.state.mode).toBe('plan')
-  })
-
-  it('a quiet prompt whose mode switch fails is never sent and ends the turn', async () => {
-    const { session, agent } = build({ mode: () => 'bypassPermissions' })
-    session.send('start')
-    agent.last().emit({ type: 'turnEnded', ok: true })
-    agent.last().failSetMode = true
-    session.send('analyze the thread', [], true)
-    await settle()
-    expect(agent.last().sent).toEqual(['start'])
-    expect(session.state.working).toBe(false)
-  })
-
-  it('a guarded analysis turn decides its tool calls itself: reads run, writes are refused, nobody is asked', async () => {
-    const { session, agent } = build({ mode: () => 'bypassPermissions' })
-    session.send('analyze the thread', [], true)
-    await settle()
-    const read = agent.last().toolCall('Bash', { command: 'git log -5' })
-    const push = agent.last().toolCall('Bash', { command: 'git push' })
-    await expect(read.decision).resolves.toEqual({ kind: 'allow' })
-    await expect(push.decision).resolves.toMatchObject({ kind: 'deny' })
-    expect(session.state.requests).toEqual([])
-  })
-
-  it('once the user prompts in a guarded turn, a tool call asks the user again', async () => {
-    const { session, agent } = build({ mode: () => 'bypassPermissions' })
-    session.send('analyze the thread', [], true)
-    await settle()
-    session.send('and fix the bug')
-    agent.last().toolCall('Bash', { command: 'git log -5' })
-    expect(session.state.requests).toHaveLength(1)
-  })
 })
-
-function settle(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 0))
-}

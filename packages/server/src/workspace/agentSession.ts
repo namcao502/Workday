@@ -18,7 +18,6 @@ import {
   type ChatRequest,
   type ClaudeAgent,
 } from '@workday/core'
-import { analysisDecision } from './analysisToolPolicy.js'
 import { WorkspaceStartError } from './workspaceStartError.js'
 
 export interface SessionDirectory {
@@ -75,8 +74,6 @@ const SESSION_ENDED: AgentDecision = { kind: 'deny', message: 'Session ended.' }
 const CANCELLED: AgentDecision = { kind: 'deny', message: 'Cancelled.' }
 // After the last background task ends, how long to wait for the turn in which Claude reads its result.
 export const BACKGROUND_SETTLE_MS = 15_000
-// Modes that run a tool with no question; a quiet prompt carries other people's text, so it is not sent in them.
-const UNGUARDED_MODES: ReadonlySet<AgentMode> = new Set(['bypassPermissions', 'acceptEdits'])
 
 // One Claude process per tab, started lazily by the first prompt and restarted after it exits.
 export class AgentSession {
@@ -85,7 +82,6 @@ export class AgentSession {
   private progress: Progress = { running: false, working: false, finished: false, quiet: false }
   private runningMode: AgentMode = 'default'
   private nextMode: AgentMode | null = null // set while stopped, used by the next start
-  private guardedFrom: AgentMode | null = null // the mode a quiet prompt switched away from, put back at the turn end
   private model: string | null = null
   private usage: AgentUsage | null = null
   private catalog: AgentCatalog | null = null
@@ -132,39 +128,7 @@ export class AgentSession {
     this.owed = false
     this.clearSettle()
     this.update({ running: true, working: true, finished: false })
-    if (quiet && UNGUARDED_MODES.has(this.runningMode)) {
-      void this.sendGuarded(handle, text, images)
-    } else {
-      handle.send(text, images)
-    }
-  }
-
-  // A Teams analysis could carry an injected instruction: it runs in default mode, where every tool call
-  // beyond a plain read reaches onToolCall and the analysis policy decides it.
-  private async sendGuarded(
-    handle: AgentSessionHandle,
-    text: string,
-    images: readonly AgentImage[],
-  ): Promise<void> {
-    const from = this.runningMode
-    try {
-      await handle.setMode('default')
-    } catch {
-      // Never sent unguarded: the turn is dropped, so the analysis reports failed and may run again.
-      if (handle === this.handle) {
-        this.turns = Math.max(0, this.turns - 1)
-        if (this.turns === 0) {
-          this.update({ working: false })
-        }
-      }
-      return
-    }
-    if (handle !== this.handle) {
-      return
-    }
-    this.guardedFrom ??= from
-    this.runningMode = 'default'
-    this.deps.onChange()
+    // quiet only silences the finish notice: a Teams analysis runs in the session's mode like any prompt.
     handle.send(text, images)
   }
 
@@ -195,7 +159,6 @@ export class AgentSession {
   }
 
   async setMode(mode: AgentMode): Promise<void> {
-    this.guardedFrom = null // the user's pick wins over putting the guarded mode back
     const handle = this.handle
     if (handle === null) {
       this.nextMode = mode
@@ -322,10 +285,6 @@ export class AgentSession {
         if (this.turns === 0) {
           // Also a turn Claude started by itself: its busy event set working.
           this.update({ working: false })
-          if (prompted && this.guardedFrom !== null) {
-            // A failed switch leaves the session in default mode, the safe side; the next start uses the config mode.
-            void this.setMode(this.guardedFrom).catch(() => undefined)
-          }
         }
         if (this.turns === 0 && (prompted || this.owed)) {
           if (this.background.length === 0) {
@@ -364,8 +323,7 @@ export class AgentSession {
       case 'exited':
         this.handle = null
         // A restart keeps the mode the user last chose, not the config default.
-        this.nextMode = this.guardedFrom ?? this.runningMode
-        this.guardedFrom = null
+        this.nextMode = this.runningMode
         this.nextModel = this.model
         this.end()
         return
@@ -409,10 +367,6 @@ export class AgentSession {
   private onToolCall(call: AgentToolCall, signal: AbortSignalLike): Promise<AgentDecision> {
     if (signal.aborted) {
       return Promise.resolve(CANCELLED)
-    }
-    // A guarded turn only the app prompted has nobody to ask: it decides by itself, reads only.
-    if (this.guardedFrom !== null && !this.loud) {
-      return Promise.resolve(analysisDecision(call))
     }
     return new Promise((resolve) => {
       const item: PendingRequest = { request: toChatRequest(call), call, resolve }
