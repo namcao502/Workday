@@ -192,9 +192,10 @@ export function TeamsAnalysisPanel({
   const hint = t('teams.mainPointOfTheReplyOptional')
 
   return (
-    <div className="flex min-h-0 flex-col gap-2 py-1" data-testid="teams-analysis">
+    // Never shorter than its content: squeezed (a phone, the details folded) it drew its lines over the reply box.
+    <div className="flex flex-col gap-2 py-1" data-testid="teams-analysis">
       {parts.length === 0 ? null : (
-        <div className="flex min-h-0 flex-col rounded-2xl bg-surface-secondary p-3">
+        <div className="flex flex-col rounded-2xl bg-surface-secondary p-3">
           {done === null ? (
             <p
               className={`m-0 min-w-0 text-sm ${view.kind === 'failed' ? 'text-danger' : ''}`}
@@ -234,10 +235,9 @@ export function TeamsAnalysisPanel({
             </p>
           ) : null}
           {done !== null && open ? (
-            // At most a third of the screen, and less when the pane is short: the details scroll here, so
-            // neither the thread nor the whole pane has to.
+            // At most a third of the screen: the details scroll here, so the thread does not have to.
             <div
-              className="max-h-[33vh] min-h-24 shrink overflow-y-auto pr-1"
+              className="max-h-[33vh] min-h-24 overflow-y-auto pr-1"
               data-testid="teams-analysis-details"
             >
               <AnalysisBody analysis={done} />

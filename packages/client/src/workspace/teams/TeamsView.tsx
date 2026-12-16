@@ -243,8 +243,8 @@ export function TeamsView({
         </div>
       ) : null}
       {view.state === 'thread' ? (
-        // min-h-0: when the pane runs short, the analysis details give up height first, not the whole pane.
-        <div className="flex min-h-0 flex-col gap-2 py-2" data-testid="teams-compose-slot">
+        // Keeps its full height: when the pane runs short (a phone), the pane scrolls rather than squeeze the reply box.
+        <div className="flex shrink-0 flex-col gap-2 py-2" data-testid="teams-compose-slot">
           <TeamsAnalysisPanel
             ticket={ticket}
             conversationId={view.conversationId}
