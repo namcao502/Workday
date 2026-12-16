@@ -231,7 +231,7 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
 
   return (
     // A phone's floating Log button must not cover the last day.
-    <Page title={t('timesheet.timesheet')} wide className="max-w-[1300px] max-[719px]:pb-24">
+    <Page title={t('timesheet.timesheet')} wide className="max-w-[1300px] max-[719px]:pb-24!">
       <TimesheetBanners view={view} reminder={showReminder(view, clock, timeZone)} />
       {suggestionsInCard ? null : suggestions}
       {logInputShown ? (

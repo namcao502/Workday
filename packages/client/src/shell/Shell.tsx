@@ -121,8 +121,10 @@ export function Shell({ page }: ShellProps): React.JSX.Element {
           today={shownSeason.today}
         />
       )}
+      {/* On a phone, room for the tab bar: its 3.5rem (h-14 in TabBar), a 0.5rem gap like its side insets,
+          and its offset from the screen's bottom edge. */}
       <div
-        className={`flex min-w-0 flex-1 flex-col${narrow ? ' pb-[calc(4.5rem+max(0.5rem,calc(env(safe-area-inset-bottom)-0.75rem)))]' : ''}`}
+        className={`flex min-w-0 flex-1 flex-col${narrow ? ' pb-[calc(4rem+max(0.5rem,calc(env(safe-area-inset-bottom)-0.75rem)))]' : ''}`}
       >
         <TopBar onToggleMenu={narrow ? undefined : toggleCollapsed} slotRef={setHeaderSlot} />
         <main className="min-h-0 flex-1 overflow-auto">
