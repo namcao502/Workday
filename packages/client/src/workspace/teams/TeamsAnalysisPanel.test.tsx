@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { TeamsAnalysis, TeamsAnalysisView } from '@workday/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, stubFetch } from '../../testSupport.js'
@@ -121,4 +121,28 @@ it('folded, it says in a short line where things stand: the next step, else the 
     'Diagnosis: The SP misses a join',
   )
   localStorage.clear()
+})
+
+it('a phone keeps one line in the pane and opens the analysis in a sheet from below', async () => {
+  localStorage.clear()
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('max-width'),
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }))
+  stubFetch(() => jsonResponse(DONE))
+  const onUseReply = renderPanel()
+  const line = await screen.findByRole('button', { name: /Claude: 2 issue\(s\), 1 open/ })
+  expect(screen.queryByText('The SP misses a join')).not.toBeInTheDocument()
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+
+  fireEvent.click(line)
+  const sheet = await screen.findByRole('dialog')
+  expect(within(sheet).getByText('The SP misses a join')).toBeInTheDocument()
+  expect(within(sheet).getByRole('textbox')).toBeInTheDocument()
+  fireEvent.click(within(sheet).getByRole('button', { name: 'da e fix r a' }))
+  expect(onUseReply).toHaveBeenCalledWith('da e fix r a')
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
 })

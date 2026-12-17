@@ -283,3 +283,12 @@ it('Shift+Enter in the middle of the text adds a single break', () => {
   fireEvent.keyDown(editor, { key: 'Enter', shiftKey: true })
   expect(editor.innerHTML).toBe('a<br>b')
 })
+
+it('the tools scroll in one row and Send stays beside them, outside the scroll', () => {
+  renderComposer('reply', vi.fn<TeamsComposerProps['onSend']>())
+  const tools = screen.getByTestId('teams-compose-tools')
+  expect(tools).toHaveClass('overflow-x-auto')
+  expect(tools.contains(screen.getByRole('button', { name: /^Bold/ }))).toBe(true)
+  expect(tools.contains(screen.getByRole('button', { name: 'Tag someone' }))).toBe(true)
+  expect(tools.contains(screen.getByRole('button', { name: 'Send' }))).toBe(false)
+})

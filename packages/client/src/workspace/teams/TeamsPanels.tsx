@@ -43,8 +43,8 @@ export function ConversationSelect({
   )
   return (
     <Select
-      // At least 16rem before the buttons beside it wrap below, so a phone never squeezes it to a column.
-      className="min-w-0 max-w-full flex-1 basis-64"
+      // At least 10rem before the buttons beside it wrap below; the shown name keeps one line, the list has it whole.
+      className="min-w-0 max-w-full flex-1 basis-40"
       value={value}
       onChange={(key) => {
         if (key !== null) {
@@ -55,7 +55,7 @@ export function ConversationSelect({
       {/* A hidden label, not aria-label: the trigger's name then holds the conversation it shows too. */}
       <Label className="sr-only">{t('teams.conversation')}</Label>
       <Select.Trigger>
-        <Select.Value />
+        <Select.Value className="min-w-0 truncate" />
         {otherWaiting ? <UnreadDot label={t('teams.unreadInAnotherConversation')} /> : null}
         <Select.Indicator />
       </Select.Trigger>

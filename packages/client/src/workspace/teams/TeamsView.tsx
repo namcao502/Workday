@@ -1,3 +1,4 @@
+import { ArrowsRotateRight, ArrowUpRightFromSquare } from '@gravity-ui/icons'
 import { Button, Spinner } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { paragraphsFromText, type ChatView as ChatData, type TeamsMessage } from '@workday/core'
@@ -15,6 +16,7 @@ import { chatKey } from '../../api/useWorkspace.js'
 import { errorText } from '../../errors.js'
 import { formatShortDate, getLanguage, t } from '../../i18n.js'
 import { FindablePane } from '../../ui/FindablePane.js'
+import { Tip } from '../../ui/Tip.js'
 import {
   composeLabel,
   ConversationSelect,
@@ -150,26 +152,35 @@ export function TeamsView({
             onChange={setSelected}
           />
         )}
+        {/* Icons with their names, so a phone keeps them beside the conversation on one row. */}
         {view.state === 'thread' ? (
+          <Tip className="shrink-0" content={t('teams.openInTeams')}>
+            <Button
+              isIconOnly
+              variant="secondary"
+              size="sm"
+              aria-label={t('teams.openInTeams')}
+              onPress={() => {
+                window.open(view.deepLink, '_blank', 'noopener')
+              }}
+            >
+              <ArrowUpRightFromSquare />
+            </Button>
+          </Tip>
+        ) : null}
+        <Tip className="shrink-0" content={t('teams.refresh')}>
           <Button
+            isIconOnly
             variant="secondary"
             size="sm"
+            aria-label={t('teams.refresh')}
             onPress={() => {
-              window.open(view.deepLink, '_blank', 'noopener')
+              void queryClient.invalidateQueries({ queryKey: ['teams', ticket] })
             }}
           >
-            {t('teams.openInTeams')}
+            <ArrowsRotateRight />
           </Button>
-        ) : null}
-        <Button
-          variant="secondary"
-          size="sm"
-          onPress={() => {
-            void queryClient.invalidateQueries({ queryKey: ['teams', ticket] })
-          }}
-        >
-          {t('teams.refresh')}
-        </Button>
+        </Tip>
         {/* A fixed-size slot beside Refresh: the 10 s background read must not change the header's layout. */}
         <span className="flex size-5 flex-none items-center justify-center" role="status">
           {isFetching ? <Spinner size="sm" aria-label={t('teams.reading')} /> : null}

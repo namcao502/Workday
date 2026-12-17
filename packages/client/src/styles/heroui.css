@@ -47,6 +47,7 @@
 @import '@heroui/styles/components/separator.css' layer(components);
 @import '@heroui/styles/components/surface.css' layer(components);
 @import '@heroui/styles/components/alert-dialog.css' layer(components);
+@import '@heroui/styles/components/drawer.css' layer(components);
 @import '@heroui/styles/components/modal.css' layer(components);
 @import '@heroui/styles/components/popover.css' layer(components);
 @import '@heroui/styles/components/tooltip.css' layer(components);

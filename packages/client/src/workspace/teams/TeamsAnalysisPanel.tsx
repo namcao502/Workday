@@ -1,5 +1,5 @@
-import { ChevronDown } from '@gravity-ui/icons'
-import { Button, Input } from '@heroui/react'
+import { ChevronDown, ChevronUp } from '@gravity-ui/icons'
+import { Button, Drawer, Input } from '@heroui/react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { TeamsAnalysis, TeamsAnalysisView, TeamsIssueStatus } from '@workday/core'
 import { useEffect, useRef, useState } from 'react'
@@ -7,6 +7,7 @@ import { actionErrorText } from '../../api/useWork.js'
 import { analysisKey, getAnalysis, startAnalysis } from '../../api/teamsApi.js'
 import { errorText } from '../../errors.js'
 import { t } from '../../i18n.js'
+import { useNarrow } from '../../shell/useNarrow.js'
 
 const POLL_MS = 3_000
 const OPEN_STORAGE_PREFIX = 'workday.teamsAnalysisOpen.'
@@ -134,6 +135,8 @@ export function TeamsAnalysisPanel({
   const [open, setOpen] = useState(() => readOpen(ticket))
   const [problem, setProblem] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
+  const narrow = useNarrow()
+  const [sheetOpen, setSheetOpen] = useState(false)
   const key = analysisKey(ticket, conversationId)
   const { data } = useQuery<TeamsAnalysisView>({
     queryKey: [...key, lastMessageId],
@@ -191,17 +194,113 @@ export function TeamsAnalysisPanel({
   const done = view.kind === 'done' ? view.analysis : null
   const hint = t('teams.mainPointOfTheReplyOptional')
 
+  const summaryClass = `min-w-0 flex-1 text-sm ${view.kind === 'failed' ? 'text-danger' : ''}`
+  const summaryText = parts.join('  -  ')
+
+  // Claude's issues, diagnosis and next step, then the replies it suggests.
+  const details =
+    done === null ? null : (
+      <>
+        <AnalysisBody analysis={done} />
+        <div
+          className="flex flex-col gap-1 pt-2"
+          role="group"
+          aria-label={t('teams.suggestedReplies')}
+        >
+          {done.replies.map((reply, index) => (
+            <Button
+              key={`${String(index)}-${reply}`}
+              variant="secondary"
+              size="sm"
+              className="h-auto justify-start whitespace-normal bg-surface py-1.5 text-left"
+              onPress={() => {
+                onUseReply(reply)
+                setSheetOpen(false)
+              }}
+            >
+              {reply}
+            </Button>
+          ))}
+        </div>
+      </>
+    )
+
+  // Result first, then the action that refreshes it.
+  const actionRow = (
+    <div className="flex items-center gap-2">
+      <Button variant="secondary" size="sm" isDisabled={running} onPress={() => void analyze()}>
+        {view.kind === 'done' || waitingLine !== null
+          ? t('teams.analyzeAgain')
+          : t('teams.analyze')}
+      </Button>
+      <Input
+        variant="secondary"
+        className="min-w-0 flex-1"
+        aria-label={hint}
+        placeholder={hint}
+        value={mainPoint}
+        onChange={(event) => {
+          setMainPoint(event.target.value)
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            void analyze()
+          }
+        }}
+      />
+    </div>
+  )
+
+  const problemLine =
+    problem === null ? null : (
+      <p className="m-0 text-sm text-danger" role="alert">
+        {problem}
+      </p>
+    )
+
+  if (narrow) {
+    // A phone keeps one line here, so the thread and the reply box keep the screen; the rest opens from below.
+    return (
+      <div className="flex flex-col gap-1 py-1" data-testid="teams-analysis">
+        <button
+          type="button"
+          className="press-flat flex w-full cursor-pointer items-center gap-2 rounded-2xl bg-surface-secondary px-3 py-2 text-left"
+          onClick={() => {
+            setSheetOpen(true)
+          }}
+        >
+          <span className={`${summaryClass} truncate`} role="status">
+            {summaryText === '' ? t('teams.analyze') : summaryText}
+          </span>
+          <ChevronUp aria-hidden="true" className="pointer-events-none flex-none" />
+        </button>
+        {problemLine}
+        <Drawer.Backdrop isOpen={sheetOpen} onOpenChange={setSheetOpen}>
+          <Drawer.Content placement="bottom">
+            <Drawer.Dialog aria-label={t('teams.claudeSAnalysis')} className="max-h-[85dvh]">
+              <Drawer.Handle />
+              <Drawer.Body className="flex flex-col gap-3 overflow-y-auto">
+                {summaryText === '' ? null : <p className={`m-0 ${summaryClass}`}>{summaryText}</p>}
+                {details}
+                {actionRow}
+                {problemLine}
+              </Drawer.Body>
+            </Drawer.Dialog>
+          </Drawer.Content>
+        </Drawer.Backdrop>
+      </div>
+    )
+  }
+
   return (
     // Never shorter than its content: squeezed (a phone, the details folded) it drew its lines over the reply box.
     <div className="flex flex-col gap-2 py-1" data-testid="teams-analysis">
       {parts.length === 0 ? null : (
         <div className="flex flex-col rounded-2xl bg-surface-secondary p-3">
           {done === null ? (
-            <p
-              className={`m-0 min-w-0 text-sm ${view.kind === 'failed' ? 'text-danger' : ''}`}
-              role="status"
-            >
-              {parts.join('  -  ')}
+            <p className={`m-0 ${summaryClass}`} role="status">
+              {summaryText}
             </p>
           ) : (
             // The whole line folds and opens; the chevron only shows that it can.
@@ -214,11 +313,8 @@ export function TeamsAnalysisPanel({
                 setOpen(!open)
               }}
             >
-              <span
-                className={`min-w-0 flex-1 text-sm ${view.kind === 'failed' ? 'text-danger' : ''}`}
-                role="status"
-              >
-                {parts.join('  -  ')}
+              <span className={summaryClass} role="status">
+                {summaryText}
               </span>
               <ChevronDown
                 aria-hidden="true"
@@ -234,65 +330,19 @@ export function TeamsAnalysisPanel({
               {gistOf(done)}
             </p>
           ) : null}
-          {done !== null && open ? (
+          {details !== null && open ? (
             // At most a third of the screen: the details scroll here, so the thread does not have to.
             <div
               className="max-h-[33vh] min-h-24 overflow-y-auto pr-1"
               data-testid="teams-analysis-details"
             >
-              <AnalysisBody analysis={done} />
-              <div
-                className="flex flex-col gap-1 pt-2"
-                role="group"
-                aria-label={t('teams.suggestedReplies')}
-              >
-                {done.replies.map((reply, index) => (
-                  <Button
-                    key={`${String(index)}-${reply}`}
-                    variant="secondary"
-                    size="sm"
-                    className="h-auto justify-start whitespace-normal bg-surface py-1.5 text-left"
-                    onPress={() => {
-                      onUseReply(reply)
-                    }}
-                  >
-                    {reply}
-                  </Button>
-                ))}
-              </div>
+              {details}
             </div>
           ) : null}
         </div>
       )}
-      {/* Result first, then the action that refreshes it. */}
-      <div className="flex items-center gap-2">
-        <Button variant="secondary" size="sm" isDisabled={running} onPress={() => void analyze()}>
-          {view.kind === 'done' || waitingLine !== null
-            ? t('teams.analyzeAgain')
-            : t('teams.analyze')}
-        </Button>
-        <Input
-          variant="secondary"
-          className="min-w-0 flex-1"
-          aria-label={hint}
-          placeholder={hint}
-          value={mainPoint}
-          onChange={(event) => {
-            setMainPoint(event.target.value)
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault()
-              void analyze()
-            }
-          }}
-        />
-      </div>
-      {problem === null ? null : (
-        <p className="m-0 text-sm text-danger" role="alert">
-          {problem}
-        </p>
-      )}
+      {actionRow}
+      {problemLine}
     </div>
   )
 }

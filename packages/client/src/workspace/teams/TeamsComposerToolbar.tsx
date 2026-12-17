@@ -109,7 +109,7 @@ export function TeamsComposerToolbar({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <div className="flex shrink-0 items-center gap-x-3">
       {formatGroups().map((group) => (
         <div key={group[0]?.command} className="flex items-center gap-0.5">
           {group.map(({ command, label, Icon }) => (

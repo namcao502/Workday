@@ -359,7 +359,7 @@ export function TeamsComposer({
       ) : null}
       <div
         ref={editorRef}
-        className={`teams-content ${fills ? 'min-h-40 flex-1' : 'max-h-60 min-h-18'} overflow-y-auto whitespace-pre-wrap rounded-2xl bg-surface-secondary p-2 text-sm outline-none focus:inset-ring-2 focus:inset-ring-focus`}
+        className={`teams-content ${fills ? 'min-h-40 flex-1' : 'max-h-60 min-h-18 max-[719px]:max-h-32'} overflow-y-auto whitespace-pre-wrap rounded-2xl bg-surface-secondary p-2 text-sm outline-none focus:inset-ring-2 focus:inset-ring-focus`}
         role="textbox"
         aria-multiline="true"
         aria-label={label}
@@ -466,111 +466,117 @@ export function TeamsComposer({
           ))}
         </ul>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          ref={fileInput}
-          type="file"
-          hidden
-          multiple
-          accept="image/png,image/jpeg,image/gif"
-          aria-label={t('teams.chooseImages')}
-          onChange={(event) => {
-            void addImages([...(event.target.files ?? [])])
-            event.target.value = ''
-          }}
-        />
-        <TeamsComposerToolbar
-          disabled={sending}
-          active={formats}
-          linkRequest={linkRequest}
-          onFormat={format}
-          onLinkOpen={() => {
-            const editor = editorRef.current
-            linkRangeRef.current =
-              editor === null ? null : (currentRange(editor)?.cloneRange() ?? null)
-          }}
-          onLink={(url) => {
-            const range = linkRangeRef.current
-            editorRef.current?.focus()
-            if (range !== null) {
-              const selection = window.getSelection()
-              selection?.removeAllRanges()
-              selection?.addRange(range)
-              applyLink(range, url)
-              onChange?.()
-            }
-          }}
-        />
-        {mode === 'edit' ? null : (
-          <>
-            <input
-              ref={attachInput}
-              type="file"
-              hidden
-              multiple
-              aria-label={t('teams.chooseFiles')}
-              onChange={(event) => {
-                void addFiles(Array.from(event.target.files ?? []))
-                event.target.value = ''
-              }}
-            />
-            <Button
-              isIconOnly
-              variant="secondary"
-              size="sm"
-              aria-label={t('teams.attachAFile')}
-              isDisabled={sending}
-              onPress={() => {
-                attachInput.current?.click()
-              }}
-            >
-              <Tip content={t('teams.attachAFile')} className="flex">
-                <Paperclip />
-              </Tip>
-            </Button>
-          </>
-        )}
-        <Button
-          isIconOnly
-          variant="secondary"
-          size="sm"
-          aria-label={t('teams.addAnImage')}
-          isDisabled={sending}
-          onPress={() => {
-            fileInput.current?.click()
-          }}
+      {/* The tools scroll sideways in one row, so a narrow pane keeps them to one line; Send stays in view. */}
+      <div className="flex items-center gap-2">
+        <div
+          className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none]"
+          data-testid="teams-compose-tools"
         >
-          <Tip content={t('teams.addAnImage')} className="flex">
-            <Picture />
-          </Tip>
-        </Button>
-        {testImages.length === 0 ? null : (
-          <TestImagesButton
-            images={testImages}
-            disabled={sending}
-            onInsert={(picked) => addImages(picked, 'testImage')}
-            onOpen={() => {
-              const editor = editorRef.current
-              testImageRangeRef.current =
-                editor === null ? null : (currentRange(editor)?.cloneRange() ?? null)
+          <input
+            ref={fileInput}
+            type="file"
+            hidden
+            multiple
+            accept="image/png,image/jpeg,image/gif"
+            aria-label={t('teams.chooseImages')}
+            onChange={(event) => {
+              void addImages([...(event.target.files ?? [])])
+              event.target.value = ''
             }}
           />
-        )}
-        <Button
-          isIconOnly
-          variant="secondary"
-          size="sm"
-          aria-label={t('teams.tagSomeone')}
-          isDisabled={sending}
-          onMouseDown={(event) => {
-            event.preventDefault()
-          }}
-          onPress={startMention}
-        >
-          <Tip content={t('teams.tagSomeone')} className="flex">
-            <At />
-          </Tip>
-        </Button>
+          <TeamsComposerToolbar
+            disabled={sending}
+            active={formats}
+            linkRequest={linkRequest}
+            onFormat={format}
+            onLinkOpen={() => {
+              const editor = editorRef.current
+              linkRangeRef.current =
+                editor === null ? null : (currentRange(editor)?.cloneRange() ?? null)
+            }}
+            onLink={(url) => {
+              const range = linkRangeRef.current
+              editorRef.current?.focus()
+              if (range !== null) {
+                const selection = window.getSelection()
+                selection?.removeAllRanges()
+                selection?.addRange(range)
+                applyLink(range, url)
+                onChange?.()
+              }
+            }}
+          />
+          {mode === 'edit' ? null : (
+            <>
+              <input
+                ref={attachInput}
+                type="file"
+                hidden
+                multiple
+                aria-label={t('teams.chooseFiles')}
+                onChange={(event) => {
+                  void addFiles(Array.from(event.target.files ?? []))
+                  event.target.value = ''
+                }}
+              />
+              <Button
+                isIconOnly
+                variant="secondary"
+                size="sm"
+                aria-label={t('teams.attachAFile')}
+                isDisabled={sending}
+                onPress={() => {
+                  attachInput.current?.click()
+                }}
+              >
+                <Tip content={t('teams.attachAFile')} className="flex">
+                  <Paperclip />
+                </Tip>
+              </Button>
+            </>
+          )}
+          <Button
+            isIconOnly
+            variant="secondary"
+            size="sm"
+            aria-label={t('teams.addAnImage')}
+            isDisabled={sending}
+            onPress={() => {
+              fileInput.current?.click()
+            }}
+          >
+            <Tip content={t('teams.addAnImage')} className="flex">
+              <Picture />
+            </Tip>
+          </Button>
+          {testImages.length === 0 ? null : (
+            <TestImagesButton
+              images={testImages}
+              disabled={sending}
+              onInsert={(picked) => addImages(picked, 'testImage')}
+              onOpen={() => {
+                const editor = editorRef.current
+                testImageRangeRef.current =
+                  editor === null ? null : (currentRange(editor)?.cloneRange() ?? null)
+              }}
+            />
+          )}
+          <Button
+            isIconOnly
+            variant="secondary"
+            size="sm"
+            aria-label={t('teams.tagSomeone')}
+            isDisabled={sending}
+            onMouseDown={(event) => {
+              event.preventDefault()
+            }}
+            onPress={startMention}
+          >
+            <Tip content={t('teams.tagSomeone')} className="flex">
+              <At />
+            </Tip>
+          </Button>
+        </div>
         <Button
           variant="primary"
           size="sm"
@@ -587,12 +593,12 @@ export function TeamsComposer({
           </Button>
         )}
         {actions}
-        {problem === null ? null : (
-          <span className="text-sm text-danger" role="alert">
-            {uncertain ? t('teams.mayHaveBeenSentCheckThe') : problem}
-          </span>
-        )}
       </div>
+      {problem === null ? null : (
+        <span className="text-sm text-danger" role="alert">
+          {uncertain ? t('teams.mayHaveBeenSentCheckThe') : problem}
+        </span>
+      )}
     </div>
   )
 }
