@@ -34,7 +34,7 @@ function renderPanel(onUseReply = vi.fn()) {
   return onUseReply
 }
 
-it('starts collapsed to its summary line, opens the details beside the thread, and loads a reply', async () => {
+it('starts collapsed to its summary line, opens on demand, remembers it per ticket, and loads a reply', async () => {
   localStorage.clear()
   stubFetch(() => jsonResponse(DONE))
   const onUseReply = renderPanel()
@@ -48,20 +48,15 @@ it('starts collapsed to its summary line, opens the details beside the thread, a
   expect(summary.compareDocumentPosition(analyze) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   // The whole summary line is the toggle, not just its chevron.
   fireEvent.click(screen.getByRole('button', { name: /Claude: 2 issue\(s\), 1 open/ }))
-  // The details float over the thread's right side, so the reply box keeps its place.
-  const details = screen.getByTestId('teams-analysis-details')
-  expect(within(details).getByText('The SP misses a join')).toBeInTheDocument()
-  expect(details).toHaveClass('absolute', 'overflow-y-auto')
-  fireEvent.click(within(details).getByRole('button', { name: 'da e fix r a' }))
+  expect(screen.getByText('The SP misses a join')).toBeInTheDocument()
+  // The details scroll inside a box capped at a third of the screen.
+  expect(screen.getByTestId('teams-analysis-details')).toHaveClass('overflow-y-auto')
+  fireEvent.click(screen.getByRole('button', { name: 'da e fix r a' }))
   expect(onUseReply).toHaveBeenCalledWith('da e fix r a')
-  fireEvent.click(within(details).getByRole('button', { name: 'Close' }))
-  expect(screen.queryByTestId('teams-analysis-details')).not.toBeInTheDocument()
-  // Not remembered: coming back to the ticket shows the thread, not the panel over it.
-  fireEvent.click(screen.getByRole('button', { name: /Claude: 2 issue\(s\), 1 open/ }))
   cleanup()
   renderPanel()
-  expect(await screen.findByText(/Claude: 2 issue\(s\), 1 open/)).toBeInTheDocument()
-  expect(screen.queryByTestId('teams-analysis-details')).not.toBeInTheDocument()
+  expect(await screen.findByText('The SP misses a join')).toBeInTheDocument()
+  localStorage.clear()
 })
 
 it('opens by itself once an analysis it watched running is done', async () => {
@@ -111,9 +106,8 @@ it('folded, it says in a short line where things stand: the next step, else the 
   const gist = await screen.findByTestId('teams-analysis-gist')
   expect(gist).toHaveTextContent('Next step: Fix the join')
   fireEvent.click(screen.getByRole('button', { name: /Claude: 2 issue\(s\), 1 open/ }))
-  // Open, the details float beside the thread; the short line stays in the column.
-  expect(screen.getByTestId('teams-analysis-details')).toBeInTheDocument()
-  expect(screen.getByTestId('teams-analysis-gist')).toBeInTheDocument()
+  // Open, the full details say it; the short line goes.
+  expect(screen.queryByTestId('teams-analysis-gist')).toBeNull()
   cleanup()
   localStorage.clear()
   const noStep: TeamsAnalysisView = {

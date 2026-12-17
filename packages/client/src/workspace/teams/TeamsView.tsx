@@ -143,8 +143,7 @@ export function TeamsView({
   )
 
   return (
-    // relative: the frame the analysis details float in.
-    <div className="relative flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       {/* In the pane's tab row, next to Changes / Files / Teams, so the thread gets that line. */}
       <PaneToolbar>
         {options.length === 0 ? null : (
