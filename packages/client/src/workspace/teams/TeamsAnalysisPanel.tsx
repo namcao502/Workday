@@ -320,7 +320,7 @@ export function TeamsAnalysisPanel({
       {details !== null && open ? (
         // Floats over the thread's right side (TeamsView is the frame), so the reply box keeps its place.
         <section
-          className="absolute bottom-2 right-2 top-12 z-10 flex w-[min(30rem,60%)] flex-col overflow-y-auto rounded-2xl bg-surface p-4 shadow-overlay"
+          className="absolute bottom-2 right-2 top-2 z-10 flex w-[min(30rem,60%)] flex-col overflow-y-auto rounded-2xl bg-surface p-4 shadow-overlay"
           aria-label={t('teams.claudeSAnalysis')}
           data-testid="teams-analysis-details"
           onKeyDown={(event) => {

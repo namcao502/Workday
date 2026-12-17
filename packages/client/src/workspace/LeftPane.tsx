@@ -87,7 +87,8 @@ export function LeftPane({
             VS Code
           </Button>
         )}
-        <div ref={setToolbarSlot} className="flex min-w-0 flex-[1_1_auto] items-center gap-1" />
+        {/* Stays on the tab line while 12rem are left (the conversation select truncates), else takes a line. */}
+        <div ref={setToolbarSlot} className="flex min-w-0 flex-[1_1_12rem] items-center gap-1" />
         {onPhoneChat === undefined ? <PaneToggleButton toggle={toggle} /> : null}
       </div>
       <div
@@ -96,16 +97,16 @@ export function LeftPane({
         <PaneToolbarSlot.Provider value={toolbarSlot}>
           {tab === 'changes' ? <ChangesView tabId={tabId} /> : null}
           {tab === 'files' ? <FilesView tabId={tabId} request={fileRequest} /> : null}
+          {tab === 'teams' ? (
+            <TeamsView
+              ticket={tabId}
+              conversation={teamsConversation ?? ''}
+              firstSession={workspaceTab.sessions[0] ?? tabId}
+              visible
+              onPendingChange={setViewPending}
+            />
+          ) : null}
         </PaneToolbarSlot.Provider>
-        {tab === 'teams' ? (
-          <TeamsView
-            ticket={tabId}
-            conversation={teamsConversation ?? ''}
-            firstSession={workspaceTab.sessions[0] ?? tabId}
-            visible
-            onPendingChange={setViewPending}
-          />
-        ) : null}
       </div>
     </div>
   )

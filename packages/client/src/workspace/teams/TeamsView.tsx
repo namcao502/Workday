@@ -16,6 +16,7 @@ import { chatKey } from '../../api/useWorkspace.js'
 import { errorText } from '../../errors.js'
 import { formatShortDate, getLanguage, t } from '../../i18n.js'
 import { FindablePane } from '../../ui/FindablePane.js'
+import { PaneToolbar } from '../paneToolbar.js'
 import { Tip } from '../../ui/Tip.js'
 import {
   composeLabel,
@@ -144,7 +145,8 @@ export function TeamsView({
   return (
     // relative: the frame the analysis details float in.
     <div className="relative flex h-full min-h-0 flex-col">
-      <div className="flex flex-wrap items-center gap-2 py-1.5">
+      {/* In the pane's tab row, next to Changes / Files / Teams, so the thread gets that line. */}
+      <PaneToolbar>
         {options.length === 0 ? null : (
           <ConversationSelect
             options={options}
@@ -186,12 +188,12 @@ export function TeamsView({
         <span className="flex size-5 flex-none items-center justify-center" role="status">
           {isFetching ? <Spinner size="sm" aria-label={t('teams.reading')} /> : null}
         </span>
-        {problem === null ? null : (
-          <span className="min-w-0 basis-full text-sm text-danger" role="alert">
-            {problem}
-          </span>
-        )}
-      </div>
+      </PaneToolbar>
+      {problem === null ? null : (
+        <p className="m-0 py-1 text-sm text-danger" role="alert">
+          {problem}
+        </p>
+      )}
       <StatePanel
         view={view}
         writing={writing}

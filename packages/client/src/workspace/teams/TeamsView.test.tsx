@@ -3,6 +3,7 @@ import type { TeamsMessage, TeamsReadView } from '@workday/core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, stubFetch, type FetchMock } from '../../testSupport.js'
 import { TeamsMessageRow } from './TeamsMessageRow.js'
+import { PaneToolbarSlot } from '../paneToolbar.js'
 import { TeamsView } from './TeamsView.js'
 
 const AMS = 'https://eu-api.asm.skype.com/v1/objects/0-abc/views/imgo'
@@ -175,4 +176,21 @@ it('Ctrl+F with a word selected in the thread opens the find bar with it', async
   window.getSelection()?.addRange(range)
   fireEvent.keyDown(window, { key: 'f', ctrlKey: true })
   expect(screen.getByRole('textbox', { name: 'Find in this file' })).toHaveValue('blocked')
+})
+
+it('in a pane, the conversation and its buttons sit in the pane tab row', async () => {
+  stubFetch((url) =>
+    url.includes('/analysis') ? jsonResponse({ kind: 'none' }) : jsonResponse(thread([message()])),
+  )
+  const slot = document.createElement('div')
+  document.body.appendChild(slot)
+  renderWithQuery(
+    <PaneToolbarSlot.Provider value={slot}>
+      <TeamsView ticket="MDP-1" conversation="" firstSession="MDP-1" visible />
+    </PaneToolbarSlot.Provider>,
+  )
+  const refresh = await screen.findByRole('button', { name: 'Refresh' })
+  expect(slot.contains(refresh)).toBe(true)
+  expect(slot.contains(screen.getByRole('button', { name: /Team > Chan/ }))).toBe(true)
+  slot.remove()
 })
