@@ -7,6 +7,7 @@ import { ChangesView } from './ChangesView.js'
 import { FilesView } from './FilesView.js'
 import type { OpenFileRequest } from './fileLinks.js'
 import { PaneTabs, readTab, writeTab, type LeftTab } from './paneTabs.js'
+import { PaneToggleButton } from './PaneToggleButton.js'
 import { PaneToolbarSlot } from './paneToolbar.js'
 import type { PaneToggle } from './paneToggle.js'
 import { TeamsView } from './teams/TeamsView.js'
@@ -87,11 +88,7 @@ export function LeftPane({
           </Button>
         )}
         <div ref={setToolbarSlot} className="flex min-w-0 flex-[1_1_auto] items-center gap-1" />
-        {onPhoneChat === undefined ? (
-          <Button variant="secondary" size="sm" onPress={toggle.onPress}>
-            {toggle.label}
-          </Button>
-        ) : null}
+        {onPhoneChat === undefined ? <PaneToggleButton toggle={toggle} /> : null}
       </div>
       <div
         className={`min-h-0 flex-1 ${tab === 'teams' ? 'overflow-auto pr-2 [scrollbar-gutter:stable]' : 'overflow-hidden'}`}

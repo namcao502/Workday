@@ -325,10 +325,12 @@ export function WorkspacePage(): React.JSX.Element {
                   hidden === 'right'
                     ? {
                         label: onePane ? 'Claude' : t('workspace.showChat'),
+                        kind: 'showBoth',
                         onPress: showBothNow,
                       }
                     : {
                         label: t('workspace.hidePanel'),
+                        kind: 'hideLeft',
                         onPress: () => {
                           split.setHidden('left')
                         },
@@ -358,10 +360,12 @@ export function WorkspacePage(): React.JSX.Element {
                   hidden === 'left'
                     ? {
                         label: onePane ? t('workspace.files') : t('workspace.showPanel'),
+                        kind: 'showBoth',
                         onPress: showBothNow,
                       }
                     : {
                         label: t('workspace.hideChat'),
+                        kind: 'hideRight',
                         onPress: () => {
                           split.setHidden('right')
                         },

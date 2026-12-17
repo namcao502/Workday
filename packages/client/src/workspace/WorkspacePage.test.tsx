@@ -604,3 +604,9 @@ it('a phone folds the ticket bar into an info button in the pane tab row', async
     ),
   ).toHaveAttribute('aria-expanded', 'true')
 })
+
+it('the PC pane toggles are icons with their names, so the tab rows stay on one line', async () => {
+  await openFolderFile(renderWithQuery)
+  expect(screen.getByRole('button', { name: 'Hide panel' })).toHaveTextContent('')
+  expect(screen.getByRole('button', { name: 'Hide chat' })).toHaveTextContent('')
+})

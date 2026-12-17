@@ -5,6 +5,7 @@ import { t } from '../i18n.js'
 import { SEGMENT_GROUP_WRAP, segmentClass } from '../ui/segmentedStyle.js'
 import { ChatView } from './ChatView.js'
 import { PaneTabs, type PhonePane } from './paneTabs.js'
+import { PaneToggleButton } from './PaneToggleButton.js'
 import type { PaneToggle } from './paneToggle.js'
 
 interface ClaudePaneProps {
@@ -106,9 +107,7 @@ export function ClaudePane({
           </div>
           {addButton}
           {onPhonePane === undefined ? (
-            <Button className="ml-auto" variant="secondary" size="sm" onPress={toggle.onPress}>
-              {toggle.label}
-            </Button>
+            <PaneToggleButton className="ml-auto" toggle={toggle} />
           ) : null}
         </div>
       )}
