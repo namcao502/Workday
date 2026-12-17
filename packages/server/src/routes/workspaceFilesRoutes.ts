@@ -229,8 +229,12 @@ export function registerWorkspaceFilesRoutes(
     if (typeof path !== 'string' || !win32.isAbsolute(path) || path.includes('"')) {
       return response.code(400).send({ error: 'Body must be { path } with an absolute path' })
     }
-    const target = win32.normalize(path)
+    // "C:\dir\" reads as the folder itself, not a file named "" in it.
+    const target = win32.normalize(path).replace(/(?<!^[a-z]:)\\+$/i, '')
     const isFile = await isKind(target, 'file')
+    if (!isFile && (await isKind(target, 'folder'))) {
+      return { ok: await workspace.revealInExplorer(target, false) }
+    }
     if (!isFile && !(await isKind(win32.dirname(target), 'folder'))) {
       return { ok: false }
     }

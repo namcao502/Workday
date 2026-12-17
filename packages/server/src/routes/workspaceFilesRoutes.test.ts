@@ -141,6 +141,23 @@ describe('workspace files routes', () => {
     expect(targets).toEqual([worktree, join(worktree, 'a.txt')])
   })
 
+  it('reveal opens a folder path itself, with or without a trailing backslash', async () => {
+    const { testApp, worktree } = await setup()
+    const post = (path: string): Promise<LightMyRequestResponse> =>
+      testApp.app.inject({
+        method: 'POST',
+        url: '/api/workspace/reveal',
+        headers: LOOPBACK_HEADERS,
+        payload: { path },
+      })
+    expect((await post(worktree)).json()).toEqual({ ok: true })
+    expect((await post(`${worktree}\\`)).json()).toEqual({ ok: true })
+    expect(testApp.editorCommands.map((command) => command.args[0])).toEqual([
+      `"${worktree}"`,
+      `"${worktree}"`,
+    ])
+  })
+
   it('reveal selects a file in Explorer, opens a folder whose file is gone, and refuses the rest', async () => {
     const { testApp, worktree } = await setup()
     const post = (path: unknown): Promise<LightMyRequestResponse> =>
