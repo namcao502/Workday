@@ -582,3 +582,25 @@ it('a phone picks the chat or any left tab from one row, with no pane toggle', a
     expect(screen.queryByTestId('workspace-left')).not.toBeInTheDocument()
   })
 })
+
+it('a phone folds the ticket bar into an info button in the pane tab row', async () => {
+  onPhone()
+  window.location.hash = '#/workspace/MDP-1'
+  stubWorkspace(view())
+  renderWithQuery(<WorkspacePage />)
+  const chat = await screen.findByRole('tab', { name: 'Chat' })
+  expect(screen.queryByTestId('ticket-info')).not.toBeInTheDocument()
+  const info = within(
+    screen.getByTestId('claude-session-MDP-1').parentElement ?? document.body,
+  ).getByRole('button', { name: 'Show ticket details' })
+  expect(chat.closest('[data-pane-header]')?.contains(info)).toBe(true)
+
+  fireEvent.click(info)
+  expect(await screen.findByTestId('ticket-info')).toBeInTheDocument()
+  expect(
+    within(screen.getByTestId('claude-session-MDP-1').parentElement ?? document.body).getByRole(
+      'button',
+      { name: 'Hide ticket details' },
+    ),
+  ).toHaveAttribute('aria-expanded', 'true')
+})

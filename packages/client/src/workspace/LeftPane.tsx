@@ -17,6 +17,7 @@ interface LeftPaneProps {
   readonly toggle: PaneToggle // hides this pane, or brings Claude back
   readonly fileRequest?: OpenFileRequest | null // a file link from the chat: show it in Files
   readonly onPhoneChat?: (() => void) | undefined // a phone: the tab row also holds the chat, in place of the toggle
+  readonly headerEnd?: React.ReactNode // a phone: the ticket bar's button, at the end of the tab row
 }
 
 export function LeftPane({
@@ -25,6 +26,7 @@ export function LeftPane({
   toggle,
   fileRequest = null,
   onPhoneChat,
+  headerEnd = null,
 }: LeftPaneProps): React.JSX.Element {
   const tabId = workspaceTab.id
   const isTicket = workspaceTab.kind === 'ticket'
@@ -53,7 +55,7 @@ export function LeftPane({
   }, [fileRequestId])
   return (
     <div
-      className="flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl bg-surface p-3 shadow-surface"
+      className="flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl bg-surface p-3 shadow-surface max-[719px]:p-2"
       data-testid="workspace-left"
     >
       <div className="flex flex-wrap items-center gap-1.5 pb-2" data-pane-header>
@@ -71,6 +73,8 @@ export function LeftPane({
             }
           }}
         />
+        {/* Right after the tabs, so it stays on their line when the view's buttons wrap below. */}
+        {headerEnd}
         {isTicket || remote ? null : (
           <Button
             variant="secondary"

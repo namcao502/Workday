@@ -1,7 +1,6 @@
-import { ChevronDown, ChevronUp } from '@gravity-ui/icons'
+import { CircleInfo } from '@gravity-ui/icons'
 import { Button } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 import type { BoardRow, StatusFlow } from '@workday/core'
 import { getBoard, queryKeys } from '../api/client.js'
 import { useAccess } from '../api/useMe.js'
@@ -14,7 +13,6 @@ import { PrPills } from '../board/PrPills.js'
 import { statusColor, useStatusFlow } from '../board/StatusText.js'
 import { useReadyToTest } from '../board/useReadyToTest.js'
 import { formatDateOnly, getLanguage, t } from '../i18n.js'
-import { useNarrow } from '../shell/useNarrow.js'
 import { Tip } from '../ui/Tip.js'
 
 const SECONDS_PER_HOUR = 3600
@@ -63,6 +61,7 @@ export function ticketFacts(row: BoardRow, flow?: StatusFlow): readonly TicketFa
 }
 
 // The row under the header of a ticket tab: key, summary, facts, PR pills and the ticket's buttons.
+// A phone shows it only on request (TicketInfoToggle), so the chat keeps the height.
 export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): React.JSX.Element {
   const board = useQuery({ queryKey: queryKeys.board, queryFn: getBoard })
   const work = useWork().data
@@ -74,11 +73,6 @@ export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): Re
   const row = board.data?.rows.find((candidate) => candidate.ticket.key === ticketKey)
   const steps = work?.readyToTest[ticketKey]
   const facts = row === undefined ? [] : ticketFacts(row, statusFlow)
-  // A phone keeps the chat high: only the key and status until the bar is opened.
-  const narrow = useNarrow()
-  const [open, setOpen] = useState(false)
-  const folded = narrow && !open
-  const shownFacts = folded ? facts.slice(0, 1) : facts
   return (
     <div
       className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-surface px-3 py-2 shadow-surface"
@@ -89,7 +83,7 @@ export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): Re
       ) : (
         <KeyPill ticketKey={ticketKey} url={row.url} />
       )}
-      {row === undefined || folded ? null : (
+      {row === undefined ? null : (
         // Two lines before the cut: the facts and buttons beside it would otherwise leave a stub.
         <Tip
           className="min-w-48 flex-1 line-clamp-2 text-base"
@@ -99,9 +93,9 @@ export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): Re
           {row.ticket.summary}
         </Tip>
       )}
-      {shownFacts.length === 0 ? null : (
+      {facts.length === 0 ? null : (
         <span className="text-sm text-muted">
-          {shownFacts.map((fact, index) => (
+          {facts.map((fact, index) => (
             <span key={fact.label ?? fact.value}>
               {index === 0 ? null : ' · '}
               {fact.label === null ? null : `${fact.label} `}
@@ -110,23 +104,8 @@ export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): Re
           ))}
         </span>
       )}
-      {narrow ? (
-        <Button
-          isIconOnly
-          size="sm"
-          variant="ghost"
-          className="ml-auto"
-          aria-label={open ? t('workspace.hideTicketDetails') : t('workspace.showTicketDetails')}
-          aria-expanded={open}
-          onPress={() => {
-            setOpen(!open)
-          }}
-        >
-          {open ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
-        </Button>
-      ) : null}
-      {folded ? null : <PrPills prs={work?.prs[ticketKey] ?? []} repoLabels={repoLabels} />}
-      <span className={`ml-auto flex items-center gap-1${folded ? ' hidden' : ''}`}>
+      <PrPills prs={work?.prs[ticketKey] ?? []} repoLabels={repoLabels} />
+      <span className="ml-auto flex items-center gap-1">
         {steps === undefined ? null : (
           <Button
             size="sm"
@@ -157,5 +136,27 @@ export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): Re
         </p>
       )}
     </div>
+  )
+}
+
+interface TicketInfoToggleProps {
+  readonly open: boolean
+  readonly onToggle: () => void
+}
+
+// A phone's button for the ticket bar, at the end of the pane tab row.
+export function TicketInfoToggle({ open, onToggle }: TicketInfoToggleProps): React.JSX.Element {
+  return (
+    <Button
+      isIconOnly
+      size="sm"
+      variant={open ? 'secondary' : 'ghost'}
+      className="ml-auto"
+      aria-label={open ? t('workspace.hideTicketDetails') : t('workspace.showTicketDetails')}
+      aria-expanded={open}
+      onPress={onToggle}
+    >
+      <CircleInfo aria-hidden="true" />
+    </Button>
   )
 }

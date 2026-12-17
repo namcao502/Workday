@@ -13,11 +13,11 @@ import {
 } from '../shell/pages.js'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
 import { currentHash } from '../shell/appHash.js'
-import { useCompact } from '../shell/useNarrow.js'
+import { useCompact, useNarrow } from '../shell/useNarrow.js'
 import { Page, PageHeading } from '../ui/Page.js'
 import { SplitView } from '../ui/SplitView.js'
 import { useStoredSplit } from '../ui/useStoredSplit.js'
-import { TicketInfoBar } from './TicketInfoBar.js'
+import { TicketInfoBar, TicketInfoToggle } from './TicketInfoBar.js'
 import { ClaudePane } from './ClaudePane.js'
 import { isOpenFileRequest, OPEN_FILE_EVENT, type OpenFileRequest } from './fileLinks.js'
 import { LeftPane } from './LeftPane.js'
@@ -118,6 +118,9 @@ export function WorkspacePage(): React.JSX.Element {
     writeTab(paneTabId, pane)
     setPhonePane('files')
   }
+  // A phone opens the ticket bar from a button in the pane tab row, so the chat keeps the height.
+  const narrow = useNarrow()
+  const [infoOpen, setInfoOpen] = useState(false)
   const showBoth = useRef(() => {})
   useEffect(() => {
     showBoth.current = () => {
@@ -188,6 +191,16 @@ export function WorkspacePage(): React.JSX.Element {
     )
   }
 
+  const infoToggle =
+    narrow && tab?.kind === 'ticket' ? (
+      <TicketInfoToggle
+        open={infoOpen}
+        onToggle={() => {
+          setInfoOpen(!infoOpen)
+        }}
+      />
+    ) : null
+
   function showBothNow(): void {
     if (onePane) {
       setPhonePane(hidden === 'left' ? 'files' : 'claude')
@@ -221,7 +234,7 @@ export function WorkspacePage(): React.JSX.Element {
   }
 
   return (
-    <section className="flex h-full min-h-0 flex-col gap-3 px-3 pb-4 max-[719px]:pb-0 md:px-6">
+    <section className="flex h-full min-h-0 flex-col gap-3 px-3 pb-4 max-[719px]:gap-2 max-[719px]:px-2 max-[719px]:pb-0 md:px-6">
       <PageHeading
         title={t('workspace.workspace')}
         titleOnPhone={false}
@@ -271,7 +284,9 @@ export function WorkspacePage(): React.JSX.Element {
           </Button>
         </Alert>
       )}
-      {tab?.kind === 'ticket' ? <TicketInfoBar ticketKey={tab.id} /> : null}
+      {tab?.kind === 'ticket' && (!narrow || infoOpen) ? (
+        <TicketInfoBar ticketKey={tab.id} />
+      ) : null}
       {tab === null || session === null ? (
         <EmptyState
           icon={<SquareDashed aria-hidden="true" />}
@@ -298,6 +313,7 @@ export function WorkspacePage(): React.JSX.Element {
                 tab={tab}
                 teamsConversation={teamsConversation}
                 fileRequest={fileRequest?.tabId === tab.id ? fileRequest : null}
+                headerEnd={infoToggle}
                 onPhoneChat={
                   onePane
                     ? () => {
@@ -337,6 +353,7 @@ export function WorkspacePage(): React.JSX.Element {
                 active={active}
                 selected={shown}
                 waiting={waitingSessions}
+                headerEnd={active ? infoToggle : null}
                 toggle={
                   hidden === 'left'
                     ? {

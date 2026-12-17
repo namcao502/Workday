@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import type { BoardRow } from '@workday/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { boardOf, boardRow, workView } from '../board/workTestSupport.js'
@@ -66,24 +66,4 @@ it('a phone gets no VS Code button: it would open on the PC', async () => {
   renderRemote(<TicketInfoBar ticketKey="MDP-1" />)
   expect(await screen.findByText('Fix the thing')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'VS Code' })).not.toBeInTheDocument()
-})
-
-it('a phone folds the info bar to the key and status; a tap shows the rest', async () => {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query.includes('max-width'),
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  }))
-  stubFetch((url) =>
-    jsonResponse(url === '/api/board' ? boardOf([boardRow('MDP-1', 'Fix the thing')]) : {}),
-  )
-  renderWithQuery(<TicketInfoBar ticketKey="MDP-1" />)
-  expect(await screen.findByText('In Progress')).toBeInTheDocument()
-  expect(screen.queryByText('Fix the thing')).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Show ticket details' }))
-  expect(screen.getByText('Fix the thing')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Hide ticket details' })).toHaveAttribute(
-    'aria-expanded',
-    'true',
-  )
 })

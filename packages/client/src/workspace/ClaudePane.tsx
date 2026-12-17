@@ -17,6 +17,7 @@ interface ClaudePaneProps {
   readonly onAdd: () => void
   readonly onClose: (session: string) => void
   readonly onPhonePane?: ((pane: PhonePane) => void) | undefined // a phone: one tab row in place of the toggle
+  readonly headerEnd?: React.ReactNode // a phone: the ticket bar's button, at the end of the tab row
 }
 
 // Every session stays mounted (hidden) so its scroll position and draft survive a switch, within a tab and between tabs.
@@ -30,6 +31,7 @@ export function ClaudePane({
   onAdd,
   onClose,
   onPhonePane,
+  headerEnd = null,
 }: ClaudePaneProps): React.JSX.Element {
   // A phone with one session: + joins the tab row, and the lone "Claude" segment, which picks nothing, is left out.
   const phoneSingle = onPhonePane !== undefined && tab.sessions.length === 1
@@ -46,7 +48,7 @@ export function ClaudePane({
   )
   return (
     <div
-      className={`h-full min-h-0 min-w-0 flex-1 flex-col rounded-2xl bg-surface p-3 shadow-surface ${active ? 'flex' : 'hidden'}`}
+      className={`h-full min-h-0 min-w-0 flex-1 flex-col rounded-2xl bg-surface p-3 shadow-surface max-[719px]:p-2 ${active ? 'flex' : 'hidden'}`}
     >
       {/* Only the open tab's pane draws the row; the others stay mounted but hidden. */}
       {onPhonePane === undefined || !active ? null : (
@@ -59,6 +61,7 @@ export function ClaudePane({
             onPick={onPhonePane}
           />
           {phoneSingle ? addButton : null}
+          {headerEnd}
         </div>
       )}
       {phoneSingle ? null : (
