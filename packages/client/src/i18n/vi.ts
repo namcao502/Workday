@@ -919,6 +919,8 @@ export const vi: Messages = {
     leave: 'Nghỉ phép',
     leaveApprovedInHrm: 'Đã được duyệt trên HRM',
     leaveDay: 'Ngày nghỉ phép',
+    morningLeave: 'Nghỉ buổi sáng',
+    afternoonLeave: 'Nghỉ buổi chiều',
     matrixCaption: 'HRM và TSC trong tuần',
     matrixRowHeader: 'Hệ thống',
     weekColumn: 'Tuần',

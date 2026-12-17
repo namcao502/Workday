@@ -1,9 +1,8 @@
-import { hrmWeekTotal, type DayCoverage, type LogDayView } from '@workday/core'
+import { dayTargetHours, hrmWeekTotal, type DayCoverage, type LogDayView } from '@workday/core'
 import { t } from '../i18n.js'
 import { holidayName } from './holidayName.js'
 import { formatMinutes } from './timesheetText.js'
 
-const DAY_MINUTES = 480
 const MINUTES_PER_HOUR = 60
 const DONE_MARK = String.fromCodePoint(0x2713)
 
@@ -18,12 +17,20 @@ export interface MatrixCell {
 
 const NONE: MatrixCell = { tone: 'none', text: '-', short: '-' }
 
+// Half a day of leave halves it.
+function targetMinutes(day: LogDayView): number {
+  return dayTargetHours(day.coverage) * MINUTES_PER_HOUR
+}
+
+// The server fits a queued day to half a day of leave, so the cell shows what it will log.
 function queuedMinutes(day: LogDayView): number {
   const entry = day.queued
   if (entry === null) {
     return 0
   }
-  return entry.minutes === null ? DAY_MINUTES : entry.minutes.reduce((sum, value) => sum + value, 0)
+  const queued =
+    entry.minutes === null ? Infinity : entry.minutes.reduce((sum, value) => sum + value, 0)
+  return Math.min(queued, targetMinutes(day))
 }
 
 function offCell(text: string): MatrixCell {
@@ -47,7 +54,8 @@ export function hrmCell(day: LogDayView, today: string): MatrixCell {
     return NONE
   }
   const minutes = Math.round((coverage?.hrmHours ?? 0) * MINUTES_PER_HOUR)
-  if (minutes >= DAY_MINUTES) {
+  const target = targetMinutes(day)
+  if (minutes >= target) {
     return {
       tone: 'ok',
       text: `${DONE_MARK} ${formatMinutes(minutes)}`,
@@ -61,7 +69,7 @@ export function hrmCell(day: LogDayView, today: string): MatrixCell {
   if (coverage === null) {
     return NONE
   }
-  const text = `${formatMinutes(minutes)} / 8h`
+  const text = `${formatMinutes(minutes)} / ${formatMinutes(target)}`
   return { tone: shortTone(day.date, today), text, short: formatMinutes(minutes) }
 }
 
@@ -135,7 +143,7 @@ export function todayNeeds(days: readonly LogDayView[], today: string): string |
   const what = [
     ...(hrm.tone === 'wait'
       ? [
-          `HRM ${formatMinutes(DAY_MINUTES - Math.round((day.coverage?.hrmHours ?? 0) * MINUTES_PER_HOUR))}`,
+          `HRM ${formatMinutes(targetMinutes(day) - Math.round((day.coverage?.hrmHours ?? 0) * MINUTES_PER_HOUR))}`,
         ]
       : []),
     ...(tsc.tone === 'wait' ? ['TSC'] : []),

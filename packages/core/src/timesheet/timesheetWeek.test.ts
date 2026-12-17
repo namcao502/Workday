@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { QueueEntry } from './timesheetQueue.js'
 import {
   buildLogDays,
+  dayTargetHours,
   hrmWeekTotal,
   tscStateFor,
   weekTicketTotals,
@@ -15,7 +16,12 @@ const WEDNESDAY = '2026-11-04'
 const FRIDAY = '2026-11-06'
 const WEEKDAYS = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06']
 
-function coverage(date: string, hrmHours: number | null, isOff = false): DayCoverage {
+function coverage(
+  date: string,
+  hrmHours: number | null,
+  isOff = false,
+  halfLeave: DayCoverage['halfLeave'] = null,
+): DayCoverage {
   return {
     date,
     hrmHours,
@@ -23,6 +29,7 @@ function coverage(date: string, hrmHours: number | null, isOff = false): DayCove
     isOff,
     holiday: null,
     leaveApproved: null,
+    halfLeave,
     tscState: 'read',
   }
 }
@@ -107,6 +114,17 @@ describe('hrmWeekTotal', () => {
   it('leaves days off out of the target', () => {
     const week = [coverage(MONDAY, 8), coverage('2026-11-03', 0, true), coverage(WEDNESDAY, 4)]
     expect(hrmWeekTotal(week, WEDNESDAY)).toEqual({ hours: 12, targetHours: 32, isWeekOver: false })
+  })
+
+  it('counts half a day of leave as 4 hours off the target', () => {
+    const week = [coverage(MONDAY, 8), coverage('2026-11-03', 4, false, 'afternoon')]
+    expect(hrmWeekTotal(week, '2026-11-03')).toEqual({
+      hours: 12,
+      targetHours: 36,
+      isWeekOver: false,
+    })
+    expect(dayTargetHours(week[1] ?? null)).toBe(4)
+    expect(dayTargetHours(week[0] ?? null)).toBe(8)
   })
 
   it('is over once today passes Friday', () => {

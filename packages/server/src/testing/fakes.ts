@@ -215,6 +215,7 @@ export class FakeHoursLog implements HoursLog {
   log: (date: string) => Promise<HoursWrite> = () => Promise.resolve({ ok: true })
   offDays: readonly string[] = []
   pendingOffDays: readonly string[] = [] // of offDays, those whose request is not approved yet
+  halfOffDays: Readonly<Record<string, 'morning' | 'afternoon'>> = {} // of offDays, those off for half a day
   hrmTasks: readonly HrmTask[] | null = []
   hours: Readonly<Record<string, number | null>> = {}
   validation:
@@ -249,7 +250,11 @@ export class FakeHoursLog implements HoursLog {
     return Promise.resolve(
       this.offDays
         .filter((date) => date >= from && date <= to)
-        .map((date) => ({ date, approved: !this.pendingOffDays.includes(date) })),
+        .map((date) => ({
+          date,
+          approved: !this.pendingOffDays.includes(date),
+          period: this.halfOffDays[date] ?? 'allDay',
+        })),
     )
   }
 }

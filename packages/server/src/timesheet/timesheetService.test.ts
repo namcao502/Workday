@@ -249,6 +249,16 @@ describe('TimesheetService schedule', () => {
     expect(hours.offDateCalls).toEqual([{ from: '2026-11-11', to: '2026-11-11' }])
   })
 
+  it('the schedule still reminds on a day with half a day of leave', async () => {
+    const { service, hours } = setup()
+    hours.offDays = ['2026-11-11']
+    hours.halfOffDays = { '2026-11-11': 'afternoon' }
+
+    await service.runSchedule()
+
+    expect(service.view().lastRun).toMatchObject({ kind: 'reminder' })
+  })
+
   it('the schedule stays silent on a day off and at the weekend', async () => {
     const dayOff = setup()
     dayOff.hours.offDays = ['2026-11-11']
@@ -405,6 +415,20 @@ describe('TimesheetService week', () => {
     const coverage = service.view().week?.coverage ?? []
     expect(coverage.map((day) => day.isOff)).toEqual([true, true, false, false, false])
     expect(coverage.map((day) => day.leaveApproved)).toEqual([true, false, null, null, null])
+  })
+
+  it('a half day of leave stays a working day that names the half off', async () => {
+    const { service, hours } = setup()
+    hours.offDays = ['2026-11-10']
+    hours.pendingOffDays = ['2026-11-10']
+    hours.halfOffDays = { '2026-11-10': 'afternoon' }
+
+    await service.readWeek(MONDAY, false)
+
+    const coverage = service.view().week?.coverage ?? []
+    expect(coverage.map((day) => day.isOff)).toEqual([false, false, false, false, false])
+    expect(coverage.map((day) => day.halfLeave)).toEqual([null, 'afternoon', null, null, null])
+    expect(coverage[1]?.leaveApproved).toBe(false)
   })
 
   it('the review does not flag a key Jira could not be asked about', async () => {

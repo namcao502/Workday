@@ -20,6 +20,23 @@ it('a full day is green, a short past day red, today and the future wait', () =>
   expect(hrmCell(day('2026-11-13', { state: 'future', coverage: null }), TODAY).tone).toBe('none')
 })
 
+it('a day with half a day of leave is done at 4h and asks only for that', () => {
+  const half = { halfLeave: 'afternoon' as const }
+  expect(
+    hrmCell(
+      day('2026-11-11', { coverage: coverage('2026-11-11', { hrmHours: 4, ...half }) }),
+      TODAY,
+    ),
+  ).toMatchObject({ tone: 'ok', text: '✓ 4h' })
+  expect(
+    hrmCell(
+      day('2026-11-11', { coverage: coverage('2026-11-11', { hrmHours: 2, ...half }) }),
+      TODAY,
+    ),
+  ).toMatchObject({ tone: 'miss', text: '2h / 4h' })
+  expect(todayNeeds([day(TODAY, { coverage: coverage(TODAY, half) })], TODAY)).toBe('HRM 4h, TSC')
+})
+
 it('an off day reads as leave or the holiday name in both rows', () => {
   const leave = day('2026-11-10', {
     coverage: coverage('2026-11-10', { isOff: true, tscText: 'OFF' }),

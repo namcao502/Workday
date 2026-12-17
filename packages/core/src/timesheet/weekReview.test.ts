@@ -17,6 +17,7 @@ function day(
     isOff: false,
     holiday: null,
     leaveApproved: null,
+    halfLeave: null,
     tscState: 'read',
     ...overrides,
   }

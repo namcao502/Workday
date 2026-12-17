@@ -42,6 +42,16 @@ function fakeSession(reply: (call: Call) => ToolReply | Error): {
   return { session, calls, close }
 }
 
+// The log_timesheet calls only: logTickets first reads the day's leave.
+function logCalls(calls: readonly Call[]): readonly Call[] {
+  return calls.filter((call) => call.name === 'log_timesheet')
+}
+
+function leaveReply(period: string): ToolReply {
+  const item = `{"fromDate":"2026-07-01T00:00:00","toDate":"2026-07-01T00:00:00","periodType":"${period}","status":"Pending"}`
+  return { isError: false, text: `{"success":true,"data":{"success":true,"data":[${item}]}}` }
+}
+
 function logFor(session: McpSession): HrmHoursLog {
   return new HrmHoursLog(CONFIG, 'secret-key', () => Promise.resolve(session))
 }
@@ -52,14 +62,14 @@ describe('logTickets', () => {
     // 5h + 3h: the first ticket straddles lunch, the second runs 15:00-18:00.
     const result = await logFor(session).logTickets('2026-07-01', ['MDP-1', 'MDP-2'], [300, 180])
     expect(result).toEqual({ ok: true })
-    expect(calls.map((c) => [c.args['taskId'], c.args['startTime'], c.args['stopTime']])).toEqual([
+    expect(
+      logCalls(calls).map((c) => [c.args['taskId'], c.args['startTime'], c.args['stopTime']]),
+    ).toEqual([
       ['MDP-1', '09:00:00', '12:00:00'],
       ['MDP-1', '13:00:00', '15:00:00'],
       ['MDP-2', '15:00:00', '18:00:00'],
     ])
-    expect(calls.every((c) => c.name === 'log_timesheet' && c.args['projectId'] === 'P1')).toBe(
-      true,
-    )
+    expect(logCalls(calls).every((c) => c.args['projectId'] === 'P1')).toBe(true)
     expect(close).toHaveBeenCalledTimes(1)
   })
 
@@ -67,7 +77,7 @@ describe('logTickets', () => {
     const { session, calls } = fakeSession(() => failure('LOGTIME_OVERLAP', 'already'))
     const result = await logFor(session).logTickets('2026-07-01', ['MDP-1'], [480])
     expect(result).toEqual({ ok: true })
-    expect(calls).toHaveLength(2)
+    expect(logCalls(calls)).toHaveLength(2)
   })
 
   it('skips a rejected ticket and still logs the next one', async () => {
@@ -76,7 +86,44 @@ describe('logTickets', () => {
     )
     const result = await logFor(session).logTickets('2026-07-01', ['MDP-1', 'MDP-2'], [300, 180])
     expect(result).toEqual({ ok: false, detail: 'HRM rejected MDP-1: NOT_FOUND: no such task' })
-    expect(calls.map((c) => c.args['taskId'])).toEqual(['MDP-1', 'MDP-2'])
+    expect(logCalls(calls).map((c) => c.args['taskId'])).toEqual(['MDP-1', 'MDP-2'])
+  })
+
+  it('logs only the morning, to 14:00, on a day with afternoon leave', async () => {
+    const { session, calls } = fakeSession((call) =>
+      call.name === 'find_my_requests' ? leaveReply('SecondHalf') : OK,
+    )
+    expect(await logFor(session).logTickets('2026-07-01', ['MDP-1'], [480])).toEqual({ ok: true })
+    expect(calls[0]?.args).toMatchObject({
+      kind: 'leave',
+      fromDate: '2026-07-01T00:00:00',
+      toDate: '2026-07-01T23:59:59',
+    })
+    expect(logCalls(calls).map((c) => [c.args['startTime'], c.args['stopTime']])).toEqual([
+      ['09:00:00', '12:00:00'],
+      ['13:00:00', '14:00:00'],
+    ])
+  })
+
+  it('logs from 14:00 on a day with morning leave', async () => {
+    const { session, calls } = fakeSession((call) =>
+      call.name === 'find_my_requests' ? leaveReply('FirstHalf') : OK,
+    )
+    await logFor(session).logTickets('2026-07-01', ['MDP-1', 'MDP-2'], [240, 240])
+    expect(
+      logCalls(calls).map((c) => [c.args['taskId'], c.args['startTime'], c.args['stopTime']]),
+    ).toEqual([
+      ['MDP-1', '14:00:00', '16:00:00'],
+      ['MDP-2', '16:00:00', '18:00:00'],
+    ])
+  })
+
+  it('logs the full day when the leave lookup fails', async () => {
+    const { session, calls } = fakeSession((call) =>
+      call.name === 'find_my_requests' ? new Error('boom') : OK,
+    )
+    expect(await logFor(session).logTickets('2026-07-01', ['MDP-1'], [480])).toEqual({ ok: true })
+    expect(logCalls(calls).map((c) => c.args['stopTime'])).toEqual(['12:00:00', '18:00:00'])
   })
 
   it('reports a connection failure as not ok', async () => {
@@ -146,8 +193,8 @@ describe('offDates', () => {
     )
     const dates = await logFor(session).offDates('2026-07-01', '2026-07-31')
     expect(dates).toEqual([
-      { date: '2026-07-01', approved: true },
-      { date: '2026-07-02', approved: true },
+      { date: '2026-07-01', approved: true, period: 'allDay' },
+      { date: '2026-07-02', approved: true, period: 'allDay' },
     ])
     expect(calls).toHaveLength(2)
     expect(calls[0]?.args).toEqual({

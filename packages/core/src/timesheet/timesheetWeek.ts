@@ -1,9 +1,11 @@
 import type { Holiday } from './holidays.js'
+import type { LeaveHalf } from './timeSlots.js'
 import { entryMinutes, type QueueEntry } from './timesheetQueue.js'
 import { addDays, mondayOf } from '../zonedDate.js'
 import { compareTicketKeys } from '../ticket/ticketKey.js'
 
 const HOURS_PER_DAY = 8
+const HALF_DAY_HOURS = HOURS_PER_DAY / 2
 const WORKDAYS_PER_WEEK = 5
 
 export type TscReadState = 'read' | 'notDue' | 'noToken' | 'failed'
@@ -15,6 +17,7 @@ export interface DayCoverage {
   readonly isOff: boolean
   readonly holiday: Holiday | null // set when the day is off for a listed holiday, not leave
   readonly leaveApproved: boolean | null // a leave day: whether HRM approved it; null without leave
+  readonly halfLeave: LeaveHalf | null // half a day of leave: the day still has the other half to log
   readonly tscState: TscReadState
 }
 
@@ -84,6 +87,11 @@ export function tscStateFor(
   return cells !== null && date in cells ? 'read' : 'failed'
 }
 
+// The hours a day asks for: half a day of leave halves it.
+export function dayTargetHours(coverage: DayCoverage | null): number {
+  return coverage !== null && coverage.halfLeave !== null ? HALF_DAY_HOURS : HOURS_PER_DAY
+}
+
 export function hrmWeekTotal(
   coverage: readonly DayCoverage[],
   today: string,
@@ -96,9 +104,10 @@ export function hrmWeekTotal(
     .filter((day) => !day.isOff)
     .reduce((total, day) => total + (day.hrmHours ?? 0), 0)
   const offWorkdays = workdays.filter((date) => offDates.has(date)).length
+  const halfDays = coverage.filter((day) => !day.isOff && day.halfLeave !== null).length
   return {
     hours,
-    targetHours: HOURS_PER_DAY * (WORKDAYS_PER_WEEK - offWorkdays),
+    targetHours: HOURS_PER_DAY * (WORKDAYS_PER_WEEK - offWorkdays) - HALF_DAY_HOURS * halfDays,
     isWeekOver: today > friday,
   }
 }

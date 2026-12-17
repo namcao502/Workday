@@ -72,14 +72,41 @@ function segmentsFor(startOffset: number, endOffset: number): readonly TimeSlot[
   ]
 }
 
-// One ticket's slots, laid out from 09:00 skipping lunch; a day that is not full just stops early.
+// One ticket's slots, laid out from 09:00 (or dayStart work minutes later) skipping lunch; a short day stops early.
 export function slotsFor(
   minutesPerTicket: readonly number[],
   ticketIndex: number,
+  dayStart = 0,
 ): readonly TimeSlot[] {
-  const startOffset = sum(minutesPerTicket.slice(0, ticketIndex))
+  const startOffset = dayStart + sum(minutesPerTicket.slice(0, ticketIndex))
   const endOffset = startOffset + (minutesPerTicket[ticketIndex] ?? 0)
   return segmentsFor(startOffset, endOffset)
+}
+
+export const HALF_DAY_MINUTES = WORK_MINUTES / 2
+
+// The half of the day a leave request covers.
+export type LeaveHalf = 'morning' | 'afternoon'
+
+// HRM splits the day at 14:00, so morning leave leaves 14:00-18:00 to work and afternoon leave 09:00-14:00.
+// Minutes over half a day shrink proportionally; the last ticket takes the rounding remainder.
+export function fitToHalfDay(
+  minutes: readonly number[],
+  leave: LeaveHalf,
+): { readonly minutes: readonly number[]; readonly startOffset: number } {
+  const startOffset = leave === 'morning' ? HALF_DAY_MINUTES : 0
+  const total = sum(minutes)
+  if (total <= HALF_DAY_MINUTES) {
+    return { minutes, startOffset }
+  }
+  const scaled = minutes.map((value) => Math.floor((value * HALF_DAY_MINUTES) / total))
+  const remainder = HALF_DAY_MINUTES - sum(scaled)
+  return {
+    minutes: scaled.map((value, index) =>
+      index === scaled.length - 1 ? value + remainder : value,
+    ),
+    startOffset,
+  }
 }
 
 function clock12(hhmm: string): string {

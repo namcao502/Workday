@@ -1,4 +1,5 @@
 import {
+  fitToHalfDay,
   slotsFor,
   type HoursLog,
   type HoursWrite,
@@ -9,6 +10,7 @@ import {
 import { retryTransient } from '../retry.js'
 import {
   buildLogArgs,
+  mergeLeaveDays,
   parseDayHours,
   parseOffDates,
   parseTimesheetTasks,
@@ -57,6 +59,7 @@ export class HrmHoursLog implements HoursLog {
   }
 
   // One session for the whole run; a re-sent slot comes back as LOGTIME_OVERLAP, so a retry never double-logs.
+  // Half a day of leave keeps the tickets to the other half.
   async logTickets(
     date: string,
     tickets: readonly string[],
@@ -64,9 +67,11 @@ export class HrmHoursLog implements HoursLog {
   ): Promise<HoursWrite> {
     try {
       const errors = await this.open(async (session) => {
+        const day = await this.fitToLeave(session, date, minutes)
         const failures: string[] = []
         for (const [index, ticket] of tickets.entries()) {
-          const failure = await this.logTicket(session, date, ticket, slotsFor(minutes, index))
+          const slots = slotsFor(day.minutes, index, day.startOffset)
+          const failure = await this.logTicket(session, date, ticket, slots)
           if (failure !== null) {
             failures.push(failure)
           }
@@ -123,32 +128,52 @@ export class HrmHoursLog implements HoursLog {
   // A timesheet-scoped key gets FORBIDDEN here; that must degrade to "no off days", not an error.
   async offDates(from: string, to: string): Promise<readonly LeaveDay[]> {
     try {
-      return await this.open(async (session) => {
-        const approvedByDate = new Map<string, boolean>()
-        for (let page = 1; page <= MAX_LEAVE_PAGES; page += 1) {
-          const result = await this.call(session, 'find_my_requests', {
-            kind: 'leave',
-            status: null,
-            fromDate: `${from}T00:00:00`,
-            toDate: `${to}T23:59:59`,
-            page,
-            pageSize: LEAVE_PAGE_SIZE,
-          })
-          for (const day of parseOffDates(result.isError, result.text)) {
-            approvedByDate.set(day.date, day.approved || approvedByDate.get(day.date) === true)
-          }
-          if (page >= parseTotalPages(result.text)) {
-            break
-          }
-        }
-        return [...approvedByDate.entries()]
-          .map(([date, approved]) => ({ date, approved }))
-          .sort((left, right) => (left.date < right.date ? -1 : 1))
-      })
+      return await this.open((session) => this.readLeave(session, from, to))
     } catch (error: unknown) {
       console.warn(`HRM off-day lookup failed: ${messageOf(error)}`)
       return []
     }
+  }
+
+  // A failed lookup logs the full day: HRM refuses the slots that overlap leave, so nothing is logged twice.
+  private async fitToLeave(
+    session: McpSession,
+    date: string,
+    minutes: readonly number[],
+  ): Promise<{ readonly minutes: readonly number[]; readonly startOffset: number }> {
+    let leave: LeaveDay | undefined
+    try {
+      leave = (await this.readLeave(session, date, date)).find((day) => day.date === date)
+    } catch (error: unknown) {
+      console.warn(`HRM leave lookup for ${date} failed: ${messageOf(error)}`)
+    }
+    if (leave === undefined || leave.period === 'allDay') {
+      return { minutes, startOffset: 0 }
+    }
+    return fitToHalfDay(minutes, leave.period)
+  }
+
+  private async readLeave(
+    session: McpSession,
+    from: string,
+    to: string,
+  ): Promise<readonly LeaveDay[]> {
+    const days: LeaveDay[] = []
+    for (let page = 1; page <= MAX_LEAVE_PAGES; page += 1) {
+      const result = await this.call(session, 'find_my_requests', {
+        kind: 'leave',
+        status: null,
+        fromDate: `${from}T00:00:00`,
+        toDate: `${to}T23:59:59`,
+        page,
+        pageSize: LEAVE_PAGE_SIZE,
+      })
+      days.push(...parseOffDates(result.isError, result.text))
+      if (page >= parseTotalPages(result.text)) {
+        break
+      }
+    }
+    return mergeLeaveDays(days)
   }
 
   private async open<Result>(use: (session: McpSession) => Promise<Result>): Promise<Result> {

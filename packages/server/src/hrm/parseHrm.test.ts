@@ -159,21 +159,56 @@ describe('parseOffDates', () => {
   it('returns the date of an approved all-day request', () => {
     expect(
       parseOffDates(false, envelope(request('2026-08-31', '2026-08-31', 'AllDay', 'Approved'))),
-    ).toEqual([{ date: '2026-08-31', approved: true }])
+    ).toEqual([{ date: '2026-08-31', approved: true, period: 'allDay' }])
   })
 
   it('expands a multi-day range inclusively', () => {
     expect(
       parseOffDates(false, envelope(request('2026-04-28', '2026-04-30', 'AllDay', 'Approved'))),
-    ).toEqual(['2026-04-28', '2026-04-29', '2026-04-30'].map((date) => ({ date, approved: true })))
+    ).toEqual(
+      ['2026-04-28', '2026-04-29', '2026-04-30'].map((date) => ({
+        date,
+        approved: true,
+        period: 'allDay',
+      })),
+    )
   })
 
-  it('skips half-day requests', () => {
+  it('reads half-day requests as the half they cover', () => {
+    const text = envelope(
+      request('2026-03-27', '2026-03-27', 'SecondHalf', 'Pending'),
+      request('2026-03-30', '2026-03-30', 'FirstHalf', 'Approved'),
+    )
+    expect(parseOffDates(false, text)).toEqual([
+      { date: '2026-03-27', approved: false, period: 'afternoon' },
+      { date: '2026-03-30', approved: true, period: 'morning' },
+    ])
+  })
+
+  it('makes a whole day of two half-day requests on one date', () => {
+    const text = envelope(
+      request('2026-03-27', '2026-03-27', 'FirstHalf', 'Approved'),
+      request('2026-03-27', '2026-03-27', 'SecondHalf', 'Approved'),
+    )
+    expect(parseOffDates(false, text)).toEqual([
+      { date: '2026-03-27', approved: true, period: 'allDay' },
+    ])
+  })
+
+  it('lets a full-day request win over a half-day one on the same date', () => {
     const text = envelope(
       request('2026-03-27', '2026-03-27', 'SecondHalf', 'Approved'),
-      request('2026-03-28', '2026-03-28', 'FirstHalf', 'Approved'),
+      request('2026-03-27', '2026-03-27', 'AllDay', 'Pending'),
     )
-    expect(parseOffDates(false, text)).toEqual([])
+    expect(parseOffDates(false, text)).toEqual([
+      { date: '2026-03-27', approved: true, period: 'allDay' },
+    ])
+  })
+
+  it('skips a request with an unknown period', () => {
+    expect(
+      parseOffDates(false, envelope(request('2026-03-27', '2026-03-27', 'Hourly', 'Approved'))),
+    ).toEqual([])
   })
 
   it('counts a submitted request before it is approved, marked not approved', () => {
@@ -182,8 +217,8 @@ describe('parseOffDates', () => {
       request('2026-09-11', '2026-09-11', 'AllDay', 'Approved'),
     )
     expect(parseOffDates(false, text)).toEqual([
-      { date: '2026-09-10', approved: false },
-      { date: '2026-09-11', approved: true },
+      { date: '2026-09-10', approved: false, period: 'allDay' },
+      { date: '2026-09-11', approved: true, period: 'allDay' },
     ])
   })
 
@@ -201,8 +236,8 @@ describe('parseOffDates', () => {
       request('2026-09-10', '2026-09-11', 'AllDay', 'Pending'),
     )
     expect(parseOffDates(false, text)).toEqual([
-      { date: '2026-09-10', approved: false },
-      { date: '2026-09-11', approved: true },
+      { date: '2026-09-10', approved: false, period: 'allDay' },
+      { date: '2026-09-11', approved: true, period: 'allDay' },
     ])
   })
 

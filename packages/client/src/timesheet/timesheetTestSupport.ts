@@ -9,6 +9,7 @@ export function coverage(date: string, overrides: Partial<DayCoverage> = {}): Da
     isOff: false,
     holiday: null,
     leaveApproved: null,
+    halfLeave: null,
     tscState: 'read',
     ...overrides,
   }

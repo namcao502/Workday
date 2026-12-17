@@ -8,7 +8,12 @@ export interface ToolEnvelope {
 }
 
 const DROPPED_STATUSES: ReadonlySet<string> = new Set(['rejected', 'cancelled'])
-const ALL_DAY_PERIOD = 'allday'
+// HRM's periodType, lowercased.
+const LEAVE_PERIODS: ReadonlyMap<string, LeaveDay['period']> = new Map([
+  ['allday', 'allDay'],
+  ['firsthalf', 'morning'],
+  ['secondhalf', 'afternoon'],
+])
 const APPROVED_STATUS = 'approved'
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const SECONDS_PER_HOUR = 3600
@@ -149,32 +154,54 @@ function expandDates(from: string, to: string): readonly string[] {
   return dates
 }
 
-// Full-day leave only (a half day still needs a ticket); a pending request counts, approved marks reviewed ones.
+// Both halves of one date, or a full day over a half, make a full day.
+function joinPeriods(left: LeaveDay['period'], right: LeaveDay['period']): LeaveDay['period'] {
+  return left === right ? left : 'allDay'
+}
+
+// One entry per date, sorted; a date seen twice is approved when either request is.
+export function mergeLeaveDays(days: readonly LeaveDay[]): readonly LeaveDay[] {
+  const byDate = new Map<string, LeaveDay>()
+  for (const day of days) {
+    const seen = byDate.get(day.date)
+    byDate.set(
+      day.date,
+      seen === undefined
+        ? day
+        : {
+            date: day.date,
+            approved: seen.approved || day.approved,
+            period: joinPeriods(seen.period, day.period),
+          },
+    )
+  }
+  return [...byDate.values()].sort((left, right) => (left.date < right.date ? -1 : 1))
+}
+
+// Full-day and half-day leave; a pending request counts, approved marks reviewed ones.
 export function parseOffDates(isError: boolean, text: string | null): readonly LeaveDay[] {
   const inner = isError ? undefined : successData(parseJson(text))
   const items = successData(inner)
   if (!Array.isArray(items)) {
     return []
   }
-  const approvedByDate = new Map<string, boolean>()
+  const days: LeaveDay[] = []
   for (const item of items as readonly unknown[]) {
     if (!isRecord(item)) {
       continue
     }
     const status = (textField(item, 'status') ?? '').toLowerCase()
-    const period = (textField(item, 'periodType') ?? '').toLowerCase()
+    const period = LEAVE_PERIODS.get((textField(item, 'periodType') ?? '').toLowerCase())
     const from = dateOf(item['fromDate'])
-    if (DROPPED_STATUSES.has(status) || period !== ALL_DAY_PERIOD || from === null) {
+    if (DROPPED_STATUSES.has(status) || period === undefined || from === null) {
       continue
     }
     const approved = status === APPROVED_STATUS
     for (const date of expandDates(from, dateOf(item['toDate']) ?? from)) {
-      approvedByDate.set(date, approved || approvedByDate.get(date) === true)
+      days.push({ date, approved, period })
     }
   }
-  return [...approvedByDate.entries()]
-    .map(([date, isApproved]) => ({ date, approved: isApproved }))
-    .sort((left, right) => (left.date < right.date ? -1 : 1))
+  return mergeLeaveDays(days)
 }
 
 // data.pagination.totalPages; 1 (stop) on anything unrecognised.

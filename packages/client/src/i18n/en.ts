@@ -920,6 +920,8 @@ export const en = {
     leave: 'Leave',
     leaveApprovedInHrm: 'Approved in HRM',
     leaveDay: 'Day of leave',
+    morningLeave: 'Morning leave',
+    afternoonLeave: 'Afternoon leave',
     matrixCaption: 'HRM and TSC this week',
     matrixRowHeader: 'System',
     weekColumn: 'Week',

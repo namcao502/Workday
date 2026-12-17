@@ -155,6 +155,18 @@ it('a leave day not approved yet says Day of leave, not approved', async () => {
   expect(within(off).queryByText('Approved in HRM')).toBeNull()
 })
 
+it('a day with afternoon leave says so on its card', async () => {
+  const base = timesheetView()
+  const week = base.week
+  const coverage = (week?.coverage ?? []).map((day) =>
+    day.date === '2026-11-11' ? { ...day, halfLeave: 'afternoon' as const } : day,
+  )
+  backend({ ...base, week: week === null ? null : { ...week, coverage } })
+  renderWithQuery(<TimesheetPage />)
+  const wednesday = await screen.findByRole('group', { name: /WED 11/ })
+  expect(within(wednesday).getByText('Afternoon leave')).toBeInTheDocument()
+})
+
 it('a holiday card says Public holiday and the holiday name', async () => {
   const base = timesheetView()
   const week = base.week

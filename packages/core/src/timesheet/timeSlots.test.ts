@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { describeSlots, evenSplit, moveBoundary, slotsFor, type TimeSlot } from './timeSlots.js'
+import {
+  describeSlots,
+  evenSplit,
+  fitToHalfDay,
+  moveBoundary,
+  slotsFor,
+  type TimeSlot,
+} from './timeSlots.js'
 
 function toMinutes(hhmm: string): number {
   const [hours = 0, minutes = 0] = hhmm.split(':').map(Number)
@@ -143,5 +150,38 @@ describe('moveBoundary', () => {
     const minutes = [240, 240]
     moveBoundary(minutes, 0, 160)
     expect(minutes).toEqual([240, 240])
+  })
+})
+
+describe('fitToHalfDay', () => {
+  it('shrinks a full day to the morning half, ending 14:00, when the afternoon is leave', () => {
+    const fitted = fitToHalfDay([480], 'afternoon')
+    expect(fitted).toEqual({ minutes: [240], startOffset: 0 })
+    expect(slotsFor(fitted.minutes, 0, fitted.startOffset)).toEqual([
+      { start: '09:00', end: '12:00' },
+      { start: '13:00', end: '14:00' },
+    ])
+  })
+
+  it('starts at 14:00 when the morning is leave', () => {
+    const fitted = fitToHalfDay([300, 180], 'morning')
+    expect(fitted).toEqual({ minutes: [150, 90], startOffset: 240 })
+    expect(slotsFor(fitted.minutes, 0, fitted.startOffset)).toEqual([
+      { start: '14:00', end: '16:30' },
+    ])
+    expect(slotsFor(fitted.minutes, 1, fitted.startOffset)).toEqual([
+      { start: '16:30', end: '18:00' },
+    ])
+  })
+
+  it('keeps minutes that already fit in half a day', () => {
+    expect(fitToHalfDay([60, 120], 'afternoon')).toEqual({ minutes: [60, 120], startOffset: 0 })
+  })
+
+  it('gives the rounding remainder to the last ticket', () => {
+    expect(fitToHalfDay([160, 160, 160], 'afternoon').minutes).toEqual([80, 80, 80])
+    expect(fitToHalfDay([100, 100, 100, 180], 'afternoon').minutes).toEqual([50, 50, 50, 90])
+    const odd = fitToHalfDay([170, 170, 140], 'afternoon').minutes
+    expect(odd.reduce((total, value) => total + value, 0)).toBe(240)
   })
 })

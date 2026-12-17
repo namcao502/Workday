@@ -1,3 +1,4 @@
+import type { LeaveHalf } from '../timesheet/timeSlots.js'
 import type { HrmTask } from '../timesheet/timesheetWeek.js'
 
 // HRM.
@@ -18,8 +19,9 @@ export interface HoursLog {
   offDates(from: string, to: string): Promise<readonly LeaveDay[]> // never rejects; FORBIDDEN -> []
 }
 
-// A full day of leave with a request in HRM; approved stays false until a reviewer approves it.
+// A day with a leave request in HRM; approved stays false until a reviewer approves it.
 export interface LeaveDay {
   readonly date: string
   readonly approved: boolean
+  readonly period: 'allDay' | LeaveHalf
 }

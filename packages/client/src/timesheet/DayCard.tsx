@@ -234,6 +234,19 @@ function OffBody({ day }: { readonly day: LogDayView }): React.JSX.Element {
   return <p className="text-sm font-medium text-leave">{offReason(day)}</p>
 }
 
+// Half a day of leave: the day still asks for the other half, so it is a line, not the off card.
+function HalfLeaveLine({ day }: { readonly day: LogDayView }): React.JSX.Element | null {
+  const half = day.coverage?.halfLeave ?? null
+  if (half === null || day.state === 'off') {
+    return null
+  }
+  return (
+    <p className="text-sm font-medium text-leave">
+      {half === 'morning' ? t('timesheet.morningLeave') : t('timesheet.afternoonLeave')}
+    </p>
+  )
+}
+
 function Body({ props }: { readonly props: DayCardProps }): React.JSX.Element | null {
   switch (props.day.state) {
     case 'queued':
@@ -324,6 +337,7 @@ export function DayCard(props: DayCardProps): React.JSX.Element {
         )}
         {day.state === 'queued' ? <QueuedMenu props={props} /> : null}
       </div>
+      <HalfLeaveLine day={day} />
       {emptyLine ? null : <Body props={props} />}
       {props.extra ?? null}
     </Card>

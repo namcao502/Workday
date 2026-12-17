@@ -97,16 +97,19 @@ export async function readCoverage(
   }
   const cells = tscRead.kind === 'read' ? tscRead.cells : null
   const hadToken = tscRead.kind !== 'noToken'
-  const leaveApproved = new Map(offDates.map((day) => [day.date, day.approved]))
+  const leaveByDate = new Map(offDates.map((day) => [day.date, day]))
   return weekdays.map((date) => {
     const holiday = holidayOn(date, holidays)
+    const leave = leaveByDate.get(date)
+    const halfLeave = leave === undefined || leave.period === 'allDay' ? null : leave.period
     return {
       date,
       hrmHours: dayHours[date] ?? null,
       tscText: cells?.[date] ?? null,
-      isOff: leaveApproved.has(date) || holiday !== null,
+      isOff: (leave !== undefined && halfLeave === null) || holiday !== null,
       holiday,
-      leaveApproved: leaveApproved.get(date) ?? null,
+      leaveApproved: leave?.approved ?? null,
+      halfLeave: holiday === null ? halfLeave : null,
       tscState: tscStateFor(date, today, hadToken, allowSniff, cells),
     }
   })

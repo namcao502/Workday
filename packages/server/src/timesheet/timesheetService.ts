@@ -319,7 +319,8 @@ export class TimesheetService {
     } catch (error: unknown) {
       this.logError('HRM leave lookup failed; showing the reminder', error)
     }
-    const isLeave = offDates.some((day) => day.date === clock.date)
+    // Half a day of leave still leaves half a day to log.
+    const isLeave = offDates.some((day) => day.date === clock.date && day.period === 'allDay')
     this.record('schedule', isLeave ? 'dayOff' : 'reminder')
     return true
   }
