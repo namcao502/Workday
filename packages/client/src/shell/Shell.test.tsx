@@ -205,6 +205,23 @@ it('from 720 to 1023px the sidebar starts as icons, and the menu button opens it
   expect(localStorage.getItem('workday.sidebarCollapsed')).toBeNull()
 })
 
+it('from 1024 to 1279px the sidebar also starts as icons, so the pages keep the width', () => {
+  localStorage.clear()
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: query === '(max-width: 1279px)',
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  )
+  stubFetch(() => jsonResponse({}, 500))
+  renderWithQuery(<Shell page="timesheet" />)
+  const sidebar = screen.getByRole('navigation', { name: 'Pages' })
+  expect(within(sidebar).getByRole('button', { name: 'Timesheet' }).textContent).toBe('')
+})
+
 function settingsWithSeason(seasonEffects: 'full' | 'off'): unknown {
   const base = connectedSettings()
   return { ...base, config: { ...base.config, season: 'midautumn', seasonEffects } }

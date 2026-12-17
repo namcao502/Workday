@@ -21,7 +21,7 @@ import { TabBar } from './TabBar.js'
 import { TopBar } from './TopBar.js'
 import { navigateTo, PAGE_IDS, type PageId } from './pages.js'
 import { usePageShortcuts } from './pageShortcuts.js'
-import { useCompact, useNarrow } from './useNarrow.js'
+import { useCompact, useMedium, useNarrow } from './useNarrow.js'
 import { useSidebarCollapsed } from './useSidebarCollapsed.js'
 import { zonedClock, type WorkspaceView } from '@workday/core'
 import { useIdlePreload } from './useIdlePreload.js'
@@ -91,8 +91,10 @@ function waitingSessions(workspace: WorkspaceView | undefined): number {
 
 export function Shell({ page }: ShellProps): React.JSX.Element {
   const narrow = useNarrow()
+  // Below 1280px the sidebar starts as icons: at 200px it squeezed the Workspace panes.
   const compact = useCompact()
-  const [collapsed, toggleCollapsed] = useSidebarCollapsed(compact)
+  const medium = useMedium()
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed(compact || medium)
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
   const attention = useTimesheetAttention()
   const workspace = useWorkspace().data
