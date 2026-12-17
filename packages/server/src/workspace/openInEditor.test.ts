@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { openInVsCode, vsCodeCommand } from './openInEditor.js'
+import { explorerCommand, openInVsCode, vsCodeCommand } from './openInEditor.js'
 
 const SOURCE = { PATH: 'p', CLAUDECODE: '1', CLAUDE_CODE_ENTRYPOINT: 'cli', KEEP: 'yes' }
 
@@ -19,6 +19,13 @@ describe('vsCodeCommand', () => {
   it('drops Claude session variables and keeps the rest', () => {
     const { env } = vsCodeCommand('/x', false, SOURCE)
     expect(env).toEqual({ PATH: 'p', KEEP: 'yes' })
+  })
+})
+
+describe('window visibility', () => {
+  it('hides the console of the VS Code shim but shows the Explorer window', () => {
+    expect(vsCodeCommand('C:\\x', true, SOURCE).hideWindow).toBe(true)
+    expect(explorerCommand('C:\\x', false, SOURCE).hideWindow).toBe(false)
   })
 })
 

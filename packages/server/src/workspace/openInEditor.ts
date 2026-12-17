@@ -5,6 +5,8 @@ export interface EditorCommand {
   readonly file: string
   readonly args: readonly string[]
   readonly env: Readonly<Record<string, string>>
+  // True for a console program (the cmd.exe shim): no console flashes. A GUI program given it opens hidden.
+  readonly hideWindow: boolean
 }
 
 export type SpawnEditor = (command: EditorCommand) => Promise<void>
@@ -28,9 +30,10 @@ export function vsCodeCommand(
       file: 'cmd.exe',
       args: ['/c', 'code', `"%${TARGET_VARIABLE}%"`],
       env: { ...env, [TARGET_VARIABLE]: target },
+      hideWindow: true,
     }
   }
-  return { file: 'code', args: [target], env }
+  return { file: 'code', args: [target], env, hideWindow: true }
 }
 
 // Explorer with the file selected, or the folder itself. Explorer reads its own line, so the path is quoted
@@ -46,7 +49,12 @@ export function explorerCommand(
         entry[1] !== undefined && !isClaudeSessionVariable(entry[0]),
     ),
   )
-  return { file: 'explorer.exe', args: [isFile ? `/select,"${target}"` : `"${target}"`], env }
+  return {
+    file: 'explorer.exe',
+    args: [isFile ? `/select,"${target}"` : `"${target}"`],
+    env,
+    hideWindow: false,
+  }
 }
 
 export const spawnEditor: SpawnEditor = (command) =>
@@ -55,7 +63,7 @@ export const spawnEditor: SpawnEditor = (command) =>
       env: { ...command.env },
       stdio: 'ignore',
       detached: true,
-      windowsHide: true,
+      windowsHide: command.hideWindow,
       windowsVerbatimArguments: true,
     })
     child.once('error', reject)
