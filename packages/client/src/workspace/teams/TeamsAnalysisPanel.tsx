@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp } from '@gravity-ui/icons'
-import { Button, Drawer, Input } from '@heroui/react'
+import { Button, CloseButton, Drawer, Input } from '@heroui/react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { TeamsAnalysis, TeamsAnalysisView, TeamsIssueStatus } from '@workday/core'
 import { useEffect, useRef, useState } from 'react'
@@ -10,21 +10,6 @@ import { t } from '../../i18n.js'
 import { useNarrow } from '../../shell/useNarrow.js'
 
 const POLL_MS = 3_000
-const OPEN_STORAGE_PREFIX = 'workday.teamsAnalysisOpen.'
-
-// Collapsed by default, so the thread keeps the height; a ticket remembers being opened.
-function readOpen(ticket: string): boolean {
-  return localStorage.getItem(OPEN_STORAGE_PREFIX + ticket) === '1'
-}
-
-function writeOpen(ticket: string, open: boolean): void {
-  if (open) {
-    localStorage.setItem(OPEN_STORAGE_PREFIX + ticket, '1')
-  } else {
-    localStorage.removeItem(OPEN_STORAGE_PREFIX + ticket)
-  }
-}
-
 const STATUS_DOT: Readonly<Record<TeamsIssueStatus, string>> = {
   open: 'bg-danger',
   answered: 'bg-warning',
@@ -132,7 +117,8 @@ export function TeamsAnalysisPanel({
 }: PanelProps): React.JSX.Element {
   const queryClient = useQueryClient()
   const [mainPoint, setMainPoint] = useState('')
-  const [open, setOpen] = useState(() => readOpen(ticket))
+  // Not remembered per ticket: the details float over the thread, which a ticket should open on.
+  const [open, setOpen] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
   const narrow = useNarrow()
@@ -309,7 +295,6 @@ export function TeamsAnalysisPanel({
               aria-expanded={open}
               className="press-flat flex w-full cursor-pointer items-center gap-2 text-left"
               onClick={() => {
-                writeOpen(ticket, !open)
                 setOpen(!open)
               }}
             >
@@ -322,7 +307,7 @@ export function TeamsAnalysisPanel({
               />
             </button>
           )}
-          {done !== null && !open && gistOf(done) !== null ? (
+          {done !== null && gistOf(done) !== null ? (
             <p
               className="m-0 line-clamp-2 pt-1 text-xs text-muted"
               data-testid="teams-analysis-gist"
@@ -330,17 +315,32 @@ export function TeamsAnalysisPanel({
               {gistOf(done)}
             </p>
           ) : null}
-          {details !== null && open ? (
-            // At most a third of the screen: the details scroll here, so the thread does not have to.
-            <div
-              className="max-h-[33vh] min-h-24 overflow-y-auto pr-1"
-              data-testid="teams-analysis-details"
-            >
-              {details}
-            </div>
-          ) : null}
         </div>
       )}
+      {details !== null && open ? (
+        // Floats over the thread's right side (TeamsView is the frame), so the reply box keeps its place.
+        <section
+          className="absolute bottom-2 right-2 top-12 z-10 flex w-[min(30rem,60%)] flex-col overflow-y-auto rounded-2xl bg-surface p-4 shadow-overlay"
+          aria-label={t('teams.claudeSAnalysis')}
+          data-testid="teams-analysis-details"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              setOpen(false)
+            }
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold">{t('teams.claudeSAnalysis')}</span>
+            <CloseButton
+              aria-label={t('ui.close')}
+              onPress={() => {
+                setOpen(false)
+              }}
+            />
+          </div>
+          {details}
+        </section>
+      ) : null}
       {actionRow}
       {problemLine}
     </div>

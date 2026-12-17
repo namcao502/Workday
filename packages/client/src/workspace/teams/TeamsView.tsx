@@ -142,7 +142,8 @@ export function TeamsView({
   )
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    // relative: the frame the analysis details float in.
+    <div className="relative flex h-full min-h-0 flex-col">
       <div className="flex flex-wrap items-center gap-2 py-1.5">
         {options.length === 0 ? null : (
           <ConversationSelect
