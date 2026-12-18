@@ -71,8 +71,8 @@ it('Tickets without Jira points to the Jira settings', async () => {
 
 it('Timesheet without HRM and TSC says so and points to the timesheet settings', async () => {
   await open('#/timesheet')
-  await page.getByText('TSC is not connected - open Settings').waitFor()
-  await page.getByText('HRM is not connected - open Settings').waitFor()
+  // Both missing: one notice names them together.
+  await page.getByText('TSC and HRM are not connected - open Settings').waitFor()
   await page.getByRole('button', { name: 'Open Settings' }).first().click()
   await page.getByRole('heading', { level: 2, name: 'Timesheet', exact: true }).waitFor()
   expect(page.url()).toContain('#/settings/timesheet')
