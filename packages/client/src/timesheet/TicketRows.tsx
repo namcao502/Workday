@@ -22,7 +22,13 @@ interface TicketRowsProps {
   readonly onHours?: ((key: string, minutes: number) => void) | undefined // absent = read only
   readonly onRemove?: ((key: string) => void) | undefined
   readonly onUseKey?: (from: string, to: string) => void
+  readonly showSummary?: boolean // a day's narrow column leaves it to the week block
+  readonly pointed?: string | null // the ticket under the pointer anywhere on the page
+  readonly onPoint?: (key: string | null) => void
 }
+
+// The ticket under the pointer, lit up wherever else it shows, so its summary can be read there.
+export const POINTED_ROW = 'rounded-md bg-accent-soft outline-2 outline-offset-2 outline-accent/40'
 
 export function hoursText(minutes: number): string {
   return String(Math.round((minutes / MINUTES_PER_HOUR) * 100) / 100)
@@ -110,6 +116,9 @@ export function TicketRows({
   onHours,
   onRemove,
   onUseKey,
+  showSummary = true,
+  pointed = null,
+  onPoint,
 }: TicketRowsProps): React.JSX.Element {
   const allMinutes = rows.map((row) => row.minutes)
   return (
@@ -119,17 +128,27 @@ export function TicketRows({
         const summary = row.summary ?? check?.summary ?? ''
         return (
           <li key={row.key}>
-            <div className="flex items-center gap-2">
+            <div
+              className={`flex items-center gap-2 ${row.key === pointed ? POINTED_ROW : ''}`}
+              data-ticket={row.key}
+              data-highlighted={String(row.key === pointed)}
+              onMouseEnter={() => onPoint?.(row.key)}
+              onMouseLeave={() => onPoint?.(null)}
+            >
               {checks === undefined ? null : <CheckDot check={check} />}
               <KeyPill ticketKey={row.key} url={urlFor(row.key)} />
               {/* A long summary ends in "...", the tooltip holds the whole of it. */}
-              <Tip
-                className="min-w-0 flex-1 truncate text-sm text-muted"
-                content={summary}
-                whenTruncated
-              >
-                {summary}
-              </Tip>
+              {showSummary ? (
+                <Tip
+                  className="min-w-0 flex-1 truncate text-sm text-muted"
+                  content={summary}
+                  whenTruncated
+                >
+                  {summary}
+                </Tip>
+              ) : (
+                <span className="flex-1" />
+              )}
               {onHours === undefined ? (
                 <span className="text-sm">{formatMinutes(row.minutes)}</span>
               ) : (

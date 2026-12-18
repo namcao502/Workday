@@ -1,12 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import {
-  hoverTip,
-  renderRemote,
-  renderWithQuery,
-  stubFetch,
-  stubMatchMedia,
-} from '../testSupport.js'
+import { renderRemote, renderWithQuery, stubFetch, stubMatchMedia } from '../testSupport.js'
+import { HeaderSlotContext } from '../ui/HeaderSlot.js'
 import { TimesheetPage } from './TimesheetPage.js'
 import { backend, bodyOf, callsTo, queued, timesheetView } from './timesheetTestSupport.js'
 
@@ -189,21 +184,27 @@ it('an empty past day says Reading while the week read runs, not Nothing logged'
   expect(within(wednesday).queryByText(/Nothing logged/)).toBeNull()
 })
 
-it('week bars measure each ticket against the whole working week', async () => {
+it('the week block lists each ticket with its summary and hours, no bar to squeeze the summary', async () => {
   const base = timesheetView()
-  const task = { date: '2026-11-09', ticketKey: 'MDP-1', summary: null, workingSeconds: 4 * 3600 }
+  const task = {
+    date: '2026-11-09',
+    ticketKey: 'MDP-1',
+    summary: 'Partner Substitution SKUs',
+    workingSeconds: 4 * 3600,
+  }
   backend({
     ...base,
     week: base.week === null ? null : { ...base.week, hrmTasks: [task] },
   })
   renderWithQuery(<TimesheetPage />)
-  await screen.findByText('This week by ticket')
-  const track = document.querySelector('[data-slot="tooltip-trigger"].h-2')
-  // 4h of a 40h week.
-  expect(await hoverTip(track ?? document.body)).toHaveTextContent('10% of the week')
+  const block = await screen.findByRole('region', { name: 'This week by ticket' })
+  const row = within(block).getByText('Partner Substitution SKUs')
+  expect(row).toHaveClass('flex-1')
+  expect(within(block).getByText('4h')).toBeInTheDocument()
+  expect(block.querySelector('.h-2')).toBeNull()
 })
 
-it('day cards show each ticket summary next to its key, the full text in a tooltip when cut', async () => {
+it('day cards show only the key, the week block the summary, and pointing at one lights up the other', async () => {
   const base = timesheetView({ queue: [queued('2026-11-11')] })
   const task = {
     date: '2026-11-09',
@@ -223,15 +224,22 @@ it('day cards show each ticket summary next to its key, the full text in a toolt
   ])
   renderWithQuery(<TimesheetPage />)
   await screen.findByRole('group', { name: /MON 9/ })
-  const logged = within(card(/MON 9/)).getByText('Sticker WIP filters')
-  expect(logged).toHaveClass('truncate')
-  // The tooltip shows only a cut summary: pretend this one does not fit.
-  Object.defineProperty(logged, 'scrollWidth', { configurable: true, value: 300 })
-  Object.defineProperty(logged, 'clientWidth', { configurable: true, value: 120 })
-  expect(await hoverTip(logged)).toHaveTextContent('Sticker WIP filters')
-  expect(
-    await within(card(/WED 11/)).findByText('Queued one', {}, { timeout: 3000 }),
-  ).toBeInTheDocument()
+  // A day's column is too narrow to read a summary: the card keeps the key and the hours.
+  expect(within(card(/MON 9/)).queryByText('Sticker WIP filters')).toBeNull()
+  const block = screen.getByRole('region', { name: 'This week by ticket' })
+  expect(within(block).getByText('Sticker WIP filters')).toBeInTheDocument()
+  expect(await within(block).findByText('Queued one', {}, { timeout: 3000 })).toBeInTheDocument()
+  expect(within(card(/WED 11/)).queryByText('Queued one')).toBeNull()
+
+  // Pointing at a ticket in a day lights up its row in the week block, where the summary reads, and back.
+  const row = (root: HTMLElement): HTMLElement =>
+    within(root).getByRole('button', { name: 'MDP-9' }).closest('[data-ticket]') as HTMLElement
+  fireEvent.mouseEnter(row(card(/MON 9/)))
+  expect(row(block)).toHaveAttribute('data-highlighted', 'true')
+  fireEvent.mouseLeave(row(card(/MON 9/)))
+  expect(row(block)).toHaveAttribute('data-highlighted', 'false')
+  fireEvent.mouseEnter(row(block))
+  expect(row(card(/MON 9/))).toHaveAttribute('data-highlighted', 'true')
 })
 
 it('marks today with a Today chip, and only today', async () => {
@@ -393,18 +401,7 @@ it('a worked-on ticket queues for the selected day with one press', async () => 
     })
   })
 })
-it('at 4 columns the worked-on suggestions sit inside the big today card', async () => {
-  // A grid 1100px wide: four 260px columns, so the bento layout applies.
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      constructor(private readonly callback: (entries: unknown[]) => void) {}
-      observe(): void {
-        this.callback([{ contentRect: { width: 1100 } }])
-      }
-      disconnect(): void {}
-    },
-  )
+it('the worked-on suggestions sit inside the picked day card', async () => {
   backend(
     timesheetView(),
     [],
@@ -451,20 +448,54 @@ it('Read again reads with the background browser, and a day with no token says h
   })
 })
 
-it('the week table shows HRM and TSC per day, the totals, and what is still missing', async () => {
+it('the week reads as one column per day in week order, each with its HRM, the totals beside', async () => {
   backend(timesheetView())
   renderWithQuery(<TimesheetPage />)
-  const table = await screen.findByRole('table', { name: 'HRM and TSC this week' })
-  const [hrm, tsc] = within(table).getAllByRole('row').slice(1)
-  expect(hrm).toHaveTextContent('8h / 32h')
-  expect(tsc).toHaveTextContent('1 / 3')
-  expect(within(hrm as HTMLElement).getByRole('button', { name: /Leave/ })).toBeInTheDocument()
+  await screen.findByRole('group', { name: /MON 9/ })
+  const names = screen
+    .getAllByRole('group')
+    .map((group) => group.getAttribute('aria-label'))
+    .filter((name) => name !== null && /^(MON|TUE|WED|THU|FRI) /.test(name))
+  expect(names).toEqual(['MON 9', 'TUE 10', 'WED 11', 'THU 12', 'FRI 13'])
+  expect(within(card(/MON 9/)).getByText('HRM')).toBeInTheDocument()
+  expect(within(card(/WED 11/)).getByText('0h / 8h')).toBeInTheDocument()
+  const totals = screen.getByRole('region', { name: 'HRM and TSC this week' })
+  expect(totals).toHaveTextContent('8h / 32h')
+  expect(totals).toHaveTextContent('1 / 3')
   expect(screen.getByText('Still missing: WED 11 (HRM, TSC)')).toBeInTheDocument()
   expect(
     screen.getByText('Today still needs HRM 8h, TSC - add the tickets above, they log at 6:00 PM'),
   ).toBeInTheDocument()
-  fireEvent.click(within(tsc as HTMLElement).getAllByRole('button')[2] as HTMLElement)
-  expect(within(table).getByRole('columnheader', { name: 'WED 11' })).toHaveClass('text-accent')
+})
+
+it('the week switcher, the read time and Read again share one row', async () => {
+  const base = timesheetView()
+  const week = base.week === null ? null : { ...base.week, readAt: '2026-11-12T02:31:00Z' }
+  backend({ ...base, week })
+  renderWithQuery(<TimesheetPage />)
+  const previous = await screen.findByRole('button', { name: 'Previous week' })
+  const row = previous.closest('[data-testid="week-nav"]')
+  expect(row).not.toBeNull()
+  // Centered under the log row in the top bar.
+  expect(row).toHaveClass('justify-center')
+  expect(within(row as HTMLElement).getByRole('button', { name: 'Read again' })).toBeInTheDocument()
+  expect(within(row as HTMLElement).getByText('Read at 9:31 AM')).toBeInTheDocument()
+})
+
+it('on a PC the log row sits in the top bar, the typed tickets stay on the page', async () => {
+  backend(timesheetView())
+  const slot = document.createElement('div')
+  document.body.appendChild(slot)
+  renderWithQuery(
+    <HeaderSlotContext.Provider value={slot}>
+      <TimesheetPage />
+    </HeaderSlotContext.Provider>,
+  )
+  const input = await typeTickets('MDP-1')
+  expect(slot).toContainElement(input)
+  expect(await screen.findByText('not added yet')).toBeInTheDocument()
+  expect(slot).not.toContainElement(screen.getByText('not added yet'))
+  slot.remove()
 })
 
 it('Open Settings on a not-connected banner goes to the timesheet settings', async () => {
@@ -503,7 +534,8 @@ it('the week table and its missing-hours warnings wait until TSC and HRM are con
   backend(timesheetView({ hrmConnected: false }))
   renderWithQuery(<TimesheetPage />)
   await screen.findByRole('textbox', { name: 'Tickets' })
-  expect(screen.queryByRole('table', { name: 'HRM and TSC this week' })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'HRM and TSC this week' })).toBeNull()
+  expect(within(card(/WED 11/)).queryByText('HRM')).toBeNull()
 })
 
 it('at midnight into a new week the page follows: it reads the new week and logs to the new day', async () => {

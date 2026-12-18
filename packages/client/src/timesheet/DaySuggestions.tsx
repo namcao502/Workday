@@ -41,7 +41,7 @@ export function DaySuggestions({
   const allShares = shares.every((share) => share !== null) ? (shares as readonly number[]) : null
   return (
     <section
-      className="flex flex-wrap items-center gap-2"
+      className="flex min-w-0 flex-wrap items-center gap-2"
       aria-label={t('timesheet.workedOnToday')}
     >
       <span className="text-xs font-semibold tracking-wide text-muted">
@@ -52,6 +52,7 @@ export function DaySuggestions({
           key={item.ticketKey}
           size="sm"
           variant="secondary"
+          className="h-auto min-w-0 max-w-full flex-wrap justify-start py-1"
           isDisabled={busy}
           aria-label={`${item.ticketKey} ${detailOf(item)}`}
           onPress={() => {
@@ -59,7 +60,8 @@ export function DaySuggestions({
           }}
         >
           <span className="font-semibold">{item.ticketKey}</span>
-          <Chip size="sm" variant="soft">
+          {/* A day's column can be narrower than the detail: it ends in "...", the label keeps it whole. */}
+          <Chip size="sm" variant="soft" className="min-w-0 max-w-full truncate">
             {detailOf(item)}
           </Chip>
         </Button>

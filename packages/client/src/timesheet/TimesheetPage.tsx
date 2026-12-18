@@ -26,22 +26,22 @@ import {
 } from '../api/useTimesheet.js'
 import { errorText } from '../errors.js'
 import { t } from '../i18n.js'
-import { useNarrow } from '../shell/useNarrow.js'
+import { useCompact, useNarrow } from '../shell/useNarrow.js'
 import { Plus, Xmark } from '@gravity-ui/icons'
-import { Button } from '@heroui/react'
+import { Button, Card } from '@heroui/react'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
 import { Page } from '../ui/Page.js'
 import { DayCard } from './DayCard.js'
 import { DaySuggestions } from './DaySuggestions.js'
-import { LogInput, type LogAction } from './LogInput.js'
+import { LogInput, TypedTickets, type LogAction } from './LogInput.js'
 import { LogOffDialog } from './LogOffDialog.js'
 import { TimesheetBanners } from './TimesheetBanners.js'
-import { bentoDays, logTimeMinutes, showReminder } from './timesheetState.js'
+import { logTimeMinutes, showReminder } from './timesheetState.js'
 import { formatMinutes } from './timesheetText.js'
-import { useColumns } from './useColumns.js'
 import { useTimesheetActions } from './useTimesheetActions.js'
-import { WeekHeader, WeekNav } from './WeekHeader.js'
-import { WeekMatrix } from './WeekMatrix.js'
+import { hrmCell } from './weekCells.js'
+import { WeekNav } from './WeekNav.js'
+import { WeekNotes, WeekSummary } from './WeekSummary.js'
 import { WeekTotals } from './WeekTotals.js'
 import { Tip } from '../ui/Tip.js'
 import { LoadError } from '../ui/LoadError.js'
@@ -93,6 +93,8 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
   const canAct = useAccess().canAct('timesheet')
   // A phone leads with the week; the log input waits behind a floating button.
   const narrow = useNarrow()
+  // From 1024px the log row goes up into the top bar; below it stays at the top of the page.
+  const compact = useCompact()
   const [logOpen, setLogOpen] = useState(false)
   const logInputShown = canAct && (!narrow || logOpen)
   // The page's own clock, not the server's today: a page left open must follow a new day and week.
@@ -114,8 +116,7 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
   const [text, setText] = useState('')
   const [custom, setCustom] = useState<readonly number[] | null>(null)
   const [confirming, setConfirming] = useState<Confirming>(null)
-  const gridRef = useRef<HTMLDivElement>(null)
-  const columns = useColumns(gridRef)
+  const [pointed, setPointed] = useState<string | null>(null)
   useFirstRead(thisMonday, view.week !== null)
   const daySuggestions = useDaySuggestions(date, canAct)
   const refreshDaySuggestions = useRefreshDaySuggestions()
@@ -135,6 +136,15 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
       check.summary === null ? [] : [[check.key, check.summary]],
     ),
   )
+  // HRM's own summary for a logged ticket, Jira's for a queued one.
+  const weekSummaries: Readonly<Record<string, string>> = {
+    ...summaries,
+    ...Object.fromEntries(
+      (view.week?.hrmTasks ?? []).flatMap((task) =>
+        task.summary === null || task.summary === '' ? [] : [[task.ticketKey, task.summary]],
+      ),
+    ),
+  }
   const total = typedMinutes.reduce((sum, minutes) => sum + minutes, 0)
   const problem = ((): string | null => {
     if (parsed.invalid.length !== 0) {
@@ -150,7 +160,6 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
   const reading = week === null || week.reading
   const weekdays = Array.from({ length: WORKDAYS }, (_, index) => addDays(monday, index))
   const days = buildLogDays(weekdays, week?.coverage ?? null, view.queue, clock.date)
-  const bento = bentoDays(days, clock.date, columns)
   const outside = view.queue.filter(
     (entry) => !days.some((day) => day.queued !== null && day.date === entry.date),
   )
@@ -172,8 +181,8 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
       }}
     />
   ) : null
-  // The picked day's suggestions fill the big bento cell when it is that day; elsewhere they sit on top.
-  const suggestionsInCard = bento.big !== null && bento.big === date
+  // The picked day's suggestions sit in its card; a day outside the week shown keeps them on top.
+  const suggestionsInCard = days.some((day) => day.date === date)
 
   function shiftWeek(weeks: -1 | 1): void {
     const next = addDays(monday, weeks * 7)
@@ -207,15 +216,17 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
         logTimeMinutes={logTimeMinutes(view.logTime)}
         compact={narrow}
         selected={day.date === date}
-        big={day.date === bento.big}
+        hrm={canLog && day.coverage !== null ? hrmCell(day, clock.date) : null}
         summaries={summaries}
-        extra={suggestionsInCard && day.date === bento.big ? suggestions : null}
+        extra={suggestionsInCard && day.date === date ? suggestions : null}
         canLog={canLog}
         reading={reading}
         working={working !== null && working.action === 'drain' && working.date === day.date}
         hrmTasks={week?.hrmTasks ?? []}
         review={week?.review ?? []}
         urlFor={urlFor}
+        pointed={pointed}
+        onPoint={setPointed}
         onSelect={setDate}
         onLogNow={(target) => void actions.drainDay(target)}
         onSaveMinutes={(target, tickets, minutes) =>
@@ -226,46 +237,69 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
     )
   }
 
+  const typedTickets = logInputShown ? (
+    <TypedTickets
+      typed={typedKeys.map((key, index) => ({ key, minutes: typedMinutes[index] ?? 0 }))}
+      checks={checks}
+      problem={problem}
+      urlFor={urlFor}
+      onTypedHours={(key, minutes) => {
+        setCustom(typedMinutes.map((value, index) => (typedKeys[index] === key ? minutes : value)))
+      }}
+      onUseKey={(from, to) => {
+        setText(typedKeys.map((key) => (key === from ? to : key)).join(', '))
+      }}
+    />
+  ) : null
+  // A day's own Log now or hours edit does not hold the log row.
+  const logWorking =
+    working !== null && working.action !== 'drain' && working.action !== 'save'
+      ? working.action
+      : null
+  const logBar = logInputShown ? (
+    <LogInput
+      date={date}
+      text={text}
+      ready={typedKeys.length !== 0 && problem === null && logWorking === null}
+      working={logWorking}
+      hrmClosed={isHrmClosed(date, clock)}
+      tscConnected={view.tscConnected}
+      hrmConnected={view.hrmConnected}
+      queueEmpty={view.queue.length === 0}
+      onDate={setDate}
+      onText={(next) => {
+        setText(next)
+        setCustom(null)
+      }}
+      onAction={onAction}
+    />
+  ) : null
+
   const queuedViews = (entries: readonly QueueEntry[]): ReturnType<typeof buildLogDays> =>
     entries.map((entry) => ({ date: entry.date, state: 'queued', coverage: null, queued: entry }))
 
   return (
     // A phone's floating Log button must not cover the last day.
-    <Page title={t('timesheet.timesheet')} wide className="max-w-[1300px] max-[719px]:pb-24!">
+    <Page
+      title={t('timesheet.timesheet')}
+      wide
+      className="max-w-[1300px] max-[719px]:pb-24!"
+      actions={compact ? undefined : logBar}
+    >
       <TimesheetBanners view={view} reminder={showReminder(view, clock, timeZone)} />
       {suggestionsInCard ? null : suggestions}
-      {logInputShown ? (
-        <LogInput
-          date={date}
-          text={text}
-          typed={typedKeys.map((key, index) => ({ key, minutes: typedMinutes[index] ?? 0 }))}
-          checks={checks}
-          problem={problem}
-          working={
-            working !== null && working.action !== 'drain' && working.action !== 'save'
-              ? working.action
-              : null
-          }
-          hrmClosed={isHrmClosed(date, clock)}
-          tscConnected={view.tscConnected}
-          hrmConnected={view.hrmConnected}
-          queueEmpty={view.queue.length === 0}
-          urlFor={urlFor}
-          onDate={setDate}
-          onText={(next) => {
-            setText(next)
-            setCustom(null)
-          }}
-          onTypedHours={(key, minutes) => {
-            setCustom(
-              typedMinutes.map((value, index) => (typedKeys[index] === key ? minutes : value)),
-            )
-          }}
-          onUseKey={(from, to) => {
-            setText(typedKeys.map((key) => (key === from ? to : key)).join(', '))
-          }}
-          onAction={onAction}
-        />
+      {compact && logBar !== null ? (
+        <Card>
+          <Card.Content className="flex flex-col gap-3">
+            {logBar}
+            {typedTickets}
+          </Card.Content>
+        </Card>
+      ) : null}
+      {!compact && logInputShown && (typedKeys.length !== 0 || problem !== null) ? (
+        <Card>
+          <Card.Content>{typedTickets}</Card.Content>
+        </Card>
       ) : null}
       {actions.status === null ? null : (
         <p className={actions.status.tone === 'ok' ? 'text-sm text-muted' : 'text-sm text-danger'}>
@@ -277,10 +311,7 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
           <span className="text-xs font-semibold tracking-wide text-muted">
             {t('timesheet.queued2')}
           </span>
-          <div
-            className="grid gap-3"
-            style={{ gridTemplateColumns: `repeat(${String(columns)}, minmax(0, 1fr))` }}
-          >
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
             {queuedViews(outside).map(renderCard)}
           </div>
         </section>
@@ -288,7 +319,9 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
       <WeekNav
         monday={monday}
         thisMonday={thisMonday}
+        week={week}
         language={language}
+        timeZone={timeZone}
         reading={reading}
         onShift={shiftWeek}
         onReread={() => {
@@ -297,39 +330,30 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
             .catch(() => undefined)
         }}
       />
-      <WeekHeader
-        monday={monday}
-        week={week}
-        language={language}
-        timeZone={timeZone}
-        reading={reading}
-      />
-      {/* Until both are connected the table is all red 0h cells; the banners above say what to connect. */}
-      {canLog ? (
-        <WeekMatrix
-          days={days}
-          coverage={week?.coverage ?? null}
-          today={clock.date}
-          selected={date}
-          language={language}
-          logTime={view.logTime}
-          onSelect={setDate}
-        />
-      ) : null}
-      <div
-        ref={gridRef}
-        // Rows share one height, so a day alone on the last row lines up with the rest. Reading dims each
-        // card's content, not the grid itself.
-        className={`grid gap-3 ${columns > 1 ? 'auto-rows-fr' : ''} ${reading ? 'pointer-events-none [&>*>*]:opacity-70' : ''}`}
-        style={{ gridTemplateColumns: `repeat(${String(columns)}, minmax(0, 1fr))` }}
-      >
-        {bento.days.map(renderCard)}
+      {/* From 768px wide a column per day in week order, the week's totals last; narrower, a list. Reading dims
+          each card's content, not the grid itself. */}
+      <div className="@container">
+        <div
+          className={`grid gap-3 @3xl:grid-cols-[repeat(5,minmax(0,1fr))_8rem] ${reading ? 'pointer-events-none [&>*>*]:opacity-70' : ''}`}
+        >
+          {days.map(renderCard)}
+          {/* Until both are connected every total is 0h; the banners above say what to connect. */}
+          {canLog && week?.coverage != null ? (
+            <WeekSummary coverage={week.coverage} today={clock.date} />
+          ) : null}
+        </div>
       </div>
+      {canLog && week?.coverage != null ? (
+        <WeekNotes days={days} today={clock.date} language={language} logTime={view.logTime} />
+      ) : null}
       <WeekTotals
         hrmTasks={week?.hrmTasks ?? null}
         queue={view.queue}
         weekdays={weekdays}
         urlFor={urlFor}
+        summaries={weekSummaries}
+        pointed={pointed}
+        onPoint={setPointed}
       />
       {narrow && canAct ? (
         <Button

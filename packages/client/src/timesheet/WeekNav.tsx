@@ -7,18 +7,12 @@ import { Tip } from '../ui/Tip.js'
 
 const WORKDAYS = 5
 
-interface WeekHeaderProps {
-  readonly monday: string
-  readonly week: WeekState | null
-  readonly language: Language
-  readonly timeZone: string
-  readonly reading: boolean
-}
-
 interface WeekNavProps {
   readonly monday: string
   readonly thisMonday: string
+  readonly week: WeekState | null
   readonly language: Language
+  readonly timeZone: string
   readonly reading: boolean
   readonly onShift: (weeks: -1 | 1) => void
   readonly onReread: () => void
@@ -34,28 +28,19 @@ function titleFor(monday: string, thisMonday: string): string {
   return monday === addDays(thisMonday, 7) ? t('timesheet.nextWeek') : t('timesheet.week')
 }
 
-// Week switcher shown between the log input and the week's cards.
-export function WeekNav({
-  monday,
-  thisMonday,
-  language,
-  reading,
-  onShift,
-  onReread,
-}: WeekNavProps): React.JSX.Element {
+// One row above the days: the week and its arrows, then how its read went and Read again.
+export function WeekNav(props: WeekNavProps): React.JSX.Element {
+  const { monday, language, reading, onShift } = props
   const range = `${formatDateOnly(monday, language)} - ${formatDateOnly(addDays(monday, WORKDAYS - 1), language)}`
+  const noToken = props.week?.coverage?.some((day) => day.tscState === 'noToken') === true
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="mr-2 flex flex-col items-start leading-tight">
-        <span className="text-xs font-semibold tracking-wide text-muted">
-          {titleFor(monday, thisMonday)}
-        </span>
-        <span className="text-sm text-muted">{range}</span>
-      </div>
+    <div
+      className="flex flex-wrap items-center justify-center gap-2 text-sm"
+      data-testid="week-nav"
+    >
       <Button
         isIconOnly
         variant="secondary"
-        size="sm"
         aria-label={t('timesheet.previousWeek')}
         isDisabled={reading}
         onPress={() => {
@@ -64,10 +49,13 @@ export function WeekNav({
       >
         <ChevronLeft />
       </Button>
+      <span>
+        <span className="font-semibold">{titleFor(monday, props.thisMonday)}</span>
+        <span className="text-muted">{` - ${range}`}</span>
+      </span>
       <Button
         isIconOnly
         variant="secondary"
-        size="sm"
         aria-label={t('timesheet.nextWeek2')}
         isDisabled={reading}
         onPress={() => {
@@ -76,18 +64,21 @@ export function WeekNav({
       >
         <ChevronRight />
       </Button>
-      <Button
-        variant="secondary"
-        size="sm"
-        isDisabled={reading}
-        onPress={onReread}
-        aria-label={t('timesheet.readAgain')}
-      >
-        <Tip content={t('timesheet.readsTscAgainABrowserRuns')} className="flex items-center gap-1">
+      <span className="ml-2 text-muted" aria-live="polite">
+        <ReadStatus {...props} />
+      </span>
+      {noToken ? <span className="text-muted">{t('timesheet.tscNotReadYetReadAgain')}</span> : null}
+      <Tip content={t('timesheet.readsTscAgainABrowserRuns')}>
+        <Button
+          isIconOnly
+          variant="ghost"
+          isDisabled={reading}
+          onPress={props.onReread}
+          aria-label={t('timesheet.readAgain')}
+        >
           <ArrowRotateRight />
-          {t('timesheet.readAgain')}
-        </Tip>
-      </Button>
+        </Button>
+      </Tip>
     </div>
   )
 }
@@ -120,7 +111,7 @@ function StepMark({ state }: { readonly state: WeekStep['state'] }): React.JSX.E
 // What a week read is doing right now, one mark per part, so a slow read says what it waits for.
 function ReadSteps({ steps }: { readonly steps: readonly WeekStep[] }): React.JSX.Element {
   return (
-    <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
       <span>{t('timesheet.readingTheWeekSLogs')}</span>
       {steps.map((step) => (
         <span key={step.id} className="inline-flex items-center gap-1" data-state={step.state}>
@@ -132,27 +123,16 @@ function ReadSteps({ steps }: { readonly steps: readonly WeekStep[] }): React.JS
   )
 }
 
-export function WeekHeader(props: WeekHeaderProps): React.JSX.Element {
-  const { week, language } = props
-  const coverage = week?.coverage ?? null
+function ReadStatus({ week, reading, language, timeZone }: WeekNavProps): React.ReactNode {
   const steps = week?.steps ?? []
-  let status: React.ReactNode = ''
   if (steps.length !== 0) {
-    status = <ReadSteps steps={steps} />
-  } else if (props.reading) {
-    status = t('timesheet.readingTheWeekSLogs2')
-  } else if (week?.readAt != null) {
-    const clock = formatClock(new Date(week.readAt), language, props.timeZone)
-    status = t('timesheet.readAt', { clock })
+    return <ReadSteps steps={steps} />
   }
-  return (
-    <div className="flex flex-wrap items-center gap-4 text-sm text-muted">
-      {coverage?.some((day) => day.tscState === 'noToken') === true ? (
-        <span>{t('timesheet.tscNotReadYetReadAgain')}</span>
-      ) : null}
-      <span className="ml-auto" aria-live="polite">
-        {status}
-      </span>
-    </div>
-  )
+  if (reading) {
+    return t('timesheet.readingTheWeekSLogs2')
+  }
+  if (week?.readAt != null) {
+    return t('timesheet.readAt', { clock: formatClock(new Date(week.readAt), language, timeZone) })
+  }
+  return null
 }

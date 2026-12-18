@@ -17,6 +17,7 @@ import { ActionMenu } from '../ui/ActionMenu.js'
 import { EditHoursDialog } from './EditHoursDialog.js'
 import { holidayName } from './holidayName.js'
 import { TicketRows } from './TicketRows.js'
+import type { CellTone, MatrixCell } from './weekCells.js'
 import { dayHeader, DONE_MARK, formatMinutes, issueText, queueStatusText } from './timesheetText.js'
 import { Tip } from '../ui/Tip.js'
 import { SkeletonRows } from '../ui/Skeleton.js'
@@ -31,9 +32,9 @@ export interface DayCardProps {
   readonly logTime: string
   readonly logTimeMinutes: number
   readonly selected: boolean
-  readonly big?: boolean // the bento layout's 2x2 cell
+  readonly hrm?: MatrixCell | null // the day's HRM hours; absent until TSC and HRM are connected
   readonly summaries: Readonly<Record<string, string>> // ticket key -> Jira summary, for queued tickets
-  readonly extra?: React.ReactNode // shown under the body: the day's worked-on suggestions in the big cell
+  readonly extra?: React.ReactNode // shown under the body: the picked day's worked-on suggestions
   readonly compact?: boolean // a phone: an empty day is one line
   readonly canLog: boolean
   readonly working: boolean
@@ -41,6 +42,8 @@ export interface DayCardProps {
   readonly hrmTasks: readonly HrmTask[]
   readonly review: readonly WeekReviewItem[]
   readonly urlFor: (key: string) => string
+  readonly pointed: string | null // the ticket under the pointer, lit up here too
+  readonly onPoint: (key: string | null) => void
   readonly onSelect: (date: string) => void
   readonly onLogNow: (date: string) => void
   readonly onSaveMinutes: (
@@ -94,6 +97,9 @@ function LoggedBody({ props }: { readonly props: DayCardProps }): React.JSX.Elem
             summary: task.summary,
           }))}
           urlFor={props.urlFor}
+          showSummary={false}
+          pointed={props.pointed}
+          onPoint={props.onPoint}
         />
       )}
       <p className="text-sm">{tscLine(day)}</p>
@@ -202,6 +208,9 @@ function QueuedBody({ props }: { readonly props: DayCardProps }): React.JSX.Elem
           summary: props.summaries[key] ?? null,
         }))}
         urlFor={props.urlFor}
+        showSummary={false}
+        pointed={props.pointed}
+        onPoint={props.onPoint}
       />
     </>
   )
@@ -270,6 +279,26 @@ const STATE_COLOR = {
   empty: 'warning',
 } as const
 
+const HRM_TONE: Record<CellTone, string> = {
+  ok: 'bg-success-soft text-success',
+  miss: 'bg-danger-soft text-danger',
+  wait: 'border border-dashed border-default-foreground/25 text-muted',
+  off: 'text-leave',
+  none: 'text-muted',
+}
+
+// Green done, red a past day still short, dashed while today or a queued day waits.
+function HrmPill({ cell }: { readonly cell: MatrixCell }): React.JSX.Element {
+  return (
+    <p
+      className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium ${HRM_TONE[cell.tone]}`}
+    >
+      <span className="text-xs opacity-80">HRM</span>
+      <span className="truncate">{cell.text}</span>
+    </p>
+  )
+}
+
 // Off days get their own leave-colored chip with an icon, apart from the grey "not yet".
 const OFF_CHIP = 'bg-leave-fill/15 text-leave'
 // Diagonal stripes, as calendars draw a day nobody works.
@@ -288,10 +317,12 @@ const TODAY_CARD = 'outline-2 outline-solid outline-accent -outline-offset-2'
 const OWN_PRESS = 'button, input, textarea, select, a'
 
 export function DayCard(props: DayCardProps): React.JSX.Element {
-  const { day, clock, language, selected, big = false } = props
+  const { day, clock, language, selected, hrm = null } = props
   const header = dayHeader(day.date, language)
   const today = day.date === clock.date
-  const label = stateLabel(props)
+  // The HRM pill already says a logged day's hours.
+  const label = hrm !== null && day.state === 'logged' ? '' : stateLabel(props)
+  const pill = hrm !== null && hrm.tone !== 'none' && hrm.tone !== 'off' ? hrm : null
   const off = day.state === 'off'
   // On a phone an empty day says so beside its name instead of under it.
   const emptyLine = props.compact === true && day.state === 'empty' && !props.reading
@@ -299,7 +330,7 @@ export function DayCard(props: DayCardProps): React.JSX.Element {
     <Card
       role="group"
       aria-label={header}
-      className={`card-pressable gap-2 p-3 ${big ? 'col-span-2 row-span-2' : ''} ${today ? TODAY_CARD : ''} ${selected && !today ? SELECTED_CARD : ''} ${off ? OFF_CARD : ''}`}
+      className={`card-pressable min-w-0 gap-2 p-3 ${today ? TODAY_CARD : ''} ${selected && !today ? SELECTED_CARD : ''} ${off ? OFF_CARD : ''}`}
       data-off={off}
       onClick={(event) => {
         if (!(event.target instanceof Element) || event.target.closest(OWN_PRESS) === null) {
@@ -307,7 +338,7 @@ export function DayCard(props: DayCardProps): React.JSX.Element {
         }
       }}
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           className={`cursor-pointer text-left font-semibold ${today ? 'text-accent' : ''}`}
@@ -337,6 +368,7 @@ export function DayCard(props: DayCardProps): React.JSX.Element {
         )}
         {day.state === 'queued' ? <QueuedMenu props={props} /> : null}
       </div>
+      {pill === null ? null : <HrmPill cell={pill} />}
       <HalfLeaveLine day={day} />
       {emptyLine ? null : <Body props={props} />}
       {props.extra ?? null}
