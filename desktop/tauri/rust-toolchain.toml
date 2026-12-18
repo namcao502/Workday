@@ -1,2 +1,4 @@
 [toolchain]
-channel = "stable-x86_64-pc-windows-msvc"
+# Plain "stable": Dependabot's rustup rejects a host tuple in the channel name. MSVC comes from
+# rustup's default host (rustup set default-host x86_64-pc-windows-msvc, see README).
+channel = "stable"

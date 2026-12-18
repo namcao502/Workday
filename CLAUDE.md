@@ -20,7 +20,7 @@ npm run typecheck
 npm run lint
 npm run format
 
-cd desktop/tauri && cargo test   # desktop shell tests (run cargo inside desktop/tauri: rust-toolchain.toml pins MSVC)
+cd desktop/tauri && cargo test   # desktop shell tests (run cargo inside desktop/tauri; rustup's default host must be x86_64-pc-windows-msvc)
 npm run desktop:build   # build, stage + smoke-test the bundled server, then the NSIS installer in desktop/tauri/target/release/bundle/nsis
 npm run desktop:build:shell   # the installer without the bundled server, ~30s after a change (install-desktop.ps1's default)
 node scripts/stage-desktop-server.mjs --verify   # only the staging: desktop/tauri/bundle-server (node.exe + server + prod node_modules)

@@ -49,8 +49,8 @@ To run the installed app ([Install](#install)):
 To build from source, also:
 
 - **Node 22** and npm (see `.nvmrc`).
-- **Rust** (rustup, `stable-x86_64-pc-windows-msvc`) and **Visual Studio Build Tools** with the C++ workload, only to
-  build the desktop shell.
+- **Rust** (rustup with the MSVC host: `rustup set default-host x86_64-pc-windows-msvc`) and **Visual Studio Build
+  Tools** with the C++ workload, only to build the desktop shell.
 
 ## Install
 
