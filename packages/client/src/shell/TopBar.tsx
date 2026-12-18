@@ -1,6 +1,5 @@
 import { NoticeBell } from '../notices/NoticeBell.js'
 import { ConnectionStatus } from './ConnectionStatus.js'
-import { WindowControls } from './WindowControls.js'
 
 interface TopBarProps {
   readonly slotRef: (element: HTMLDivElement | null) => void // where the page puts its title and actions
@@ -16,7 +15,6 @@ export function TopBar({ slotRef }: TopBarProps): React.JSX.Element {
       <div className="flex items-center justify-end gap-3">
         <ConnectionStatus />
         <NoticeBell />
-        <WindowControls />
       </div>
     </header>
   )

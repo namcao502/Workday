@@ -30,3 +30,14 @@ it('centers the slot on the whole bar: equal columns on both sides, the bell and
   expect(slot.nextElementSibling).toContainElement(document.querySelector('header button'))
 })
 
+it('has no window buttons, even in the desktop shell: the window lives full screen', () => {
+  window.__workdayDesktop = true
+  try {
+    renderSlot()
+    for (const name of ['Minimize', 'Maximize', 'Restore', 'Close']) {
+      expect(document.querySelector(`header button[aria-label="${name}"]`)).toBeNull()
+    }
+  } finally {
+    delete window.__workdayDesktop
+  }
+})
