@@ -17,9 +17,10 @@ export function KeyPill({ ticketKey, url }: KeyPillProps): React.JSX.Element {
       <Chip
         size="lg"
         color="accent"
-        className="key-pill whitespace-nowrap px-3 text-sm font-medium"
+        className="key-pill h-7 whitespace-nowrap px-3 text-sm font-medium"
       >
-        {ticketKey}
+        {/* A key is capitals and digits: trimmed to cap height it centers on what shows, not on the line box. */}
+        <span className="[text-box:trim-both_cap_alphabetic]">{ticketKey}</span>
       </Chip>
     </button>
   )
