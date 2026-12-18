@@ -72,6 +72,22 @@ it('shows both tabs and a dot only on the tab with a waiting session', async () 
   expect(within(second).queryByTestId('tab-dot')).not.toBeInTheDocument()
 })
 
+it('centers each tab label and shows the X only on the picked tab, or under the pointer or keyboard', async () => {
+  stubWorkspace(view())
+  renderWithQuery(<WorkspacePage />)
+  const picked = await findWorkspaceTab('MDP-1')
+  expect(picked).toHaveAttribute('aria-current', 'true')
+  expect(picked).toHaveClass('justify-center')
+  const pickedClose = screen.getByRole('button', { name: 'Close MDP-1' })
+  const otherClose = screen.getByRole('button', { name: 'Close MDP-2' })
+  expect(pickedClose).not.toHaveClass('opacity-0')
+  expect(otherClose).toHaveClass(
+    'opacity-0',
+    'group-hover:opacity-100',
+    'focus-visible:opacity-100',
+  )
+})
+
 it('a dot marks which session of the tab is waiting', async () => {
   const tab: WorkspaceTab = {
     id: 'MDP-1',

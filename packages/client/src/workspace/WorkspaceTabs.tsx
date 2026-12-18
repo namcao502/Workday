@@ -211,7 +211,7 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
                   props.onClose(tab)
                 }
               }}
-              className={`flex h-8 pointer-coarse:h-10 shrink-0 items-center min-[720px]:w-40 min-[720px]:min-w-24 min-[720px]:shrink rounded-md pl-3 pr-0.5 text-sm transition-colors duration-150${
+              className={`flex h-8 pointer-coarse:h-10 shrink-0 items-center min-[720px]:w-40 min-[720px]:min-w-24 min-[720px]:shrink group relative rounded-md px-7 text-sm transition-colors duration-150 ${selected ? 'pointer-coarse:px-10' : 'pointer-coarse:px-3'}${
                 dragging === tab.id ? ' opacity-50' : ''
               }${
                 selected
@@ -228,7 +228,7 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
                 <button
                   type="button"
                   aria-current={selected ? 'true' : undefined}
-                  className="flex w-full min-w-0 items-center gap-1.5 self-stretch"
+                  className="flex w-full min-w-0 items-center justify-center gap-1.5 self-stretch"
                   onClick={() => {
                     props.onSelect(tab.id)
                   }}
@@ -243,8 +243,10 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
                   ) : null}
                 </button>
               </Tip>
+              {/* Out of the flow, so the label centers on the whole tab. Only the picked tab shows it at rest; another
+                  shows it under the pointer or keyboard focus, as in a browser, so on a touch screen it keeps no room. */}
               <CloseButton
-                className="ml-1 size-6 bg-transparent pointer-coarse:size-9 hover:bg-danger hover:text-danger-foreground"
+                className={`absolute right-0.5 top-1/2 size-6 -translate-y-1/2 bg-transparent pointer-coarse:size-9 hover:bg-danger hover:text-danger-foreground ${selected ? '' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`}
                 aria-label={t('workspace.close5', { tab: tabLabel(tab) })}
                 onPress={() => {
                   props.onClose(tab)
