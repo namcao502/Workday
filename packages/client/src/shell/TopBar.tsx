@@ -8,12 +8,16 @@ interface TopBarProps {
 
 export function TopBar({ slotRef }: TopBarProps): React.JSX.Element {
   return (
-    <header className="app-topbar relative flex h-14 shrink-0 items-center gap-3 pl-4 pr-5">
-      {/* Centered; "safe" falls back to the start when the actions overflow, so none is cut off on the left. */}
-      <div ref={slotRef} className="flex min-w-0 flex-1 items-center justify-center-safe gap-4" />
-      <ConnectionStatus />
-      <NoticeBell />
-      <WindowControls />
+    // Two equal side columns center the slot on the whole bar; a flex row centered it left of the bell.
+    <header className="app-topbar relative grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 px-5">
+      <div />
+      {/* "safe" falls back to the start when the actions overflow, so none is cut off on the left. */}
+      <div ref={slotRef} className="flex min-w-0 items-center justify-center-safe gap-4" />
+      <div className="flex items-center justify-end gap-3">
+        <ConnectionStatus />
+        <NoticeBell />
+        <WindowControls />
+      </div>
     </header>
   )
 }
