@@ -16,14 +16,19 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+// The sidebar's page buttons, without the button that folds it.
+function pageButtons(sidebar: HTMLElement): HTMLElement[] {
+  return within(sidebar)
+    .getAllByRole('button')
+    .filter((button) => button.getAttribute('aria-label') !== 'Collapse or expand the menu')
+}
+
 it('the sidebar shows the six pages and marks the current one', () => {
   stubMatchMedia(false)
   stubFetch(() => jsonResponse({}, 500))
   renderWithQuery(<Shell page="timesheet" />)
   const sidebar = screen.getByRole('navigation', { name: 'Pages' })
-  const names = within(sidebar)
-    .getAllByRole('button')
-    .map((button) => button.textContent)
+  const names = pageButtons(sidebar).map((button) => button.textContent)
   expect(names).toEqual(['Tickets', 'Workspace', 'Timesheet', 'Insights', 'Settings'])
   expect(within(sidebar).getByRole('button', { name: 'Timesheet' })).toHaveAttribute(
     'aria-current',
@@ -65,13 +70,19 @@ it('the sidebar indicator sits on the active page', () => {
   vi.restoreAllMocks()
 })
 
-it('the menu button folds the sidebar to icons and remembers it', () => {
+it('the button at the top of the sidebar folds it to icons and remembers it', () => {
   localStorage.clear()
   stubMatchMedia(false)
   stubFetch(() => jsonResponse({}, 500))
   renderWithQuery(<Shell page="timesheet" />)
-  fireEvent.click(screen.getByRole('button', { name: 'Collapse or expand the menu' }))
   const sidebar = screen.getByRole('navigation', { name: 'Pages' })
+  // On the sidebar itself, not in the top bar.
+  expect(
+    within(screen.getByRole('banner')).queryByRole('button', {
+      name: 'Collapse or expand the menu',
+    }),
+  ).toBeNull()
+  fireEvent.click(within(sidebar).getByRole('button', { name: 'Collapse or expand the menu' }))
   expect(within(sidebar).getByRole('button', { name: 'Timesheet' }).textContent).toBe('')
   expect(localStorage.getItem('workday.sidebarCollapsed')).toBe('1')
   fireEvent.click(screen.getByRole('button', { name: 'Collapse or expand the menu' }))
@@ -103,7 +114,7 @@ it('remote mode shows every page', () => {
   stubFetch(() => jsonResponse({}, 500))
   renderRemote(<Shell page="tickets" />)
   const sidebar = screen.getByRole('navigation', { name: 'Pages' })
-  expect(within(sidebar).getAllByRole('button')).toHaveLength(5)
+  expect(pageButtons(sidebar)).toHaveLength(5)
 })
 
 it('remotely the tab bar shows every page too', () => {
@@ -118,9 +129,7 @@ it('locally every page and action stays available', async () => {
   stubMatchMedia(false)
   stubFetch(() => jsonResponse({}, 500))
   renderWithQuery(<Shell page="tickets" />)
-  expect(
-    within(screen.getByRole('navigation', { name: 'Pages' })).getAllByRole('button'),
-  ).toHaveLength(5)
+  expect(pageButtons(screen.getByRole('navigation', { name: 'Pages' }))).toHaveLength(5)
   expect(await screen.findByRole('button', { name: /Check now/ })).toBeInTheDocument()
 })
 

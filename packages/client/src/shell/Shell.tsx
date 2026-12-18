@@ -118,6 +118,7 @@ export function Shell({ page }: ShellProps): React.JSX.Element {
           workspaceBadge={waiting}
           boardBadge={todoAttention}
           collapsed={collapsed}
+          onToggleCollapsed={toggleCollapsed}
           season={shownSeason.level === 'off' ? null : shownSeason.season}
           seasonMoving={shownSeason.level === 'full' && shownSeason.active}
           today={shownSeason.today}
@@ -128,7 +129,7 @@ export function Shell({ page }: ShellProps): React.JSX.Element {
       <div
         className={`flex min-w-0 flex-1 flex-col${narrow ? ' pb-[calc(4rem+max(0.5rem,calc(env(safe-area-inset-bottom)-0.75rem)))]' : ''}`}
       >
-        <TopBar onToggleMenu={narrow ? undefined : toggleCollapsed} slotRef={setHeaderSlot} />
+        <TopBar slotRef={setHeaderSlot} />
         <main className="min-h-0 flex-1 overflow-auto">
           <HeaderSlotContext.Provider value={headerSlot}>
             <PageContent page={page} />

@@ -1,5 +1,6 @@
 import type { Season } from '@workday/core'
-import { Badge, buttonVariants } from '@heroui/react'
+import { ChevronsLeft, ChevronsRight } from '@gravity-ui/icons'
+import { Badge, Button, buttonVariants } from '@heroui/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { t } from '../i18n.js'
 import { SeasonBadge } from '../season/SeasonBadge.js'
@@ -16,6 +17,7 @@ interface NavProps {
   readonly boardBadge?: number // to-dos that need the user now
   readonly settingsBadge?: number // a knowledge scan ended badly and was not seen yet
   readonly collapsed?: boolean // icon rail: labels become tooltips, a badge becomes a dot
+  readonly onToggleCollapsed?: () => void // the button at the top of the sidebar
   readonly season?: Season | null // its picture sits above Settings
   readonly seasonMoving?: boolean
   readonly today?: string | null // for the season picture's festival countdown
@@ -121,6 +123,7 @@ export function Sidebar({
   boardBadge = 0,
   settingsBadge = 0,
   collapsed = false,
+  onToggleCollapsed,
   season = null,
   seasonMoving = false,
   today = null,
@@ -159,6 +162,9 @@ export function Sidebar({
           opacity: slot === null ? 0 : 1,
         }}
       />
+      {onToggleCollapsed === undefined ? null : (
+        <SidebarToggle collapsed={collapsed} onToggle={onToggleCollapsed} />
+      )}
       <div className="flex flex-col">
         {mainPages.map((page, index) => (
           <div key={page} className={index === 0 ? '' : 'mt-0.5'}>
@@ -171,6 +177,29 @@ export function Sidebar({
         {pages.includes('settings') ? item('settings') : null}
       </div>
     </nav>
+  )
+}
+
+// Folds the sidebar to icons and back, on the sidebar itself: it points the way the sidebar will move.
+function SidebarToggle({
+  collapsed,
+  onToggle,
+}: {
+  readonly collapsed: boolean
+  readonly onToggle: () => void
+}): React.JSX.Element {
+  const label = t('shell.collapseOrExpandTheMenu')
+  const Icon = collapsed ? ChevronsRight : ChevronsLeft
+  return (
+    <Tip
+      className={`mb-1 block ${collapsed ? 'self-center' : 'self-end'}`}
+      placement="right"
+      content={label}
+    >
+      <Button isIconOnly variant="ghost" size="sm" aria-label={label} onPress={onToggle}>
+        <Icon aria-hidden="true" />
+      </Button>
+    </Tip>
   )
 }
 
