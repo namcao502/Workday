@@ -238,7 +238,8 @@ export function WorkspacePage(): React.JSX.Element {
       <PageHeading
         title={t('workspace.workspace')}
         actions={
-          <div className="min-w-0 flex-1">
+          // Its own width, so the top bar centers it; min-w-0 still lets many tabs shrink.
+          <div className="min-w-0">
             <WorkspaceTabs
               tabs={view.tabs}
               sessions={view.sessions}

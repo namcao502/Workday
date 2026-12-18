@@ -23,7 +23,8 @@ export function TopBar({ onToggleMenu, slotRef }: TopBarProps): React.JSX.Elemen
           <Bars width={18} height={18} aria-hidden="true" />
         </Button>
       )}
-      <div ref={slotRef} className="flex min-w-0 flex-1 items-center gap-4" />
+      {/* Centered; "safe" falls back to the start when the actions overflow, so none is cut off on the left. */}
+      <div ref={slotRef} className="flex min-w-0 flex-1 items-center justify-center-safe gap-4" />
       <ConnectionStatus />
       <NoticeBell />
       <WindowControls />
