@@ -10,9 +10,10 @@ export const SEGMENT_GROUP_WRAP = `flex w-fit max-w-full flex-wrap gap-0.5 round
 // The chosen segment, also used by the Workspace tabs.
 export const SEGMENT_SELECTED = `segment-on bg-surface ${CONTROL_EDGE}`
 
-// pointer-coarse: a finger needs about 40px; a mouse keeps the compact 28px.
+// pointer-coarse: a finger needs about 40px. A mouse gets 32px, which the group's 2px padding makes 36px:
+// the height of a default button, an input and a select, so a row of them lines up.
 const SEGMENT =
-  'flex h-7 pointer-coarse:h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm'
+  'flex h-8 pointer-coarse:h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm'
 
 export function segmentClass(selected: boolean): string {
   return selected

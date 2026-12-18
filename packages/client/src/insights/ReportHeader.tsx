@@ -23,11 +23,10 @@ interface ReportActionsProps {
 export function ReportActions(props: ReportActionsProps): React.JSX.Element {
   return (
     <div className="flex shrink-0 items-center gap-2 max-[719px]:shrink max-[719px]:flex-wrap">
-      <Button variant="secondary" size="sm" isDisabled={props.reading} onPress={props.onRefresh}>
+      <Button variant="secondary" isDisabled={props.reading} onPress={props.onRefresh}>
         {t('insights.refresh')}
       </Button>
       <ActionMenu
-        size="sm"
         label={t('insights.reportActions')}
         actions={[
           { label: t('insights.copyMarkdown'), disabled: !props.hasReport, onSelect: props.onCopy },

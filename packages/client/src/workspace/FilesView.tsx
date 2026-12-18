@@ -113,7 +113,6 @@ export function FilesView({ tabId, request = null }: FilesViewProps): React.JSX.
           isIconOnly
           className="shrink-0"
           variant="secondary"
-          size="sm"
           aria-label={t('workspace.showOrHideTheFileList')}
           aria-pressed={pane.listShown}
           onPress={() => {
@@ -126,7 +125,6 @@ export function FilesView({ tabId, request = null }: FilesViewProps): React.JSX.
           <Button
             isIconOnly
             variant="secondary"
-            size="sm"
             aria-label={t('workspace.refresh')}
             isDisabled={refreshing}
             onPress={() => {
@@ -142,7 +140,6 @@ export function FilesView({ tabId, request = null }: FilesViewProps): React.JSX.
             <Button
               isIconOnly
               variant="secondary"
-              size="sm"
               aria-label={t('workspace.openInVsCode')}
               onPress={() => {
                 void openInVsCode(tabId, selected.group, selected.path)

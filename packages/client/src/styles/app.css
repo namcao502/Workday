@@ -601,3 +601,18 @@ body {
     transition: none;
   }
 }
+
+/* One 36px height for every one-line control, as a default button, the search field and the date field already
+   are: an input's and a select's own vertical padding made them 38px, a step off in every row they share. */
+@layer components {
+  .input,
+  .select__trigger {
+    height: 2.25rem;
+    min-height: 2.25rem;
+    padding-block: 0;
+  }
+
+  .select__trigger {
+    align-items: center;
+  }
+}

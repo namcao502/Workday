@@ -160,7 +160,6 @@ export function TeamsView({
             <Button
               isIconOnly
               variant="secondary"
-              size="sm"
               aria-label={t('teams.openInTeams')}
               onPress={() => {
                 window.open(view.deepLink, '_blank', 'noopener')
@@ -174,7 +173,6 @@ export function TeamsView({
           <Button
             isIconOnly
             variant="secondary"
-            size="sm"
             aria-label={t('teams.refresh')}
             onPress={() => {
               void queryClient.invalidateQueries({ queryKey: ['teams', ticket] })

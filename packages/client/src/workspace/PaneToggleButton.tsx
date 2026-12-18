@@ -20,13 +20,7 @@ export function PaneToggleButton({
   const Icon = ICONS[toggle.kind]
   return (
     <Tip className={`shrink-0 ${className ?? ''}`} content={toggle.label}>
-      <Button
-        isIconOnly
-        variant="secondary"
-        size="sm"
-        aria-label={toggle.label}
-        onPress={toggle.onPress}
-      >
+      <Button isIconOnly variant="secondary" aria-label={toggle.label} onPress={toggle.onPress}>
         <Icon />
       </Button>
     </Tip>

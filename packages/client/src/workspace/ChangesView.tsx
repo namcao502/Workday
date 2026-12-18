@@ -82,7 +82,6 @@ export function ChangesView({ tabId }: ChangesViewProps): React.JSX.Element {
           isIconOnly
           className="shrink-0"
           variant="secondary"
-          size="sm"
           aria-label={t('workspace.showOrHideTheFileList')}
           aria-pressed={pane.listShown}
           onPress={() => {
@@ -95,7 +94,6 @@ export function ChangesView({ tabId }: ChangesViewProps): React.JSX.Element {
           <Button
             isIconOnly
             variant="secondary"
-            size="sm"
             aria-label={t('workspace.refresh')}
             isDisabled={refreshing}
             onPress={() => {

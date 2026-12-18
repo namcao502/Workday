@@ -291,7 +291,6 @@ export function BoardPage(): React.JSX.Element {
         {addableKey === null || !canAct ? null : (
           <Button
             variant="primary"
-            size="sm"
             className="shrink-0"
             onPress={() => {
               void addTypedTicket()
@@ -303,7 +302,6 @@ export function BoardPage(): React.JSX.Element {
         {canAct ? (
           <Button
             variant="secondary"
-            size="sm"
             className="shrink-0"
             isIconOnly={phone}
             aria-label={t('board.checkNow')}

@@ -40,7 +40,6 @@ export function ClaudePane({
     <Button
       isIconOnly
       variant="secondary"
-      size="sm"
       aria-label={t('workspace.newClaudeSession')}
       onPress={onAdd}
     >

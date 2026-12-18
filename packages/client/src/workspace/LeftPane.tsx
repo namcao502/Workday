@@ -79,7 +79,6 @@ export function LeftPane({
         {isTicket || remote ? null : (
           <Button
             variant="secondary"
-            size="sm"
             onPress={() => {
               void openInVsCode(tabId)
             }}

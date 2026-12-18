@@ -63,7 +63,7 @@ function AddTerminalMenu({ recentFolders, onAdd, onForget }: AddMenuProps): Reac
   return (
     <div className="flex items-center gap-1" onKeyDownCapture={forgetOnDelete}>
       <Dropdown>
-        <Button isIconOnly variant="secondary" size="sm" aria-label={t('workspace.newTerminal')}>
+        <Button isIconOnly variant="secondary" aria-label={t('workspace.newTerminal')}>
           <Plus />
         </Button>
         <Dropdown.Popover>
@@ -211,7 +211,7 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
                   props.onClose(tab)
                 }
               }}
-              className={`flex h-7 pointer-coarse:h-10 shrink-0 items-center min-[720px]:w-40 min-[720px]:min-w-24 min-[720px]:shrink rounded-md pl-3 pr-0.5 text-sm transition-colors duration-150${
+              className={`flex h-8 pointer-coarse:h-10 shrink-0 items-center min-[720px]:w-40 min-[720px]:min-w-24 min-[720px]:shrink rounded-md pl-3 pr-0.5 text-sm transition-colors duration-150${
                 dragging === tab.id ? ' opacity-50' : ''
               }${
                 selected
