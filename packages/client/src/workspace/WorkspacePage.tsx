@@ -237,7 +237,6 @@ export function WorkspacePage(): React.JSX.Element {
     <section className="flex h-full min-h-0 flex-col gap-3 px-3 pb-4 max-[719px]:gap-2 max-[719px]:px-2 max-[719px]:pb-0 md:px-6">
       <PageHeading
         title={t('workspace.workspace')}
-        titleOnPhone={false}
         actions={
           <div className="min-w-0 flex-1">
             <WorkspaceTabs

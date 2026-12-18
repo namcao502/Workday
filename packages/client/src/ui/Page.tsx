@@ -1,6 +1,6 @@
 import { useContext } from 'react'
 import { createPortal } from 'react-dom'
-import { useCompact, useNarrow } from '../shell/useNarrow.js'
+import { useCompact } from '../shell/useNarrow.js'
 import { HeaderSlotContext } from './HeaderSlot.js'
 
 interface PageProps {
@@ -16,7 +16,6 @@ interface PageHeadingProps {
   readonly title: string
   readonly actions?: React.ReactNode
   readonly phoneActionsBelow?: boolean
-  readonly titleOnPhone?: boolean // false: the actions fill a phone's top bar (the Workspace tabs)
 }
 
 // The title and actions sit in the TopBar next to the menu button when the shell provides a slot,
@@ -25,18 +24,11 @@ export function PageHeading({
   title,
   actions,
   phoneActionsBelow = false,
-  titleOnPhone = true,
 }: PageHeadingProps): React.JSX.Element {
   const slot = useContext(HeaderSlotContext)
-  const narrow = useNarrow()
   const compact = useCompact()
-  // A phone shows a smaller title, unless the page's own controls need the whole bar.
-  const titleClass = !narrow
-    ? 'heading-page shrink-0 truncate'
-    : titleOnPhone
-      ? 'shrink-0 truncate font-[family-name:var(--font-serif)] text-xl font-medium'
-      : 'sr-only'
-  const titleElement = <h1 className={titleClass}>{title}</h1>
+  // For screen readers only: the highlighted sidebar item (or phone tab) already says which page this is.
+  const titleElement = <h1 className="sr-only">{title}</h1>
   if (slot === null) {
     return (
       <div className="flex items-center justify-between gap-3">
