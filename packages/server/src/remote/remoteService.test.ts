@@ -32,11 +32,44 @@ class QuietProcess implements TunnelProcess {
   }
 }
 
-function fakeCli(path: string, run: (args: readonly string[]) => CliResult): DevTunnelCli {
+function fakeCli(
+  path: string,
+  run: (args: readonly string[]) => CliResult,
+  spawn: () => TunnelProcess = () => new QuietProcess(),
+): DevTunnelCli {
   return {
     path,
     run: (_path, args) => Promise.resolve(run(args)),
-    spawn: () => new QuietProcess(),
+    spawn,
+  }
+}
+
+// `devtunnel user login -d`: prints its device code, then waits until a test ends it.
+class LoginProcess implements TunnelProcess {
+  private readonly exits: ((code: number | null) => void)[] = []
+
+  constructor(private readonly code: string) {}
+
+  onOutput(listener: (line: string) => void): void {
+    queueMicrotask(() => {
+      listener(
+        `To sign in, use a web browser to open the page https://microsoft.com/devicelogin and enter the code ${this.code} to authenticate.`,
+      )
+    })
+  }
+  onExit(listener: (code: number | null) => void): void {
+    this.exits.push(listener)
+  }
+  exit(code: number | null): void {
+    this.exits.forEach((listener) => {
+      listener(code)
+    })
+  }
+  onError(): void {
+    // always starts
+  }
+  kill(): void {
+    // a test ends it with exit()
   }
 }
 
@@ -178,6 +211,8 @@ describe('RemoteService dev tunnel', () => {
     const events = new EventHub()
     const sent: string[] = []
     const cli = { userShow: 'Logged in as nam.nguyen@nois.vn using Microsoft.' }
+    const logins: LoginProcess[] = []
+    const codes: { url: string; code: string }[] = []
     const service = new RemoteService({
       dataDir: mkdtempSync(join(tmpdir(), 'workday-remote-')),
       events,
@@ -192,11 +227,89 @@ describe('RemoteService dev tunnel', () => {
         hosts.push(host)
         return host
       },
-      devTunnelCli: (path) => fakeCli(path, () => ({ code: 0, stdout: cli.userShow, stderr: '' })),
+      devTunnelCli: (path) =>
+        fakeCli(
+          path,
+          () => ({ code: 0, stdout: cli.userShow, stderr: '' }),
+          () => {
+            const login = new LoginProcess(`CODE${String(logins.length + 1)}`)
+            logins.push(login)
+            return login
+          },
+        ),
+      onDevTunnelSignIn: (code) => {
+        codes.push(code)
+      },
       logError: () => undefined,
     })
-    return { service, events, spawned, hosts, sent, cli }
+    return { service, events, spawned, hosts, sent, cli, logins, codes }
   }
+
+  // Signed in at first, then the CLI's sign-in lapses and the host exits.
+  async function lapse(built: ReturnType<typeof build>): Promise<void> {
+    built.service.configureDevTunnel(TUNNEL)
+    await vi.waitFor(() => {
+      expect(built.service.status().devTunnel.account).toBe('nam.nguyen@nois.vn')
+    })
+    built.cli.userShow = 'Not logged in.'
+    built.hosts[built.hosts.length - 1]?.exit(1)
+  }
+
+  it('a lapsed sign-in with the tunnel on starts the device-code login itself and hands the code on', async () => {
+    const built = build()
+    await lapse(built)
+
+    await vi.waitFor(() => {
+      expect(built.codes).toEqual([{ url: 'https://microsoft.com/devicelogin', code: 'CODE1' }])
+    })
+    expect(built.service.status().devTunnel.login?.code).toBe('CODE1')
+
+    // The host keeps failing while the code waits: no second login meanwhile.
+    built.hosts[built.hosts.length - 1]?.exit(1)
+    await built.service.refreshDevTunnel()
+    expect(built.logins).toHaveLength(1)
+  })
+
+  it('hands out at most four codes per lapse, and starts counting again once signed in', async () => {
+    const built = build()
+    await lapse(built)
+    for (let index = 1; index <= 5; index += 1) {
+      await vi.waitFor(() => {
+        expect(built.logins.length).toBeGreaterThanOrEqual(Math.min(index, 4))
+      })
+      // The code expired unused; the next host failure re-checks the account.
+      built.logins[built.logins.length - 1]?.exit(1)
+      await vi.waitFor(() => {
+        expect(built.service.status().devTunnel.login).toBeNull()
+      })
+      await built.service.refreshDevTunnel()
+    }
+    expect(built.codes).toHaveLength(4)
+
+    built.cli.userShow = 'Logged in as nam.nguyen@nois.vn using Microsoft.'
+    await built.service.refreshDevTunnel()
+    built.cli.userShow = 'Not logged in.'
+    await built.service.refreshDevTunnel()
+    await vi.waitFor(() => {
+      expect(built.codes).toHaveLength(5)
+    })
+  })
+
+  it('a sign-in started from Settings, at the PC, hands no code on', async () => {
+    const built = build()
+    built.cli.userShow = 'Not logged in.'
+    built.service.configureDevTunnel(null)
+    await vi.waitFor(() => {
+      expect(built.service.status().devTunnel.cliFound).toBe(true)
+    })
+
+    await built.service.startDevTunnelLogin()
+
+    await vi.waitFor(() => {
+      expect(built.service.status().devTunnel.login?.code).toBe('CODE1')
+    })
+    expect(built.codes).toEqual([])
+  })
 
   it('runs host <tunnelId> for an enabled config, once across repeated saves', () => {
     const { service, spawned } = build()

@@ -157,6 +157,20 @@ describe('noticeText', () => {
     { type: 'autoStartFailed', key: 'MDP-2', code: 'worktreeFailed' },
   ]
 
+  it('gives the Dev Tunnels sign-in code and where to enter it, since the phone cannot reach the page', () => {
+    const event = {
+      type: 'devTunnelSignIn',
+      url: 'https://microsoft.com/devicelogin',
+      code: 'ABCD1234',
+    } as const
+    expect(noticeText(event, 'en')).toBe(
+      'Dev Tunnels signed out, so the phone cannot reach Workday. Open https://microsoft.com/devicelogin and enter ABCD1234.',
+    )
+    expect(noticeText(event, 'vi')).toBe(
+      'Dev Tunnels hết phiên đăng nhập nên điện thoại không vào được Workday. Mở https://microsoft.com/devicelogin và nhập mã ABCD1234.',
+    )
+  })
+
   it('words the Jira poll events like the C# app', () => {
     expect(noticeText({ type: 'newTickets', keys: ['MDP-2', 'MDP-3'] }, 'en')).toBe(
       'New ticket(s): MDP-2, MDP-3',

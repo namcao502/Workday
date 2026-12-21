@@ -34,6 +34,8 @@ import { TunnelSupervisor, type SpawnTunnel, type TunnelCommand } from './tunnel
 const DEVICES_FILE = 'devices.json'
 const ACTIVITY_FILE = 'remote-activity.json'
 const ACTIVITY_SHOWN = 50
+// A device code lasts about 15 minutes: four cover an hour, then the codes stop until the next sign-in.
+const MAX_AUTO_LOGINS = 4
 const SETUP_CHECK_MS = 10_000
 
 export interface RemoteServiceDeps {
@@ -46,6 +48,8 @@ export interface RemoteServiceDeps {
   readonly spawnTunnel?: SpawnTunnel
   // Tests pass a fake; by default the real devtunnel at the resolved path.
   readonly devTunnelCli?: (path: string) => DevTunnelCli
+  // A code from a login the server started itself, for a tunnel that went down with the CLI's sign-in.
+  readonly onDevTunnelSignIn?: (code: DeviceCode) => void
   readonly logError?: (message: string, error: unknown) => void
 }
 
@@ -113,6 +117,7 @@ export class RemoteService {
   private devTunnelLogin: DeviceCode | null = null
   private devTunnelLoginRun: Promise<boolean> | null = null
   private devTunnelCheckedPath: string | null = null
+  private autoLogins = 0 // logins the server started since the CLI was last signed in
   private lan: LanListener | null = null
   private setupTimer: NodeJS.Timeout | null = null
   private readonly store: DeviceStore
@@ -182,10 +187,32 @@ export class RemoteService {
       this.devTunnelAccount = account
       this.changed()
     }
+    this.signInIfLapsed()
   }
 
-  // Starts the device-code login; a second call while one waits joins it.
-  async startDevTunnelLogin(): Promise<'started' | 'devTunnelCliMissing'> {
+  // A lapsed sign-in takes the tunnel down, and with it the phone's way to the Sign in button. The server
+  // starts the device-code login itself and hands the code on: a push reaches the phone without the tunnel.
+  private signInIfLapsed(): void {
+    if (this.devTunnelAccount !== null) {
+      this.autoLogins = 0
+      return
+    }
+    const waiting = this.devTunnelLoginRun !== null
+    if (this.devTunnelTarget === null || !this.devTunnelCliFound || waiting) {
+      return
+    }
+    if (this.autoLogins >= MAX_AUTO_LOGINS) {
+      return
+    }
+    this.autoLogins += 1
+    this.startDevTunnelLogin(true).catch((error: unknown) => {
+      this.logError('Starting the devtunnel login failed', error)
+    })
+  }
+
+  // Starts the device-code login; a second call while one waits joins it. auto: the server started it, so the
+  // code is handed on rather than only shown in the settings.
+  async startDevTunnelLogin(auto = false): Promise<'started' | 'devTunnelCliMissing'> {
     if (this.devTunnelLoginRun !== null) {
       return 'started'
     }
@@ -198,6 +225,9 @@ export class RemoteService {
     const run = startLogin(this.devTunnelCli(), (code) => {
       this.devTunnelLogin = code
       this.changed()
+      if (auto) {
+        this.deps.onDevTunnelSignIn?.(code)
+      }
     }).then(async (signedIn) => {
       this.devTunnelLoginRun = null
       this.devTunnelLogin = null

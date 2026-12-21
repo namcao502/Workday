@@ -59,6 +59,8 @@ export const en = {
       'Auto-log: {logged} logged, {kept} kept. Check the TSC sign-in - it retries automatically.',
     logDone: 'Auto-log: {logged} logged.',
     logReminder: 'Reminder: nothing is queued for today - log your work before you leave.',
+    devTunnelSignIn:
+      'Dev Tunnels signed out, so the phone cannot reach Workday. Open {url} and enter {code}.',
     scanStopped: 'The knowledge scan was stopped before it finished.',
     scanFailed: 'The knowledge scan failed.',
     scanProblems: 'The knowledge scan finished with problems.',

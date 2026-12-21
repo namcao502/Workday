@@ -61,6 +61,8 @@ export const vi: CoreMessages = {
       'Tự log: đã log {logged}, giữ lại {kept}. Hãy kiểm tra đăng nhập TSC - app sẽ tự thử lại.',
     logDone: 'Tự log: đã log {logged}.',
     logReminder: 'Nhắc nhở: hôm nay chưa có gì trong hàng đợi - hãy log công việc trước khi về.',
+    devTunnelSignIn:
+      'Dev Tunnels hết phiên đăng nhập nên điện thoại không vào được Workday. Mở {url} và nhập mã {code}.',
     scanStopped: 'Quét knowledge bị dừng trước khi xong.',
     scanFailed: 'Quét knowledge lỗi.',
     scanProblems: 'Quét knowledge xong nhưng có lỗi.',

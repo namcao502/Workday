@@ -23,6 +23,7 @@ import { EventHub } from './events.js'
 import { loadTicketUpdates, saveTicketUpdates, TicketUpdateService } from './jira/ticketUpdates.js'
 import { createInsights } from './insights/createInsights.js'
 import type { ReportReader } from './insights/reportReader.js'
+import { devTunnelSignInNotice, devTunnelSignInPush } from './notices/devTunnelSignIn.js'
 import { claudeWaitNotice } from './notices/claudeWaitNotice.js'
 import { loadNotices, saveNotices } from './notices/noticeStore.js'
 import { NoticeService } from './notices/noticeService.js'
@@ -168,6 +169,15 @@ export function createServices(options: ServicesOptions): Services {
     localOrigin: options.localOrigin,
     ...(options.spawnTunnel === undefined ? {} : { spawnTunnel: options.spawnTunnel }),
     ...(options.devTunnelCli === undefined ? {} : { devTunnelCli: options.devTunnelCli }),
+    // notices is made below; a lapsed sign-in is only noticed once the tunnel runs, after startup.
+    onDevTunnelSignIn: (code) => {
+      void notices.add(devTunnelSignInNotice(code))
+      remote.push
+        .sendToDevices(devTunnelSignInPush(code, settings.language))
+        .catch((error: unknown) => {
+          reportError('Pushing the Dev Tunnels sign-in code failed', error)
+        })
+    },
     ...logError,
   })
   const timesheet = new TimesheetService({

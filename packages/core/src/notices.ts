@@ -82,6 +82,8 @@ export type NoticeEvent =
       readonly timedOut: boolean
     }
   | { readonly type: 'logReminder' }
+  // The CLI's sign-in lapsed and took the tunnel down; the code signs it in again from any device.
+  | { readonly type: 'devTunnelSignIn'; readonly url: string; readonly code: string }
   | { readonly type: 'weekReview'; readonly items: readonly WeekReviewItem[] }
 
 export type NoticeTarget =
@@ -375,6 +377,8 @@ export function noticeText(event: NoticeEvent, language: 'en' | 'vi'): string {
       return weekReviewText(event.items, say)
     case 'logReminder':
       return say('notices.logReminder')
+    case 'devTunnelSignIn':
+      return say('notices.devTunnelSignIn', { url: event.url, code: event.code })
     default:
       return ''
   }
