@@ -1,3 +1,4 @@
+import { DEFAULT_AUTOPILOT_CONFIG } from '@workday/core'
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_WORKSPACE, NO_SECRETS, saveConfig, saveSecrets } from '../config.js'
@@ -30,6 +31,7 @@ async function timesheetApp(): Promise<TestApp> {
     noticeRouting: { phoneOnlyWhenAway: true, idleMinutes: 5, fallbackMinutes: 5 },
     holidays: [],
     knowledgeScan: null,
+    autopilot: DEFAULT_AUTOPILOT_CONFIG,
     theme: 'dark',
     season: 'auto',
     seasonEffects: 'auto',

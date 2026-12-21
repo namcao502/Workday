@@ -1,3 +1,4 @@
+import { DEFAULT_AUTOPILOT_CONFIG } from '@workday/core'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { JiraConfig } from '@workday/core'
@@ -61,6 +62,7 @@ async function connectedApp(): Promise<TestApp> {
     noticeRouting: { phoneOnlyWhenAway: true, idleMinutes: 5, fallbackMinutes: 5 },
     holidays: [],
     knowledgeScan: null,
+    autopilot: DEFAULT_AUTOPILOT_CONFIG,
     theme: 'dark',
     season: 'auto',
     seasonEffects: 'auto',
@@ -89,6 +91,7 @@ async function hrmApp(): Promise<TestApp> {
     noticeRouting: { phoneOnlyWhenAway: true, idleMinutes: 5, fallbackMinutes: 5 },
     holidays: [],
     knowledgeScan: null,
+    autopilot: DEFAULT_AUTOPILOT_CONFIG,
     theme: 'dark',
     season: 'auto',
     seasonEffects: 'auto',
@@ -145,6 +148,7 @@ describe('settings routes', () => {
         noticeRouting: { phoneOnlyWhenAway: true, idleMinutes: 5, fallbackMinutes: 5 },
         holidays: [],
         knowledgeScan: null,
+        autopilot: DEFAULT_AUTOPILOT_CONFIG,
         theme: 'dark',
         season: 'auto',
         seasonEffects: 'auto',

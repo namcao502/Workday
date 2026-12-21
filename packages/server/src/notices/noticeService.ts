@@ -46,6 +46,8 @@ export interface NoticeServiceDeps {
 }
 
 const MINUTE_MS = 60_000
+// The tickets page opens the agent's requests over itself, on the PC and on a phone.
+const AUTOPILOT_URL = '/#/tickets?agent=1'
 
 // The phone cannot open the Workspace, so a workspace notice opens the board there.
 function pushUrl(target: NoticeTarget | null): string {
@@ -54,6 +56,9 @@ function pushUrl(target: NoticeTarget | null): string {
   }
   if (target?.kind === 'board') {
     return boardUrl(target)
+  }
+  if (target?.kind === 'autopilot') {
+    return AUTOPILOT_URL
   }
   return target !== null && target.kind === 'url' ? target.url : boardUrl(null)
 }
@@ -93,6 +98,8 @@ function localUrl(target: NoticeTarget | null): string {
       return `/#/workspace/${encodeURIComponent(target.tab)}/${encodeURIComponent(target.session)}`
     case 'teams':
       return `/#/workspace/${encodeURIComponent(target.key)}?teams=${encodeURIComponent(target.conversationId)}`
+    case 'autopilot':
+      return AUTOPILOT_URL
   }
 }
 

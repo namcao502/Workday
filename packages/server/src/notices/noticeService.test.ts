@@ -219,6 +219,17 @@ describe('NoticeService', () => {
     expect(service.view().notices).toHaveLength(1)
   })
 
+  it('an agent notice opens its requests on the PC and the phone', async () => {
+    const { service, pushes, localPushes } = harness({
+      prefs: { pr: { desktop: true, phone: true } },
+    })
+
+    await service.add(input({ topic: 'pr', target: { kind: 'autopilot' } }))
+
+    expect(localPushes[0]?.url).toBe('/#/tickets?agent=1')
+    expect(pushes[0]?.message.url).toBe('/#/tickets?agent=1')
+  })
+
   it('a ticket-update notice links to its comparison on the PC and the phone', async () => {
     const { service, pushes, localPushes } = harness({
       prefs: { jira: { desktop: true, phone: true } },

@@ -12,6 +12,8 @@ export interface PullRequests {
   // Review requests come back with seen: false.
   reviewRequests(): Promise<readonly PrReviewRequest[]>
   devDeployBuilds(since: string): Promise<readonly DeployBuild[]>
+  // How many commits of target the branch lacks (0 = up to date); throws when it cannot tell.
+  branchBehind(repository: string, branch: string, target: string): Promise<number>
 }
 
 export class NetworkFailure extends Error {}

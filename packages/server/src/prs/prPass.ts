@@ -99,7 +99,8 @@ export function sameState(a: PrState, b: PrState): boolean {
     a.reviews === b.reviews &&
     a.reviewBaselineDone === b.reviewBaselineDone &&
     a.commentAlerts === b.commentAlerts &&
-    a.deploys === b.deploys
+    a.deploys === b.deploys &&
+    a.behind === b.behind
   )
 }
 
@@ -160,10 +161,12 @@ export function applyPass(
   readonly state: PrState
   readonly notices: readonly NoticeInput[]
   readonly lines: readonly AutoLineRequest[]
+  readonly conflicted: readonly string[] // tickets with a PR that just got a conflict, for pr-refresh
 } {
   const isBaseline = !state.baselineDone
   const notices: NoticeInput[] = []
   const lines: AutoLineRequest[] = []
+  const conflicted = new Set<string>()
   const devMergedKeys = new Set<string>()
   let { tracking, commentAlerts, reviews } = state
   for (const { key, prs } of pass.reads) {
@@ -171,7 +174,11 @@ export function applyPass(
     tracking = detected.tracking
     for (const change of isBaseline ? [] : detected.changes) {
       notices.push(...changeNotices(key, change, context.repoLabels))
-      lines.push(...prChangeLines(key, change).map((line) => ({ ticketKey: key, line })))
+      const commentsOnly = { ...change, conflicted: false }
+      lines.push(...prChangeLines(key, commentsOnly).map((line) => ({ ticketKey: key, line })))
+      if (change.conflicted) {
+        conflicted.add(key)
+      }
       commentAlerts = addCommentAlert(
         commentAlerts,
         key,
@@ -204,5 +211,5 @@ export function applyPass(
     reviews,
     reviewBaselineDone: state.reviewBaselineDone || requests !== null,
   }
-  return { state: next, notices, lines }
+  return { state: next, notices, lines, conflicted: [...conflicted] }
 }

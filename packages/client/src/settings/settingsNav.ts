@@ -15,6 +15,7 @@ export type SettingsEntryId =
   | 'holidays'
   | 'workspace'
   | 'schedules'
+  | 'autopilot'
   | 'thisDevice'
   | 'vpn'
   | 'devTunnel'

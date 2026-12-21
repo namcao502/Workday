@@ -101,3 +101,26 @@ describe('devDeployBuilds', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
+
+describe('branchBehind', () => {
+  it('reads how far the source branch is behind the target from the branch stats', async () => {
+    const fetchMock = vi.fn<typeof fetch>(() =>
+      Promise.resolve(
+        respond(200, '{"name":"MDP-1","aheadCount":1,"behindCount":7,"isBaseVersion":false}'),
+      ),
+    )
+    const client = new AzureDevOpsClient(CONFIG, 'pat', fetchMock)
+    expect(await client.branchBehind('Backend', 'MDP-1-dev', 'development')).toBe(7)
+    expect(urlOf(fetchMock.mock.calls[0] ?? ['', undefined])).toBe(
+      'https://dev.azure.com/acme/Shop/_apis/git/repositories/Backend/stats/branches' +
+        '?name=MDP-1-dev&baseVersionDescriptor.version=development' +
+        '&baseVersionDescriptor.versionType=branch&api-version=7.1',
+    )
+  })
+
+  it('throws on an answer without a count, rather than read it as level', async () => {
+    const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(respond(200, '{"name":"MDP-1"}')))
+    const client = new AzureDevOpsClient(CONFIG, 'pat', fetchMock)
+    await expect(client.branchBehind('Backend', 'MDP-1', 'main')).rejects.toThrow()
+  })
+})

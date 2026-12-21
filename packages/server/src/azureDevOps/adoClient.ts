@@ -142,6 +142,20 @@ export class AzureDevOpsClient implements PullRequests {
     return parseDevDeployBuilds(root, folder, (buildId) => this.buildUrl(buildId))
   }
 
+  // Branch Stats against the target as base: behindCount is what pr-refresh would merge in.
+  async branchBehind(repository: string, branch: string, target: string): Promise<number> {
+    const root = await this.getJson(
+      `${this.projectBase}/_apis/git/repositories/${encodeURIComponent(repository)}/stats/branches` +
+        `?name=${encodeURIComponent(branch)}&baseVersionDescriptor.version=${encodeURIComponent(target)}` +
+        `&baseVersionDescriptor.versionType=branch&api-version=${API_VERSION}`,
+    )
+    const behind = isRecord(root) ? root['behindCount'] : undefined
+    if (typeof behind !== 'number') {
+      throw new HttpFailure('Azure DevOps sent branch stats without behindCount')
+    }
+    return behind
+  }
+
   private connectionUrl(): string {
     return `${this.organizationBase}/_apis/connectionData?api-version=${CONNECTION_API_VERSION}`
   }

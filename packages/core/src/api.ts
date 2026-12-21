@@ -1,3 +1,4 @@
+import type { AutopilotConfig } from './autopilot.js'
 import type { SeasonEffects, SeasonSetting } from './season.js'
 import type { StatusFlow } from './statusFlow.js'
 import type { BoardSection } from './board.js'
@@ -150,6 +151,7 @@ export interface WorkdayConfig {
   readonly noticeRouting: NoticeRouting
   readonly holidays: readonly Holiday[]
   readonly knowledgeScan: KnowledgeScanConfig | null // null = no scan command set up
+  readonly autopilot: AutopilotConfig
 }
 
 // Server never sends display text; the client translates the code with t().
@@ -247,6 +249,7 @@ export interface SettingsUpdate {
   readonly noticeRouting?: NoticeRouting
   readonly holidays?: readonly Holiday[]
   readonly knowledgeScan?: KnowledgeScanConfig | null
+  readonly autopilot?: AutopilotConfig
 }
 
 export interface JiraCheckRequest {
@@ -370,6 +373,7 @@ export type ServerEvent =
   | { readonly type: 'work.changed' }
   | { readonly type: 'notices.changed' }
   | { readonly type: 'schedules.changed' }
+  | { readonly type: 'autopilot.changed' }
   | { readonly type: 'chat.changed' }
   | { readonly type: 'session.takenByApp' } // the desktop app took this PC's one screen
   | { readonly type: 'session.takenByTab' } // a newer web tab took it

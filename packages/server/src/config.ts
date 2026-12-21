@@ -2,6 +2,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   DEFAULT_HOLIDAYS,
+  DEFAULT_AUTOPILOT_CONFIG,
   DEFAULT_NOTICE_ROUTING,
   normalizeHolidays,
   parseColumns,
@@ -14,6 +15,9 @@ import {
   SCAN_DAYS,
   SCAN_LIMIT_HOURS,
   type KnowledgeScanConfig,
+  type AutopilotAction,
+  type AutopilotConfig,
+  type AutopilotMode,
   type AzureDevOpsConfig,
   type DbReviewChannel,
   type Holiday,
@@ -435,6 +439,35 @@ export function parseConfig(raw: unknown): WorkdayConfig | null {
     noticeRouting: parseNoticeRouting(raw['noticeRouting']),
     holidays: parseHolidays(raw['holidays']),
     knowledgeScan: parseKnowledgeScan(raw['knowledgeScan']),
+    autopilot: parseAutopilot(raw['autopilot']),
+  }
+}
+
+const AUTOPILOT_MODES: ReadonlySet<unknown> = new Set(['auto', 'ask', 'off'])
+const MAX_AUTOPILOT_PER_HOUR = 20
+
+function isAutopilotMode(value: unknown): value is AutopilotMode {
+  return AUTOPILOT_MODES.has(value)
+}
+
+// A missing or bad field keeps its default, so an older config still loads.
+export function parseAutopilot(raw: unknown): AutopilotConfig {
+  if (!isRecord(raw)) {
+    return DEFAULT_AUTOPILOT_CONFIG
+  }
+  const modes = isRecord(raw['modes']) ? raw['modes'] : {}
+  const modeOf = (action: AutopilotAction): AutopilotMode => {
+    const mode = modes[action]
+    return isAutopilotMode(mode) ? mode : DEFAULT_AUTOPILOT_CONFIG.modes[action]
+  }
+  const max = raw['maxAutoPerHour']
+  return {
+    paused: typeof raw['paused'] === 'boolean' ? raw['paused'] : DEFAULT_AUTOPILOT_CONFIG.paused,
+    modes: { refreshBehind: modeOf('refreshBehind'), refreshConflict: modeOf('refreshConflict') },
+    maxAutoPerHour:
+      typeof max === 'number' && Number.isInteger(max) && max >= 1 && max <= MAX_AUTOPILOT_PER_HOUR
+        ? max
+        : DEFAULT_AUTOPILOT_CONFIG.maxAutoPerHour,
   }
 }
 
@@ -557,6 +590,7 @@ const DEFAULT_CONFIG: WorkdayConfig = {
   noticeRouting: DEFAULT_NOTICE_ROUTING,
   holidays: DEFAULT_HOLIDAYS,
   knowledgeScan: null,
+  autopilot: DEFAULT_AUTOPILOT_CONFIG,
 }
 
 export function loadConfig(dataDir: string): WorkdayConfig {

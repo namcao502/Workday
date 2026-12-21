@@ -1,3 +1,4 @@
+import { DEFAULT_AUTOPILOT_CONFIG } from '@workday/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, type RenderResult } from '@testing-library/react'
 import type { RemoteDevice, SettingsView } from '@workday/core'
@@ -48,6 +49,7 @@ export function settingsView(overrides: Partial<SettingsView> = {}): SettingsVie
       noticeRouting: { phoneOnlyWhenAway: true, idleMinutes: 5, fallbackMinutes: 5 },
       holidays: [],
       knowledgeScan: null,
+      autopilot: DEFAULT_AUTOPILOT_CONFIG,
     },
     jiraTokenSource: null,
     hrmKeySource: null,

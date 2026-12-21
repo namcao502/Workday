@@ -1,6 +1,7 @@
 import type { SettingsView } from '@workday/core'
 import { t } from '../i18n.js'
 import { SchedulesSection } from '../schedules/SchedulesSection.js'
+import { AutopilotSection } from './AutopilotSection.js'
 import { AzureDevOpsSection } from './AzureDevOpsSection.js'
 import { BackupSection } from './BackupSection.js'
 import { ConnectionsSection } from './ConnectionsSection.js'
@@ -142,6 +143,14 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
           title: t('settings.schedules'),
           keywords: 'knowledge scan jobs cron run now in-app',
           render: () => <SchedulesSection />,
+        },
+        {
+          id: 'autopilot',
+          pcOnly: true,
+          title: t('autopilot.title'),
+          keywords: 'agent autopilot pr-refresh branch git behind conflict approve tự động duyệt',
+          render: (settings) => <AutopilotSection settings={settings} />,
+          status: (settings) => onOff(!settings.config.autopilot.paused),
         },
       ],
     },

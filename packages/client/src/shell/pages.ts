@@ -69,6 +69,12 @@ export function ticketUpdateFromHash(hash: string): string | null {
   return query === undefined ? null : new URLSearchParams(query).get('update')
 }
 
+// "#/tickets?agent=1" -> a notification asks to show the agent's requests and log.
+export function autopilotFromHash(hash: string): boolean {
+  const query = hash.split('?')[1]
+  return query !== undefined && new URLSearchParams(query).get('agent') === '1'
+}
+
 export interface BoardTarget {
   readonly view: 'available' | null
   readonly key: string | null

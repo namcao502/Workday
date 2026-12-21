@@ -1,4 +1,6 @@
 import type {
+  AutopilotAction,
+  AutopilotProposal,
   BoardState,
   PrLookup,
   PrRead,
@@ -9,7 +11,12 @@ import type {
 } from '@workday/core'
 import type { NoticeInput } from '../notices/noticeService.js'
 import { boardWith, FakePullRequests, FakeTracker, makeTicket } from './fakes.js'
-import { PrService, type AutoLineRequest, type PrState } from '../prs/prService.js'
+import {
+  PrService,
+  type AutoLineRequest,
+  type PrServiceDeps,
+  type PrState,
+} from '../prs/prService.js'
 import { EMPTY_PR_STATE } from '../prs/prStore.js'
 
 export const NOW = new Date('2026-11-13T10:00:00Z')
@@ -83,12 +90,28 @@ export class PrHarness {
   readonly events: ServerEvent[] = []
   readonly autoLines: AutoLineRequest[] = []
   board: BoardState = boardWith()
+  clock: Date = NOW // the service's now; a test moves it on
+  // null: no autopilot (a conflict goes straight to Claude); otherwise the actions it handles.
+  autopilot: ReadonlySet<AutopilotAction> | null = null
+  readonly proposals: AutopilotProposal[] = []
 
   constructor() {
     this.ado.ticketPrs = (key) => {
       this.ado.ticketPrsCalls.push(key)
       const lookup = this.lookups.get(key) ?? { prs: [], complete: true }
       return lookup instanceof Error ? Promise.reject(lookup) : Promise.resolve(lookup)
+    }
+  }
+
+  private fakeAutopilot(
+    handled: ReadonlySet<AutopilotAction>,
+  ): NonNullable<PrServiceDeps['autopilot']> {
+    return {
+      handles: (action) => handled.has(action),
+      propose: (proposals) => {
+        this.proposals.push(...proposals)
+        return Promise.resolve()
+      },
     }
   }
 
@@ -117,10 +140,11 @@ export class PrHarness {
         flow: FLOW,
         repoLabels: { Backend: 'BE' },
       },
-      now: () => NOW,
+      now: () => this.clock,
       onAutoLines: (lines) => {
         this.autoLines.push(...lines)
       },
+      ...(this.autopilot === null ? {} : { autopilot: this.fakeAutopilot(this.autopilot) }),
       logError: () => undefined,
     })
   }

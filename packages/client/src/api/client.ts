@@ -24,6 +24,7 @@ import { setSession } from '../shell/session.js'
 import { trackAction } from './pendingActions.js'
 
 export const queryKeys = {
+  autopilot: ['autopilot'],
   board: ['board'],
   insights: ['insights'],
   me: ['me'],

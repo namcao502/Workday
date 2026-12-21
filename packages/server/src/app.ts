@@ -14,6 +14,8 @@ import type { NoticeService } from './notices/noticeService.js'
 import { registerBackupRoutes } from './routes/backupRoutes.js'
 import { registerBoardRoutes } from './routes/boardRoutes.js'
 import { registerNoticeRoutes } from './routes/noticeRoutes.js'
+import { registerAutopilotRoutes } from './routes/autopilotRoutes.js'
+import type { AutopilotService } from './autopilot/autopilotService.js'
 import { registerRemoteGate, type VpnSurface } from './remote/remoteGate.js'
 import type { RemoteService } from './remote/remoteService.js'
 import { registerEventsRoute } from './routes/eventsRoute.js'
@@ -58,6 +60,7 @@ export interface AppDeps {
   clientDist?: string | undefined
   board: BoardService
   prs: PrService
+  autopilot: AutopilotService
   suggestions: SuggestionService
   settings: SettingsService
   timesheet: TimesheetService
@@ -165,6 +168,7 @@ export async function createApp(deps: AppDeps): Promise<FastifyInstance> {
   registerTeamsRoutes(app, deps.teams, deps.teamsWatcher)
   registerInsightsRoutes(app, deps.insights, () => deps.settings.timeZone)
   registerSchedulesRoutes(app, deps.schedules)
+  registerAutopilotRoutes(app, deps.autopilot)
   registerBackupRoutes(app, deps.dataDir, () => deps.settings.timeZone)
 
   const { clientDist } = deps

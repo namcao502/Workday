@@ -198,6 +198,7 @@ export class SettingsService {
       noticeRouting,
       holidays,
       knowledgeScan,
+      autopilot,
     } = this.config
     return {
       config: {
@@ -220,6 +221,7 @@ export class SettingsService {
         noticeRouting,
         holidays,
         knowledgeScan,
+        autopilot,
       },
       jiraTokenSource: this.jiraToken.source,
       hrmKeySource: this.hrmKey.source,

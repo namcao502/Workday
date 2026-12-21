@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '../i18n.js'
-import { navigateTo, navigateToWorkspace, pageLabel, tabBarLabel } from './pages.js'
+import {
+  autopilotFromHash,
+  navigateTo,
+  navigateToWorkspace,
+  pageLabel,
+  tabBarLabel,
+} from './pages.js'
 
 describe('navigateTo', () => {
   afterEach(() => {
@@ -48,5 +54,13 @@ describe('tabBarLabel', () => {
     expect(tabBarLabel('timesheet')).toBe(pageLabel('timesheet'))
     setLanguage('en')
     expect(tabBarLabel('workspace')).toBe('Workspace')
+  })
+})
+
+describe('autopilotFromHash', () => {
+  it('is true only for an agent=1 query', () => {
+    expect(autopilotFromHash('#/tickets?agent=1')).toBe(true)
+    expect(autopilotFromHash('#/tickets?agent=0')).toBe(false)
+    expect(autopilotFromHash('#/tickets')).toBe(false)
   })
 })

@@ -17,6 +17,7 @@ import {
   parseKnowledgeScan,
   parseNotices,
   parseHolidays,
+  parseAutopilot,
   parseNoticeRouting,
   parseTimesheet,
   parseVpn,
@@ -257,6 +258,12 @@ export function parseSettingsUpdate(raw: unknown, currentPort: number): Settings
       return null
     }
     update = { ...update, holidays: parseHolidays(raw['holidays']) }
+  }
+  if (raw['autopilot'] !== undefined) {
+    if (!isRecord(raw['autopilot'])) {
+      return null
+    }
+    update = { ...update, autopilot: parseAutopilot(raw['autopilot']) }
   }
   if (raw['knowledgeScan'] !== undefined) {
     const knowledgeScan =

@@ -27,3 +27,17 @@ it('a Jira ticket-update notice asks for the comparison instead of leaving the p
   expect(opened).toEqual(['MDP-7'])
   expect(window.location.hash).toBe('#/timesheet')
 })
+
+it('an agent notice opens its requests over the page, on a phone too', () => {
+  let opened = 0
+  const listen = (): void => {
+    opened += 1
+  }
+  window.addEventListener('workday:autopilot', listen)
+  window.location.hash = '#/timesheet'
+  openNoticeTarget({ kind: 'autopilot' }, false)
+  openNoticeTarget({ kind: 'autopilot' }, true)
+  window.removeEventListener('workday:autopilot', listen)
+  expect(opened).toBe(2)
+  expect(window.location.hash).toBe('#/timesheet')
+})

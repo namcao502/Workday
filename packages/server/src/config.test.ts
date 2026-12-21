@@ -2,8 +2,9 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_HOLIDAYS } from '@workday/core'
+import { DEFAULT_AUTOPILOT_CONFIG, DEFAULT_HOLIDAYS } from '@workday/core'
 import {
+  parseAutopilot,
   parseHolidays,
   parseNoticeRouting,
   DEFAULT_WORKSPACE,
@@ -60,6 +61,7 @@ describe('loadConfig', () => {
       noticeRouting: { phoneOnlyWhenAway: true, idleMinutes: 5, fallbackMinutes: 5 },
       holidays: DEFAULT_HOLIDAYS,
       knowledgeScan: null,
+      autopilot: DEFAULT_AUTOPILOT_CONFIG,
       timesheet: { logTime: '18:00', hrm: null, tsc: null },
     })
   })
@@ -575,5 +577,23 @@ describe('parseHolidays', () => {
       { date: '2028-04-04', name: 'Hung Kings' },
       { date: '2028-09-01', name: 'National' },
     ])
+  })
+})
+
+describe('parseAutopilot', () => {
+  it('keeps valid fields and falls back to the default for the rest', () => {
+    expect(
+      parseAutopilot({
+        paused: true,
+        modes: { refreshBehind: 'ask', refreshConflict: 'merge' },
+        maxAutoPerHour: 5,
+      }),
+    ).toEqual({
+      paused: true,
+      modes: { refreshBehind: 'ask', refreshConflict: 'auto' },
+      maxAutoPerHour: 5,
+    })
+    expect(parseAutopilot({ maxAutoPerHour: 0 })).toEqual(DEFAULT_AUTOPILOT_CONFIG)
+    expect(parseAutopilot('x')).toEqual(DEFAULT_AUTOPILOT_CONFIG)
   })
 })

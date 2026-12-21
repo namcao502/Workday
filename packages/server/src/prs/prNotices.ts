@@ -1,6 +1,7 @@
 import {
   repoLabel,
   targetSuffix,
+  type BehindTarget,
   type DevDeploy,
   type PrChange,
   type PrReviewRequest,
@@ -111,4 +112,35 @@ export function deployNotice(key: string, deploy: DevDeploy, moved: boolean): No
     target: build === null ? null : { kind: 'url', url: build.url },
     place: BOARD_PLACE,
   }
+}
+
+// One notice per ticket for its PRs that just fell behind, e.g. "BE main (3 commits), BE dev (12 commits)";
+// it opens the first of them.
+export function behindNotices(
+  keys: readonly string[],
+  targets: readonly BehindTarget[],
+  counts: Readonly<Record<string, number>>,
+  repoLabels: Readonly<Record<string, string>>,
+): readonly NoticeInput[] {
+  const fallen = new Set(keys)
+  const byTicket = new Map<string, BehindTarget[]>()
+  for (const target of targets) {
+    if (fallen.has(target.trackingKey)) {
+      byTicket.set(target.ticketKey, [...(byTicket.get(target.ticketKey) ?? []), target])
+    }
+  }
+  return [...byTicket].map(([key, prs]) => ({
+    topic: 'pr',
+    tone: 'info',
+    event: {
+      type: 'prBehind',
+      key,
+      prs: prs.map((target) => ({
+        branch: `${repoLabel(target.repository, repoLabels)} ${target.label}${targetSuffix(target.target)}`,
+        behind: counts[target.trackingKey] ?? 0,
+      })),
+    },
+    target: { kind: 'url', url: prs[0]?.url ?? '' },
+    place: `pr-behind:${key}`,
+  }))
 }

@@ -233,3 +233,123 @@ describe('PrService notices', () => {
     expect(h.saved).toEqual([])
   })
 })
+
+describe('PrService behind target', () => {
+  const OPEN = {
+    'MDP-1|main|10': tracked('active', { targetBranch: 'main', url: 'https://ado.example/pr/10' }),
+    'MDP-1|dev|11': tracked('active', { targetBranch: 'development' }),
+    'MDP-2|main|12': tracked('completed', { targetBranch: 'main' }),
+  }
+
+  it('tells once per ticket which open PRs fell behind their target, to run pr-refresh', async () => {
+    h.ado.behind = { 'Backend|MDP-1|main': 3, 'Backend|MDP-1-dev|development': 12 }
+    const service = h.createService({ tracking: OPEN })
+
+    await service.check()
+
+    expect(h.ado.branchBehindCalls.sort()).toEqual([
+      'Backend|MDP-1-dev|development',
+      'Backend|MDP-1|main',
+    ])
+    expect(h.notices).toEqual([
+      {
+        topic: 'pr',
+        tone: 'info',
+        event: {
+          type: 'prBehind',
+          key: 'MDP-1',
+          prs: [
+            { branch: 'BE main', behind: 3 },
+            { branch: 'BE dev', behind: 12 },
+          ],
+        },
+        target: { kind: 'url', url: 'https://ado.example/pr/10' },
+        place: 'pr-behind:MDP-1',
+      },
+    ])
+    expect(service.state().behind).toEqual({ 'MDP-1|main|10': 3, 'MDP-1|dev|11': 12 })
+  })
+
+  it('asks at most once an hour, and says nothing while a PR stays behind', async () => {
+    h.ado.behind = { 'Backend|MDP-1|main': 3 }
+    const service = h.createService({ tracking: OPEN })
+    await service.check()
+    h.notices.length = 0
+    h.ado.branchBehindCalls.length = 0
+
+    h.clock = new Date(NOW.getTime() + 30 * 60_000)
+    await service.check()
+    expect(h.ado.branchBehindCalls).toEqual([])
+
+    h.ado.behind = { 'Backend|MDP-1|main': 5 }
+    h.clock = new Date(NOW.getTime() + 61 * 60_000)
+    await service.check()
+    expect(h.ado.branchBehindCalls).not.toEqual([])
+    expect(h.notices).toEqual([])
+    expect(service.state().behind['MDP-1|main|10']).toBe(5)
+  })
+
+  it('tells again once a refreshed PR falls behind anew', async () => {
+    const service = h.createService({ tracking: OPEN, behind: { 'MDP-1|main|10': 0 } })
+    h.ado.behind = { 'Backend|MDP-1|main': 2 }
+
+    await service.check()
+
+    expect(h.notices.map((notice) => notice.event.type)).toEqual(['prBehind'])
+  })
+
+  it('a failed read keeps the last count and tells nothing', async () => {
+    h.ado.branchBehind = () => Promise.reject(new Error('400'))
+    const service = h.createService({ tracking: OPEN, behind: { 'MDP-1|main|10': 4 } })
+
+    await service.check()
+
+    expect(h.notices).toEqual([])
+    expect(service.state().behind).toEqual({ 'MDP-1|main|10': 4 })
+  })
+})
+
+describe('PrService with the autopilot', () => {
+  const OPEN = {
+    'MDP-1|main|10': tracked('active', { targetBranch: 'main' }),
+    'MDP-2|main|12': tracked('active', { targetBranch: 'main', merge: 'conflicts' }),
+  }
+
+  it('proposes pr-refresh for a ticket newly behind instead of telling it', async () => {
+    h.autopilot = new Set(['refreshBehind', 'refreshConflict'])
+    h.ado.behind = { 'Backend|MDP-1|main': 3, 'Backend|MDP-2|main': 1 }
+    const service = h.createService({ tracking: OPEN })
+
+    await service.check()
+
+    expect(h.notices).toEqual([])
+    // MDP-2 has a conflict: that goes to the autopilot as a conflict, not as behind.
+    expect(h.proposals).toEqual([{ ticketKey: 'MDP-1', action: 'refreshBehind' }])
+  })
+
+  it('still tells a behind PR when the autopilot is off for it', async () => {
+    h.autopilot = new Set()
+    h.ado.behind = { 'Backend|MDP-1|main': 3 }
+    const service = h.createService({ tracking: OPEN })
+
+    await service.check()
+
+    expect(h.notices.map((notice) => notice.event.type)).toEqual(['prBehind'])
+    expect(h.proposals).toEqual([])
+  })
+
+  it('hands a new conflict to the autopilot, comments still straight to Claude', async () => {
+    h.autopilot = new Set(['refreshConflict'])
+    h.board = inProgress('MDP-1')
+    h.lookups.set('MDP-1', {
+      prs: [pr('main', 'active', { commentCount: 1, merge: 'conflicts' })],
+      complete: true,
+    })
+    const service = h.createService({ tracking: { 'MDP-1|main|1': tracked('active') } })
+
+    await service.check()
+
+    expect(h.autoLines).toEqual([{ ticketKey: 'MDP-1', line: 'pr-comments MDP-1' }])
+    expect(h.proposals).toEqual([{ ticketKey: 'MDP-1', action: 'refreshConflict' }])
+  })
+})

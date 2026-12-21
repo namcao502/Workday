@@ -54,6 +54,8 @@ import { weekReviewNotice } from './timesheet/runNotification.js'
 import { loadQueue, saveQueue } from './timesheet/queueStore.js'
 import { qcBugsOf, readBugFixes } from './workspace/bugFixes.js'
 import { AutoLineRunner } from './workspace/autoLineRunner.js'
+import { AutopilotService } from './autopilot/autopilotService.js'
+import { loadAutopilotState, saveAutopilotState } from './autopilot/autopilotStore.js'
 import { isDirectory } from './workspace/agentSession.js'
 import { BugFixer } from './workspace/fixBug.js'
 import { worktreePathOf } from './workspace/ticketWorktrees.js'
@@ -122,6 +124,7 @@ export interface Services {
   readonly workspace: WorkspaceService
   readonly cleanup: WorktreeCleanupService
   readonly prs: PrService
+  readonly autopilot: AutopilotService
   readonly suggestions: SuggestionService
   readonly teams: TeamsService
   readonly teamsWatcher: TeamsWatcher
@@ -315,7 +318,24 @@ export function createServices(options: ServicesOptions): Services {
     onAutoLines: (lines) => {
       void autoLines.queue(lines)
     },
+    autopilot: {
+      handles: (action) => autopilot.handles(action),
+      propose: (proposals) => autopilot.propose(proposals),
+    },
     ...logError,
+  })
+  // Every autopilot action is pr-refresh in the ticket's worktree, run by its Claude.
+  const autopilot: AutopilotService = new AutopilotService({
+    initialState: loadAutopilotState(dataDir),
+    save: (state) => saveAutopilotState(dataDir, state),
+    events,
+    notices,
+    now: () => new Date(),
+    config: () => settings.view().config.autopilot,
+    run: ({ ticketKey }) => {
+      void autoLines.queue([{ ticketKey, line: `pr-refresh ${ticketKey}` }])
+    },
+    logError: reportError,
   })
   // Declared after workspace and prs, which only call it once the app runs.
   const autoLines: AutoLineRunner = new AutoLineRunner({
@@ -504,6 +524,7 @@ export function createServices(options: ServicesOptions): Services {
     workspace,
     cleanup,
     prs,
+    autopilot,
     suggestions,
     teams,
     teamsWatcher,

@@ -149,6 +149,8 @@ export class FakePullRequests implements PullRequests {
   lookup: PrLookup = { prs: [], complete: true }
   requests: readonly PrReviewRequest[] = []
   builds: readonly DeployBuild[] = []
+  behind: Readonly<Record<string, number>> = {} // "<repo>|<branch>|<target>" -> commits behind; absent = 0
+  readonly branchBehindCalls: string[] = []
 
   validate(): Promise<PullRequestsValidation> {
     return Promise.resolve(this.validation)
@@ -165,6 +167,12 @@ export class FakePullRequests implements PullRequests {
 
   devDeployBuilds(): Promise<readonly DeployBuild[]> {
     return Promise.resolve(this.builds)
+  }
+
+  branchBehind(repository: string, branch: string, target: string): Promise<number> {
+    const key = `${repository}|${branch}|${target}`
+    this.branchBehindCalls.push(key)
+    return Promise.resolve(this.behind[key] ?? 0)
   }
 }
 

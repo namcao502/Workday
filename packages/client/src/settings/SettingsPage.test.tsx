@@ -161,6 +161,7 @@ it('on a phone the PC-only entries move to a last group of their own', () => {
     'teams',
     'timesheet',
     'workspace',
+    'autopilot',
     'vpn',
     'devTunnel',
   ])

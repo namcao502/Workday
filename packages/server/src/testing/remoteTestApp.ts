@@ -1,3 +1,4 @@
+import { DEFAULT_AUTOPILOT_CONFIG } from '@workday/core'
 import type { DevTunnelConfig, VpnConfig, WorkdayConfig } from '@workday/core'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -55,6 +56,7 @@ export async function buildRemoteApp(
     noticeRouting: { phoneOnlyWhenAway: true, idleMinutes: 5, fallbackMinutes: 5 },
     holidays: [],
     knowledgeScan: null,
+    autopilot: DEFAULT_AUTOPILOT_CONFIG,
     theme: 'dark',
     season: 'auto',
     seasonEffects: 'auto',

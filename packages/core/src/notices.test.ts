@@ -157,6 +157,23 @@ describe('noticeText', () => {
     { type: 'autoStartFailed', key: 'MDP-2', code: 'worktreeFailed' },
   ]
 
+  it('lists the PRs that fell behind their target and says to refresh them', () => {
+    const event = {
+      type: 'prBehind',
+      key: 'MDP-1',
+      prs: [
+        { branch: 'BE main', behind: 3 },
+        { branch: 'BE dev', behind: 12 },
+      ],
+    } as const
+    expect(noticeText(event, 'en')).toBe(
+      'MDP-1: PR behind its target - BE main (3 commits), BE dev (12 commits). Run pr-refresh.',
+    )
+    expect(noticeText(event, 'vi')).toBe(
+      'MDP-1: PR chậm hơn nhánh đích - BE main (3 commit), BE dev (12 commit). Hãy chạy pr-refresh.',
+    )
+  })
+
   it('gives the Dev Tunnels sign-in code and where to enter it, since the phone cannot reach the page', () => {
     const event = {
       type: 'devTunnelSignIn',
@@ -297,5 +314,16 @@ describe('noticeText', () => {
     const event: NoticeEvent = { type: 'prMerged', key: 'MDP-1', branch: 'FE Portal dev' }
     expect(noticeText(event, 'en')).toBe('MDP-1: PR (FE Portal dev) merged.')
     expect(noticeText(event, 'vi')).toBe('MDP-1: PR (FE Portal dev) đã merge.')
+  })
+})
+
+describe('agent notices', () => {
+  it('names the action the agent ran or asks about', () => {
+    expect(noticeText({ type: 'autopilotRan', key: 'MDP-1', action: 'refreshBehind' }, 'en')).toBe(
+      'MDP-1: the agent ran pr-refresh (a PR is behind its target).',
+    )
+    expect(
+      noticeText({ type: 'autopilotAsked', key: 'MDP-1', action: 'refreshConflict' }, 'vi'),
+    ).toBe('MDP-1: agent muốn chạy pr-refresh (PR bị conflict). Hãy duyệt hoặc bỏ qua.')
   })
 })

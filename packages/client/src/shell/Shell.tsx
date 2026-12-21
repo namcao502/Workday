@@ -13,6 +13,7 @@ import { UndoHost } from '../ui/UndoHost.js'
 import { ShortcutsHost } from './ShortcutsHost.js'
 import { CommandPaletteHost } from './CommandPaletteHost.js'
 import { TicketUpdateHost } from '../board/TicketUpdateHost.js'
+import { AutopilotHost } from '../autopilot/AutopilotHost.js'
 import { useNotices } from '../notices/useNotices.js'
 import { ShellConfirmHost } from './ShellConfirmHost.js'
 import { useSeasonShown } from '../season/useSeasonShown.js'
@@ -150,6 +151,7 @@ export function Shell({ page }: ShellProps): React.JSX.Element {
       <ShortcutsHost />
       <CommandPaletteHost />
       <TicketUpdateHost />
+      <AutopilotHost />
       <ShellConfirmHost />
     </div>
   )

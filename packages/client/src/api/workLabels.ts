@@ -130,6 +130,7 @@ const ACTION_RULES: readonly Rule[] = [
     label: () => t('api.updatingPhoneNotifications'),
   },
   { pattern: /^\/api\/notices/, label: () => t('api.updatingNotices') },
+  { pattern: /^\/api\/autopilot/, label: () => t('api.answeringTheAgent') },
 ]
 
 const LOAD_LABELS: Readonly<Record<string, Label>> = {
@@ -147,6 +148,7 @@ const LOAD_LABELS: Readonly<Record<string, Label>> = {
   settings: () => t('api.loadingSettings'),
   schedules: () => t('api.loadingSchedules'),
   notices: () => t('api.loadingNotices'),
+  autopilot: () => t('api.loadingTheAgent'),
   remote: () => t('api.loadingRemoteAccess'),
 }
 

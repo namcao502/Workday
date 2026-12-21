@@ -1,3 +1,4 @@
+import type { AutopilotAction } from './autopilot.js'
 import type { WaitReason } from './claudeAttention.js'
 import type { ScanOutcome } from './api.js'
 import type { PrVote } from './prTracking.js'
@@ -37,6 +38,12 @@ export type NoticeEvent =
       readonly vote: PrVote
     }
   | { readonly type: 'prReviewRequested'; readonly author: string; readonly title: string }
+  // The ticket's open PRs whose source fell behind the target: time for pr-refresh. branch: "BE main".
+  | {
+      readonly type: 'prBehind'
+      readonly key: string
+      readonly prs: readonly { readonly branch: string; readonly behind: number }[]
+    }
   | { readonly type: 'devMerged'; readonly key: string }
   | { readonly type: 'deployed'; readonly key: string; readonly moved: boolean }
   | { readonly type: 'deployFailed'; readonly key: string; readonly pipeline: string }
@@ -85,6 +92,9 @@ export type NoticeEvent =
   // The CLI's sign-in lapsed and took the tunnel down; the code signs it in again from any device.
   | { readonly type: 'devTunnelSignIn'; readonly url: string; readonly code: string }
   | { readonly type: 'weekReview'; readonly items: readonly WeekReviewItem[] }
+  // The agent ran a git/branch action by itself, or asks before running it.
+  | { readonly type: 'autopilotRan'; readonly key: string; readonly action: AutopilotAction }
+  | { readonly type: 'autopilotAsked'; readonly key: string; readonly action: AutopilotAction }
 
 export type NoticeTarget =
   | { readonly kind: 'schedules' }
@@ -95,6 +105,7 @@ export type NoticeTarget =
   | { readonly kind: 'teams'; readonly key: string; readonly conversationId: string }
   | { readonly kind: 'timesheet' }
   | { readonly kind: 'ticketUpdate'; readonly key: string } // opens the old / new comparison
+  | { readonly kind: 'autopilot' } // opens the agent's requests and log
 
 export interface Notice {
   readonly id: number
@@ -244,6 +255,13 @@ function prText(event: NoticeEvent, say: Say): string | null {
       })
     case 'prReviewRequested':
       return say('notices.prReviewRequested', { author: event.author, title: event.title })
+    case 'prBehind':
+      return say('notices.prBehind', {
+        key: event.key,
+        list: event.prs
+          .map(({ branch, behind }) => say('notices.prBehindItem', { branch, count: behind }))
+          .join(', '),
+      })
     default:
       return null
   }
@@ -379,6 +397,16 @@ export function noticeText(event: NoticeEvent, language: 'en' | 'vi'): string {
       return say('notices.logReminder')
     case 'devTunnelSignIn':
       return say('notices.devTunnelSignIn', { url: event.url, code: event.code })
+    case 'autopilotRan':
+      return say('notices.autopilotRan', {
+        key: event.key,
+        action: say(`autopilotActions.${event.action}`),
+      })
+    case 'autopilotAsked':
+      return say('notices.autopilotAsked', {
+        key: event.key,
+        action: say(`autopilotActions.${event.action}`),
+      })
     default:
       return ''
   }

@@ -1,5 +1,6 @@
 import type { NoticeTarget } from '@workday/core'
 import { openTicketUpdate } from '../board/TicketUpdateHost.js'
+import { openAutopilot } from '../autopilot/AutopilotHost.js'
 import { navigateTo, navigateToBoard, navigateToWorkspace } from '../shell/pages.js'
 import { navigateToSettings } from '../settings/settingsNav.js'
 
@@ -12,6 +13,8 @@ export function openNoticeTarget(target: NoticeTarget | null, remote: boolean): 
     window.open(target.url, '_blank', 'noopener')
   } else if (target.kind === 'ticketUpdate') {
     openTicketUpdate(target.key)
+  } else if (target.kind === 'autopilot') {
+    openAutopilot()
   } else if (target.kind === 'timesheet') {
     navigateTo('timesheet')
   } else if (target.kind === 'schedules' && !remote) {

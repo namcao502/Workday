@@ -19,6 +19,10 @@ export const vi: CoreMessages = {
       'Cài đặt > Cài đặt chung > Giới thiệu > Cài đặt tin cậy chứng nhận > bật Workday Remote CA.',
     stepOpen: 'Mở địa chỉ Workday bên dưới.',
   },
+  autopilotActions: {
+    refreshBehind: 'pr-refresh (PR chậm hơn nhánh đích)',
+    refreshConflict: 'pr-refresh (PR bị conflict)',
+  },
   notices: {
     claudeFinished: 'Claude đã xong - đến lượt bạn.',
     claudePermission: 'Claude cần bạn cho phép.',
@@ -31,6 +35,8 @@ export const vi: CoreMessages = {
     prMerged: '{key}: PR ({branch}) đã merge.',
     prBuildFailed: '{key}: build lỗi trên PR ({branch}).',
     prConflicted: '{key}: PR ({branch}) bị conflict.',
+    prBehind: '{key}: PR chậm hơn nhánh đích - {list}. Hãy chạy pr-refresh.',
+    prBehindItem: '{branch} ({count} commit)',
     prComments: '{key}: {count} comment PR mới ({branch}).',
     prReviewRequested: '{author} nhờ anh review PR: {title}',
     devMerged:
@@ -63,6 +69,8 @@ export const vi: CoreMessages = {
     logReminder: 'Nhắc nhở: hôm nay chưa có gì trong hàng đợi - hãy log công việc trước khi về.',
     devTunnelSignIn:
       'Dev Tunnels hết phiên đăng nhập nên điện thoại không vào được Workday. Mở {url} và nhập mã {code}.',
+    autopilotRan: '{key}: agent đã chạy {action}.',
+    autopilotAsked: '{key}: agent muốn chạy {action}. Hãy duyệt hoặc bỏ qua.',
     scanStopped: 'Quét knowledge bị dừng trước khi xong.',
     scanFailed: 'Quét knowledge lỗi.',
     scanProblems: 'Quét knowledge xong nhưng có lỗi.',

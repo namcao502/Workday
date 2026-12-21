@@ -19,6 +19,7 @@ export const EMPTY_PR_STATE: PrState = {
   reviewBaselineDone: false,
   commentAlerts: {},
   deploys: {},
+  behind: {},
 }
 
 const PR_STATUSES: ReadonlySet<unknown> = new Set(['active', 'completed', 'abandoned'])
@@ -32,6 +33,10 @@ const PR_VOTES: ReadonlySet<unknown> = new Set([
   'rejected',
 ])
 const DEPLOY_STATES: ReadonlySet<unknown> = new Set(['deploying', 'deployed', 'failed'])
+
+function isCount(value: unknown): value is number {
+  return typeof value === 'number'
+}
 
 function isNullableText(value: unknown): value is string | null {
   return value === null || typeof value === 'string'
@@ -130,7 +135,15 @@ function parsePrState(raw: unknown): PrState | null {
   const reviews = parseMap(raw['reviews'], isReviewRequest)
   const commentAlerts = parseMap(raw['commentAlerts'], isCommentAlert)
   const deploys = parseMap(raw['deploys'], isDevDeploy)
-  if (tracking === null || reviews === null || commentAlerts === null || deploys === null) {
+  // Absent in a file saved before the hourly behind check.
+  const behind = raw['behind'] === undefined ? {} : parseMap(raw['behind'], isCount)
+  if (
+    tracking === null ||
+    reviews === null ||
+    commentAlerts === null ||
+    deploys === null ||
+    behind === null
+  ) {
     return null
   }
   return {
@@ -140,6 +153,7 @@ function parsePrState(raw: unknown): PrState | null {
     reviewBaselineDone: raw['reviewBaselineDone'],
     commentAlerts,
     deploys,
+    behind,
   }
 }
 

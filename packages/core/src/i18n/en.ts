@@ -17,6 +17,10 @@ export const en = {
       'Settings > General > About > Certificate Trust Settings > turn on Workday Remote CA.',
     stepOpen: 'Open the Workday address below.',
   },
+  autopilotActions: {
+    refreshBehind: 'pr-refresh (a PR is behind its target)',
+    refreshConflict: 'pr-refresh (a PR has a conflict)',
+  },
   notices: {
     claudeFinished: 'Claude is done - your turn.',
     claudePermission: 'Claude needs your permission.',
@@ -29,6 +33,8 @@ export const en = {
     prMerged: '{key}: PR ({branch}) merged.',
     prBuildFailed: '{key}: build failed on PR ({branch}).',
     prConflicted: '{key}: PR ({branch}) has merge conflicts.',
+    prBehind: '{key}: PR behind its target - {list}. Run pr-refresh.',
+    prBehindItem: '{branch} ({count} commits)',
     prComments: '{key}: {count} new PR comment(s) ({branch}).',
     prReviewRequested: '{author} asked you to review PR: {title}',
     devMerged:
@@ -61,6 +67,8 @@ export const en = {
     logReminder: 'Reminder: nothing is queued for today - log your work before you leave.',
     devTunnelSignIn:
       'Dev Tunnels signed out, so the phone cannot reach Workday. Open {url} and enter {code}.',
+    autopilotRan: '{key}: the agent ran {action}.',
+    autopilotAsked: '{key}: the agent wants to run {action}. Approve or skip it.',
     scanStopped: 'The knowledge scan was stopped before it finished.',
     scanFailed: 'The knowledge scan failed.',
     scanProblems: 'The knowledge scan finished with problems.',
