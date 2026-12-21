@@ -72,20 +72,17 @@ it('shows both tabs and a dot only on the tab with a waiting session', async () 
   expect(within(second).queryByTestId('tab-dot')).not.toBeInTheDocument()
 })
 
-it('centers each tab label and shows the X only on the picked tab, or under the pointer or keyboard', async () => {
+it('centers each tab label; only a touch screen gets an X, on the picked tab, a mouse closes with a middle click', async () => {
   stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)
   const picked = await findWorkspaceTab('MDP-1')
   expect(picked).toHaveAttribute('aria-current', 'true')
   expect(picked).toHaveClass('justify-center')
-  const pickedClose = screen.getByRole('button', { name: 'Close MDP-1' })
-  const otherClose = screen.getByRole('button', { name: 'Close MDP-2' })
-  expect(pickedClose).not.toHaveClass('opacity-0')
-  expect(otherClose).toHaveClass(
-    'opacity-0',
-    'group-hover:opacity-100',
-    'focus-visible:opacity-100',
+  expect(screen.getByRole('button', { name: 'Close MDP-1' })).toHaveClass(
+    'hidden',
+    'pointer-coarse:flex',
   )
+  expect(screen.queryByRole('button', { name: 'Close MDP-2' })).toBeNull()
 })
 
 it('a dot marks which session of the tab is waiting', async () => {
@@ -116,7 +113,8 @@ it('a dot marks which session of the tab is waiting', async () => {
 it('asks before closing a tab with a running session, then deletes it', async () => {
   const fetchMock = stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Close MDP-2' }))
+  const tab = await findWorkspaceTab('MDP-2')
+  fireEvent(tab, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }))
   expect(screen.getByRole('dialog')).toBeInTheDocument()
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false)
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close MDP-2' }))
@@ -128,7 +126,7 @@ it('asks before closing a tab with a running session, then deletes it', async ()
   })
 })
 
-it('a middle click on a tab closes it like its close button, asking first', async () => {
+it('a middle click on a tab closes it, asking first', async () => {
   const fetchMock = stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)
   const tab = await findWorkspaceTab('MDP-2')

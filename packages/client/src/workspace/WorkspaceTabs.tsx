@@ -211,7 +211,7 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
                   props.onClose(tab)
                 }
               }}
-              className={`flex h-8 pointer-coarse:h-10 shrink-0 items-center min-[720px]:w-40 min-[720px]:min-w-24 min-[720px]:shrink group relative rounded-md px-7 text-sm transition-colors duration-150 ${selected ? 'pointer-coarse:px-10' : 'pointer-coarse:px-3'}${
+              className={`flex h-8 pointer-coarse:h-10 shrink-0 items-center min-[720px]:w-40 min-[720px]:min-w-24 min-[720px]:shrink relative rounded-md px-3 text-sm transition-colors duration-150 ${selected ? 'pointer-coarse:px-10' : ''}${
                 dragging === tab.id ? ' opacity-50' : ''
               }${
                 selected
@@ -243,15 +243,17 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
                   ) : null}
                 </button>
               </Tip>
-              {/* Out of the flow, so the label centers on the whole tab. Only the picked tab shows it at rest; another
-                  shows it under the pointer or keyboard focus, as in a browser, so on a touch screen it keeps no room. */}
-              <CloseButton
-                className={`absolute right-0.5 top-1/2 size-6 -translate-y-1/2 bg-transparent pointer-coarse:size-9 hover:bg-danger hover:text-danger-foreground ${selected ? '' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`}
-                aria-label={t('workspace.close5', { tab: tabLabel(tab) })}
-                onPress={() => {
-                  props.onClose(tab)
-                }}
-              />
+              {/* A mouse closes a tab with a middle click, so a PC shows no X. A touch screen has no middle click: its
+                  picked tab keeps one, out of the flow so the label still centers on the whole tab. */}
+              {selected ? (
+                <CloseButton
+                  className="absolute right-0.5 top-1/2 hidden size-9 -translate-y-1/2 bg-transparent pointer-coarse:flex hover:bg-danger hover:text-danger-foreground"
+                  aria-label={t('workspace.close5', { tab: tabLabel(tab) })}
+                  onPress={() => {
+                    props.onClose(tab)
+                  }}
+                />
+              ) : null}
             </div>
           )
         })}
