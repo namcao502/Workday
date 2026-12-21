@@ -1,4 +1,5 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { SessionView, WorkspaceTab, WorkspaceView } from '@workday/core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import {
@@ -52,6 +53,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  // A test that picks a tab must not hand it to the next as the remembered one.
+  localStorage.removeItem('workday.workspace.selection')
   clearUndo()
   vi.unstubAllGlobals()
 })
@@ -362,6 +365,67 @@ it('opens on the tab the user left when the hash names none', async () => {
   const second = await findWorkspaceTab('MDP-2')
   expect(second).toHaveAttribute('aria-current', 'true')
   localStorage.clear()
+})
+
+it('a notice for a ticket whose tab was closed reopens the tab on its worktree', async () => {
+  window.location.hash = '#/workspace/MDP-9?teams=c1'
+  let opened = false
+  const fetchMock = stubFetch((url, init) => {
+    if (url === '/api/workspace/open/MDP-9' && init?.method === 'POST') {
+      opened = true
+      return jsonResponse({ ok: true })
+    }
+    if (url === '/api/workspace') {
+      return jsonResponse(opened ? view({ tabs: [...view().tabs, ticketTab('MDP-9')] }) : view())
+    }
+    return jsonResponse({})
+  })
+  renderWithQuery(<WorkspacePage />)
+  expect(await findWorkspaceTab('MDP-9')).toHaveAttribute('aria-current', 'true')
+  const opens = fetchMock.mock.calls.filter(([url]) => url === '/api/workspace/open/MDP-9')
+  expect(opens).toHaveLength(1)
+  expect(opens[0]?.[1]?.body).toBe('{}')
+})
+
+it('a ticket whose worktree is gone is not recreated from a notice: the page says so', async () => {
+  window.location.hash = '#/workspace/MDP-9?teams=c1'
+  const fetchMock = stubFetch((url) => {
+    if (url === '/api/workspace/open/MDP-9') {
+      return jsonResponse({ ok: false, confirmRecreate: true })
+    }
+    return url === '/api/workspace' ? jsonResponse(view()) : jsonResponse({})
+  })
+  renderWithQuery(<WorkspacePage />)
+  expect(
+    await screen.findByText('MDP-9 has no worktree any more - start it again from Tickets.'),
+  ).toBeInTheDocument()
+  expect(fetchMock.mock.calls.filter(([url]) => url === '/api/workspace/open/MDP-9')).toHaveLength(
+    1,
+  )
+})
+
+it('a tab closed elsewhere while the page shows it is not reopened', async () => {
+  window.location.hash = '#/workspace/MDP-2'
+  let tabs = view().tabs
+  const fetchMock = stubFetch((url) =>
+    url === '/api/workspace' ? jsonResponse(view({ tabs })) : jsonResponse({}),
+  )
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={queryClient}>
+      <WorkspacePage />
+    </QueryClientProvider>,
+  )
+  await findWorkspaceTab('MDP-2')
+  tabs = [ticketTab('MDP-1')]
+  // A refetch, as the workspace.changed event from the other device causes.
+  await act(async () => {
+    await queryClient.invalidateQueries()
+  })
+  await waitFor(() => {
+    expect(screen.queryByRole('button', { name: 'MDP-2' })).toBeNull()
+  })
+  expect(fetchMock.mock.calls.some(([url]) => url.startsWith('/api/workspace/open/'))).toBe(false)
 })
 
 it('asks before closing a tab even when no session is running, and a running Claude 2 too', async () => {

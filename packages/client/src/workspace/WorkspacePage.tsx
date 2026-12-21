@@ -29,6 +29,7 @@ import {
   withRemembered,
 } from './selection.js'
 import { requestNoticePermission } from './useClaudeNotices.js'
+import { useReopenTicketTab } from './useReopenTicketTab.js'
 import { folderName, tabLabel, WorkspaceTabs } from './WorkspaceTabs.js'
 import { offerUndo } from '../ui/undo.js'
 import './workspace.css'
@@ -90,6 +91,8 @@ export function WorkspacePage(): React.JSX.Element {
     readonly name: string
   } | null>(null)
   const view = workspace.data
+  const hash = currentHash()
+  useReopenTicketTab(view, hash, workspaceSelectionFromHash(hash).tab, setWarning)
   const { tab, session } = resolveSelection(view?.tabs ?? [], selection)
   const tabId = tab?.id ?? null
   useEffect(() => {

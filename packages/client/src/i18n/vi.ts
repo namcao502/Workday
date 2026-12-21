@@ -1096,6 +1096,7 @@ export const vi: Messages = {
     deny: 'Từ chối',
     devRepo: 'Dev repo',
     dismiss: 'Bỏ qua',
+    worktreeGone: '{key} không còn worktree - hãy bắt đầu lại từ trang Ticket.',
     due: 'Hạn',
     earlierMessagesAreNotShown: 'Tin nhắn cũ hơn không hiển thị.',
     enterToSendShiftEnterFor: 'Enter để gửi, Shift+Enter xuống dòng',

@@ -1098,6 +1098,7 @@ export const en = {
     deny: 'Deny',
     devRepo: 'Dev repo',
     dismiss: 'Dismiss',
+    worktreeGone: '{key} has no worktree any more - start it again from Tickets.',
     due: 'Due',
     earlierMessagesAreNotShown: 'Earlier messages are not shown.',
     enterToSendShiftEnterFor: 'Enter to send, Shift+Enter for a new line',
