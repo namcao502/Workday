@@ -1,11 +1,12 @@
 import type { SessionView, WorkspaceTab } from '@workday/core'
 import { Button, CloseButton, Dropdown } from '@heroui/react'
-import { Plus } from '@gravity-ui/icons'
+import { Check, ChevronDown, Plus } from '@gravity-ui/icons'
 import { useState } from 'react'
 import { t } from '../i18n.js'
 import { SEGMENT_GROUP, SEGMENT_SELECTED } from '../ui/segmentedStyle.js'
 import { FolderPickerDialog } from './FolderPickerDialog.js'
 import { Tip } from '../ui/Tip.js'
+import { useNarrow } from '../shell/useNarrow.js'
 
 export function folderName(folder: string | null): string {
   if (folder === null) {
@@ -154,12 +155,100 @@ function scrollIntoView(element: HTMLElement | null): void {
   }
 }
 
+const CLOSE_ITEM = 'close'
+
+function WaitingDot(): React.JSX.Element {
+  return (
+    <span
+      className="size-2 flex-none rounded-full bg-danger"
+      data-testid="tab-dot"
+      aria-hidden="true"
+    />
+  )
+}
+
+// A phone fits two tabs at most, and a strip that scrolls sideways does not show it can: one list holds them all.
+function TabPicker(
+  props: WorkspaceTabsProps & { readonly waiting: ReadonlySet<string> },
+): React.JSX.Element {
+  const { tabs, selectedId, waiting } = props
+  const picked = tabs.find((tab) => tab.id === selectedId) ?? null
+  const isWaiting = (tab: WorkspaceTab): boolean => tab.sessions.some((name) => waiting.has(name))
+  const label = picked === null ? t('workspace.workspaceTabs') : tabLabel(picked)
+  return (
+    <Dropdown>
+      <Button
+        variant="secondary"
+        className="min-w-0 max-w-full gap-1.5"
+        aria-label={`${t('workspace.workspaceTabs')}: ${label}`}
+        data-waiting={String(tabs.some((tab) => tab.id !== selectedId && isWaiting(tab)))}
+      >
+        <span className="truncate">{label}</span>
+        {tabs.some(isWaiting) ? <WaitingDot /> : null}
+        <ChevronDown className="shrink-0" aria-hidden="true" />
+      </Button>
+      <Dropdown.Popover placement="bottom start">
+        <Dropdown.Menu
+          aria-label={t('workspace.workspaceTabs')}
+          onAction={(key) => {
+            if (key === CLOSE_ITEM) {
+              if (picked !== null) {
+                props.onClose(picked)
+              }
+              return
+            }
+            props.onSelect(String(key))
+          }}
+        >
+          {[
+            ...tabs.map((tab) => (
+              <Dropdown.Item key={tab.id} id={tab.id} textValue={tabLabel(tab)}>
+                <span className="flex min-w-0 flex-1 items-center gap-2">
+                  <span className="truncate">{tabLabel(tab)}</span>
+                  {isWaiting(tab) ? <WaitingDot /> : null}
+                </span>
+                {tab.id === selectedId ? <Check aria-hidden="true" /> : null}
+              </Dropdown.Item>
+            )),
+            ...(picked === null
+              ? []
+              : [
+                  <Dropdown.Item
+                    key={CLOSE_ITEM}
+                    id={CLOSE_ITEM}
+                    variant="danger"
+                    className="text-danger"
+                    textValue={t('workspace.close5', { tab: tabLabel(picked) })}
+                  >
+                    {t('workspace.close5', { tab: tabLabel(picked) })}
+                  </Dropdown.Item>,
+                ]),
+          ]}
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
+  )
+}
+
 export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
   const [dragging, setDragging] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
+  const narrow = useNarrow()
   const waiting = new Set(
     props.sessions.filter((session) => session.wait !== null).map((session) => session.name),
   )
+  if (narrow) {
+    return (
+      <div className="flex min-w-0 items-center gap-1">
+        <TabPicker {...props} waiting={waiting} />
+        <AddTerminalMenu
+          recentFolders={props.recentFolders}
+          onAdd={props.onAddTerminal}
+          onForget={props.onForgetFolder}
+        />
+      </div>
+    )
+  }
   return (
     <div className="flex min-w-0 items-center gap-1">
       <div
@@ -234,13 +323,7 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
                   }}
                 >
                   <span className="truncate">{tabLabel(tab)}</span>
-                  {tab.sessions.some((name) => waiting.has(name)) ? (
-                    <span
-                      className="size-2 flex-none rounded-full bg-danger"
-                      data-testid="tab-dot"
-                      aria-hidden="true"
-                    />
-                  ) : null}
+                  {tab.sessions.some((name) => waiting.has(name)) ? <WaitingDot /> : null}
                 </button>
               </Tip>
               {/* A mouse closes a tab with a middle click, so a PC shows no X. A touch screen has no middle click: its
