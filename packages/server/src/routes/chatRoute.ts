@@ -1,7 +1,7 @@
 import type { AgentImage, AgentImageType, AgentMode, ChatAnswer } from '@workday/core'
 import type { FastifyInstance } from 'fastify'
 import { isRecord } from '../jsonFile.js'
-import { readGitStatusCached } from '../workspace/gitStatus.js'
+import { fetchUpstream, readGitStatusCached } from '../workspace/gitStatus.js'
 import type { WorkspaceService } from '../workspace/workspaceService.js'
 
 export const MAX_PROMPT_LENGTH = 100_000
@@ -124,6 +124,18 @@ export function registerChatRoutes(app: FastifyInstance, workspace: WorkspaceSer
       }
       const cwd = workspace.sessionDirectory(request.params.name)
       return cwd === null ? chat : { ...chat, ...(await readGitStatusCached(cwd)) }
+    },
+  )
+
+  // Fetches the session's repo so the branch shows what there is to pull; the chat refetch reads the new counts.
+  app.post<{ Params: { name: string } }>(
+    '/api/workspace/sessions/:name/git-fetch',
+    async (request, reply) => {
+      const cwd = workspace.sessionDirectory(request.params.name)
+      if (cwd === null) {
+        return reply.code(404).send(SESSION_NOT_FOUND)
+      }
+      return { ok: await fetchUpstream(cwd) }
     },
   )
 

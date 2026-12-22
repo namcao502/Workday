@@ -49,6 +49,13 @@ function post(
 }
 
 describe('chat routes', () => {
+  it('git-fetch fetches the session folder, 404 for an unknown session', async () => {
+    const { testApp } = await setup()
+    // The temp dev repo is no git repo, so the fetch fails but still answers.
+    expect((await post(testApp, 'git-fetch', {})).json()).toEqual({ ok: false })
+    expect((await post(testApp, 'git-fetch', {}, 'ghost')).statusCode).toBe(404)
+  })
+
   it('rejects an empty prompt with 400 and normalizes a sent one', async () => {
     const { testApp } = await setup()
     const empty = await post(testApp, 'prompt', { text: '  ' })

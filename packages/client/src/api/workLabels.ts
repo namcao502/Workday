@@ -97,6 +97,10 @@ const ACTION_RULES: readonly Rule[] = [
     label: () => t('api.sendingToClaude'),
   },
   {
+    pattern: /^\/api\/workspace\/sessions\/[^/]+\/git-fetch$/,
+    label: () => t('api.fetchingTheBranch'),
+  },
+  {
     pattern: /^\/api\/workspace\//,
     label: () => t('api.updatingTheWorkspace'),
   },

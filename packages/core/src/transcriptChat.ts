@@ -43,6 +43,8 @@ export interface ChatView {
   readonly branch: string | null // filled by the route from git
   readonly added: number
   readonly removed: number
+  readonly ahead: number | null // commits to push; null when the branch has no upstream
+  readonly behind: number | null // commits to pull, as of the last fetch
   readonly catalog: AgentCatalog | null // models and slash commands; null until a session has run
   readonly usage: AgentUsage | null // read from a live session; null before the first reading
 }

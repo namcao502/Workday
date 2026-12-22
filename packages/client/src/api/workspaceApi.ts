@@ -262,6 +262,11 @@ export function interruptSession(session: string): Promise<void> {
   return expectOk('POST', sessionPath(session, 'interrupt'))
 }
 
+// Fetches the session's repo, so its branch shows what there is to pull.
+export function fetchSessionGit(session: string): Promise<void> {
+  return expectOk('POST', sessionPath(session, 'git-fetch'))
+}
+
 // Ends every background task (subagent, shell) the session started.
 export function stopBackground(session: string): Promise<void> {
   return expectOk('POST', sessionPath(session, 'background/stop'))

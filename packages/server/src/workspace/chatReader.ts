@@ -24,6 +24,8 @@ const EMPTY: ChatView = {
   branch: null,
   added: 0,
   removed: 0,
+  ahead: null,
+  behind: null,
   usage: null,
   catalog: null,
 }

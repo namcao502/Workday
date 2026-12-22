@@ -15,6 +15,7 @@ import {
 import { t } from '../i18n.js'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
 import { ChatFileLinks } from './chatFileLinks.js'
+import { BranchStatus } from './BranchStatus.js'
 import { ChatComposer, type ChatQuoteRequest } from './ChatComposer.js'
 import { SelectionQuote } from './SelectionQuote.js'
 import { ChatRequestCard } from './ChatRequestCard.js'
@@ -222,6 +223,8 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
   const branch = chat.data?.branch ?? null
   const added = chat.data?.added ?? 0
   const removed = chat.data?.removed ?? 0
+  const ahead = chat.data?.ahead ?? null
+  const behind = chat.data?.behind ?? null
   const tokens = chat.data?.contextTokens ?? null
   const usage = chat.data?.usage ?? null
   const empty = chat.data !== undefined && messages?.length === 0 && (requests?.length ?? 0) === 0
@@ -241,7 +244,9 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
     mode === 'bypassPermissions'
   const statusInfo = !hasStatus ? null : (
     <span className="flex flex-col gap-0.5 text-left text-xs">
-      {branch === null ? null : <span className="text-accent">{branch}</span>}
+      {branch === null ? null : (
+        <BranchStatus session={session} branch={branch} ahead={ahead} behind={behind} />
+      )}
       {added === 0 && removed === 0 ? null : (
         <span>
           <span className="text-success">+{added}</span>{' '}

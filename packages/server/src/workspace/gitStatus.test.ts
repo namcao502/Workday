@@ -2,7 +2,14 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
-import { parseShortstat, readGitStatusCached } from './gitStatus.js'
+import { runGit } from './git.js'
+import {
+  fetchUpstream,
+  parseAheadBehind,
+  parseShortstat,
+  readGitStatus,
+  readGitStatusCached,
+} from './gitStatus.js'
 
 it('sums insertions and deletions from a shortstat line', () => {
   expect(parseShortstat(' 3 files changed, 947 insertions(+), 117 deletions(-)\n')).toEqual({
@@ -20,5 +27,43 @@ it('the cached status is read once inside the window and again after it', async 
   expect(readGitStatusCached(dir, () => clock)).toBe(first)
   clock += 10_000
   expect(readGitStatusCached(dir, () => clock)).not.toBe(first)
-  expect(await first).toEqual({ branch: null, added: 0, removed: 0 })
+  expect(await first).toEqual({ branch: null, added: 0, removed: 0, ahead: null, behind: null })
 })
+
+it('reads ahead and behind from rev-list, null for anything else', () => {
+  expect(parseAheadBehind('2\t5\n')).toEqual({ ahead: 2, behind: 5 })
+  expect(parseAheadBehind('')).toEqual({ ahead: null, behind: null })
+})
+
+async function git(cwd: string, ...args: string[]): Promise<void> {
+  const result = await runGit(cwd, ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], 20_000)
+  if (!result.ok) {
+    throw new Error(`git ${args.join(' ')}: ${result.stderr}`)
+  }
+}
+
+it('counts the commits to push, and the ones to pull after a fetch', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'workday-sync-'))
+  const origin = join(root, 'origin.git')
+  const mine = join(root, 'mine')
+  const theirs = join(root, 'theirs')
+  await git(root, 'init', '--bare', '-b', 'main', origin)
+  await git(root, 'clone', origin, mine)
+  await git(mine, 'commit', '--allow-empty', '-m', 'one')
+  await git(mine, 'push', '-u', 'origin', 'HEAD:main')
+  await git(root, 'clone', origin, theirs)
+  await git(theirs, 'commit', '--allow-empty', '-m', 'theirs')
+  await git(theirs, 'push')
+  await git(mine, 'commit', '--allow-empty', '-m', 'mine')
+
+  expect(await readGitStatus(mine)).toMatchObject({ branch: 'main', ahead: 1, behind: 0 })
+  expect(await fetchUpstream(mine)).toBe(true)
+  expect(await readGitStatus(mine)).toMatchObject({ ahead: 1, behind: 1 })
+
+  await git(mine, 'switch', '-c', 'local-only')
+  expect(await readGitStatus(mine)).toMatchObject({
+    branch: 'local-only',
+    ahead: null,
+    behind: null,
+  })
+}, 30_000)
