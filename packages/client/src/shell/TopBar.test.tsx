@@ -30,6 +30,21 @@ it('centers the slot on the whole bar: equal columns on both sides, the bell and
   expect(slot.nextElementSibling).toContainElement(document.querySelector('header button'))
 })
 
+it('on a phone the slot takes the whole width left of the bell, so more tabs fit', () => {
+  const slot = renderSlot()
+  expect(slot.parentElement).toHaveClass('max-[719px]:grid-cols-[minmax(0,1fr)_auto]')
+  expect(slot.previousElementSibling).toHaveClass('max-[719px]:hidden')
+  expect(slot).toHaveClass('max-[719px]:justify-start')
+})
+
+it('keeps clear of the iPhone status bar, where a tap does not reach the page', () => {
+  const header = renderSlot().parentElement
+  expect(header).toHaveClass(
+    'pt-[env(safe-area-inset-top)]',
+    'h-[calc(3.5rem+env(safe-area-inset-top))]',
+  )
+})
+
 it('has no window buttons, even in the desktop shell: the window lives full screen', () => {
   window.__workdayDesktop = true
   try {
