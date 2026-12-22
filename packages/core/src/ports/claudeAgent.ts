@@ -30,7 +30,13 @@ export type AgentEvent =
   | { readonly type: 'message' } // something was written to the transcript
   | { readonly type: 'mode'; readonly mode: AgentMode }
   // queued: prompts the SDK still holds; sends merged into the ended turn are not counted. Absent on older CLIs.
-  | { readonly type: 'turnEnded'; readonly ok: boolean; readonly queued?: number | undefined }
+  // requiredVersion: the API refused this Claude Code version and named the one to use.
+  | {
+      readonly type: 'turnEnded'
+      readonly ok: boolean
+      readonly queued?: number | undefined
+      readonly requiredVersion?: string
+    }
   | { readonly type: 'exited'; readonly error: string | null }
   // Every live background task (a subagent, a shell), replacing the last list; ambient ones left out.
   | { readonly type: 'backgroundTasks'; readonly tasks: readonly BackgroundTask[] }

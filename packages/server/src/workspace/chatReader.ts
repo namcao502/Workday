@@ -16,6 +16,7 @@ const EMPTY: ChatView = {
   working: false,
   background: [],
   stopHooks: 0,
+  updatingTo: null,
   requests: [],
   running: false,
   mode: 'default',

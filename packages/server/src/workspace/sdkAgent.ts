@@ -8,6 +8,7 @@ import {
   type SDKMessage,
   type SDKUserMessage,
 } from '@anthropic-ai/claude-agent-sdk'
+import { requiredClaudeVersion } from '@workday/core'
 import type {
   AgentDecision,
   AgentEvent,
@@ -150,10 +151,15 @@ export function toEvent(message: SDKMessage, startMode: AgentMode): AgentEvent |
     return { type: 'busy', busy: message.state !== 'idle' }
   }
   if (message.type === 'result') {
+    const requiredVersion =
+      message.subtype === 'success'
+        ? requiredClaudeVersion(message.api_error_status, message.result)
+        : null
     return {
       type: 'turnEnded',
       ok: message.subtype === 'success',
       queued: message.queued_turn_count,
+      ...(requiredVersion === null ? {} : { requiredVersion }),
     }
   }
   if (message.type === 'user' || message.type === 'assistant' || message.type === 'system') {

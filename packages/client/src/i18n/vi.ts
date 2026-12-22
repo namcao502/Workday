@@ -1217,6 +1217,7 @@ export const vi: Messages = {
     runClaudeInATerminalAnd: 'Mở terminal, chạy "claude" rồi gõ /login, sau đó gửi lại tin nhắn.',
     running: 'đang chạy',
     runningInTheBackground: 'Đang chạy nền',
+    updatingClaude: 'Đang cập nhật Claude Code lên {version}, xong sẽ làm tiếp',
     runningStopHooks: 'Đang chạy {count} hook cuối lượt: kiểm tra, sao lưu',
     send: 'Gửi',
     sendDenial: 'Gửi từ chối',

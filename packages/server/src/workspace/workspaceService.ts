@@ -66,6 +66,7 @@ export interface WorkspaceServiceDeps {
   readonly onWait?: (session: string, tab: WorkspaceTab, wait: WaitReason, quiet: boolean) => void
   readonly onSeen?: (session: string) => void
   readonly now?: () => Date
+  readonly updateClaude?: (version: string) => Promise<boolean> // see AgentSessionDeps
   readonly board: TicketLauncherDeps['board']
   readonly timesheet: TicketLauncherDeps['timesheet']
   readonly createWorktree: TicketLauncherDeps['createWorktree']
@@ -359,12 +360,14 @@ export class WorkspaceService {
     if (session === undefined) {
       return { ...view, mode: START_MODE, catalog: this.lastCatalog }
     }
-    const { requests, running, mode, model, usage, catalog, background, stopHooks } = session.state
+    const { requests, running, mode, model, usage, catalog, background, stopHooks, updatingTo } =
+      session.state
     // A live session reports the model at init; before that the transcript's last reply names it.
     return {
       ...view,
       background,
       stopHooks,
+      updatingTo,
       requests,
       running,
       mode,
@@ -541,6 +544,7 @@ export class WorkspaceService {
     const session = new AgentSession({
       name,
       agent: this.deps.agent,
+      updateClaude: this.deps.updateClaude,
       directory: () => this.directoryOf(name),
       resumeId: (cwd) => this.resumeId(name, cwd),
       continueLatest: (cwd) => this.continueLatest(name, cwd),

@@ -67,6 +67,7 @@ import { findWorktrees, worktreePathOf } from './workspace/ticketWorktrees.js'
 import { readDayActivity } from './timesheet/dayActivity.js'
 import { createDaySuggestions, type DaySuggestionsSource } from './timesheet/daySuggestions.js'
 import { TimesheetService } from './timesheet/timesheetService.js'
+import { claudeRunner, createClaudeUpdater } from './workspace/claudeUpdate.js'
 import { defaultClaudeExecutable, sessionEnvironment } from './workspace/launchEnvironment.js'
 import type { SpawnEditor } from './workspace/openInEditor.js'
 import { createSdkAgent } from './workspace/sdkAgent.js'
@@ -264,13 +265,15 @@ export function createServices(options: ServicesOptions): Services {
     logError: reportError,
   })
   const homeDir = options.homeDir ?? homedir()
+  const claudeExecutable = (): string =>
+    settings.view().config.workspace.claudeExecutable ??
+    defaultClaudeExecutable(homeDir, process.platform === 'win32')
+  const claudeEnvironment = (): Readonly<Record<string, string>> => sessionEnvironment(process.env)
   const agent =
     options.agent ??
     createSdkAgent({
-      executable: () =>
-        settings.view().config.workspace.claudeExecutable ??
-        defaultClaudeExecutable(homeDir, process.platform === 'win32'),
-      env: () => sessionEnvironment(process.env),
+      executable: claudeExecutable,
+      env: claudeEnvironment,
       logError: reportError,
       additionalDirectories: [tmpDir],
     })
@@ -299,6 +302,10 @@ export function createServices(options: ServicesOptions): Services {
       })
     },
     agent,
+    updateClaude: createClaudeUpdater(
+      claudeRunner(claudeExecutable, claudeEnvironment),
+      reportError,
+    ),
     ...(options.spawnEditor === undefined ? {} : { spawnEditor: options.spawnEditor }),
     homeDir,
     board,

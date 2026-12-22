@@ -217,6 +217,7 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
   const [commandError, setCommandError] = useState<string | null>(null)
   const background = chat.data?.background ?? []
   const stopHooks = chat.data?.stopHooks ?? 0
+  const updatingTo = chat.data?.updatingTo ?? null
   const model = chat.data?.model ?? null
   const running = chat.data?.running === true
   const mode = chat.data?.mode
@@ -500,6 +501,16 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
             </span>
           </div>
         ) : null}
+        {updatingTo === null ? null : (
+          <div
+            role="status"
+            className="flex min-w-0 items-center gap-2 px-3 pb-1 text-xs text-muted"
+          >
+            <span className="truncate">
+              {t('workspace.updatingClaude', { version: updatingTo })}
+            </span>
+          </div>
+        )}
         {/* The turn can end while a subagent or shell it started keeps going; name it (the composer spins for it). */}
         {working || background.length === 0 ? null : (
           <div

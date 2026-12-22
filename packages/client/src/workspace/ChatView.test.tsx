@@ -34,6 +34,7 @@ function chatData(overrides: Partial<ChatData> = {}): ChatData {
     working: false,
     background: [],
     stopHooks: 0,
+    updatingTo: null,
     requests: [],
     running: false,
     mode: 'default',
@@ -79,6 +80,14 @@ it('the Stop hooks still running after the reply are named under the chat', asyn
   renderWithQuery(<ChatView session="claude" tabId="claude" />)
   expect(
     await screen.findByText('Running 3 end-of-turn hook(s): checks and backups'),
+  ).toBeInTheDocument()
+})
+
+it('an update of Claude Code the session waits for is named under the chat', async () => {
+  stubChat({ messages: [tool(1)], running: true, working: true, updatingTo: '2.1.355' })
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  expect(
+    await screen.findByText('Updating Claude Code to 2.1.355, then going on'),
   ).toBeInTheDocument()
 })
 

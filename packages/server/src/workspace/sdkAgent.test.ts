@@ -157,6 +157,24 @@ beforeEach(() => {
 })
 
 describe('toEvent', () => {
+  it('a turn refused with a 426 names the Claude Code version to use', () => {
+    const refused = {
+      type: 'result',
+      subtype: 'success',
+      is_error: true,
+      api_error_status: 426,
+      queued_turn_count: 0,
+      result:
+        'API Error: 426 {"error":"Outdated Claude Code version detected. Please use version: claude-cli/2.1.355 (external, cli)"}',
+    } as unknown as SDKMessage
+    expect(toEvent(refused, 'default')).toEqual({
+      type: 'turnEnded',
+      ok: true,
+      queued: 0,
+      requiredVersion: '2.1.355',
+    })
+  })
+
   it('turns the session state into busy: running and requires_action are busy, idle is not', () => {
     const state = (value: string): SDKMessage =>
       ({

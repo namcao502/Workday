@@ -35,6 +35,7 @@ export interface ChatView {
   readonly working: boolean
   readonly background: readonly string[] // background tasks still running, often after the turn ended
   readonly stopHooks: number // Stop hooks (checks, backups) still running after the reply; the turn ends after them
+  readonly updatingTo: string | null // the Claude Code version being installed before the session goes on
   readonly requests: readonly ChatRequest[]
   readonly running: boolean
   readonly mode: AgentMode

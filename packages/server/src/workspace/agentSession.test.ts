@@ -7,6 +7,7 @@ import { FakeClaudeAgent } from '../testing/fakeAgent.js'
 import {
   AgentSession,
   BACKGROUND_SETTLE_MS,
+  CONTINUE_AFTER_UPDATE,
   type AgentSessionDeps,
   type SessionDirectory,
 } from './agentSession.js'
@@ -43,6 +44,98 @@ function build(overrides: Partial<AgentSessionDeps> = {}): Built {
   })
   return { session, agent, counts, savedIds }
 }
+
+describe('AgentSession: the API refuses the Claude Code version', () => {
+  const REFUSED = { type: 'turnEnded', ok: true, queued: 0, requiredVersion: '2.1.355' } as const
+
+  function buildUpdating() {
+    const installs: { version: string; done: (updated: boolean) => void }[] = []
+    const built = build({
+      updateClaude: (version) =>
+        new Promise((resolve) => {
+          installs.push({ version, done: resolve })
+        }),
+    })
+    const finish = async (updated: boolean): Promise<void> => {
+      installs.at(-1)?.done(updated)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
+    return { ...built, installs, finish }
+  }
+
+  it('installs the version, then goes on in a new process with the prompts sent meanwhile', async () => {
+    const { session, agent, installs, finish } = buildUpdating()
+    session.send('hi')
+    await session.setMode('plan')
+    const refused = agent.last()
+    refused.emit(REFUSED)
+    expect(installs.map((install) => install.version)).toEqual(['2.1.355'])
+    expect(session.state).toMatchObject({ working: true, finished: false, updatingTo: '2.1.355' })
+    session.send('and this')
+    expect(agent.handles).toHaveLength(1)
+    await finish(true)
+    expect(refused.closed).toBe(true)
+    expect(agent.handles).toHaveLength(2)
+    expect(agent.last().options.mode).toBe('plan')
+    expect(agent.last().sent).toEqual([CONTINUE_AFTER_UPDATE, 'and this'])
+    expect(session.state).toMatchObject({ working: true, updatingTo: null })
+  })
+
+  it('waits for the queued prompts to be refused too', () => {
+    const { session, agent, installs } = buildUpdating()
+    session.send('one')
+    session.send('two')
+    agent.last().emit({ ...REFUSED, queued: 1 })
+    expect(installs).toHaveLength(0)
+    agent.last().emit(REFUSED)
+    expect(installs).toHaveLength(1)
+  })
+
+  it('does not update again when the new version is refused as well', async () => {
+    const { session, agent, installs, finish } = buildUpdating()
+    session.send('hi')
+    agent.last().emit(REFUSED)
+    await finish(true)
+    agent.last().emit(REFUSED)
+    expect(installs).toHaveLength(1)
+    expect(session.state).toMatchObject({ working: false, finished: true, updatingTo: null })
+  })
+
+  it('a failed update ends the turn, and the next refusal tries again', async () => {
+    const { session, agent, installs, finish } = buildUpdating()
+    session.send('hi')
+    agent.last().emit(REFUSED)
+    await finish(false)
+    expect(agent.handles).toHaveLength(1)
+    expect(session.state).toMatchObject({
+      running: false,
+      working: false,
+      finished: true,
+      quiet: false,
+    })
+    session.send('again')
+    agent.last().emit(REFUSED)
+    expect(installs).toHaveLength(2)
+  })
+
+  it('Stop during the update does not go on, and a closed session starts nothing', async () => {
+    const stopped = buildUpdating()
+    stopped.session.send('hi')
+    stopped.agent.last().emit(REFUSED)
+    await stopped.session.interrupt()
+    await stopped.finish(true)
+    expect(stopped.agent.handles).toHaveLength(1)
+    expect(stopped.session.state.working).toBe(false)
+
+    const closed = buildUpdating()
+    closed.session.send('hi')
+    closed.agent.last().emit(REFUSED)
+    closed.session.dispose()
+    await closed.finish(true)
+    expect(closed.agent.handles).toHaveLength(1)
+    expect(closed.agent.last().closed).toBe(true)
+  })
+})
 
 describe('AgentSession', () => {
   it('the first send starts the agent in the session folder and later sends reuse it', () => {

@@ -40,6 +40,8 @@ export interface AgentSessionDeps {
   readonly resumeId: (cwd: string) => string | null // saved id whose transcript still exists
   readonly continueLatest: (cwd: string) => boolean // main ticket session with transcripts in the folder
   readonly mode: () => AgentMode // config default for a new process
+  // Installs the version the API asks for; false when it could not. Absent: a refused turn just ends.
+  readonly updateClaude?: ((version: string) => Promise<boolean>) | undefined
   readonly onChange: () => void
   readonly onAttention: () => void // running / working / finished / wait changed
   readonly onCatalog?: (catalog: AgentCatalog) => void // the service keeps the last one for idle sessions
@@ -53,6 +55,7 @@ export interface AgentSessionState {
   readonly quiet: boolean // that turn only ran prompts the app sent by itself, so nobody needs telling
   readonly background: readonly string[] // live background tasks, which can outlast the turn that started them
   readonly stopHooks: number // Stop hooks running after the reply
+  readonly updatingTo: string | null // the Claude Code version being installed before the session goes on
   readonly mode: AgentMode
   readonly model: string | null
   readonly usage: AgentUsage | null
@@ -68,12 +71,30 @@ interface PendingRequest {
   readonly resolve: (decision: AgentDecision) => void
 }
 
+interface Prompt {
+  readonly text: string
+  readonly images: readonly AgentImage[]
+  readonly quiet: boolean
+}
+
+// A Claude Code update in progress: the refused process, and what the user did meanwhile.
+interface Update {
+  readonly version: string
+  readonly refused: AgentSessionHandle
+  readonly quiet: boolean // the refused turn was only the app's
+  readonly stopped: boolean // the user pressed Stop: do not go on with the refused prompt
+  readonly prompts: readonly Prompt[] // sent during the update
+}
+
 type Progress = Pick<AgentSessionState, 'running' | 'working' | 'finished' | 'quiet'>
 
 const SESSION_ENDED: AgentDecision = { kind: 'deny', message: 'Session ended.' }
 const CANCELLED: AgentDecision = { kind: 'deny', message: 'Cancelled.' }
 // After the last background task ends, how long to wait for the turn in which Claude reads its result.
 export const BACKGROUND_SETTLE_MS = 15_000
+// The refused prompt is already in the transcript, maybe with half its work done, so it is not sent again.
+export const CONTINUE_AFTER_UPDATE =
+  'Claude Code was updated after the API refused the old version. Continue with my last request.'
 
 // One Claude process per tab, started lazily by the first prompt and restarted after it exits.
 export class AgentSession {
@@ -97,6 +118,8 @@ export class AgentSession {
   private stopHooks: ReadonlySet<string> = new Set()
   private settleTimer: ReturnType<typeof setTimeout> | null = null
   private disposed = false
+  private updateRun: Update | null = null
+  private updatedTo: string | null = null // refused again right after this update: updating does not help
 
   constructor(private readonly deps: AgentSessionDeps) {
     this.name = deps.name
@@ -107,6 +130,7 @@ export class AgentSession {
       ...this.progress,
       background: this.background.map((task) => task.description),
       stopHooks: this.stopHooks.size,
+      updatingTo: this.updateRun?.version ?? null,
       mode: this.handle === null ? (this.nextMode ?? this.deps.mode()) : this.runningMode,
       model: this.model,
       usage: this.usage,
@@ -121,6 +145,11 @@ export class AgentSession {
   send(text: string, images: readonly AgentImage[] = [], quiet = false): void {
     if (this.disposed) {
       throw new WorkspaceStartError('sessionNotFound')
+    }
+    if (this.updateRun !== null) {
+      const prompts = [...this.updateRun.prompts, { text, images, quiet }]
+      this.updateRun = { ...this.updateRun, prompts }
+      return
     }
     const handle = this.handle ?? this.start()
     this.turns += 1
@@ -155,6 +184,10 @@ export class AgentSession {
   }
 
   async interrupt(): Promise<void> {
+    if (this.updateRun !== null) {
+      this.updateRun = { ...this.updateRun, stopped: true }
+      return
+    }
     await this.handle?.interrupt()
   }
 
@@ -218,6 +251,8 @@ export class AgentSession {
     const handle = this.handle
     this.handle = null
     handle?.close()
+    this.updateRun?.refused.close()
+    this.updateRun = null
     this.end()
   }
 
@@ -281,6 +316,10 @@ export class AgentSession {
         const prompted = this.turns !== 0
         // The SDK's own count wins: a prompt sent mid-turn may be folded into this turn and get no result of its own.
         this.turns = event.queued ?? Math.max(0, this.turns - 1)
+        // Prompts still queued are refused too and land in the transcript first, so wait for the last one.
+        if (this.turns === 0 && this.startUpdate(event.requiredVersion)) {
+          return
+        }
         this.stopHooks = new Set() // the turn ends after its Stop hooks; a lost response must not keep one
         if (this.turns === 0) {
           // Also a turn Claude started by itself: its busy event set working.
@@ -328,6 +367,59 @@ export class AgentSession {
         this.end()
         return
     }
+  }
+
+  // True when the turn was refused for its version and an update now runs in its place.
+  private startUpdate(version: string | undefined): boolean {
+    const updateClaude = this.deps.updateClaude
+    const refused = this.handle
+    if (version === undefined) {
+      this.updatedTo = null
+      return false
+    }
+    if (updateClaude === undefined || refused === null || version === this.updatedTo) {
+      return false
+    }
+    const quiet = !this.loud
+    this.handle = null
+    this.nextMode = this.runningMode
+    this.nextModel = this.model
+    this.end()
+    this.updateRun = { version, refused, quiet, stopped: false, prompts: [] }
+    this.update({ running: true, working: true })
+    this.deps.onChange()
+    void updateClaude(version)
+      .catch(() => false)
+      .then((updated) => {
+        this.finishUpdate(updated)
+      })
+    return true
+  }
+
+  // Goes on in a new process, which resumes the chat with the installed version.
+  private finishUpdate(updated: boolean): void {
+    const run = this.updateRun
+    if (run === null) {
+      return // disposed meanwhile
+    }
+    this.updateRun = null
+    run.refused.close()
+    this.updatedTo = updated ? run.version : null
+    const goOn: readonly Prompt[] =
+      updated && !run.stopped ? [{ text: CONTINUE_AFTER_UPDATE, images: [], quiet: run.quiet }] : []
+    this.update({ running: false })
+    try {
+      for (const prompt of [...goOn, ...run.prompts]) {
+        this.send(prompt.text, prompt.images, prompt.quiet)
+      }
+    } catch {
+      // The folder went away meanwhile: nothing runs, so the turn ends below.
+    }
+    if (this.handle === null) {
+      this.loud = !run.quiet
+      this.finishTurn()
+    }
+    this.deps.onChange()
   }
 
   private async refreshCatalog(): Promise<void> {

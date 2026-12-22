@@ -1221,6 +1221,7 @@ export const en = {
       'Run "claude" in a terminal and type /login, then send your message again.',
     running: 'running',
     runningInTheBackground: 'Running in the background',
+    updatingClaude: 'Updating Claude Code to {version}, then going on',
     runningStopHooks: 'Running {count} end-of-turn hook(s): checks and backups',
     send: 'Send',
     sendDenial: 'Send denial',
