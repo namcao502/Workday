@@ -14,6 +14,7 @@ let board: BoardState
 let sessions: Map<string, Session>
 let worktrees: Set<string>
 let sent: string[]
+let reported: string[] // what onSent was told
 let opened: string[]
 let runner: AutoLineRunner
 
@@ -34,6 +35,7 @@ beforeEach(() => {
   sessions = new Map()
   worktrees = new Set(['MDP-1', 'MDP-2'])
   sent = []
+  reported = []
   opened = []
   runner = new AutoLineRunner({
     board: { snapshot: () => board },
@@ -56,6 +58,9 @@ beforeEach(() => {
     hasWorktree: (key) => worktrees.has(key),
     delayMs: 0,
     logError: () => undefined,
+    onSent: (name, line) => {
+      reported.push(`${name}: ${line}`)
+    },
   })
 })
 
@@ -65,6 +70,7 @@ describe('AutoLineRunner', () => {
     await runner.queue([{ ticketKey: 'MDP-1', line: 'pr-comments MDP-1' }])
 
     expect(sent).toEqual(['MDP-1: pr-comments MDP-1'])
+    expect(reported).toEqual(sent)
     expect(runner.waiting()).toEqual({})
   })
 

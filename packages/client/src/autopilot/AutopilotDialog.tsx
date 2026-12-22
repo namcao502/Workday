@@ -1,5 +1,5 @@
 import { Button, Modal } from '@heroui/react'
-import type { AutopilotRequest } from '@workday/core'
+import type { AutopilotProposal, AutopilotRequest } from '@workday/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { chooseAutopilot, useAutopilot, type AutopilotChoice } from '../api/autopilotApi.js'
@@ -9,7 +9,20 @@ import { useSettings } from '../api/useSettings.js'
 import { t } from '../i18n.js'
 import { formatWhen } from '../schedules/scheduleFormat.js'
 import { SkeletonRows } from '../ui/Skeleton.js'
-import { actionText, decisionText } from './autopilotText.js'
+import { actionText, decisionText, detailText } from './autopilotText.js'
+
+// The worktree's repo or the day's tickets as text; a failed build as a link to its PR.
+function Detail({ proposal }: { readonly proposal: AutopilotProposal }): React.JSX.Element | null {
+  if (proposal.action === 'fixBuild' && proposal.detail !== undefined) {
+    return (
+      <a className="underline" href={proposal.detail} target="_blank" rel="noopener noreferrer">
+        {t('autopilot.openPr')}
+      </a>
+    )
+  }
+  const text = detailText(proposal)
+  return text === null ? null : <span className="text-muted">({text})</span>
+}
 
 interface RequestRowProps {
   readonly request: AutopilotRequest
@@ -23,7 +36,9 @@ function RequestRow({ request, timeZone, canAct, onChoose }: RequestRowProps): R
   return (
     <li className="flex flex-wrap items-center gap-2" data-request={request.id}>
       <span className="font-medium">{request.ticketKey}</span>
-      <span className="min-w-0 flex-1 text-sm">{actionText(request.action)}</span>
+      <span className="min-w-0 flex-1 text-sm">
+        {actionText(request.action)} <Detail proposal={request} />
+      </span>
       <span className="text-xs text-muted">{formatWhen(request.at, timeZone)}</span>
       {asked && canAct ? (
         <span className="flex gap-2">
@@ -117,7 +132,9 @@ export function AutopilotDialog({ onClose }: { readonly onClose: () => void }): 
                   </span>
                   <span className="font-medium">{decisionText(entry.decision)}</span>
                   <span>{entry.ticketKey}</span>
-                  <span className="text-muted">{actionText(entry.action)}</span>
+                  <span className="text-muted">
+                    {actionText(entry.action)} <Detail proposal={entry} />
+                  </span>
                 </li>
               ))}
             </ul>

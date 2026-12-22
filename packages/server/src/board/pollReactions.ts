@@ -11,6 +11,8 @@ export interface PollReactionsDeps {
   readonly start: (key: string) => Promise<Outcome>
   readonly fixBug: (key: string) => Promise<Outcome>
   readonly logError: (message: string, error: unknown) => void
+  // With auto start off: the agent may ask to start each new ticket (Fix, for a QC bug) instead.
+  readonly proposeStart?: (keys: readonly string[]) => void
 }
 
 function boardNotice(event: NoticeInput['event'], key: string): NoticeInput {
@@ -46,9 +48,13 @@ export class PollReactions {
         ),
       )
     }
-    if (changes.newTickets.length !== 0 && this.deps.autoStart()) {
+    if (changes.newTickets.length !== 0) {
       const keys = changes.newTickets.map((ticket) => ticket.key)
-      this.starting = this.starting.then(() => this.startAll(keys, bugs))
+      if (this.deps.autoStart()) {
+        this.starting = this.starting.then(() => this.startAll(keys, bugs))
+      } else {
+        this.deps.proposeStart?.(keys)
+      }
     }
   }
 

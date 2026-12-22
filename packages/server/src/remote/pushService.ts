@@ -11,6 +11,14 @@ export interface PushMessage {
   readonly body: string
   readonly url: string // "/#/timesheet"
   readonly tag: string // a repeat with the same tag replaces the earlier one
+  // Buttons on the notification; the service worker POSTs the path when one is pressed.
+  readonly actions?: readonly PushAction[]
+}
+
+export interface PushAction {
+  readonly action: string
+  readonly title: string
+  readonly path: string // "/api/autopilot/requests/3/approve"
 }
 
 export interface VapidDetails {

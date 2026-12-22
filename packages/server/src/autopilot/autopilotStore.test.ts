@@ -22,3 +22,20 @@ describe('parseAutopilotState', () => {
     expect(parseAutopilotState({})).toEqual(EMPTY_AUTOPILOT_STATE)
   })
 })
+
+it('keeps the detail of a request and a log entry', () => {
+  const request = {
+    id: 1,
+    ticketKey: 'MDP-1',
+    action: 'pushBranch',
+    detail: 'C:/wt',
+    at: 'T',
+    status: 'asked',
+  }
+  const entry = { ticketKey: 'MDP-1', action: 'fixBuild', detail: 'u', at: 'T', decision: 'done' }
+
+  expect(parseAutopilotState({ requests: [request], log: [entry] })).toMatchObject({
+    requests: [request],
+    log: [entry],
+  })
+})

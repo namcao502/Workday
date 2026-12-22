@@ -6,6 +6,8 @@ export const vi: CoreMessages = {
     logReminder: 'Hôm nay chưa có gì trong hàng đợi - hãy log công việc trước khi ra về.',
     logDrained: 'Tự log: đã log {logged}, giữ lại {kept} để thử lại.',
     test: 'Thông báo đã hoạt động trên thiết bị này.',
+    approve: 'Duyệt',
+    skip: 'Bỏ qua',
   },
   setup: {
     title: 'Workday trên iPhone này',
@@ -22,6 +24,11 @@ export const vi: CoreMessages = {
   autopilotActions: {
     refreshBehind: 'pr-refresh (PR chậm hơn nhánh đích)',
     refreshConflict: 'pr-refresh (PR bị conflict)',
+    pullBranch: 'git pull (nhánh có commit mới trên remote)',
+    pushBranch: 'git push (nhánh có commit chưa push)',
+    fixBuild: 'sửa build PR bị lỗi',
+    startTicket: 'Start (ticket mới được giao)',
+    logDay: 'đưa các ticket hôm nay vào timesheet',
   },
   notices: {
     claudeFinished: 'Claude đã xong - đến lượt bạn.',
@@ -71,6 +78,9 @@ export const vi: CoreMessages = {
       'Dev Tunnels hết phiên đăng nhập nên điện thoại không vào được Workday. Mở {url} và nhập mã {code}.',
     autopilotRan: '{key}: agent đã chạy {action}.',
     autopilotAsked: '{key}: agent muốn chạy {action}. Hãy duyệt hoặc bỏ qua.',
+    autopilotRanMany: 'Agent đã chạy {count} việc: {keys}.',
+    autopilotAskedMany: 'Agent có {count} việc chờ bạn duyệt: {keys}.',
+    autopilotFailed: '{key}: {action} do agent chạy chưa xong - hãy kiểm tra.',
     scanStopped: 'Quét knowledge bị dừng trước khi xong.',
     scanFailed: 'Quét knowledge lỗi.',
     scanProblems: 'Quét knowledge xong nhưng có lỗi.',

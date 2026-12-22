@@ -95,6 +95,10 @@ export type NoticeEvent =
   // The agent ran a git/branch action by itself, or asks before running it.
   | { readonly type: 'autopilotRan'; readonly key: string; readonly action: AutopilotAction }
   | { readonly type: 'autopilotAsked'; readonly key: string; readonly action: AutopilotAction }
+  | { readonly type: 'autopilotFailed'; readonly key: string; readonly action: AutopilotAction }
+  // Several at once: one notice for the lot, the dialog lists them.
+  | { readonly type: 'autopilotRanMany'; readonly keys: readonly string[] }
+  | { readonly type: 'autopilotAskedMany'; readonly keys: readonly string[] }
 
 export type NoticeTarget =
   | { readonly kind: 'schedules' }
@@ -399,6 +403,21 @@ export function noticeText(event: NoticeEvent, language: 'en' | 'vi'): string {
       return say('notices.devTunnelSignIn', { url: event.url, code: event.code })
     case 'autopilotRan':
       return say('notices.autopilotRan', {
+        key: event.key,
+        action: say(`autopilotActions.${event.action}`),
+      })
+    case 'autopilotRanMany':
+      return say('notices.autopilotRanMany', {
+        count: event.keys.length,
+        keys: event.keys.join(', '),
+      })
+    case 'autopilotAskedMany':
+      return say('notices.autopilotAskedMany', {
+        count: event.keys.length,
+        keys: event.keys.join(', '),
+      })
+    case 'autopilotFailed':
+      return say('notices.autopilotFailed', {
         key: event.key,
         action: say(`autopilotActions.${event.action}`),
       })

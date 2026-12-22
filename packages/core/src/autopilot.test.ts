@@ -3,7 +3,9 @@ import {
   approveAutopilotRequest,
   DEFAULT_AUTOPILOT_CONFIG,
   EMPTY_AUTOPILOT_STATE,
+  isWorkTime,
   proposeAutopilotAction,
+  recordAutopilotOutcome,
   skipAutopilotRequest,
   tickAutopilot,
   type AutopilotConfig,
@@ -141,5 +143,151 @@ describe('tickAutopilot', () => {
     expect(result.state.requests).toEqual([])
     expect(result.state.log[0]?.decision).toBe('expired')
     expect(tickAutopilot(asked.state, config(), minutesLater(10)).state).toBe(asked.state)
+  })
+})
+
+describe('detail and outcomes', () => {
+  it('tells two worktrees of one ticket apart, and keeps the detail through approve', () => {
+    const paused = config({ paused: true })
+    const be = { ticketKey: 'MDP-1', action: 'pullBranch', detail: 'C:/be' } as const
+    const fe = { ...be, detail: 'C:/fe' }
+    const first = proposeAutopilotAction(EMPTY_AUTOPILOT_STATE, be, paused, NOW)
+    const second = proposeAutopilotAction(first.state, fe, paused, NOW)
+
+    expect(second.state.requests).toHaveLength(2)
+    expect(approveAutopilotRequest(second.state, 2, NOW).run).toEqual(fe)
+  })
+
+  it('logs how a run ended', () => {
+    const state = recordAutopilotOutcome(EMPTY_AUTOPILOT_STATE, BEHIND, 'failed', NOW)
+
+    expect(state.log).toEqual([{ at: NOW.toISOString(), ...BEHIND, decision: 'failed' }])
+  })
+})
+
+describe('turning things off', () => {
+  const queuedFive = (): AutopilotState => {
+    let state: AutopilotState = EMPTY_AUTOPILOT_STATE
+    for (const key of ['MDP-1', 'MDP-2', 'MDP-3', 'MDP-4', 'MDP-5']) {
+      state = proposeAutopilotAction(state, { ...BEHIND, ticketKey: key }, config(), NOW).state
+    }
+    return state
+  }
+
+  it('the agent off proposes nothing and empties the queue', () => {
+    const off = config({ enabled: false })
+    expect(proposeAutopilotAction(EMPTY_AUTOPILOT_STATE, BEHIND, off, NOW).state).toBe(
+      EMPTY_AUTOPILOT_STATE,
+    )
+
+    const result = tickAutopilot(queuedFive(), off, minutesLater(61))
+
+    expect(result.runs).toEqual([])
+    expect(result.state.requests).toEqual([])
+    expect(result.state.log.slice(0, 2).map((entry) => entry.decision)).toEqual([
+      'skipped',
+      'skipped',
+    ])
+  })
+
+  it('an action turned off leaves the queue, one asked about may still be answered', () => {
+    const asked = proposeAutopilotAction(
+      queuedFive(),
+      { ...BEHIND, ticketKey: 'MDP-9' },
+      config({ paused: true }),
+      NOW,
+    )
+    const off = config({ modes: { ...DEFAULT_AUTOPILOT_CONFIG.modes, refreshBehind: 'off' } })
+
+    const result = tickAutopilot(asked.state, off, minutesLater(61))
+
+    expect(result.runs).toEqual([])
+    expect(result.state.requests.map((request) => request.ticketKey)).toEqual(['MDP-9'])
+  })
+
+  it('a ticket that moved on since is dropped instead of run', () => {
+    const result = tickAutopilot(
+      queuedFive(),
+      config(),
+      minutesLater(61),
+      (proposal) => proposal.ticketKey !== 'MDP-4',
+    )
+
+    expect(result.runs.map((run) => run.ticketKey)).toEqual(['MDP-5'])
+    expect(result.state.log.find((entry) => entry.ticketKey === 'MDP-4')?.decision).toBe('expired')
+  })
+})
+
+describe('less noise', () => {
+  it('refreshes a ticket behind its target once a day at most, a conflict at any time', () => {
+    const first = proposeAutopilotAction(EMPTY_AUTOPILOT_STATE, BEHIND, config(), NOW)
+    const again = proposeAutopilotAction(first.state, BEHIND, config(), minutesLater(120))
+    expect(again.run).toBeNull()
+    expect(again.state).toBe(first.state)
+    expect(
+      proposeAutopilotAction(first.state, BEHIND, config(), minutesLater(24 * 60 + 1)).run,
+    ).toEqual(BEHIND)
+
+    const conflict = { ticketKey: 'MDP-1', action: 'refreshConflict' } as const
+    const once = proposeAutopilotAction(EMPTY_AUTOPILOT_STATE, conflict, config(), NOW)
+    expect(proposeAutopilotAction(once.state, conflict, config(), minutesLater(5)).run).toEqual(
+      conflict,
+    )
+  })
+
+  it('a skipped ask is not asked again the same day', () => {
+    const asked = proposeAutopilotAction(
+      EMPTY_AUTOPILOT_STATE,
+      BEHIND,
+      config({ paused: true }),
+      NOW,
+    )
+    const skipped = skipAutopilotRequest(asked.state, 1, minutesLater(1))
+
+    expect(
+      proposeAutopilotAction(skipped, BEHIND, config({ paused: true }), minutesLater(60)).asked,
+    ).toBeNull()
+  })
+
+  it('asks instead of running when the context says so (a closed tab)', () => {
+    const result = proposeAutopilotAction(EMPTY_AUTOPILOT_STATE, BEHIND, config(), NOW, {
+      workTime: true,
+      mustAsk: () => true,
+    })
+
+    expect(result.run).toBeNull()
+    expect(result.asked?.status).toBe('asked')
+  })
+
+  it('outside work hours queues an auto run and holds it until work time', () => {
+    const night = { workTime: false, mustAsk: () => false }
+    const queued = proposeAutopilotAction(EMPTY_AUTOPILOT_STATE, BEHIND, config(), NOW, night)
+    expect(queued.run).toBeNull()
+    expect(queued.state.requests[0]?.status).toBe('queued')
+
+    expect(tickAutopilot(queued.state, config(), minutesLater(60), () => true, false).runs).toEqual(
+      [],
+    )
+    expect(tickAutopilot(queued.state, config(), minutesLater(60), () => true, true).runs).toEqual([
+      BEHIND,
+    ])
+    expect(
+      proposeAutopilotAction(
+        EMPTY_AUTOPILOT_STATE,
+        BEHIND,
+        config({ workHoursOnly: false }),
+        NOW,
+        night,
+      ).run,
+    ).toEqual(BEHIND)
+  })
+
+  it('work time is Monday to Friday, 8:00 to before 18:00', () => {
+    expect(isWorkTime(1, 8)).toBe(true)
+    expect(isWorkTime(5, 17)).toBe(true)
+    expect(isWorkTime(5, 18)).toBe(false)
+    expect(isWorkTime(3, 7)).toBe(false)
+    expect(isWorkTime(6, 10)).toBe(false)
+    expect(isWorkTime(0, 10)).toBe(false)
   })
 })

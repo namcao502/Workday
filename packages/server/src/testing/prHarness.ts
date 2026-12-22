@@ -94,6 +94,7 @@ export class PrHarness {
   // null: no autopilot (a conflict goes straight to Claude); otherwise the actions it handles.
   autopilot: ReadonlySet<AutopilotAction> | null = null
   readonly proposals: AutopilotProposal[] = []
+  minBehind = 1
 
   constructor() {
     this.ado.ticketPrs = (key) => {
@@ -108,6 +109,7 @@ export class PrHarness {
   ): NonNullable<PrServiceDeps['autopilot']> {
     return {
       handles: (action) => handled.has(action),
+      minBehind: () => this.minBehind,
       propose: (proposals) => {
         this.proposals.push(...proposals)
         return Promise.resolve()

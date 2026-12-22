@@ -24,6 +24,7 @@ export interface AutoLineRunnerDeps {
   // After a turn ends: lets the turn's own follow-ups (a retried Teams analysis) go first.
   readonly delayMs?: number
   readonly logError: (message: string, error: unknown) => void
+  readonly onSent?: (session: string, line: string) => void // the line reached that Claude
 }
 
 const DEFAULT_DELAY_MS = 5000
@@ -98,6 +99,7 @@ export class AutoLineRunner {
     }
     if (workspace.prompt(session, line) === 'sent') {
       this.lines = removeAutoLine(this.lines, session, line)
+      this.deps.onSent?.(session, line)
     }
   }
 }

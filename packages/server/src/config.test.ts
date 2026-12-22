@@ -589,11 +589,15 @@ describe('parseAutopilot', () => {
         maxAutoPerHour: 5,
       }),
     ).toEqual({
+      enabled: true,
       paused: true,
-      modes: { refreshBehind: 'ask', refreshConflict: 'auto' },
+      modes: { ...DEFAULT_AUTOPILOT_CONFIG.modes, refreshBehind: 'ask' },
       maxAutoPerHour: 5,
+      minBehind: 20,
+      workHoursOnly: true,
     })
     expect(parseAutopilot({ maxAutoPerHour: 0 })).toEqual(DEFAULT_AUTOPILOT_CONFIG)
     expect(parseAutopilot('x')).toEqual(DEFAULT_AUTOPILOT_CONFIG)
+    expect(parseAutopilot({ enabled: false }).enabled).toBe(false)
   })
 })

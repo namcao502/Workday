@@ -235,6 +235,10 @@ describe('PrService notices', () => {
 })
 
 describe('PrService behind target', () => {
+  beforeEach(() => {
+    h.board = inProgress('MDP-1', 'MDP-2')
+  })
+
   const OPEN = {
     'MDP-1|main|10': tracked('active', { targetBranch: 'main', url: 'https://ado.example/pr/10' }),
     'MDP-1|dev|11': tracked('active', { targetBranch: 'development' }),
@@ -310,6 +314,10 @@ describe('PrService behind target', () => {
 })
 
 describe('PrService with the autopilot', () => {
+  beforeEach(() => {
+    h.board = inProgress('MDP-1', 'MDP-2')
+  })
+
   const OPEN = {
     'MDP-1|main|10': tracked('active', { targetBranch: 'main' }),
     'MDP-2|main|12': tracked('active', { targetBranch: 'main', merge: 'conflicts' }),
@@ -351,5 +359,61 @@ describe('PrService with the autopilot', () => {
 
     expect(h.autoLines).toEqual([{ ticketKey: 'MDP-1', line: 'pr-comments MDP-1' }])
     expect(h.proposals).toEqual([{ ticketKey: 'MDP-1', action: 'refreshConflict' }])
+  })
+
+  it('leaves a Done or dismissed ticket alone: no pr-refresh, behind or conflicted', async () => {
+    h.autopilot = new Set(['refreshBehind', 'refreshConflict'])
+    h.board = boardWith({
+      done: { 'MDP-1': makeTicket('MDP-1') },
+      dismissed: { 'MDP-2': { ticket: makeTicket('MDP-2'), origin: 'inProgress' } },
+    })
+    h.ado.behind = { 'Backend|MDP-1|main': 3, 'Backend|MDP-2|main': 1 }
+    h.lookups.set('MDP-1', {
+      prs: [pr('main', 'active', { pullRequestId: 10, merge: 'conflicts' })],
+      complete: true,
+    })
+    const service = h.createService({ tracking: OPEN })
+
+    await service.check()
+
+    expect(h.ado.branchBehindCalls).toEqual([])
+    expect(h.proposals).toEqual([])
+    expect(h.notices.map((notice) => notice.event.type)).not.toContain('prBehind')
+  })
+
+  it('proposes a fix for a PR build that just failed', async () => {
+    h.autopilot = new Set(['fixBuild'])
+    h.lookups.set('MDP-1', {
+      prs: [pr('main', 'active', { build: 'failed' })],
+      complete: true,
+    })
+    const service = h.createService({ tracking: { 'MDP-1|main|1': tracked('active') } })
+
+    await service.check()
+
+    expect(h.proposals).toEqual([
+      { ticketKey: 'MDP-1', action: 'fixBuild', detail: 'https://ado.example/pr/main' },
+    ])
+  })
+
+  it('proposes a pr-refresh only from the threshold on, and again while it stays behind', async () => {
+    h.autopilot = new Set(['refreshBehind'])
+    h.minBehind = 20
+    h.ado.behind = { 'Backend|MDP-1|main': 5 }
+    const service = h.createService({ tracking: OPEN })
+
+    await service.check()
+    expect(h.proposals).toEqual([])
+
+    h.ado.behind = { 'Backend|MDP-1|main': 25 }
+    h.clock = new Date(NOW.getTime() + 61 * 60_000)
+    await service.check()
+    h.clock = new Date(NOW.getTime() + 122 * 60_000)
+    await service.check()
+
+    expect(h.proposals).toEqual([
+      { ticketKey: 'MDP-1', action: 'refreshBehind' },
+      { ticketKey: 'MDP-1', action: 'refreshBehind' },
+    ])
   })
 })

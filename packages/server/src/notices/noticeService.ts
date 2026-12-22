@@ -1,5 +1,6 @@
 import {
   addNotice,
+  coreText,
   isAtPc,
   markAllRead,
   markRead,
@@ -20,7 +21,7 @@ import {
   type NoticeTopic,
 } from '@workday/core'
 import type { EventSink } from '../events.js'
-import type { PushMessage } from '../remote/pushService.js'
+import type { PushAction, PushMessage } from '../remote/pushService.js'
 
 export interface NoticeInput {
   readonly topic: NoticeTopic
@@ -103,6 +104,27 @@ function localUrl(target: NoticeTarget | null): string {
   }
 }
 
+const ASKED_PLACE = /^autopilot:(\d+)$/
+
+// An agent's question gets Approve and Skip on the notification itself.
+function pushActions(
+  notice: Notice,
+  language: 'en' | 'vi',
+): { readonly actions?: readonly PushAction[] } {
+  const id =
+    notice.event.type === 'autopilotAsked' ? ASKED_PLACE.exec(notice.place ?? '')?.[1] : undefined
+  if (id === undefined) {
+    return {}
+  }
+  const path = (choice: string): string => `/api/autopilot/requests/${id}/${choice}`
+  return {
+    actions: [
+      { action: 'approve', title: coreText(language, 'push.approve'), path: path('approve') },
+      { action: 'skip', title: coreText(language, 'push.skip'), path: path('skip') },
+    ],
+  }
+}
+
 export class NoticeService {
   private notices: readonly Notice[]
   private nextId: number
@@ -171,6 +193,7 @@ export class NoticeService {
       body: noticeText(notice.event, language),
       url: pushUrl(notice.target),
       tag: noticeTag(notice),
+      ...pushActions(notice, language),
     }
     if (!this.holdsPhone()) {
       this.sendToPhone(message)
@@ -216,6 +239,7 @@ export class NoticeService {
       body: noticeText(notice.event, language),
       url: localUrl(notice.target),
       tag: noticeTag(notice),
+      ...pushActions(notice, language),
     }
     this.deps.pushLocal(message).catch((error: unknown) => {
       this.deps.logError('Pushing a notice locally failed', error)

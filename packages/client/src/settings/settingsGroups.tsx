@@ -150,7 +150,7 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
           title: t('autopilot.title'),
           keywords: 'agent autopilot pr-refresh branch git behind conflict approve tự động duyệt',
           render: (settings) => <AutopilotSection settings={settings} />,
-          status: (settings) => onOff(!settings.config.autopilot.paused),
+          status: (settings) => onOff(settings.config.autopilot.enabled),
         },
       ],
     },

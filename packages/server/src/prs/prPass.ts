@@ -162,11 +162,13 @@ export function applyPass(
   readonly notices: readonly NoticeInput[]
   readonly lines: readonly AutoLineRequest[]
   readonly conflicted: readonly string[] // tickets with a PR that just got a conflict, for pr-refresh
+  readonly buildFailed: readonly { readonly ticketKey: string; readonly url: string }[] // PRs whose build just failed
 } {
   const isBaseline = !state.baselineDone
   const notices: NoticeInput[] = []
   const lines: AutoLineRequest[] = []
   const conflicted = new Set<string>()
+  const buildFailed: { ticketKey: string; url: string }[] = []
   const devMergedKeys = new Set<string>()
   let { tracking, commentAlerts, reviews } = state
   for (const { key, prs } of pass.reads) {
@@ -178,6 +180,9 @@ export function applyPass(
       lines.push(...prChangeLines(key, commentsOnly).map((line) => ({ ticketKey: key, line })))
       if (change.conflicted) {
         conflicted.add(key)
+      }
+      if (change.buildFailed) {
+        buildFailed.push({ ticketKey: key, url: change.pr.url })
       }
       commentAlerts = addCommentAlert(
         commentAlerts,
@@ -211,5 +216,5 @@ export function applyPass(
     reviews,
     reviewBaselineDone: state.reviewBaselineDone || requests !== null,
   }
-  return { state: next, notices, lines, conflicted: [...conflicted] }
+  return { state: next, notices, lines, conflicted: [...conflicted], buildFailed }
 }

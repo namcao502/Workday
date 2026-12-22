@@ -21,6 +21,8 @@ const DECISIONS: ReadonlySet<unknown> = new Set([
   'approved',
   'skipped',
   'expired',
+  'done',
+  'failed',
 ])
 
 function isAction(value: unknown): value is AutopilotAction {
@@ -39,6 +41,11 @@ function isText(value: unknown): value is string {
   return typeof value === 'string' && value !== ''
 }
 
+// An entry saved before details existed has none.
+function detailOf(raw: Readonly<Record<string, unknown>>): { readonly detail?: string } {
+  return isText(raw['detail']) ? { detail: raw['detail'] } : {}
+}
+
 function parseRequest(raw: unknown): AutopilotRequest | null {
   if (!isRecord(raw)) {
     return null
@@ -47,7 +54,7 @@ function parseRequest(raw: unknown): AutopilotRequest | null {
   if (typeof id !== 'number' || !isText(ticketKey) || !isAction(action) || !isText(at)) {
     return null
   }
-  return isStatus(status) ? { id, ticketKey, action, at, status } : null
+  return isStatus(status) ? { id, ticketKey, action, ...detailOf(raw), at, status } : null
 }
 
 function parseLogEntry(raw: unknown): AutopilotLogEntry | null {
@@ -58,7 +65,7 @@ function parseLogEntry(raw: unknown): AutopilotLogEntry | null {
   if (!isText(ticketKey) || !isAction(action) || !isText(at) || !isDecision(decision)) {
     return null
   }
-  return { ticketKey, action, at, decision }
+  return { ticketKey, action, ...detailOf(raw), at, decision }
 }
 
 function listOf<T>(raw: unknown, parse: (item: unknown) => T | null): readonly T[] {

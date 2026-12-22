@@ -327,3 +327,12 @@ describe('agent notices', () => {
     ).toBe('MDP-1: agent muốn chạy pr-refresh (PR bị conflict). Hãy duyệt hoặc bỏ qua.')
   })
 })
+
+it('one notice for several agent runs or asks', () => {
+  expect(noticeText({ type: 'autopilotRanMany', keys: ['MDP-1', 'MDP-2'] }, 'en')).toBe(
+    'The agent ran 2 things: MDP-1, MDP-2.',
+  )
+  expect(noticeText({ type: 'autopilotAskedMany', keys: ['MDP-1', 'MDP-2'] }, 'vi')).toBe(
+    'Agent có 2 việc chờ bạn duyệt: MDP-1, MDP-2.',
+  )
+})

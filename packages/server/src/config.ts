@@ -461,13 +461,32 @@ export function parseAutopilot(raw: unknown): AutopilotConfig {
     return isAutopilotMode(mode) ? mode : DEFAULT_AUTOPILOT_CONFIG.modes[action]
   }
   const max = raw['maxAutoPerHour']
+  const minBehind = raw['minBehind']
   return {
+    enabled:
+      typeof raw['enabled'] === 'boolean' ? raw['enabled'] : DEFAULT_AUTOPILOT_CONFIG.enabled,
     paused: typeof raw['paused'] === 'boolean' ? raw['paused'] : DEFAULT_AUTOPILOT_CONFIG.paused,
-    modes: { refreshBehind: modeOf('refreshBehind'), refreshConflict: modeOf('refreshConflict') },
+    modes: {
+      refreshBehind: modeOf('refreshBehind'),
+      refreshConflict: modeOf('refreshConflict'),
+      pullBranch: modeOf('pullBranch'),
+      pushBranch: modeOf('pushBranch'),
+      fixBuild: modeOf('fixBuild'),
+      startTicket: modeOf('startTicket'),
+      logDay: modeOf('logDay'),
+    },
     maxAutoPerHour:
       typeof max === 'number' && Number.isInteger(max) && max >= 1 && max <= MAX_AUTOPILOT_PER_HOUR
         ? max
         : DEFAULT_AUTOPILOT_CONFIG.maxAutoPerHour,
+    minBehind:
+      typeof minBehind === 'number' && Number.isInteger(minBehind) && minBehind >= 1
+        ? minBehind
+        : DEFAULT_AUTOPILOT_CONFIG.minBehind,
+    workHoursOnly:
+      typeof raw['workHoursOnly'] === 'boolean'
+        ? raw['workHoursOnly']
+        : DEFAULT_AUTOPILOT_CONFIG.workHoursOnly,
   }
 }
 

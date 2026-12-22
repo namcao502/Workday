@@ -4,6 +4,8 @@ export const en = {
     logReminder: 'Nothing is queued for today - log your work before you leave.',
     logDrained: 'Auto-log: {logged} logged, {kept} kept for retry.',
     test: 'Notifications are working on this device.',
+    approve: 'Approve',
+    skip: 'Skip',
   },
   setup: {
     title: 'Workday on this iPhone',
@@ -20,6 +22,11 @@ export const en = {
   autopilotActions: {
     refreshBehind: 'pr-refresh (a PR is behind its target)',
     refreshConflict: 'pr-refresh (a PR has a conflict)',
+    pullBranch: 'git pull (the branch has new commits on the remote)',
+    pushBranch: 'git push (the branch has commits not pushed)',
+    fixBuild: 'a fix for the failed PR build',
+    startTicket: 'Start (a ticket was assigned to you)',
+    logDay: "queueing today's tickets in the timesheet",
   },
   notices: {
     claudeFinished: 'Claude is done - your turn.',
@@ -69,6 +76,9 @@ export const en = {
       'Dev Tunnels signed out, so the phone cannot reach Workday. Open {url} and enter {code}.',
     autopilotRan: '{key}: the agent ran {action}.',
     autopilotAsked: '{key}: the agent wants to run {action}. Approve or skip it.',
+    autopilotRanMany: 'The agent ran {count} things: {keys}.',
+    autopilotAskedMany: 'The agent has {count} things waiting for you: {keys}.',
+    autopilotFailed: '{key}: {action} by the agent did not finish - have a look.',
     scanStopped: 'The knowledge scan was stopped before it finished.',
     scanFailed: 'The knowledge scan failed.',
     scanProblems: 'The knowledge scan finished with problems.',

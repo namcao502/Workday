@@ -59,6 +59,7 @@ export interface PrServiceDeps {
   readonly autopilot?: {
     handles(action: AutopilotAction): boolean
     propose(proposals: readonly AutopilotProposal[]): Promise<void>
+    minBehind(): number // commits behind that call for a pr-refresh
   }
   readonly logError?: (message: string, error: unknown) => void
 }
@@ -183,7 +184,10 @@ export class PrService {
         return
       }
       this.notifyAll(applied.notices)
-      const proposals = this.handOver(applied.lines, applied.conflicted)
+      const proposals = [
+        ...this.handOver(applied.lines, applied.conflicted),
+        ...this.buildFixes(applied.buildFailed),
+      ]
       await this.checkDeploys(client)
       proposals.push(...(await this.checkBehind(client)))
       // Every check, even with nothing new: the autopilot also runs what waited for the hourly limit.
@@ -236,6 +240,25 @@ export class PrService {
     return applied
   }
 
+  // pr-refresh is for a ticket still being worked: a Done ticket's PR waits for its release, a dismissed one is
+  // no longer read at all (its tracked PRs would stay active forever).
+  private isWorking(ticketKey: string): boolean {
+    const board = this.deps.board.snapshot()
+    return Object.hasOwn(board.inProgress, ticketKey) || Object.hasOwn(board.new, ticketKey)
+  }
+
+  // A failed build of a ticket still worked on: the agent may have its Claude read the log and fix it.
+  private buildFixes(
+    failed: readonly { readonly ticketKey: string; readonly url: string }[],
+  ): AutopilotProposal[] {
+    if (this.deps.autopilot?.handles('fixBuild') !== true) {
+      return []
+    }
+    return failed
+      .filter(({ ticketKey }) => this.isWorking(ticketKey))
+      .map(({ ticketKey, url }) => ({ ticketKey, action: 'fixBuild', detail: url }))
+  }
+
   // Comment lines go to Claude; a conflict goes to the autopilot unless it is off for it.
   private handOver(
     lines: readonly AutoLineRequest[],
@@ -246,12 +269,14 @@ export class PrService {
       autopilot === undefined
         ? conflicted.map((ticketKey) => ({ ticketKey, line: `pr-refresh ${ticketKey}` }))
         : []
-    const all = [...lines, ...legacy]
+    const all = [...lines, ...legacy.filter(({ ticketKey }) => this.isWorking(ticketKey))]
     if (all.length !== 0) {
       this.deps.onAutoLines?.(all)
     }
     return autopilot?.handles('refreshConflict') === true
-      ? conflicted.map((ticketKey) => ({ ticketKey, action: 'refreshConflict' }))
+      ? conflicted
+          .filter((ticketKey) => this.isWorking(ticketKey))
+          .map((ticketKey) => ({ ticketKey, action: 'refreshConflict' }))
       : []
   }
 
@@ -309,7 +334,9 @@ export class PrService {
       return []
     }
     this.lastBehindCheck = now
-    const targets = behindTargets(this.current.tracking)
+    const targets = behindTargets(this.current.tracking).filter((target) =>
+      this.isWorking(target.ticketKey),
+    )
     const counts: Record<string, number> = {}
     for (const target of targets) {
       try {
@@ -344,12 +371,14 @@ export class PrService {
       this.notifyAll(behindNotices(newly, targets, counts, this.settings.repoLabels))
       return []
     }
-    // A PR with a conflict already went to the autopilot as one.
+    // Every check while far enough behind: the agent keeps it to once a day per ticket. A PR with a conflict
+    // already went to the autopilot as one.
+    const minBehind = this.deps.autopilot.minBehind()
     const tickets = new Set(
       targets
         .filter(
           (target) =>
-            newly.includes(target.trackingKey) &&
+            (counts[target.trackingKey] ?? 0) >= minBehind &&
             this.current.tracking[target.trackingKey]?.merge !== 'conflicts',
         )
         .map((target) => target.ticketKey),

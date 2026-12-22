@@ -12,7 +12,7 @@ import type {
   TscConfig,
   WorkdayConfig,
 } from '@workday/core'
-import { autoCleanupKeys } from '@workday/core'
+import { autoCleanupKeys, isWorkTime, zonedClock, type AutopilotAction } from '@workday/core'
 import { AzureDevOpsClient } from './azureDevOps/adoClient.js'
 import { BoardService } from './board/boardService.js'
 import { PollReactions } from './board/pollReactions.js'
@@ -52,13 +52,18 @@ import { runNotice, runPushMessage } from './timesheet/runNotification.js'
 import { LogScheduler, type LogTimer } from './timesheet/logScheduler.js'
 import { weekReviewNotice } from './timesheet/runNotification.js'
 import { loadQueue, saveQueue } from './timesheet/queueStore.js'
-import { qcBugsOf, readBugFixes } from './workspace/bugFixes.js'
 import { AutoLineRunner } from './workspace/autoLineRunner.js'
 import { AutopilotService } from './autopilot/autopilotService.js'
+import { AutopilotRunner } from './autopilot/autopilotRunner.js'
+import { isClean, isSettled, readWorktree } from './autopilot/worktreeGit.js'
+import { WorktreeWatch } from './autopilot/worktreeWatch.js'
+import { runGit } from './workspace/git.js'
+import { fetchUpstream } from './workspace/gitStatus.js'
+import { qcBugsOf, readBugFixes } from './workspace/bugFixes.js'
 import { loadAutopilotState, saveAutopilotState } from './autopilot/autopilotStore.js'
 import { isDirectory } from './workspace/agentSession.js'
 import { BugFixer } from './workspace/fixBug.js'
-import { worktreePathOf } from './workspace/ticketWorktrees.js'
+import { findWorktrees, worktreePathOf } from './workspace/ticketWorktrees.js'
 import { readDayActivity } from './timesheet/dayActivity.js'
 import { createDaySuggestions, type DaySuggestionsSource } from './timesheet/daySuggestions.js'
 import { TimesheetService } from './timesheet/timesheetService.js'
@@ -215,6 +220,9 @@ export function createServices(options: ServicesOptions): Services {
       if (notice !== null) {
         void notices.add(notice)
       }
+      if (summary.kind === 'reminder') {
+        void proposeLogDay()
+      }
     },
     onWeekReview: (items) => {
       void notices.add(weekReviewNotice(items))
@@ -276,6 +284,7 @@ export function createServices(options: ServicesOptions): Services {
         // Teams first: the PR lines wait a few seconds, so a suggested reply is not stuck behind a long fix.
         void teams.retryAnalyses()
         autoLines.runSoon()
+        void autopilotRunner.turnEnded(session)
       }
       if (quiet) {
         return
@@ -320,11 +329,20 @@ export function createServices(options: ServicesOptions): Services {
     },
     autopilot: {
       handles: (action) => autopilot.handles(action),
-      propose: (proposals) => autopilot.propose(proposals),
+      propose: async (proposals) => {
+        await autopilot.propose(proposals)
+        void worktreeWatch.scan()
+      },
+      minBehind: () => settings.view().config.autopilot.minBehind,
     },
     ...logError,
   })
-  // Every autopilot action is pr-refresh in the ticket's worktree, run by its Claude.
+  const CLAUDE_ACTIONS: ReadonlySet<AutopilotAction> = new Set([
+    'refreshBehind',
+    'refreshConflict',
+    'fixBuild',
+  ])
+  // The agent: decides on pr-refresh, worktree pulls and pushes, build fixes, new tickets and the day's log.
   const autopilot: AutopilotService = new AutopilotService({
     initialState: loadAutopilotState(dataDir),
     save: (state) => saveAutopilotState(dataDir, state),
@@ -332,9 +350,23 @@ export function createServices(options: ServicesOptions): Services {
     notices,
     now: () => new Date(),
     config: () => settings.view().config.autopilot,
-    run: ({ ticketKey }) => {
-      void autoLines.queue([{ ticketKey, line: `pr-refresh ${ticketKey}` }])
+    workTime: () => {
+      const clock = zonedClock(settings.timeZone, new Date())
+      return isWorkTime(clock.weekday, Math.floor(clock.minutes / 60))
     },
+    // Claude's work in a ticket whose tab is closed would open its worktree: ask first.
+    mustAsk: ({ ticketKey, action }) =>
+      CLAUDE_ACTIONS.has(action) && workspace.promptState(sessionOf(ticketKey)) === 'notFound',
+    // A ticket's request waits only while it is New or In progress; the day's log has no ticket.
+    isCurrent: ({ ticketKey, action }) => {
+      const { new: fresh, inProgress } = board.snapshot()
+      return (
+        action === 'logDay' ||
+        Object.hasOwn(inProgress, ticketKey) ||
+        Object.hasOwn(fresh, ticketKey)
+      )
+    },
+    run: (proposal) => autopilotRunner.run(proposal),
     logError: reportError,
   })
   // Declared after workspace and prs, which only call it once the app runs.
@@ -346,6 +378,9 @@ export function createServices(options: ServicesOptions): Services {
       return devRepo !== null && isDirectory(worktreePathOf(devRepo, key))
     },
     logError: reportError,
+    onSent: (session, line) => {
+      autopilotRunner.lineSent(session, line)
+    },
   })
   const suggestions: SuggestionService = new SuggestionService({
     initialState: loadSuggestionState(dataDir),
@@ -452,6 +487,11 @@ export function createServices(options: ServicesOptions): Services {
     start: (key) => workspace.start(key),
     fixBug: (key) => bugFixer.fix(key),
     logError: reportError,
+    proposeStart: (keys) => {
+      if (autopilot.handles('startTicket')) {
+        void autopilot.propose(keys.map((ticketKey) => ({ ticketKey, action: 'startTicket' })))
+      }
+    },
   })
   const cleanup = new WorktreeCleanupService({
     config: () => settings.view().config.workspace,
@@ -511,6 +551,62 @@ export function createServices(options: ServicesOptions): Services {
       },
     },
     now: () => new Date(),
+  }
+  // A ticket's session is its key; a QC bug works in its parent's.
+  const sessionOf = (key: string): string =>
+    qcBugsOf(board.snapshot()).find((found) => found.bug.key === key)?.parentKey ?? key
+  const canTouch = async (cwd: string, key: string): Promise<boolean> =>
+    !workspace.isWorking(sessionOf(key)) && (await isClean(cwd))
+  const autopilotRunner: AutopilotRunner = new AutopilotRunner({
+    queueLine: (ticketKey, line) => autoLines.queue([{ ticketKey, line }]),
+    start: (key) => workspace.start(key),
+    fixBug: (key) => bugFixer.fix(key),
+    isQcBug: (key) => sessionOf(key) !== key,
+    queueDay: (date, keys) => timesheet.addToQueue(date, keys, null),
+    git: (cwd, args, timeoutMs) => runGit(cwd, args, timeoutMs),
+    canTouch,
+    settled: async (session) => {
+      const devRepo = settings.view().config.workspace.devRepoPath
+      return devRepo !== null && (await isSettled(worktreePathOf(devRepo, session)))
+    },
+    onOutcome: (proposal, outcome) => {
+      void autopilot.settle(proposal, outcome)
+    },
+  })
+  const worktreeWatch = new WorktreeWatch({
+    workingKeys: () => {
+      const { inProgress } = board.snapshot()
+      return Object.keys(inProgress)
+    },
+    worktreesOf: async (key) => {
+      const { devRepoPath, siblingRepoGlob } = settings.view().config.workspace
+      if (devRepoPath === null) {
+        return []
+      }
+      return (await findWorktrees(devRepoPath, siblingRepoGlob, key)).map((found) => found.path)
+    },
+    fetch: (cwd) => fetchUpstream(cwd),
+    read: (cwd) => readWorktree(cwd),
+    canTouch,
+    handles: (action) => autopilot.handles(action),
+    propose: (proposals) => autopilot.propose(proposals),
+    now: () => Date.now(),
+    logError: reportError,
+  })
+  // The evening reminder found nothing queued: the agent may offer the day's worked tickets.
+  async function proposeLogDay(): Promise<void> {
+    if (!autopilot.handles('logDay')) {
+      return
+    }
+    try {
+      const date = zonedClock(settings.timeZone, new Date()).date
+      const keys = (await daySuggestions(date)).map((suggestion) => suggestion.ticketKey)
+      if (keys.length !== 0) {
+        await autopilot.propose([{ ticketKey: date, action: 'logDay', detail: keys.join(',') }])
+      }
+    } catch (error: unknown) {
+      reportError("Offering the day's tickets failed", error)
+    }
   }
   return {
     board,

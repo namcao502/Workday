@@ -219,6 +219,28 @@ describe('NoticeService', () => {
     expect(service.view().notices).toHaveLength(1)
   })
 
+  it("an agent's question carries Approve and Skip buttons to the phone and the PC", async () => {
+    const { service, pushes, localPushes } = harness({
+      prefs: { pr: { desktop: true, phone: true } },
+    })
+
+    await service.add(
+      input({
+        topic: 'pr',
+        event: { type: 'autopilotAsked', key: 'MDP-1', action: 'pushBranch' },
+        target: { kind: 'autopilot' },
+        place: 'autopilot:7',
+      }),
+    )
+
+    const actions = [
+      { action: 'approve', title: 'Approve', path: '/api/autopilot/requests/7/approve' },
+      { action: 'skip', title: 'Skip', path: '/api/autopilot/requests/7/skip' },
+    ]
+    expect(pushes[0]?.message.actions).toEqual(actions)
+    expect(localPushes[0]?.actions).toEqual(actions)
+  })
+
   it('an agent notice opens its requests on the PC and the phone', async () => {
     const { service, pushes, localPushes } = harness({
       prefs: { pr: { desktop: true, phone: true } },

@@ -16,6 +16,7 @@ interface Harness {
   readonly notices: NoticeInput[]
   readonly started: string[]
   readonly fixed: string[]
+  readonly proposed: string[]
 }
 
 function harness(
@@ -28,6 +29,7 @@ function harness(
   const notices: NoticeInput[] = []
   const started: string[] = []
   const fixed: string[] = []
+  const proposed: string[] = []
   const reactions = new PollReactions({
     notices: {
       add: (input) => {
@@ -48,8 +50,11 @@ function harness(
       return Promise.resolve(OK)
     },
     logError: () => undefined,
+    proposeStart: (keys) => {
+      proposed.push(...keys)
+    },
   })
-  return { reactions, notices, started, fixed }
+  return { reactions, notices, started, fixed, proposed }
 }
 
 async function settled(): Promise<void> {
@@ -91,9 +96,9 @@ describe('PollReactions', () => {
     expect(started).toEqual(['MDP-2'])
   })
 
-  it('only tells when auto start is off', async () => {
+  it('only tells, and lets the agent ask, when auto start is off', async () => {
     const one = makeTicket('MDP-1')
-    const { reactions, notices, started } = harness({
+    const { reactions, notices, started, proposed } = harness({
       board: boardWith({ new: byKey(one) }),
       autoStart: false,
     })
@@ -101,6 +106,7 @@ describe('PollReactions', () => {
     await settled()
     expect(notices).toHaveLength(1)
     expect(started).toEqual([])
+    expect(proposed).toEqual(['MDP-1'])
   })
 
   it('says a failed start and goes on with the next ticket', async () => {

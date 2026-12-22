@@ -1,4 +1,4 @@
-// Web Push (payload: { title, body, url, tag }) and an offline page for navigations; nothing else is cached.
+// Web Push (payload: { title, body, url, tag, actions? }) and an offline page for navigations; nothing else is cached.
 const CACHE_NAME = 'workday-offline-v2' // bump when a precached file changes
 const PRECACHE = ['/offline.html', '/icons/icon-192.png']
 // 5xx from the tunnel or a proxy when the local server is down.
@@ -55,28 +55,46 @@ self.addEventListener('push', (event) => {
       body: payload.body || '',
       tag: payload.tag || undefined,
       icon: '/icons/icon-192.png',
-      data: { url: payload.url || '/' },
+      // Buttons (the agent's Approve / Skip); a browser without them shows the plain notification.
+      actions: (payload.actions || []).map((item) => ({ action: item.action, title: item.title })),
+      data: { url: payload.url || '/', actions: payload.actions || [] },
     }),
   )
 })
 
+// A button answers without opening the app; if the answer fails, the app opens so it can be given there.
+function answer(item, url) {
+  return fetch(item.path, { method: 'POST', credentials: 'same-origin' }).then(
+    (response) => (response.ok ? undefined : openApp(url)),
+    () => openApp(url),
+  )
+}
+
+function openApp(url) {
+  return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+    const open = windows.find((client) => 'focus' in client)
+    if (open === undefined) {
+      return self.clients.openWindow(url)
+    }
+    return open.focus().then((focused) => ('navigate' in focused ? focused.navigate(url) : focused))
+  })
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const url = (event.notification.data && event.notification.data.url) || '/'
+  const data = event.notification.data || {}
+  const url = data.url || '/'
+  const pressed = event.action
+    ? (data.actions || []).find((item) => item.action === event.action)
+    : undefined
+  if (pressed !== undefined) {
+    event.waitUntil(answer(pressed, url))
+    return
+  }
   // A link to the app on another origin (npm start vs dev) opens there instead of in this origin's window.
   if (new URL(url, self.location.origin).origin !== self.location.origin) {
     event.waitUntil(self.clients.openWindow(url))
     return
   }
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
-      const open = windows.find((client) => 'focus' in client)
-      if (open === undefined) {
-        return self.clients.openWindow(url)
-      }
-      return open
-        .focus()
-        .then((focused) => ('navigate' in focused ? focused.navigate(url) : focused))
-    }),
-  )
+  event.waitUntil(openApp(url))
 })

@@ -76,3 +76,47 @@ it('says so when the request is no longer waiting', async () => {
 
   expect(await screen.findByText('That request is no longer waiting.')).toBeTruthy()
 })
+
+it('shows the repo of a worktree action, the day of a log, a failed build as a PR link', async () => {
+  stubFetch((url) =>
+    url.startsWith('/api/settings')
+      ? jsonResponse(settingsView())
+      : jsonResponse({
+          requests: [
+            {
+              id: 1,
+              ticketKey: 'MDP-1',
+              action: 'pushBranch',
+              detail: 'C:/Project/Portal-Angular/.claude/worktrees/MDP-1',
+              at: '2026-12-21T09:00:00Z',
+              status: 'asked',
+            },
+          ],
+          log: [
+            {
+              ticketKey: 'MDP-2',
+              action: 'fixBuild',
+              detail: 'https://ado/pr/2',
+              at: '2026-12-21T08:00:00Z',
+              decision: 'failed',
+            },
+            {
+              ticketKey: '2026-12-21',
+              action: 'logDay',
+              detail: 'MDP-1,MDP-2',
+              at: '2026-12-21T08:00:00Z',
+              decision: 'done',
+            },
+          ],
+        }),
+  )
+  renderWithQuery(<AutopilotDialog onClose={() => undefined} />)
+
+  expect(await screen.findByText('(Portal-Angular)')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Open the PR' })).toHaveAttribute(
+    'href',
+    'https://ado/pr/2',
+  )
+  expect(screen.getByText('(MDP-1, MDP-2)')).toBeInTheDocument()
+  expect(screen.getByText('Failed')).toBeInTheDocument()
+})
