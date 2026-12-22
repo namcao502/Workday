@@ -278,6 +278,20 @@ export function answerRequest(session: string, id: string, answer: ChatAnswer): 
 
 export type RevealOutcome = 'shown' | 'missing' | 'failed'
 
+// A file or folder of a tab's Files / Changes tree in Explorer; path '' is the group's root.
+export async function revealTreeFile(
+  tabId: string,
+  group: string,
+  path: string,
+): Promise<RevealOutcome> {
+  allowExplorerForeground()
+  const raw = await send('POST', '/api/workspace/reveal-file', { tabId, group, path })
+  if (!raw.ok || !isRecord(raw.body)) {
+    return 'failed'
+  }
+  return raw.body['ok'] === true ? 'shown' : 'missing'
+}
+
 // Explorer on the PC, the file selected (or its folder once the file is gone). Missing: the server found
 // nothing to show; failed: the server could not answer (an old one without the route, an error).
 export async function revealInExplorer(path: string): Promise<RevealOutcome> {

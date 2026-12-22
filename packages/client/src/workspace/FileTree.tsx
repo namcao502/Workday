@@ -57,6 +57,7 @@ function FileButton({
       type="button"
       className={ROW_CLASS}
       data-selected={selected}
+      data-file-path={path}
       onClick={() => {
         onSelect(path)
       }}
@@ -89,6 +90,7 @@ function FolderNode(props: FolderNodeProps): React.JSX.Element {
         type="button"
         className={ROW_CLASS}
         aria-expanded={open}
+        data-file-path={folder.path}
         onClick={() => {
           onToggle(folder.path)
         }}

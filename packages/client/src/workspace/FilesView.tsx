@@ -159,6 +159,7 @@ export function FilesView({ tabId, request = null }: FilesViewProps): React.JSX.
         left={
           <div className="min-h-0 flex-1 overflow-auto pr-2 [scrollbar-gutter:stable]">
             <GroupTrees
+              tabId={tabId}
               groups={groups}
               selected={selected}
               onSelect={(ref) => {

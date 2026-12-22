@@ -11,7 +11,15 @@ export interface EditableTarget {
   readonly range: Range | null
 }
 
+// A row of a tab's Files / Changes tree: a file or a folder inside one of its groups.
+export interface FileTarget {
+  readonly tabId: string
+  readonly group: string
+  readonly path: string
+}
+
 export interface MenuTarget {
+  readonly file: FileTarget | null
   readonly editable: EditableTarget | null
   readonly selectedText: string
   readonly link: HTMLAnchorElement | null
@@ -19,7 +27,16 @@ export interface MenuTarget {
 }
 
 export type MenuItemId =
-  'openLink' | 'copyLink' | 'copyImage' | 'cut' | 'copy' | 'paste' | 'selectAll' | 'refresh'
+  | 'revealFile'
+  | 'openFileInVsCode'
+  | 'openLink'
+  | 'copyLink'
+  | 'copyImage'
+  | 'cut'
+  | 'copy'
+  | 'paste'
+  | 'selectAll'
+  | 'refresh'
 
 // Input types that hold text; a checkbox or a button gets the page menu.
 const TEXT_INPUT_TYPES: ReadonlySet<string> = new Set([
@@ -78,12 +95,28 @@ function selectedTextOf(editable: EditableTarget | null): string {
   return window.getSelection()?.toString() ?? ''
 }
 
+function fileOf(element: Element): FileTarget | null {
+  const row = element.closest('[data-file-path]')
+  const group = row === null ? null : row.closest('[data-file-group]')
+  if (row === null || group === null) {
+    return null
+  }
+  const tabId = group.getAttribute('data-file-tab')
+  const groupId = group.getAttribute('data-file-group')
+  const path = row.getAttribute('data-file-path')
+  if (tabId === null || groupId === null || path === null) {
+    return null
+  }
+  return { tabId, group: groupId, path }
+}
+
 export function menuTargetOf(target: EventTarget | null): MenuTarget {
   const element = target instanceof Element ? target : null
   const editable = element === null ? null : editableOf(element)
   const anchor = element?.closest('a[href]') ?? null
   const image = element instanceof HTMLImageElement && element.src !== '' ? element.src : null
   return {
+    file: element === null ? null : fileOf(element),
     editable,
     selectedText: selectedTextOf(editable),
     link: anchor instanceof HTMLAnchorElement ? anchor : null,
@@ -94,6 +127,9 @@ export function menuTargetOf(target: EventTarget | null): MenuTarget {
 // Grouped: what was clicked (link, image), then editing, then the page. An empty group is left out.
 export function menuItemsFor(target: MenuTarget): readonly (readonly MenuItemId[])[] {
   const clicked: MenuItemId[] = []
+  if (target.file !== null) {
+    clicked.push('revealFile', 'openFileInVsCode')
+  }
   if (target.link !== null) {
     clicked.push('openLink', 'copyLink')
   }

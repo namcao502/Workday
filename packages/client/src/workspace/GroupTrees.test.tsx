@@ -7,6 +7,7 @@ afterEach(cleanup)
 it('a group heading is a button that collapses and expands its tree', () => {
   render(
     <GroupTrees
+      tabId="MDP-1"
       groups={[{ id: 'docs', label: 'docs', paths: ['plan.md'], error: null }]}
       selected={null}
       onSelect={() => undefined}

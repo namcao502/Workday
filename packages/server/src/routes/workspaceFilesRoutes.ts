@@ -1,5 +1,5 @@
 import { readFile, stat } from 'node:fs/promises'
-import { win32 } from 'node:path'
+import { dirname, win32 } from 'node:path'
 import {
   isTicketKey,
   type AppError,
@@ -213,6 +213,36 @@ export function registerWorkspaceFilesRoutes(
     try {
       const target = typeof path === 'string' ? await resolveInside(group.root, path) : group.root
       return { ok: await workspace.openEditor(target) }
+    } catch (error: unknown) {
+      if (error instanceof PathOutsideError) {
+        return response.code(400).send(PATH_OUTSIDE)
+      }
+      throw error
+    }
+  })
+
+  // A file or folder of a tab's Files / Changes tree, from its right-click menu. PC only, as reveal below.
+  app.post('/api/workspace/reveal-file', LOCAL_ONLY, async (request, response) => {
+    const body = request.body
+    const tabId = isRecord(body) ? body['tabId'] : undefined
+    const groupId = isRecord(body) ? body['group'] : undefined
+    const path = isRecord(body) ? body['path'] : undefined
+    if (typeof tabId !== 'string' || typeof groupId !== 'string' || typeof path !== 'string') {
+      return response.code(400).send({ error: 'Body must be { tabId, group, path }' })
+    }
+    const group = (await workspace.fileGroups(tabId))?.find((item) => item.id === groupId)
+    if (group === undefined) {
+      return notFound(response, 'group')
+    }
+    try {
+      const target = path === '' ? group.root : await resolveInside(group.root, path)
+      if (await isKind(target, 'file')) {
+        return { ok: await workspace.revealInExplorer(target, true) }
+      }
+      // A file deleted in Changes: its folder, or the worktree once that is gone too.
+      const folder = (await isKind(target, 'folder')) ? target : dirname(target)
+      const shown = (await isKind(folder, 'folder')) ? folder : group.root
+      return { ok: await workspace.revealInExplorer(shown, false) }
     } catch (error: unknown) {
       if (error instanceof PathOutsideError) {
         return response.code(400).send(PATH_OUTSIDE)

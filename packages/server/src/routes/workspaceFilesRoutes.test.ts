@@ -141,6 +141,32 @@ describe('workspace files routes', () => {
     expect(targets).toEqual([worktree, join(worktree, 'a.txt')])
   })
 
+  it('reveal-file shows a worktree file or folder in Explorer; outside or unknown is refused', async () => {
+    const { testApp, worktree } = await setup()
+    const post = (payload: Record<string, unknown>): Promise<LightMyRequestResponse> =>
+      testApp.app.inject({
+        method: 'POST',
+        url: '/api/workspace/reveal-file',
+        headers: LOOPBACK_HEADERS,
+        payload,
+      })
+    expect((await post({ tabId: 'MDP-1', group: 'wt0', path: 'a.txt' })).json()).toEqual({
+      ok: true,
+    })
+    expect((await post({ tabId: 'MDP-1', group: 'wt0', path: '' })).json()).toEqual({ ok: true })
+    expect((await post({ tabId: 'MDP-1', group: 'wt0', path: 'gone/deleted.txt' })).json()).toEqual(
+      { ok: true },
+    )
+    expect((await post({ tabId: 'MDP-1', group: 'wt0', path: '../x' })).statusCode).toBe(400)
+    expect((await post({ tabId: 'MDP-1', group: 'nope', path: 'a.txt' })).statusCode).toBe(404)
+    expect((await post({ tabId: 'MDP-1' })).statusCode).toBe(400)
+    expect(testApp.editorCommands.map((command) => [command.file, ...command.args])).toEqual([
+      ['explorer.exe', `/select,"${join(worktree, 'a.txt')}"`],
+      ['explorer.exe', `"${worktree}"`],
+      ['explorer.exe', `"${worktree}"`],
+    ])
+  })
+
   it('reveal opens a folder path itself, with or without a trailing backslash', async () => {
     const { testApp, worktree } = await setup()
     const post = (path: string): Promise<LightMyRequestResponse> =>

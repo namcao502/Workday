@@ -19,6 +19,7 @@ export interface FileRef {
 }
 
 interface GroupTreesProps {
+  readonly tabId: string // with the group and a row's path, what its right-click menu acts on
   readonly groups: readonly TreeGroup[]
   readonly selected: FileRef | null
   readonly onSelect: (ref: FileRef) => void
@@ -26,6 +27,7 @@ interface GroupTreesProps {
 }
 
 function GroupSection({
+  tabId,
   group,
   selected,
   onSelect,
@@ -41,7 +43,7 @@ function GroupSection({
   const [collapsed, setCollapsed] = useState(false)
   const Chevron = collapsed ? ChevronRight : ChevronDown
   return (
-    <section>
+    <section data-file-tab={tabId} data-file-group={group.id}>
       <h2 className="heading-sub mb-1 mt-2">
         <button
           type="button"

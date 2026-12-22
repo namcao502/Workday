@@ -17,6 +17,8 @@ interface OpenMenu {
 }
 
 const LABELS: Readonly<Record<MenuItemId, () => string>> = {
+  revealFile: () => t('workspace.showInExplorer'),
+  openFileInVsCode: () => t('workspace.openInVsCode'),
   openLink: () => t('ui.openLink'),
   copyLink: () => t('ui.copyLink'),
   copyImage: () => t('ui.copyImage'),

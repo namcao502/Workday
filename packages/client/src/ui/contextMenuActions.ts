@@ -1,3 +1,5 @@
+import { openInVsCode, revealTreeFile } from '../api/workspaceApi.js'
+import { t } from '../i18n.js'
 import type { EditableTarget, MenuItemId, MenuTarget } from './contextMenu.js'
 
 // Puts focus and the selection back where they were when the menu opened; the menu took both.
@@ -74,8 +76,18 @@ export async function runMenuItem(
   id: Exclude<MenuItemId, 'refresh'>,
   target: MenuTarget,
 ): Promise<void> {
-  const { editable, link } = target
+  const { editable, link, file } = target
   switch (id) {
+    case 'revealFile':
+      if (file !== null && (await revealTreeFile(file.tabId, file.group, file.path)) !== 'shown') {
+        throw new Error(t('workspace.explorerFailed'))
+      }
+      return
+    case 'openFileInVsCode':
+      if (file !== null) {
+        await openInVsCode(file.tabId, file.group, file.path)
+      }
+      return
     case 'openLink':
       // A real click, so the link's own handler (an in-app route, a new window) decides.
       link?.click()

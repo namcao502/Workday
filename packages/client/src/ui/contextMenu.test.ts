@@ -42,6 +42,21 @@ describe('menuItemsFor', () => {
     expect(menuItemsFor(target)).toEqual([['openLink', 'copyLink'], ['refresh']])
   })
 
+  it('offers Explorer and VS Code on a row of a Files or Changes tree, a folder too', () => {
+    const body = mount(
+      '<section data-file-tab="MDP-1" data-file-group="wt0">' +
+        '<button data-file-path="src"><span id="d">src</span></button>' +
+        '<button data-file-path="src/a.ts"><span id="f">a.ts</span></button>' +
+        '<h2 id="h">group</h2></section>',
+    )
+
+    const file = menuTargetOf(body.querySelector('#f'))
+    expect(file.file).toEqual({ tabId: 'MDP-1', group: 'wt0', path: 'src/a.ts' })
+    expect(menuItemsFor(file)).toEqual([['revealFile', 'openFileInVsCode'], ['refresh']])
+    expect(menuTargetOf(body.querySelector('#d')).file?.path).toBe('src')
+    expect(menuTargetOf(body.querySelector('#h')).file).toBeNull()
+  })
+
   it('offers copy image on an image', () => {
     const body = mount('<img id="i" src="https://example.com/a.png" alt="" />')
     const target = menuTargetOf(body.querySelector('#i'))

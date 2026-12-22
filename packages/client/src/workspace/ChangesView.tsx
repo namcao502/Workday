@@ -114,6 +114,7 @@ export function ChangesView({ tabId }: ChangesViewProps): React.JSX.Element {
         left={
           <div className="min-h-0 flex-1 overflow-auto pr-2 [scrollbar-gutter:stable]">
             <GroupTrees
+              tabId={tabId}
               groups={groups}
               selected={selected}
               onSelect={(ref) => {
