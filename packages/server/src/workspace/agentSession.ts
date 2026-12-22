@@ -1,5 +1,6 @@
 import { statSync } from 'node:fs'
 import {
+  newestOfModel,
   toChatRequest,
   toDecision,
   waitOfRequests,
@@ -39,6 +40,7 @@ export interface AgentSessionDeps {
   readonly directory: () => SessionDirectory // may throw WorkspaceStartError
   readonly resumeId: (cwd: string) => string | null // saved id whose transcript still exists
   readonly continueLatest: (cwd: string) => boolean // main ticket session with transcripts in the folder
+  readonly savedModel?: (cwd: string) => string | null // what the chat to resume last ran on
   readonly mode: () => AgentMode // config default for a new process
   // Installs the version the API asks for; false when it could not. Absent: a refused turn just ends.
   readonly updateClaude?: ((version: string) => Promise<boolean>) | undefined
@@ -267,6 +269,8 @@ export class AgentSession {
     }
     const resume = this.deps.resumeId(cwd)
     const mode = this.nextMode ?? this.deps.mode()
+    // Claude Code resumes a chat on the exact model it last used, so an old chat would never reach a newer one.
+    const model = this.nextModel ?? this.deps.savedModel?.(cwd) ?? null
     let handle: AgentSessionHandle | null = null
     // Calls from a handle replaced by a restart (or disposed) are ignored.
     const isCurrent = (): boolean => handle !== null && handle === this.handle
@@ -275,7 +279,7 @@ export class AgentSession {
       mode,
       resume,
       continueLatest: resume === null && this.deps.continueLatest(cwd),
-      model: this.nextModel,
+      model: model === null ? null : newestOfModel(model),
       onEvent: (event) => {
         if (isCurrent()) {
           this.onEvent(cwd, event)

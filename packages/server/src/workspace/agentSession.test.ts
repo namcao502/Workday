@@ -162,6 +162,21 @@ describe('AgentSession', () => {
     expect(latest.agent.last().options).toMatchObject({ resume: null, continueLatest: true })
   })
 
+  it('an old chat resumes on the newest model of its family, unless another was picked', async () => {
+    const saved = build({ savedModel: () => 'claude-opus-5-5' })
+    saved.session.send('hi')
+    expect(saved.agent.last().options.model).toBe('opus')
+
+    const picked = build({ savedModel: () => 'claude-opus-5-5' })
+    await picked.session.setModel('sonnet')
+    picked.session.send('hi')
+    expect(picked.agent.last().options.model).toBe('sonnet')
+
+    const fresh = build({ savedModel: () => null })
+    fresh.session.send('hi')
+    expect(fresh.agent.last().options.model).toBeNull()
+  })
+
   it('a missing worktree throws worktreeMissing and starts nothing', () => {
     const missing = join(tmpdir(), 'agent-missing-worktree')
     const { session, agent } = build({ directory: () => ({ path: missing, fallback: null }) })

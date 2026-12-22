@@ -548,6 +548,7 @@ export class WorkspaceService {
       directory: () => this.directoryOf(name),
       resumeId: (cwd) => this.resumeId(name, cwd),
       continueLatest: (cwd) => this.continueLatest(name, cwd),
+      savedModel: (cwd) => readChat(this.transcriptPath(name, cwd), cwd, false).model,
       mode: () => START_MODE,
       onCatalog: (catalog) => {
         this.lastCatalog = catalog
