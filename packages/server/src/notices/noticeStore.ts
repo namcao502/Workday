@@ -23,6 +23,7 @@ const TARGET_KINDS: ReadonlySet<string> = new Set([
   'teams',
   'timesheet',
   'ticketUpdate',
+  'autopilot',
 ])
 
 function isTarget(raw: unknown): raw is NoticeTarget {
@@ -39,6 +40,7 @@ function isTarget(raw: unknown): raw is NoticeTarget {
       return typeof raw['key'] === 'string'
     case 'schedules':
     case 'timesheet':
+    case 'autopilot':
       return true
     case 'teams':
       return typeof raw['key'] === 'string' && typeof raw['conversationId'] === 'string'

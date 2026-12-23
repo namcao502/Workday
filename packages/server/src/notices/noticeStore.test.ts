@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { loadNotices } from './noticeStore.js'
 
-it('a restart keeps Teams, mention and auto-log notices, not only the older topics', () => {
+it('a restart keeps Teams, mention, auto-log and agent notices, not only the older topics', () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'workday-notices-'))
   const notice = (id: number, topic: string, target: unknown): unknown => ({
     id,
@@ -24,7 +24,13 @@ it('a restart keeps Teams, mention and auto-log notices, not only the older topi
       notice(2, 'teamsMention', teamsTarget),
       notice(3, 'log', { kind: 'timesheet' }),
       notice(4, 'nonsense', null),
+      notice(5, 'pr', { kind: 'autopilot' }),
     ]),
   )
-  expect(loadNotices(dataDir).map((item) => item.topic)).toEqual(['teams', 'teamsMention', 'log'])
+  expect(loadNotices(dataDir).map((item) => item.topic)).toEqual([
+    'teams',
+    'teamsMention',
+    'log',
+    'pr',
+  ])
 })
