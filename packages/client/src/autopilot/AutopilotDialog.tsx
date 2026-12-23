@@ -1,15 +1,13 @@
 import { Button, Modal } from '@heroui/react'
 import type { AutopilotProposal, AutopilotRequest } from '@workday/core'
-import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { chooseAutopilot, useAutopilot, type AutopilotChoice } from '../api/autopilotApi.js'
-import { queryKeys } from '../api/client.js'
+import { useAutopilot, type AutopilotChoice } from '../api/autopilotApi.js'
 import { useAccess } from '../api/useMe.js'
 import { useSettings } from '../api/useSettings.js'
 import { t } from '../i18n.js'
 import { formatWhen } from '../schedules/scheduleFormat.js'
 import { SkeletonRows } from '../ui/Skeleton.js'
 import { actionText, decisionText, detailText } from './autopilotText.js'
+import { useAutopilotChoice } from './useAutopilotChoice.js'
 
 // The worktree's repo or the day's tickets as text; a failed build as a link to its PR.
 function Detail({ proposal }: { readonly proposal: AutopilotProposal }): React.JSX.Element | null {
@@ -31,7 +29,12 @@ interface RequestRowProps {
   readonly onChoose: (id: number, choice: AutopilotChoice) => void
 }
 
-function RequestRow({ request, timeZone, canAct, onChoose }: RequestRowProps): React.JSX.Element {
+export function RequestRow({
+  request,
+  timeZone,
+  canAct,
+  onChoose,
+}: RequestRowProps): React.JSX.Element {
   const asked = request.status === 'asked'
   return (
     <li className="flex flex-wrap items-center gap-2" data-request={request.id}>
@@ -71,20 +74,9 @@ function RequestRow({ request, timeZone, canAct, onChoose }: RequestRowProps): R
 // The agent's requests waiting for the user, then its recent decisions. Opened from a notice on the PC or a phone.
 export function AutopilotDialog({ onClose }: { readonly onClose: () => void }): React.JSX.Element {
   const query = useAutopilot(true)
-  const queryClient = useQueryClient()
   const access = useAccess()
   const timeZone = useSettings().data?.config.timeZone ?? 'UTC'
-  const [message, setMessage] = useState<string | null>(null)
-
-  async function choose(id: number, choice: AutopilotChoice): Promise<void> {
-    setMessage(null)
-    try {
-      queryClient.setQueryData(queryKeys.autopilot, await chooseAutopilot(id, choice))
-    } catch {
-      setMessage(t('autopilot.gone'))
-      await queryClient.invalidateQueries({ queryKey: queryKeys.autopilot })
-    }
-  }
+  const { choose, message } = useAutopilotChoice()
 
   let body: React.JSX.Element
   if (query.isError) {
@@ -111,9 +103,7 @@ export function AutopilotDialog({ onClose }: { readonly onClose: () => void }): 
                   request={request}
                   timeZone={timeZone}
                   canAct={access.canAct('board')}
-                  onChoose={(id, choice) => {
-                    void choose(id, choice)
-                  }}
+                  onChoose={choose}
                 />
               ))}
             </ul>

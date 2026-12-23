@@ -127,6 +127,12 @@ export const en = {
     wasNotFound: '{key} was not found',
     writingToTscFailed: 'Writing to TSC failed',
   },
+  inbox: {
+    title: 'Waiting for you',
+    button: 'Waiting for you: {count}',
+    openChat: 'Open chat',
+    loadFailed: 'Could not load the question. Open the chat to answer it.',
+  },
   autopilot: {
     title: 'Agent',
     intro:

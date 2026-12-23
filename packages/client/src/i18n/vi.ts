@@ -129,6 +129,12 @@ export const vi: Messages = {
     wasNotFound: 'Không tìm thấy {key}',
     writingToTscFailed: 'Ghi vào TSC thất bại',
   },
+  inbox: {
+    title: 'Đang chờ bạn',
+    button: 'Đang chờ bạn: {count}',
+    openChat: 'Mở chat',
+    loadFailed: 'Không tải được câu hỏi. Mở chat để trả lời.',
+  },
   autopilot: {
     title: 'Agent',
     intro:

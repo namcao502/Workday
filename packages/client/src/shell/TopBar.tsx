@@ -1,3 +1,4 @@
+import { InboxButton } from '../inbox/InboxButton.js'
 import { NoticeBell } from '../notices/NoticeBell.js'
 import { ConnectionStatus } from './ConnectionStatus.js'
 
@@ -19,6 +20,7 @@ export function TopBar({ slotRef }: TopBarProps): React.JSX.Element {
       />
       <div className="flex items-center justify-end gap-3">
         <ConnectionStatus />
+        <InboxButton />
         <NoticeBell />
       </div>
     </header>
