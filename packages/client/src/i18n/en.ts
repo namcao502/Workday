@@ -1215,6 +1215,13 @@ export const en = {
     putFileSBackToHow:
       'Put {files} file(s) back to how they were at this message (+{insertions} -{deletions})? Changes made since will be lost.',
     queue: 'Queue',
+    note: 'Note',
+    addNote: 'Add note',
+    noteComment: 'Comment',
+    notePlaceholder: 'What about this passage?',
+    notes: 'Notes',
+    notesWaiting: '{count} note(s), sent with your next message',
+    removeNote: 'Remove the note',
     quote: 'Quote',
     ready: 'Ready',
     reasonOptional: 'Reason (optional)',

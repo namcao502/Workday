@@ -609,6 +609,59 @@ it('selecting text in a reply offers Quote, which puts it in the prompt box to a
   expect(screen.queryByRole('button', { name: 'Quote' })).not.toBeInTheDocument()
 })
 
+async function noteOn(text: string, comment: string): Promise<void> {
+  const node = (await screen.findByText(text)).firstChild
+  if (node === null) {
+    throw new Error('no text node')
+  }
+  const range = document.createRange()
+  range.selectNodeContents(node)
+  window.getSelection()?.removeAllRanges()
+  window.getSelection()?.addRange(range)
+  act(() => {
+    document.dispatchEvent(new Event('selectionchange'))
+  })
+  fireEvent.click(await screen.findByRole('button', { name: 'Note' }))
+  const box = within(screen.getByRole('dialog', { name: 'Note' })).getByRole('textbox')
+  fireEvent.change(box, { target: { value: comment } })
+  fireEvent.keyDown(box, { key: 'Enter' })
+}
+
+const TWO_POINTS = [
+  { ...userMessage(2, 'x'), role: 'assistant' as const, text: 'First point.\n\nSecond point.' },
+]
+
+it('gathers notes on passages and sends them all with one message', async () => {
+  const fetchMock = stubChat({ messages: TWO_POINTS })
+  renderWithQuery(<ChatView session="notes-1" tabId="claude" />)
+  await noteOn('First point.', 'skip')
+  await noteOn('Second point.', 'do it')
+  const list = screen.getByRole('region', { name: 'Notes' })
+  expect(within(list).getByText(/^2 note/)).toBeInTheDocument()
+
+  fireEvent.change(within(list).getByDisplayValue('skip'), { target: { value: 'skip this' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+  await waitFor(() => {
+    expect(posts(fetchMock).map((post) => post.body)).toEqual([
+      expect.objectContaining({
+        text: '> First point.\n\nskip this\n\n> Second point.\n\ndo it',
+      }),
+    ])
+  })
+  expect(screen.queryByRole('region', { name: 'Notes' })).not.toBeInTheDocument()
+})
+
+it('puts the notes back when the message could not be sent', async () => {
+  stubChat({ messages: TWO_POINTS }, () => jsonResponse({ error: 'x' }, 500))
+  renderWithQuery(<ChatView session="notes-2" tabId="claude" />)
+  await noteOn('First point.', 'skip')
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+  expect(await screen.findByRole('alert')).toBeInTheDocument()
+  expect(screen.getByDisplayValue('skip')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Remove the note' }))
+  expect(screen.queryByRole('region', { name: 'Notes' })).not.toBeInTheDocument()
+})
+
 it('the right-click menu on a message quotes it and rewinds from it', async () => {
   const fetchMock = stubFetch((url, init) => {
     if (init?.method === 'POST') {

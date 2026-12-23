@@ -8,7 +8,9 @@ import { chatKey, useFilePaths, usePastChats } from '../api/useWorkspace.js'
 import { interruptSession, resumeChat, sendPrompt } from '../api/workspaceApi.js'
 import { errorText } from '../errors.js'
 import { formatShortDate, getLanguage, t } from '../i18n.js'
+import { notesOf, setNotes, useChatNotes, withNotes } from './chatNotes.js'
 import { withQuote } from './chatQuote.js'
+import { NoteList } from './NoteList.js'
 import { useNarrow } from '../shell/useNarrow.js'
 import {
   activeToken,
@@ -131,7 +133,8 @@ export function ChatComposer({
   }
   const noPastChats = token?.kind === 'resume' && closedAt !== text && pastChats.data?.length === 0
   const current = Math.min(picked, Math.max(suggestions.length - 1, 0))
-  const canSend = text.trim() !== '' || images.length !== 0
+  const notes = useChatNotes(session)
+  const canSend = text.trim() !== '' || images.length !== 0 || notes.length !== 0
 
   function choose(suggestion: Suggestion): void {
     if (token === null) {
@@ -189,7 +192,7 @@ export function ChatComposer({
   }
 
   function submit(): void {
-    const prompt = text.trim()
+    const prompt = withNotes(notes, text)
     if (!canSend) {
       return
     }
@@ -197,10 +200,22 @@ export function ChatComposer({
     const attached = images.map(({ mediaType, data }) => ({ mediaType, data }))
     setText('')
     setImages([])
+    setNotes(session, [])
     if (prompt !== '') {
       onSending?.(prompt)
     }
-    void run(() => sendPrompt(session, prompt, attached), onSendFailed)
+    void run(
+      () => sendPrompt(session, prompt, attached),
+      () => {
+        // Notes gathered over a long answer are not typed again: back above the input, before any made since.
+        const all = [...notes, ...notesOf(session)]
+        setNotes(
+          session,
+          all.map((note, index) => ({ ...note, id: index + 1 })),
+        )
+        onSendFailed?.()
+      },
+    )
   }
 
   async function attach(files: readonly File[]): Promise<void> {
@@ -340,6 +355,7 @@ export function ChatComposer({
           {failure}
         </p>
       )}
+      <NoteList session={session} notes={notes} />
       {images.length === 0 ? null : (
         <ul className="flex flex-wrap gap-2" aria-label={t('workspace.attachedImages')}>
           {images.map((image) => (

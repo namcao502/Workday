@@ -10,7 +10,7 @@ function Chat({ onQuote }: { readonly onQuote: (text: string) => void }): React.
       <div ref={list}>
         <p>Claude answered here</p>
       </div>
-      <SelectionQuote list={list} onQuote={onQuote} />
+      <SelectionQuote list={list} onQuote={onQuote} onNote={vi.fn()} />
     </>
   )
 }

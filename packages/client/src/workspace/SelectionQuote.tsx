@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { t } from '../i18n.js'
 import { selectionTextWithMarkers } from '../ui/copyListMarkers.js'
+import { NoteBox } from './NoteBox.js'
 
 const ABOVE_PX = 40 // the button sits this far above the selection's top
 
@@ -33,16 +34,19 @@ function offerFor(list: HTMLElement | null): Offer | null {
   return { text, copyText, top: Math.max(box.top - ABOVE_PX, 0), left: box.left + box.width / 2 }
 }
 
-// Selecting text in the chat offers Quote, as claude.ai's reply does (it hands the text to the prompt box),
-// and Copy.
+// Selecting text in the chat offers Quote, as claude.ai's reply does (it hands the text to the prompt box), Note
+// (a comment kept with the passage until the next message) and Copy.
 export function SelectionQuote({
   list,
   onQuote,
+  onNote,
 }: {
   readonly list: React.RefObject<HTMLElement | null>
   readonly onQuote: (text: string) => void
+  readonly onNote: (passage: string, comment: string) => void
 }): React.JSX.Element | null {
   const [offer, setOffer] = useState<Offer | null>(null)
+  const [noting, setNoting] = useState<Offer | null>(null) // the passage a note is being typed for
   const [copied, setCopied] = useState<'copied' | 'failed' | null>(null)
 
   useEffect(() => {
@@ -60,6 +64,23 @@ export function SelectionQuote({
     }
   }, [list])
 
+  if (noting !== null) {
+    return createPortal(
+      <NoteBox
+        passage={noting.text}
+        top={noting.top}
+        left={noting.left}
+        onAdd={(comment) => {
+          onNote(noting.text, comment)
+          setNoting(null)
+        }}
+        onCancel={() => {
+          setNoting(null)
+        }}
+      />,
+      document.body,
+    )
+  }
   if (offer === null) {
     return null
   }
@@ -81,6 +102,16 @@ export function SelectionQuote({
           }}
         >
           {t('workspace.quote')}
+        </Button>
+        <ButtonGroup.Separator />
+        <Button
+          onPress={() => {
+            setNoting(offer)
+            window.getSelection()?.removeAllRanges()
+            setOffer(null)
+          }}
+        >
+          {t('workspace.note')}
         </Button>
         <ButtonGroup.Separator />
         <Button

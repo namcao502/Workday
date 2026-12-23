@@ -1212,6 +1212,13 @@ export const vi: Messages = {
     putFileSBackToHow:
       'Đưa {files} file về trạng thái lúc tin nhắn này (+{insertions} -{deletions})? Các thay đổi sau đó sẽ mất.',
     queue: 'Xếp hàng',
+    note: 'Ghi chú',
+    addNote: 'Thêm ghi chú',
+    noteComment: 'Nội dung ghi chú',
+    notePlaceholder: 'Bạn muốn nói gì về đoạn này?',
+    notes: 'Ghi chú',
+    notesWaiting: '{count} ghi chú, gửi kèm tin nhắn tiếp theo',
+    removeNote: 'Xóa ghi chú',
     quote: 'Trích dẫn',
     ready: 'Sẵn sàng',
     reasonOptional: 'Lý do (không bắt buộc)',

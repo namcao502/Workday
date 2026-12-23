@@ -18,6 +18,7 @@ import { QUOTE_EVENT } from '../ui/contextMenuActions.js'
 import { ChatFileLinks } from './chatFileLinks.js'
 import { BranchStatus, ChangedLines } from './BranchStatus.js'
 import { ChatComposer, type ChatQuoteRequest } from './ChatComposer.js'
+import { addNote } from './chatNotes.js'
 import { SelectionQuote } from './SelectionQuote.js'
 import { SessionUsage } from './SessionUsage.js'
 import { WorkStatus } from './WorkStatus.js'
@@ -581,6 +582,9 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
           list={listRef}
           onQuote={(text) => {
             setQuote((last) => ({ text, id: (last?.id ?? 0) + 1 }))
+          }}
+          onNote={(passage, comment) => {
+            addNote(session, passage, comment)
           }}
         />
         <ChatComposer
