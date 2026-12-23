@@ -241,6 +241,40 @@ describe('NoticeService', () => {
     expect(localPushes[0]?.actions).toEqual(actions)
   })
 
+  it('a permission carries Allow once and Deny, only while its command shows whole', async () => {
+    const { service, pushes } = harness({ prefs: { claude: { phone: true } } })
+    const ask = (detail: string): Promise<unknown> =>
+      service.add(
+        input({
+          topic: 'claude',
+          event: {
+            type: 'claudeWait',
+            subject: 'MDP-1',
+            wait: 'permission',
+            request: { id: 'toolu 1', toolName: 'Bash', detail },
+          },
+          target: { kind: 'workspace', tab: 'MDP-1', session: 'MDP-1~2' },
+          place: 'session:MDP-1~2',
+        }),
+      )
+
+    await ask('git push')
+    await ask('x'.repeat(400))
+
+    const path = '/api/workspace/sessions/MDP-1~2/requests/toolu%201'
+    expect(pushes[0]?.message).toEqual({
+      title: 'Workday',
+      body: 'MDP-1: Claude asks to use Bash: git push',
+      url: '/#/workspace/MDP-1/MDP-1~2',
+      tag: 'notice-session:MDP-1~2',
+      actions: [
+        { action: 'allow', title: 'Allow once', path, body: { kind: 'allow', always: false } },
+        { action: 'deny', title: 'Deny', path, body: { kind: 'deny', message: '' } },
+      ],
+    })
+    expect(pushes[1]?.message.actions).toBeUndefined()
+  })
+
   it('an agent notice opens its requests on the PC and the phone', async () => {
     const { service, pushes, localPushes } = harness({
       prefs: { pr: { desktop: true, phone: true } },

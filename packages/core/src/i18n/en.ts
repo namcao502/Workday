@@ -6,6 +6,8 @@ export const en = {
     test: 'Notifications are working on this device.',
     approve: 'Approve',
     skip: 'Skip',
+    allow: 'Allow once',
+    deny: 'Deny',
   },
   setup: {
     title: 'Workday on this iPhone',
@@ -31,6 +33,8 @@ export const en = {
   notices: {
     claudeFinished: 'Claude is done - your turn.',
     claudePermission: 'Claude needs your permission.',
+    claudePermissionTool: 'Claude asks to use {tool}.',
+    claudePermissionFor: 'Claude asks to use {tool}: {detail}',
     claudeQuestion: 'Claude is asking you something.',
     claudeWait: '{subject}: {sentence}',
     prApproved: '{key}: PR ({branch}) approved.',

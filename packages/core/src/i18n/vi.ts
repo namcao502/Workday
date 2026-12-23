@@ -8,6 +8,8 @@ export const vi: CoreMessages = {
     test: 'Thông báo đã hoạt động trên thiết bị này.',
     approve: 'Duyệt',
     skip: 'Bỏ qua',
+    allow: 'Cho phép lần này',
+    deny: 'Từ chối',
   },
   setup: {
     title: 'Workday trên iPhone này',
@@ -33,6 +35,8 @@ export const vi: CoreMessages = {
   notices: {
     claudeFinished: 'Claude đã xong - đến lượt bạn.',
     claudePermission: 'Claude cần bạn cho phép.',
+    claudePermissionTool: 'Claude xin dùng {tool}.',
+    claudePermissionFor: 'Claude xin dùng {tool}: {detail}',
     claudeQuestion: 'Claude đang hỏi bạn.',
     claudeWait: '{subject}: {sentence}',
     prApproved: '{key}: PR ({branch}) đã được duyệt.',

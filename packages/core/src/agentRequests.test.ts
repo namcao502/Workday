@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { AgentToolCall } from './ports/claudeAgent.js'
-import { toChatRequest, toDecision, waitOfRequests, type ChatRequest } from './agentRequests.js'
+import {
+  firstPermission,
+  toChatRequest,
+  toDecision,
+  waitOfRequests,
+  type ChatRequest,
+} from './agentRequests.js'
 
 function call(
   toolName: string,
@@ -103,5 +109,10 @@ describe('agentRequests', () => {
     expect(waitOfRequests([make('question')])).toBe('question')
     expect(waitOfRequests([make('question'), make('permission')])).toBe('permission')
     expect(waitOfRequests([make('plan')])).toBe('permission')
+    expect(firstPermission([make('question'), make('permission'), make('plan')])?.id).toBe(
+      'permission',
+    )
+    expect(firstPermission([make('plan'), make('permission')])).toBeNull()
+    expect(firstPermission([make('question')])).toBeNull()
   })
 })

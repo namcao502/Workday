@@ -111,6 +111,12 @@ export function toDecision(
   return null
 }
 
+// The tool to be allowed first; null when a plan or a question is first, which only the app can answer.
+export function firstPermission(requests: readonly ChatRequest[]): ChatRequest | null {
+  const first = requests.find((request) => request.kind !== 'question')
+  return first?.kind === 'permission' ? first : null
+}
+
 export function waitOfRequests(requests: readonly ChatRequest[]): WaitReason | null {
   if (requests.some((request) => request.kind !== 'question')) {
     return 'permission'

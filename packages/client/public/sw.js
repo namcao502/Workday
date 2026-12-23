@@ -55,7 +55,7 @@ self.addEventListener('push', (event) => {
       body: payload.body || '',
       tag: payload.tag || undefined,
       icon: '/icons/icon-192.png',
-      // Buttons (the agent's Approve / Skip); a browser without them shows the plain notification.
+      // Buttons (the agent's Approve / Skip, a permission's Allow / Deny); a browser without them shows the plain notification.
       actions: (payload.actions || []).map((item) => ({ action: item.action, title: item.title })),
       data: { url: payload.url || '/', actions: payload.actions || [] },
     }),
@@ -64,7 +64,11 @@ self.addEventListener('push', (event) => {
 
 // A button answers without opening the app; if the answer fails, the app opens so it can be given there.
 function answer(item, url) {
-  return fetch(item.path, { method: 'POST', credentials: 'same-origin' }).then(
+  const body = item.body && {
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(item.body),
+  }
+  return fetch(item.path, { method: 'POST', credentials: 'same-origin', ...body }).then(
     (response) => (response.ok ? undefined : openApp(url)),
     () => openApp(url),
   )

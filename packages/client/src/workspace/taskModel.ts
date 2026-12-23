@@ -65,7 +65,7 @@ export function chatItems(messages: readonly ChatMessage[]): readonly ChatItem[]
 
 export interface TaskParts {
   readonly work: readonly ChatMessage[] // folded: the steps, and what Claude said between them
-  readonly shown: readonly ChatMessage[] // the answer, and any error
+  readonly shown: readonly ChatMessage[] // the answer, and the error that stopped the work
 }
 
 // The step a finished background task leaves: Claude had ended its reply before it, and answers again after.
@@ -80,19 +80,24 @@ function isTaskNotification(message: ChatMessage): boolean {
 }
 
 export function taskParts(replies: readonly ChatMessage[]): TaskParts {
-  if (!replies.some((message) => message.role === 'tool')) {
-    return { work: [], shown: replies }
-  }
+  const hasSteps = replies.some((message) => message.role === 'tool')
   const shown = new Set<ChatMessage>()
   let trailing = true // no step yet between here and the end of a reply
+  let wentOn = false // Claude did or said something after this row
   for (const message of replies.toReversed()) {
     if (message.role === 'tool') {
       trailing = isTaskNotification(message)
-    } else if (
-      (trailing && !isCompactSummary(message)) ||
-      (message.role === 'notice' && message.isError)
-    ) {
-      shown.add(message)
+      wentOn ||= !trailing
+    } else if (message.role === 'notice' && message.isError) {
+      // An error Claude got past is a step like any other.
+      if (!wentOn) {
+        shown.add(message)
+      }
+    } else {
+      if (trailing && (!hasSteps || !isCompactSummary(message))) {
+        shown.add(message)
+      }
+      wentOn ||= message.role === 'assistant'
     }
   }
   // What Claude said last stays in view while it goes on working, or when it stopped before an answer.

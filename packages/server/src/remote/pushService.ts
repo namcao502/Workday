@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { PushSubscriptionJson } from '@workday/core'
+import type { ChatAnswer, PushSubscriptionJson } from '@workday/core'
 import { generateVAPIDKeys, sendNotification, WebPushError } from 'web-push'
 import { readFileSecrets, saveSecrets } from '../config.js'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
@@ -19,6 +19,7 @@ export interface PushAction {
   readonly action: string
   readonly title: string
   readonly path: string // "/api/autopilot/requests/3/approve"
+  readonly body?: ChatAnswer // sent as JSON
 }
 
 export interface VapidDetails {

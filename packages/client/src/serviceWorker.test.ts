@@ -31,6 +31,12 @@ function click(listeners: Map<string, Listener>, action: string): Promise<unknow
         url: '/#/tickets?agent=1',
         actions: [
           { action: 'approve', title: 'Approve', path: '/api/autopilot/requests/3/approve' },
+          {
+            action: 'allow',
+            title: 'Allow once',
+            path: '/api/workspace/sessions/A-1/requests/c1',
+            body: { kind: 'allow', always: false },
+          },
         ],
       },
     },
@@ -56,6 +62,20 @@ it('a button answers with a POST and opens nothing; a failed answer opens the ap
   fetchMock.mockImplementation(() => Promise.resolve({ ok: false }))
   await click(listeners, 'approve')
   expect(openWindow).toHaveBeenCalledWith('/#/tickets?agent=1')
+})
+
+it('a button with a body sends it as JSON', async () => {
+  const fetchMock = vi.fn(() => Promise.resolve({ ok: true }))
+  const { listeners } = loadWorker(fetchMock, vi.fn())
+
+  await click(listeners, 'allow')
+
+  expect(fetchMock).toHaveBeenCalledWith('/api/workspace/sessions/A-1/requests/c1', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{"kind":"allow","always":false}',
+  })
 })
 
 it('a tap on the notification itself opens its link', async () => {

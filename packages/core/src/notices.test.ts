@@ -124,6 +124,23 @@ describe('noticeChannels', () => {
 })
 
 describe('noticeText', () => {
+  it('names the tool and command a permission is for, cut when it is too long to allow unseen', () => {
+    const text = (detail: string | null): string =>
+      noticeText(
+        {
+          type: 'claudeWait',
+          subject: 'MDP-1',
+          wait: 'permission',
+          request: { id: 'c1', toolName: 'Bash', detail },
+        },
+        'en',
+      )
+    expect(text('git push')).toBe('MDP-1: Claude asks to use Bash: git push')
+    expect(text(null)).toBe('MDP-1: Claude asks to use Bash.')
+    expect(text('x'.repeat(151))).toBe(`MDP-1: Claude asks to use Bash: ${'x'.repeat(150)}...`)
+    expect(text('a\nb\nc\nrm -rf d')).toBe('MDP-1: Claude asks to use Bash: a\nb\nc...')
+  })
+
   const events: readonly NoticeEvent[] = [
     { type: 'qcBugFixed', key: 'MDP-9323', parentKey: 'MDP-9310' },
     { type: 'logRun', logged: 1, kept: 0, timedOut: false },

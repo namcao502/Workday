@@ -7,7 +7,9 @@ import {
   isAcceptedPath,
   moveTab,
   openTicket,
+  firstPermission,
   waitOfRequests,
+  type ChatRequest,
   worktreeKeyOf,
   type AgentCatalog,
   type AgentImage,
@@ -62,8 +64,15 @@ export interface WorkspaceServiceDeps {
   readonly environment?: Readonly<Record<string, string | undefined>>
   readonly logError?: (message: string, error: unknown) => void
   // A session just got a new wait (different from its last one); onSeen: the user looked at a session.
-  // quiet: a finish of turns the app alone prompted, which needs no notice.
-  readonly onWait?: (session: string, tab: WorkspaceTab, wait: WaitReason, quiet: boolean) => void
+  // quiet: a finish of turns the app alone prompted, which needs no notice. request: the tool to allow first; the
+  // next one in line is a new wait, so its notice replaces the answered one.
+  readonly onWait?: (
+    session: string,
+    tab: WorkspaceTab,
+    wait: WaitReason,
+    quiet: boolean,
+    request: ChatRequest | null,
+  ) => void
   readonly onSeen?: (session: string) => void
   readonly now?: () => Date
   readonly updateClaude?: (version: string) => Promise<boolean> // see AgentSessionDeps
@@ -107,7 +116,7 @@ export class WorkspaceService {
   private queue: Promise<unknown> = Promise.resolve()
   private readonly sessions = new Map<string, AgentSession>()
   private lastCatalog: AgentCatalog | null = null // models and commands of the last live session
-  private readonly waits = new Map<string, WaitReason>() // last wait per session, for onWait
+  private readonly waits = new Map<string, string>() // last wait (and request) per session, for onWait
   private readonly lastActivity = new Map<string, number>() // session -> its last chat change, ms
   private readonly platform: 'win32' | 'other'
   private readonly environment: Readonly<Record<string, string | undefined>>
@@ -586,14 +595,16 @@ export class WorkspaceService {
     const tab = this.tabOf(name)
     if (session !== undefined && tab !== undefined) {
       const wait = this.waitOf(session)
+      const request = firstPermission(session.state.requests)
+      const key = wait === 'permission' ? `${wait} ${request?.id ?? ''}` : wait
       const previous = this.waits.get(name) ?? null
-      if (wait === null) {
+      if (key === null) {
         this.waits.delete(name)
       } else {
-        this.waits.set(name, wait)
+        this.waits.set(name, key)
       }
-      if (wait !== null && wait !== previous) {
-        this.deps.onWait?.(name, tab, wait, wait === 'finished' && session.state.quiet)
+      if (wait !== null && key !== previous) {
+        this.deps.onWait?.(name, tab, wait, wait === 'finished' && session.state.quiet, request)
       }
     }
     this.deps.events.broadcast({ type: 'workspace.changed' })

@@ -3,6 +3,7 @@ import {
   newestOfModel,
   toChatRequest,
   toDecision,
+  firstPermission,
   waitOfRequests,
   type AbortSignalLike,
   type AgentDecision,
@@ -550,7 +551,8 @@ export class AgentSession {
 
   private attentionKey(): string {
     const { running, working, finished, quiet } = this.progress
-    const wait = waitOfRequests(this.pending.map((item) => item.request))
-    return JSON.stringify([running, working, finished, quiet, wait])
+    const requests = this.pending.map((item) => item.request)
+    const first = firstPermission(requests)?.id ?? null
+    return JSON.stringify([running, working, finished, quiet, waitOfRequests(requests), first])
   }
 }

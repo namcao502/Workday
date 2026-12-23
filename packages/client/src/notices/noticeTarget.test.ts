@@ -41,3 +41,8 @@ it('an agent notice opens its requests over the page, on a phone too', () => {
   expect(opened).toBe(2)
   expect(window.location.hash).toBe('#/timesheet')
 })
+
+it('a Claude notice opens its session, on a phone too', () => {
+  openNoticeTarget({ kind: 'workspace', tab: 'MDP-1', session: 'MDP-1~2' }, true)
+  expect(window.location.hash).toBe('#/workspace/MDP-1/MDP-1~2')
+})

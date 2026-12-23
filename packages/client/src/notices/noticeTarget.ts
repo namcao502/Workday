@@ -4,7 +4,7 @@ import { openAutopilot } from '../autopilot/AutopilotHost.js'
 import { navigateTo, navigateToBoard, navigateToWorkspace } from '../shell/pages.js'
 import { navigateToSettings } from '../settings/settingsNav.js'
 
-// A remote device has no Workspace page, so a workspace or Teams notice opens the board there.
+// On a remote device a Teams or schedule notice opens the board.
 export function openNoticeTarget(target: NoticeTarget | null, remote: boolean): void {
   if (target === null) {
     return
@@ -19,7 +19,7 @@ export function openNoticeTarget(target: NoticeTarget | null, remote: boolean): 
     navigateTo('timesheet')
   } else if (target.kind === 'schedules' && !remote) {
     navigateToSettings('work')
-  } else if (target.kind === 'workspace' && !remote) {
+  } else if (target.kind === 'workspace') {
     navigateToWorkspace(target.tab, target.session)
   } else if (target.kind === 'teams' && !remote) {
     navigateToWorkspace(target.key, null, target.conversationId)

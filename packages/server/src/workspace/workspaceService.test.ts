@@ -20,6 +20,7 @@ interface Built {
   readonly saved: WorkspaceState[]
   readonly waits: { session: string; wait: WaitReason }[]
   readonly quietWaits: boolean[]
+  readonly asked: (string | null)[]
   readonly seen: string[]
   readonly devRepo: string
   readonly homeDir: string
@@ -52,6 +53,7 @@ function build(state: WorkspaceState | StateFactory = EMPTY_WORKSPACE): Built {
   const saved: WorkspaceState[] = []
   const waits: { session: string; wait: WaitReason }[] = []
   const quietWaits: boolean[] = []
+  const asked: (string | null)[] = []
   const seen: string[] = []
   const clock = { now: new Date('2026-11-19T03:00:00Z') }
   const git: FakeGit = {
@@ -93,8 +95,9 @@ function build(state: WorkspaceState | StateFactory = EMPTY_WORKSPACE): Built {
     events: { broadcast: (event) => events.push(event) },
     agent,
     homeDir,
-    onWait: (session, _tab, wait, quiet) => {
+    onWait: (session, _tab, wait, quiet, request) => {
       waits.push({ session, wait })
+      asked.push(request?.detail ?? null)
       quietWaits.push(quiet)
     },
     onSeen: (session) => {
@@ -103,7 +106,20 @@ function build(state: WorkspaceState | StateFactory = EMPTY_WORKSPACE): Built {
     now: () => clock.now,
     logError: () => undefined,
   })
-  return { service, agent, events, saved, waits, quietWaits, seen, devRepo, homeDir, git, clock }
+  return {
+    service,
+    agent,
+    events,
+    saved,
+    waits,
+    asked,
+    quietWaits,
+    seen,
+    devRepo,
+    homeDir,
+    git,
+    clock,
+  }
 }
 
 function terminalState(...sessions: string[]): WorkspaceState {
@@ -263,15 +279,15 @@ describe('WorkspaceService chat and prompt', () => {
     expect(agent.handles).toEqual([])
   })
 
-  it('a new wait calls onWait once; seen clears finished', async () => {
-    const { service, agent, waits, seen } = build(terminalState('claude'))
+  it('a new wait calls onWait once, and again for the next request in line; seen clears finished', async () => {
+    const { service, agent, waits, asked, seen } = build(terminalState('claude'))
     service.prompt('claude', 'one')
     const first = agent.last().toolCall('Bash', { command: 'ls' })
     void agent.last().toolCall('Bash', { command: 'pwd' })
     expect(waits).toEqual([{ session: 'claude', wait: 'permission' }])
     expect(service.answer('claude', first.call.id, { kind: 'allow', always: false })).toBe('ok')
     expect(await first.decision).toEqual({ kind: 'allow', always: false })
-    expect(waits).toHaveLength(1)
+    expect(asked).toEqual(['ls', 'pwd'])
     agent.last().emit({ type: 'turnEnded', ok: true })
     expect(waits.at(-1)).toEqual({ session: 'claude', wait: 'permission' })
     service.chat('claude')?.requests.forEach((request) => {
@@ -282,7 +298,7 @@ describe('WorkspaceService chat and prompt', () => {
     service.seen('claude')
     expect(service.view().sessions[0]?.wait).toBeNull()
     expect(seen).toEqual(['claude'])
-    expect(waits).toHaveLength(2)
+    expect(waits).toHaveLength(3)
   })
 
   it('a finish the app alone prompted reaches onWait as quiet', () => {

@@ -282,7 +282,7 @@ export function createServices(options: ServicesOptions): Services {
     initialState: loadWorkspace(dataDir),
     save: (state) => saveWorkspace(dataDir, state),
     events,
-    onWait: (session, tab, wait, quiet) => {
+    onWait: (session, tab, wait, quiet, request) => {
       if (wait === 'finished') {
         // Teams first: the PR lines wait a few seconds, so a suggested reply is not stuck behind a long fix.
         void teams.retryAnalyses()
@@ -292,7 +292,7 @@ export function createServices(options: ServicesOptions): Services {
       if (quiet) {
         return
       }
-      notices.add(claudeWaitNotice(session, tab, wait)).catch((error: unknown) => {
+      notices.add(claudeWaitNotice(session, tab, wait, request)).catch((error: unknown) => {
         reportError('Adding a Claude notice failed', error)
       })
     },

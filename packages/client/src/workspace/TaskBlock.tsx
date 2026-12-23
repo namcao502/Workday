@@ -100,6 +100,7 @@ function WorkLine({ task, work, files, live }: WorkLineProps): React.JSX.Element
   const outcome = taskOutcome(task.replies)
   const ms = live ? null : taskMs(task)
   const span = ms === null ? null : formatDuration(ms)
+  const steps = stepCount(work)
   const rows = work.flatMap((message) => groupRows([message], false)) satisfies readonly Row[]
   return (
     <div className="flex flex-col gap-1">
@@ -129,9 +130,9 @@ function WorkLine({ task, work, files, live }: WorkLineProps): React.JSX.Element
         {files.length === 0 ? null : (
           <LineCounts added={total(files, 'added')} removed={total(files, 'removed')} />
         )}
-        <span className="text-muted">
-          {t('workspace.steps', { length: String(stepCount(work)) })}
-        </span>
+        {steps === 0 ? null : (
+          <span className="text-muted">{t('workspace.steps', { length: String(steps) })}</span>
+        )}
         <ChevronRight
           width={14}
           height={14}

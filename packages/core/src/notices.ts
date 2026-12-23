@@ -1,5 +1,6 @@
 import type { AutopilotAction } from './autopilot.js'
 import type { WaitReason } from './claudeAttention.js'
+import type { ChatRequest } from './agentRequests.js'
 import type { ScanOutcome } from './api.js'
 import type { PrVote } from './prTracking.js'
 import type { TicketField } from './ticket/ticketChanges.js'
@@ -18,8 +19,15 @@ export type NoticeTopic =
   | 'other'
 export type NoticeTone = 'info' | 'success' | 'error'
 
+export type WaitRequest = Pick<ChatRequest, 'id' | 'toolName' | 'detail'>
+
 export type NoticeEvent =
-  | { readonly type: 'claudeWait'; readonly subject: string; readonly wait: WaitReason }
+  | {
+      readonly type: 'claudeWait'
+      readonly subject: string
+      readonly wait: WaitReason
+      readonly request?: WaitRequest // the tool a permission is asked for
+    }
   | {
       readonly type: 'prMerged' | 'prBuildFailed' | 'prConflicted'
       readonly key: string
@@ -215,6 +223,32 @@ const WAIT_KEYS: Readonly<Record<WaitReason, CoreTextKey>> = {
   question: 'notices.claudeQuestion',
 }
 
+const MAX_REQUEST_LENGTH = 150
+const MAX_REQUEST_LINES = 3
+
+// Only a command the notice shows whole may be allowed from it: a cut one could hide what it does.
+export function fitsNotice({ detail }: WaitRequest): boolean {
+  return (
+    detail === null ||
+    (detail.length <= MAX_REQUEST_LENGTH && detail.split('\n').length <= MAX_REQUEST_LINES)
+  )
+}
+
+function waitSentence(wait: WaitReason, request: WaitRequest | undefined, say: Say): string {
+  if (wait !== 'permission' || request === undefined) {
+    return say(WAIT_KEYS[wait])
+  }
+  const { toolName: tool, detail } = request
+  if (detail === null) {
+    return say('notices.claudePermissionTool', { tool })
+  }
+  const cut = detail.split('\n').slice(0, MAX_REQUEST_LINES).join('\n').slice(0, MAX_REQUEST_LENGTH)
+  return say('notices.claudePermissionFor', {
+    tool,
+    detail: fitsNotice(request) ? detail : `${cut}...`,
+  })
+}
+
 const VOTE_KEYS: Readonly<Partial<Record<PrVote, CoreTextKey>>> = {
   approved: 'notices.prApproved',
   waitingForAuthor: 'notices.prWaitingForAuthor',
@@ -377,7 +411,7 @@ export function noticeText(event: NoticeEvent, language: 'en' | 'vi'): string {
     case 'claudeWait':
       return say('notices.claudeWait', {
         subject: event.subject,
-        sentence: say(WAIT_KEYS[event.wait]),
+        sentence: waitSentence(event.wait, event.request, say),
       })
     case 'scanBad':
       return say(SCAN_KEYS[event.outcome] ?? 'notices.scanProblems')

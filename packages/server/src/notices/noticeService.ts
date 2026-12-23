@@ -1,6 +1,7 @@
 import {
   addNotice,
   coreText,
+  fitsNotice,
   isAtPc,
   markAllRead,
   markRead,
@@ -50,7 +51,7 @@ const MINUTE_MS = 60_000
 // The tickets page opens the agent's requests over itself, on the PC and on a phone.
 const AUTOPILOT_URL = '/#/tickets?agent=1'
 
-// The phone cannot open the Workspace, so a workspace notice opens the board there.
+// What a phone has no page for opens the board there.
 function pushUrl(target: NoticeTarget | null): string {
   if (target?.kind === 'ticketUpdate') {
     return ticketUpdateUrl(target.key)
@@ -61,7 +62,14 @@ function pushUrl(target: NoticeTarget | null): string {
   if (target?.kind === 'autopilot') {
     return AUTOPILOT_URL
   }
+  if (target?.kind === 'workspace') {
+    return workspaceUrl(target)
+  }
   return target !== null && target.kind === 'url' ? target.url : boardUrl(null)
+}
+
+function workspaceUrl(target: Extract<NoticeTarget, { kind: 'workspace' }>): string {
+  return `/#/workspace/${encodeURIComponent(target.tab)}/${encodeURIComponent(target.session)}`
 }
 
 // The tickets page opens the tab in the query: Available, or the one holding the key's row.
@@ -96,7 +104,7 @@ function localUrl(target: NoticeTarget | null): string {
     case 'ticketUpdate':
       return ticketUpdateUrl(target.key)
     case 'workspace':
-      return `/#/workspace/${encodeURIComponent(target.tab)}/${encodeURIComponent(target.session)}`
+      return workspaceUrl(target)
     case 'teams':
       return `/#/workspace/${encodeURIComponent(target.key)}?teams=${encodeURIComponent(target.conversationId)}`
     case 'autopilot':
@@ -106,11 +114,45 @@ function localUrl(target: NoticeTarget | null): string {
 
 const ASKED_PLACE = /^autopilot:(\d+)$/
 
-// An agent's question gets Approve and Skip on the notification itself.
+// This once only, never "always", and only for a request the text shows whole.
+function permissionActions(
+  { event, target }: Notice,
+  language: 'en' | 'vi',
+): readonly PushAction[] | null {
+  if (
+    event.type !== 'claudeWait' ||
+    event.request === undefined ||
+    target?.kind !== 'workspace' ||
+    !fitsNotice(event.request)
+  ) {
+    return null
+  }
+  const path = `/api/workspace/sessions/${encodeURIComponent(target.session)}/requests/${encodeURIComponent(event.request.id)}`
+  return [
+    {
+      action: 'allow',
+      title: coreText(language, 'push.allow'),
+      path,
+      body: { kind: 'allow', always: false },
+    },
+    {
+      action: 'deny',
+      title: coreText(language, 'push.deny'),
+      path,
+      body: { kind: 'deny', message: '' },
+    },
+  ]
+}
+
+// An agent's question gets Approve and Skip on the notification itself, a permission Allow once and Deny.
 function pushActions(
   notice: Notice,
   language: 'en' | 'vi',
 ): { readonly actions?: readonly PushAction[] } {
+  const permission = permissionActions(notice, language)
+  if (permission !== null) {
+    return { actions: permission }
+  }
   const id =
     notice.event.type === 'autopilotAsked' ? ASKED_PLACE.exec(notice.place ?? '')?.[1] : undefined
   if (id === undefined) {

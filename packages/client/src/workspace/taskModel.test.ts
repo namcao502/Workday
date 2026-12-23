@@ -84,19 +84,30 @@ describe('taskParts', () => {
     expect(taskParts([row(1, 'assistant', 'answer')]).work).toEqual([])
   })
 
-  it('never folds an error, nor the answer a background task came in after', () => {
+  it('folds an error Claude went on after, and keeps the one that stopped it', () => {
+    const recovered = row(1, 'notice', 'Claude sign-in expired', { isError: true })
+    const last = row(5, 'notice', 'API Error: 529', { isError: true })
+    const parts = taskParts([recovered, row(2, 'tool', null), row(3, 'assistant', 'half'), last])
+    expect(parts.work).toContain(recovered)
+    expect(texts(parts.shown)).toEqual(['half', 'API Error: 529'])
+
+    const talkOnly = taskParts([recovered, row(3, 'assistant', 'answer')])
+    expect(talkOnly.work).toEqual([recovered])
+    expect(texts(talkOnly.shown)).toEqual(['answer'])
+
+    // A background task ending is not Claude going on.
+    const stopped = taskParts([last, row(6, 'tool', null, { toolName: 'Agent', output: null })])
+    expect(texts(stopped.shown)).toEqual(['API Error: 529'])
+  })
+
+  it('does not fold the answer a background task came in after', () => {
     const parts = taskParts([
-      row(1, 'notice', 'API Error: 529', { isError: true }),
       row(2, 'tool', null),
       row(3, 'assistant', 'the real answer'),
       row(4, 'tool', null, { toolName: 'Agent', output: null }),
       row(5, 'assistant', 'the build finished too'),
     ])
-    expect(texts(parts.shown)).toEqual([
-      'API Error: 529',
-      'the real answer',
-      'the build finished too',
-    ])
+    expect(texts(parts.shown)).toEqual(['the real answer', 'the build finished too'])
   })
 
   it('keeps the last words in view while Claude works', () => {
