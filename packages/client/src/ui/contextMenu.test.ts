@@ -52,7 +52,10 @@ describe('menuItemsFor', () => {
 
     const file = menuTargetOf(body.querySelector('#f'))
     expect(file.file).toEqual({ tabId: 'MDP-1', group: 'wt0', path: 'src/a.ts' })
-    expect(menuItemsFor(file)).toEqual([['revealFile', 'openFileInVsCode'], ['refresh']])
+    expect(menuItemsFor(file)).toEqual([
+      ['revealFile', 'openFileInVsCode', 'copyFilePath', 'copyRelativePath'],
+      ['refresh'],
+    ])
     expect(menuTargetOf(body.querySelector('#d')).file?.path).toBe('src')
     expect(menuTargetOf(body.querySelector('#h')).file).toBeNull()
   })
@@ -86,5 +89,72 @@ describe('menuItemsFor', () => {
   it('treats a checkbox as the page, not a field', () => {
     const body = mount('<input id="c" type="checkbox" />')
     expect(menuTargetOf(body.querySelector('#c')).editable).toBeNull()
+  })
+
+  it('offers the ticket items on a key pill, without a link when it has no URL', () => {
+    const body = mount(
+      '<button data-ticket-key="MDP-1" data-ticket-url="https://jira.example/browse/MDP-1">' +
+        '<span id="k">MDP-1</span></button><span id="n" data-ticket-key="MDP-2"></span>',
+    )
+    const pill = menuTargetOf(body.querySelector('#k'))
+    expect(pill.ticket).toEqual({ key: 'MDP-1', url: 'https://jira.example/browse/MDP-1' })
+    expect(menuItemsFor(pill)).toEqual([
+      ['openTicketOnJira', 'copyTicketKey', 'copyTicketLink', 'openTicketInWorkspace'],
+      ['refresh'],
+    ])
+    expect(menuItemsFor(menuTargetOf(body.querySelector('#n')))).toEqual([
+      ['copyTicketKey', 'openTicketInWorkspace'],
+      ['refresh'],
+    ])
+  })
+
+  it('offers the tab items on a workspace tab, and its ticket items without opening it again', () => {
+    const body = mount(
+      '<div data-tab-id="MDP-1" data-ticket-key="MDP-1"><span id="t">MDP-1</span></div>' +
+        '<div data-tab-id="claude"><span id="c">claude</span></div>',
+    )
+    const ticketTab = menuTargetOf(body.querySelector('#t'))
+    expect(ticketTab.tab?.id).toBe('MDP-1')
+    expect(menuItemsFor(ticketTab)).toEqual([
+      ['closeTab', 'closeOtherTabs', 'revealTab', 'openTabInVsCode'],
+      ['copyTicketKey'],
+      ['refresh'],
+    ])
+    expect(menuItemsFor(menuTargetOf(body.querySelector('#c')))).toEqual([
+      ['closeTab', 'closeOtherTabs', 'revealTab', 'openTabInVsCode'],
+      ['refresh'],
+    ])
+  })
+
+  it('offers the message items in the chat, Markdown for Claude and rewind where it can', () => {
+    const body = mount(
+      '<div data-chat-message="**Hi**" data-chat-role="assistant"><p id="a">Hi</p>' +
+        '<pre id="code"><code>npm test</code></pre></div>' +
+        '<div data-chat-message="Fix it" data-chat-role="user" data-chat-rewind="true"><span id="u">Fix it</span></div>',
+    )
+    const claude = menuTargetOf(body.querySelector('#a'))
+    expect(claude.message?.markdown).toBe('**Hi**')
+    expect(menuItemsFor(claude)).toEqual([
+      ['copyMessage', 'copyMarkdown', 'quoteMessage'],
+      ['refresh'],
+    ])
+    const code = menuTargetOf(body.querySelector('#code code'))
+    expect(code.code).toBe('npm test')
+    expect(menuItemsFor(code)[0]).toEqual(['copyCode'])
+    expect(menuItemsFor(menuTargetOf(body.querySelector('#u')))).toEqual([
+      ['copyMessage', 'quoteMessage', 'rewindHere'],
+      ['refresh'],
+    ])
+  })
+
+  it('offers mark read on an unread notice only', () => {
+    const body = mount(
+      '<li data-notice-id="7" data-notice-read="false"><span id="u">x</span></li>' +
+        '<li data-notice-id="8" data-notice-read="true"><span id="r">y</span></li>',
+    )
+    const unread = menuTargetOf(body.querySelector('#u'))
+    expect(unread.notice).toEqual({ id: 7, read: false })
+    expect(menuItemsFor(unread)).toEqual([['markNoticeRead'], ['refresh']])
+    expect(menuItemsFor(menuTargetOf(body.querySelector('#r')))).toEqual([['refresh']])
   })
 })

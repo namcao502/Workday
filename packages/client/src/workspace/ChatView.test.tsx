@@ -4,6 +4,9 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, stubFetch, type FetchMock } from '../testSupport.js'
 import { ChatView } from './ChatView.js'
 import { OPEN_FILE_EVENT } from './fileLinks.js'
+import { QueryClient } from '@tanstack/react-query'
+import { menuItemsFor, menuTargetOf } from '../ui/contextMenu.js'
+import { runMenuItem } from '../ui/contextMenuActions.js'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -599,6 +602,30 @@ it('selecting text in a reply offers Quote, which puts it in the prompt box to a
   fireEvent.click(await screen.findByRole('button', { name: 'Quote' }))
   expect(screen.getByRole('textbox')).toHaveValue('> Option two is safer.\n\n')
   expect(screen.queryByRole('button', { name: 'Quote' })).not.toBeInTheDocument()
+})
+
+it('the right-click menu on a message quotes it and rewinds from it', async () => {
+  const fetchMock = stubFetch((url, init) => {
+    if (init?.method === 'POST') {
+      return jsonResponse({ canRewind: true, error: null, files: 1, insertions: 1, deletions: 0 })
+    }
+    return jsonResponse(
+      chatData({
+        running: true,
+        messages: [{ ...userMessage(1, 'fix it'), uuid: 'u-1' }],
+      }),
+    )
+  })
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  const target = menuTargetOf(await screen.findByText('fix it'))
+  expect(menuItemsFor(target)[0]).toEqual(['copyMessage', 'quoteMessage', 'rewindHere'])
+
+  await act(() => runMenuItem('quoteMessage', target, new QueryClient()))
+  expect(screen.getByRole('textbox')).toHaveValue('> fix it\n\n')
+  await act(() => runMenuItem('rewindHere', target, new QueryClient()))
+  await waitFor(() => {
+    expect(posts(fetchMock).map((post) => post.body)).toEqual([{ messageId: 'u-1', dryRun: true }])
+  })
 })
 
 it('Compact in the session popup sends /compact at once', async () => {

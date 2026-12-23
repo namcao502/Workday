@@ -2,6 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import type { WorkspaceTab } from '@workday/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { stubMatchMedia } from '../testSupport.js'
+import { QueryClient } from '@tanstack/react-query'
+import { menuTargetOf } from '../ui/contextMenu.js'
+import { runMenuItem } from '../ui/contextMenuActions.js'
 import { WorkspaceTabs } from './WorkspaceTabs.js'
 
 afterEach(() => {
@@ -20,6 +23,7 @@ function renderPhone(onSelect = vi.fn(), onClose = vi.fn()) {
       recentFolders={[]}
       onSelect={onSelect}
       onClose={onClose}
+      onCloseOthers={vi.fn()}
       onAddTerminal={() => undefined}
       onForgetFolder={() => undefined}
       onMove={() => undefined}
@@ -42,4 +46,32 @@ it('a phone picks a tab from one list, which also closes the picked one', () => 
   fireEvent.click(picker)
   fireEvent.click(screen.getByRole('menuitem', { name: 'Close MDP-1' }))
   expect(onClose).toHaveBeenCalledWith(expect.objectContaining({ id: 'MDP-1' }))
+})
+
+it('closes a tab or every other one from its right-click menu', async () => {
+  stubMatchMedia(false)
+  const onClose = vi.fn()
+  const onCloseOthers = vi.fn()
+  render(
+    <WorkspaceTabs
+      tabs={['MDP-1', 'MDP-2'].map(ticket)}
+      sessions={[]}
+      selectedId="MDP-1"
+      recentFolders={[]}
+      onSelect={() => undefined}
+      onClose={onClose}
+      onCloseOthers={onCloseOthers}
+      onAddTerminal={() => undefined}
+      onForgetFolder={() => undefined}
+      onMove={() => undefined}
+    />,
+  )
+  const target = menuTargetOf(screen.getByText('MDP-2'))
+  expect(target.ticket?.key).toBe('MDP-2')
+
+  await runMenuItem('closeTab', target, new QueryClient())
+  await runMenuItem('closeOtherTabs', target, new QueryClient())
+
+  expect(onClose).toHaveBeenCalledWith(expect.objectContaining({ id: 'MDP-2' }))
+  expect(onCloseOthers).toHaveBeenCalledWith(expect.objectContaining({ id: 'MDP-2' }))
 })

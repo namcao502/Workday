@@ -251,6 +251,29 @@ export function registerWorkspaceFilesRoutes(
     }
   })
 
+  // The full path of a tree file for the right-click menu's Copy path: the client knows only paths inside a group.
+  app.post('/api/workspace/file-path', async (request, response) => {
+    const body = request.body
+    const tabId = isRecord(body) ? body['tabId'] : undefined
+    const groupId = isRecord(body) ? body['group'] : undefined
+    const path = isRecord(body) ? body['path'] : undefined
+    if (typeof tabId !== 'string' || typeof groupId !== 'string' || typeof path !== 'string') {
+      return response.code(400).send({ error: 'Body must be { tabId, group, path }' })
+    }
+    const group = (await workspace.fileGroups(tabId))?.find((item) => item.id === groupId)
+    if (group === undefined) {
+      return notFound(response, 'group')
+    }
+    try {
+      return { path: path === '' ? group.root : await resolveInside(group.root, path) }
+    } catch (error: unknown) {
+      if (error instanceof PathOutsideError) {
+        return response.code(400).send(PATH_OUTSIDE)
+      }
+      throw error
+    }
+  })
+
   // A full path the chat shows, anywhere on the PC: Explorer selects the file, or opens its folder once the
   // file is gone. PC only: the window opens on the PC's screen.
   app.post('/api/workspace/reveal', LOCAL_ONLY, async (request, response) => {

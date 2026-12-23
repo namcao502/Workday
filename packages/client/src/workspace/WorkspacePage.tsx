@@ -86,6 +86,7 @@ export function WorkspacePage(): React.JSX.Element {
   const selection = useHashSelection()
   const { warning, setWarning } = useStartWarning()
   const [closing, setClosing] = useState<WorkspaceTab | null>(null)
+  const [keeping, setKeeping] = useState<WorkspaceTab | null>(null) // Close other tabs, waiting for a yes
   const [closingSession, setClosingSession] = useState<{
     readonly tabId: string
     readonly name: string
@@ -226,6 +227,18 @@ export function WorkspacePage(): React.JSX.Element {
     navigateToWorkspace(paneTab.id)
   }
 
+  function confirmCloseOthers(): void {
+    if (keeping !== null && view !== undefined) {
+      for (const other of view.tabs) {
+        if (other.id !== keeping.id) {
+          void actions.closeTab(other.id)
+        }
+      }
+      navigateToWorkspace(keeping.id)
+    }
+    setKeeping(null)
+  }
+
   function confirmClose(): void {
     if (closing !== null) {
       void actions.closeTab(closing.id)
@@ -252,6 +265,7 @@ export function WorkspacePage(): React.JSX.Element {
                 navigateToWorkspace(id)
               }}
               onClose={closeTab}
+              onCloseOthers={setKeeping}
               onAddTerminal={(folder) => {
                 void actions.addTerminal(folder)
               }}
@@ -409,6 +423,16 @@ export function WorkspacePage(): React.JSX.Element {
           onConfirm={confirmClose}
           onCancel={() => {
             setClosing(null)
+          }}
+        />
+      )}
+      {keeping === null ? null : (
+        <ConfirmDialog
+          message={t('workspace.closeOtherTabsAsk', { kept: tabLabel(keeping) })}
+          confirmLabel={t('ui.closeOtherTabs')}
+          onConfirm={confirmCloseOthers}
+          onCancel={() => {
+            setKeeping(null)
           }}
         />
       )}

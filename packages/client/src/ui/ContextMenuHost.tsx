@@ -19,6 +19,22 @@ interface OpenMenu {
 const LABELS: Readonly<Record<MenuItemId, () => string>> = {
   revealFile: () => t('workspace.showInExplorer'),
   openFileInVsCode: () => t('workspace.openInVsCode'),
+  copyFilePath: () => t('ui.copyFullPath'),
+  copyRelativePath: () => t('ui.copyRelativePath'),
+  closeTab: () => t('ui.closeTab'),
+  closeOtherTabs: () => t('ui.closeOtherTabs'),
+  revealTab: () => t('workspace.showInExplorer'),
+  openTabInVsCode: () => t('workspace.openInVsCode'),
+  openTicketOnJira: () => t('board.openInJira'),
+  copyTicketKey: () => t('ui.copyTicketKey'),
+  copyTicketLink: () => t('ui.copyTicketLink'),
+  openTicketInWorkspace: () => t('ui.openTicketInWorkspace'),
+  markNoticeRead: () => t('ui.markNoticeRead'),
+  copyCode: () => t('ui.copyCode'),
+  copyMessage: () => t('ui.copyMessage'),
+  copyMarkdown: () => t('ui.copyMarkdown'),
+  quoteMessage: () => t('ui.quoteMessage'),
+  rewindHere: () => t('workspace.rewindFilesToHere'),
   openLink: () => t('ui.openLink'),
   copyLink: () => t('ui.copyLink'),
   copyImage: () => t('ui.copyImage'),
@@ -85,7 +101,7 @@ export function ContextMenuHost(): React.JSX.Element | null {
       softRefresh(queryClient)
       return
     }
-    runMenuItem(id, target).catch((error: unknown) => {
+    runMenuItem(id, target, queryClient).catch((error: unknown) => {
       const reason = error instanceof Error ? error.message : String(error)
       setFailure(t('ui.couldNotDoThat', { reason }))
     })

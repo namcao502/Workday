@@ -49,7 +49,7 @@ function NoticeItem({
 }): React.JSX.Element {
   const gone = goneKeys(notice, available)
   return (
-    <li>
+    <li data-notice-id={notice.id} data-notice-read={String(notice.read)}>
       <button
         type="button"
         className={`list-row flex w-full gap-2 p-2 ${TONE_TEXT[notice.tone]}`}

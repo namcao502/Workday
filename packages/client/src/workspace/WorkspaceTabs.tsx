@@ -1,8 +1,9 @@
 import type { SessionView, WorkspaceTab } from '@workday/core'
 import { Button, CloseButton, Dropdown } from '@heroui/react'
 import { Check, ChevronDown, Plus } from '@gravity-ui/icons'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { t } from '../i18n.js'
+import { TAB_MENU_EVENT } from '../ui/contextMenuActions.js'
 import { SEGMENT_GROUP, SEGMENT_SELECTED } from '../ui/segmentedStyle.js'
 import { FolderPickerDialog } from './FolderPickerDialog.js'
 import { Tip } from '../ui/Tip.js'
@@ -142,6 +143,7 @@ interface WorkspaceTabsProps {
   readonly recentFolders: readonly string[]
   readonly onSelect: (tabId: string) => void
   readonly onClose: (tab: WorkspaceTab) => void
+  readonly onCloseOthers: (kept: WorkspaceTab) => void
   readonly onAddTerminal: (folder: string | null) => void
   readonly onForgetFolder: (folder: string) => void
   readonly onMove: (tabId: string, index: number) => void // drag a tab onto another to take its place
@@ -237,6 +239,26 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
   const waiting = new Set(
     props.sessions.filter((session) => session.wait !== null).map((session) => session.name),
   )
+  const { tabs, onClose, onCloseOthers } = props
+  // Close tab / Close other tabs from a tab's right-click menu (ui/contextMenuActions.ts).
+  useEffect(() => {
+    function onTabMenu(event: Event): void {
+      const holder = event.target instanceof Element ? event.target.closest('[data-tab-id]') : null
+      const tab = tabs.find((candidate) => candidate.id === holder?.getAttribute('data-tab-id'))
+      if (!(event instanceof CustomEvent) || tab === undefined) {
+        return
+      }
+      if (event.detail === 'close') {
+        onClose(tab)
+      } else if (event.detail === 'closeOthers') {
+        onCloseOthers(tab)
+      }
+    }
+    window.addEventListener(TAB_MENU_EVENT, onTabMenu)
+    return () => {
+      window.removeEventListener(TAB_MENU_EVENT, onTabMenu)
+    }
+  }, [tabs, onClose, onCloseOthers])
   if (narrow) {
     return (
       <div className="flex min-w-0 items-center gap-1">
@@ -263,6 +285,9 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
           return (
             <div
               key={tab.id}
+              // Read by the right-click menu (ui/contextMenu.ts).
+              data-tab-id={tab.id}
+              data-ticket-key={tab.kind === 'ticket' ? tab.id : undefined}
               ref={selected ? scrollIntoView : undefined}
               draggable
               onDragStart={(event) => {

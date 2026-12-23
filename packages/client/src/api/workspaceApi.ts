@@ -292,6 +292,16 @@ export async function revealTreeFile(
   return raw.body['ok'] === true ? 'shown' : 'missing'
 }
 
+// The full path on the PC of a file or folder of a tab's tree; path '' is the group's root.
+export async function treeFilePath(tabId: string, group: string, path: string): Promise<string> {
+  const route = '/api/workspace/file-path'
+  const raw = await send('POST', route, { tabId, group, path })
+  if (!raw.ok || !isRecord(raw.body) || typeof raw.body['path'] !== 'string') {
+    throw new ApiError(raw.status, route)
+  }
+  return raw.body['path']
+}
+
 // Explorer on the PC, the file selected (or its folder once the file is gone). Missing: the server found
 // nothing to show; failed: the server could not answer (an old one without the route, an error).
 export async function revealInExplorer(path: string): Promise<RevealOutcome> {

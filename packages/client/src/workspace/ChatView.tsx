@@ -14,6 +14,7 @@ import {
 } from '../api/workspaceApi.js'
 import { t } from '../i18n.js'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
+import { QUOTE_EVENT } from '../ui/contextMenuActions.js'
 import { ChatFileLinks } from './chatFileLinks.js'
 import { BranchStatus } from './BranchStatus.js'
 import { ChatComposer, type ChatQuoteRequest } from './ChatComposer.js'
@@ -317,6 +318,26 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
         </Popover.Content>
       </Popover>
     )
+
+  // The right-click menu's Quote in reply on one of this chat's messages.
+  useEffect(() => {
+    function onQuote(event: Event): void {
+      const list = listRef.current
+      if (
+        event instanceof CustomEvent &&
+        typeof event.detail === 'string' &&
+        event.target instanceof Node &&
+        list?.contains(event.target) === true
+      ) {
+        const text: string = event.detail
+        setQuote((last) => ({ text, id: (last?.id ?? 0) + 1 }))
+      }
+    }
+    window.addEventListener(QUOTE_EVENT, onQuote)
+    return () => {
+      window.removeEventListener(QUOTE_EVENT, onQuote)
+    }
+  }, [])
 
   // Stick to the bottom only while the reader is there.
   useLayoutEffect(() => {

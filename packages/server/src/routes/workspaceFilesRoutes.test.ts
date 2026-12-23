@@ -167,6 +167,26 @@ describe('workspace files routes', () => {
     ])
   })
 
+  it('file-path answers the full path of a tree file; outside or unknown is refused', async () => {
+    const { testApp, worktree } = await setup()
+    const post = (payload: Record<string, unknown>): Promise<LightMyRequestResponse> =>
+      testApp.app.inject({
+        method: 'POST',
+        url: '/api/workspace/file-path',
+        headers: LOOPBACK_HEADERS,
+        payload,
+      })
+    expect((await post({ tabId: 'MDP-1', group: 'wt0', path: 'gone/b.txt' })).json()).toEqual({
+      path: join(worktree, 'gone', 'b.txt'),
+    })
+    expect((await post({ tabId: 'MDP-1', group: 'wt0', path: '' })).json()).toEqual({
+      path: worktree,
+    })
+    expect((await post({ tabId: 'MDP-1', group: 'wt0', path: '../x' })).statusCode).toBe(400)
+    expect((await post({ tabId: 'MDP-1', group: 'nope', path: 'a.txt' })).statusCode).toBe(404)
+    expect((await post({ tabId: 'MDP-1' })).statusCode).toBe(400)
+  })
+
   it('reveal opens a folder path itself, with or without a trailing backslash', async () => {
     const { testApp, worktree } = await setup()
     const post = (path: string): Promise<LightMyRequestResponse> =>

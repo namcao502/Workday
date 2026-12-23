@@ -307,20 +307,35 @@ function MessageRow({ message, onRewind }: MessageRowProps): React.JSX.Element {
   if (message.role === 'tool') {
     return <ToolLine message={message} />
   }
+  // data-chat-*: what the right-click menu copies, quotes and rewinds (ui/contextMenu.ts).
   if (message.role === 'assistant') {
-    return <ChatMarkdown text={message.text ?? ''} />
+    return (
+      <div data-chat-message={message.text ?? ''} data-chat-role="assistant">
+        <ChatMarkdown text={message.text ?? ''} />
+      </div>
+    )
   }
   if (message.role === 'user') {
     const uuid = message.uuid
+    const canRewind = uuid !== null && onRewind !== undefined
     return (
-      <div className="flex max-w-[80%] flex-col items-end gap-1 self-end">
-        <div className="rounded-2xl bg-accent-soft px-3 py-1.5 text-sm whitespace-pre-wrap wrap-anywhere">
+      <div
+        className="flex max-w-[80%] flex-col items-end gap-1 self-end"
+        data-chat-message={message.isImage ? '' : (message.text ?? '')}
+        data-chat-role="user"
+        data-chat-rewind={String(canRewind)}
+      >
+        <div
+          data-chat-body
+          className="rounded-2xl bg-accent-soft px-3 py-1.5 text-sm whitespace-pre-wrap wrap-anywhere"
+        >
           {message.isImage ? <PastedImage id={message.id} /> : message.text}
         </div>
         {uuid === null || onRewind === undefined ? null : (
           <Button
             size="sm"
             variant="secondary"
+            data-rewind-button
             onPress={() => {
               onRewind(uuid)
             }}
