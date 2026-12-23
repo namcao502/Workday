@@ -144,6 +144,7 @@ it('the chat shows transcript rows and a permission card that allows', async () 
   renderWithQuery(<ChatView session="claude" tabId="claude" />)
   expect(await screen.findByText('fix it')).toBeInTheDocument()
   expect(screen.getByText('On it')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: '1 steps' }))
   expect(screen.getByText('f3.ts', { exact: false })).toBeInTheDocument()
   expect(screen.getByText('Claude wants to use Bash')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Allow' }))
@@ -299,7 +300,7 @@ it('expands an Edit to its diff and shows a TodoWrite as a checklist', async () 
       {
         ...base,
         toolName: 'Edit',
-        edit: { oldText: 'old line', newText: 'new line' },
+        edit: { oldText: 'old line', newText: 'new line', added: 1, removed: 1 },
         output: 'done',
       },
       {
@@ -481,7 +482,8 @@ it('offers no rewind while Claude is not running', async () => {
 })
 
 function userMessage(id: number, text: string): ChatMessage {
-  return { ...tool(id), role: 'user', text, toolName: null, toolDetail: null }
+  // Its own transcript line: rows of one line are one prompt.
+  return { ...tool(id), id: id * 100, role: 'user', text, toolName: null, toolDetail: null }
 }
 
 it('Up in the empty box recalls earlier prompts, Down comes back to the draft', async () => {

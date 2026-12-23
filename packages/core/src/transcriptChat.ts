@@ -6,6 +6,8 @@ import type { AgentCatalog, AgentMode, AgentUsage } from './ports/claudeAgent.js
 export interface ToolEdit {
   readonly oldText: string // empty for a Write
   readonly newText: string
+  readonly added: number | null // lines, from the tool's own result; null until it has one
+  readonly removed: number | null
 }
 
 export interface ChatTodo {
@@ -201,10 +203,33 @@ function toolEdit(name: string | null, input: unknown): ToolEdit | null {
       : {
           oldText: cut(str(input, 'old_string') ?? '', MAX_OUTPUT_LENGTH),
           newText: cut(newText, MAX_OUTPUT_LENGTH),
+          added: null,
+          removed: null,
         }
   }
   const content = name === 'Write' ? str(input, 'content') : null
-  return content === null ? null : { oldText: '', newText: cut(content, MAX_OUTPUT_LENGTH) }
+  return content === null
+    ? null
+    : { oldText: '', newText: cut(content, MAX_OUTPUT_LENGTH), added: null, removed: null }
+}
+
+// The edit with the line counts its result carries: the patch, or every line of a file it created.
+function countedEdit(edit: ToolEdit, result: unknown): ToolEdit {
+  const patch = isJson(result) ? result['structuredPatch'] : null
+  if (!Array.isArray(patch)) {
+    return edit
+  }
+  if (str(result, 'type') === 'create') {
+    const content = (str(result, 'content') ?? '').replace(/\r?\n$/, '')
+    return { ...edit, added: content === '' ? 0 : content.split('\n').length, removed: 0 }
+  }
+  const lines = patch.flatMap((hunk): readonly unknown[] => {
+    const hunkLines = isJson(hunk) ? hunk['lines'] : null
+    return Array.isArray(hunkLines) ? hunkLines : []
+  })
+  const count = (mark: string): number =>
+    lines.filter((line) => typeof line === 'string' && line.startsWith(mark)).length
+  return { ...edit, added: count('+'), removed: count('-') }
 }
 
 const TODO_STATUSES: ReadonlySet<string> = new Set(['pending', 'in_progress', 'completed'])
@@ -314,6 +339,7 @@ export function parseTranscript(
     isAssistant: boolean,
     idStart: number,
     at: string | null,
+    toolResult: unknown,
   ): void {
     content.forEach((block, blockIndex) => {
       const blockType = str(block, 'type')
@@ -361,6 +387,7 @@ export function parseTranscript(
             isError,
             status: isBackground && !isError ? 'background' : null,
             output: output === '' ? null : cut(output, MAX_OUTPUT_LENGTH),
+            edit: tool.edit === null ? null : countedEdit(tool.edit, toolResult),
           }
         }
       }
@@ -480,7 +507,7 @@ export function parseTranscript(
     if (typeof content === 'string') {
       addUserText(content, idStart, at)
     } else if (Array.isArray(content)) {
-      addBlocks(content, type === 'assistant', idStart, at)
+      addBlocks(content, type === 'assistant', idStart, at, root['toolUseResult'])
     }
   })
   return messages

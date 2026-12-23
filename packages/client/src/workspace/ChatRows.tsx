@@ -8,32 +8,16 @@ import { copyWithListMarkers } from '../ui/copyListMarkers.js'
 import { ImageViewer } from '../ui/ImageViewer.js'
 import { COPY_BLOCKS } from '../ui/markdownBlocks.js'
 import { ChatCode, ChatLink } from './chatFileLinks.js'
+import { INTERRUPT_MARKER, isAnalysisPrompt, isCompactSummary } from './chatMarkers.js'
 
 const COLLAPSE_FROM = 4
 
-type Row =
+export type Row =
   | { readonly kind: 'message'; readonly message: ChatMessage }
   | { readonly kind: 'steps'; readonly tools: readonly ChatMessage[] }
   | { readonly kind: 'analysis'; readonly messages: readonly ChatMessage[] }
   | { readonly kind: 'analyses'; readonly turns: readonly (readonly ChatMessage[])[] }
   | { readonly kind: 'summary'; readonly message: ChatMessage }
-
-// The prompt Claude Code sends itself after a compaction: the summary of the earlier conversation.
-const COMPACT_SUMMARY_START = 'This session is being continued from a previous conversation'
-
-function isCompactSummary(message: ChatMessage): boolean {
-  return (
-    message.role === 'user' && (message.text ?? '').trimStart().startsWith(COMPACT_SUMMARY_START)
-  )
-}
-
-// The line the server sends for an automatic Teams analysis (teamsAnalysis.ts, analysisLine).
-const ANALYSIS_PROMPT =
-  /^Read .*teams-tasks[\\/][^\\/]*-analysis-[^\\/]*\.md and do the analysis it asks for\.$/
-
-function isAnalysisPrompt(message: ChatMessage): boolean {
-  return message.role === 'user' && ANALYSIS_PROMPT.test((message.text ?? '').trim())
-}
 
 // "Teams analysis: 2 issue(s), 1 open" from the JSON block Claude answered with; the plain title otherwise.
 function analysisTitle(messages: readonly ChatMessage[]): string {
@@ -167,7 +151,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
   )
 })
 
-function EditBlock({ edit }: { readonly edit: ToolEdit }): React.JSX.Element {
+export function EditBlock({ edit }: { readonly edit: ToolEdit }): React.JSX.Element {
   return (
     <div className="flex flex-col gap-1 font-mono text-xs whitespace-pre-wrap">
       {edit.oldText === '' ? null : (
@@ -184,7 +168,7 @@ const TODO_MARK: Readonly<Record<ChatTodo['status'], string>> = {
   pending: '[ ]',
 }
 
-function TodoList({ todos }: { readonly todos: readonly ChatTodo[] }): React.JSX.Element {
+export function TodoList({ todos }: { readonly todos: readonly ChatTodo[] }): React.JSX.Element {
   return (
     <ul className="flex flex-col gap-0.5 rounded-lg bg-surface-secondary px-3 py-2 text-sm">
       {todos.map((todo, index) => (
@@ -232,17 +216,19 @@ function ToolLine({ message }: { readonly message: ChatMessage }): React.JSX.Ele
       {expandable ? (
         <button
           type="button"
-          className="flex flex-wrap items-center gap-1 text-left whitespace-pre-wrap"
+          className="flex items-start gap-1.5 text-left whitespace-pre-wrap"
           aria-expanded={open}
           onClick={() => {
             setOpen((value) => !value)
           }}
         >
           {head}
-          <span aria-hidden="true">{open ? 'v' : '>'}</span>
+          <span aria-hidden="true" className="ml-auto shrink-0">
+            {open ? 'v' : '>'}
+          </span>
         </button>
       ) : (
-        <div className="flex flex-wrap items-center gap-1 whitespace-pre-wrap">{head}</div>
+        <div className="flex items-start gap-1.5 whitespace-pre-wrap">{head}</div>
       )}
       {open && message.edit !== null ? <EditBlock edit={message.edit} /> : null}
       {open && message.output !== null ? (
@@ -260,14 +246,14 @@ interface MessageRowProps {
 }
 
 // The session the rows belong to, so a pasted image can be loaded back from its transcript.
-const ChatSessionContext = createContext<string | null>(null)
+export const ChatSessionContext = createContext<string | null>(null)
 
 function chatImageUrl(session: string, id: number): string {
   return `/api/workspace/sessions/${encodeURIComponent(session)}/chat/images/${String(id)}`
 }
 
 // A pasted image as a small picture of what was sent; a click opens it in the viewer.
-function PastedImage({ id }: { readonly id: number }): React.JSX.Element {
+export function PastedImage({ id }: { readonly id: number }): React.JSX.Element {
   const session = useContext(ChatSessionContext)
   const [open, setOpen] = useState(false)
   if (session === null) {
@@ -349,7 +335,6 @@ function MessageRow({ message, onRewind }: MessageRowProps): React.JSX.Element {
   return <NoticeRow text={message.text ?? ''} isError={message.isError} />
 }
 
-const INTERRUPT_MARKER = '[Request interrupted'
 // The API's wording for an expired or revoked Claude sign-in.
 const AUTH_ERROR = /failed to authenticate|oauth|\b401\b|\/login/i
 
@@ -406,7 +391,7 @@ function StepsRow({ tools }: { readonly tools: readonly ChatMessage[] }): React.
   )
 }
 
-function RowList({
+export function RowList({
   rows,
   onRewind,
 }: {
@@ -477,21 +462,5 @@ function RowList({
         }
       })}
     </>
-  )
-}
-
-export function ChatRows({
-  session,
-  messages,
-  onRewind,
-}: {
-  readonly session: string
-  readonly messages: readonly ChatMessage[]
-  readonly onRewind?: (uuid: string) => void
-}): React.JSX.Element {
-  return (
-    <ChatSessionContext.Provider value={session}>
-      <RowList rows={groupRows(messages)} onRewind={onRewind} />
-    </ChatSessionContext.Provider>
   )
 }

@@ -20,8 +20,10 @@ import { BranchStatus, ChangedLines } from './BranchStatus.js'
 import { ChatComposer, type ChatQuoteRequest } from './ChatComposer.js'
 import { SelectionQuote } from './SelectionQuote.js'
 import { SessionUsage } from './SessionUsage.js'
+import { WorkStatus } from './WorkStatus.js'
 import { ChatRequestCard } from './ChatRequestCard.js'
-import { ChatRows } from './ChatRows.js'
+import { ChatTasks } from './ChatTasks.js'
+import { chatItems, taskOutcome } from './taskModel.js'
 import {
   addEcho,
   consumeEchoes,
@@ -167,6 +169,11 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
   const echoed = pendingEchoes(queued, messages ?? [])
   const prompts = useMemo(() => userPrompts(messages ?? []), [messages])
   const working = chat.data?.working === true
+  // A sent prompt the transcript lacks, after a finished answer: Claude works on that one, not on the last shown.
+  const startingNext = useMemo(() => {
+    const last = chatItems(messages ?? []).at(-1)
+    return echoed.length !== 0 && (last?.kind !== 'task' || taskOutcome(last.replies) !== 'open')
+  }, [messages, echoed.length])
   useRefreshFilesAfterTurn(tabId, working)
   const [quote, setQuote] = useState<ChatQuoteRequest | null>(null)
   const [infoOpen, setInfoOpen] = useState(false)
@@ -303,6 +310,36 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
     }
   }, [messages, working, requests, shown, echoed.length, answerError])
 
+  function noteScroll(list: HTMLElement): void {
+    // A hidden list reports 0 for everything: that says nothing about where the reader was.
+    if (list.clientHeight === 0) {
+      return
+    }
+    atBottom.current = list.scrollHeight - list.scrollTop - list.clientHeight < BOTTOM_SLACK_PX
+    setAwayFromBottom(!atBottom.current)
+  }
+
+  // Keeps a reader at the bottom there when the list shrinks (the status line, a taller input) or its rows grow
+  // after they were laid out (the web font).
+  useEffect(() => {
+    const list = listRef.current
+    if (list === null || typeof ResizeObserver === 'undefined') {
+      return undefined
+    }
+    const observer = new ResizeObserver(() => {
+      if (atBottom.current) {
+        list.scrollTop = list.scrollHeight
+      }
+    })
+    observer.observe(list)
+    if (list.firstElementChild !== null) {
+      observer.observe(list.firstElementChild)
+    }
+    return () => {
+      observer.disconnect()
+    }
+  }, [])
+
   // The transcript took over the echoes its new user rows stand for; only the shown, loaded chat decides.
   useEffect(() => {
     if (shown && messages !== undefined && queued !== null) {
@@ -373,70 +410,73 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
           <div
             ref={listRef}
             data-testid="chat-list"
-            className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden p-2"
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden p-2"
             onScroll={(event) => {
+              noteScroll(event.currentTarget)
+            }}
+            // Opening a block's steps leaves the bottom without a scroll; noted, or the next row would pull them away.
+            onClick={(event) => {
               const list = event.currentTarget
-              // A hidden list reports 0 for everything: that says nothing about where the reader was.
-              if (list.clientHeight === 0) {
-                return
-              }
-              atBottom.current =
-                list.scrollHeight - list.scrollTop - list.clientHeight < BOTTOM_SLACK_PX
-              setAwayFromBottom(!atBottom.current)
+              requestAnimationFrame(() => {
+                noteScroll(list)
+              })
             }}
           >
-            {chat.data?.hasMore === true ? (
-              <p className="text-center text-xs text-muted">
-                {t('workspace.earlierMessagesAreNotShown')}
-              </p>
-            ) : null}
-            {chat.data === undefined ? (
-              <SkeletonChat label={t('workspace.loadingTheConversation')} />
-            ) : null}
-            {empty ? (
-              <p className="m-auto max-w-sm text-center text-sm text-muted" role="status">
-                {running
-                  ? t('workspace.claudeIsStarting')
-                  : t('workspace.noConversationYetSendAMessage')}
-              </p>
-            ) : null}
-            <ChatRows
-              session={session}
-              messages={messages ?? []}
-              {...(running && !working ? { onRewind: startRewind } : {})}
-            />
-            {echoed.map((text, index) => (
-              <div
-                key={`echo-${String(index)}-${text}`}
-                className="max-w-[80%] self-end rounded-2xl bg-accent-soft px-3 py-1.5 text-sm whitespace-pre-wrap wrap-anywhere"
-              >
-                {text}
-              </div>
-            ))}
-            {resumable ? (
-              <p
-                className="rounded-2xl bg-surface-secondary px-3 py-2 text-center text-xs text-muted"
-                role="status"
-              >
-                {t('workspace.thisIsTheHistoryOfAn')}
-              </p>
-            ) : null}
-            {(requests ?? []).map((request) => (
-              <div key={request.id} className="flex flex-col gap-1">
-                <ChatRequestCard
-                  request={request}
-                  busy={answering}
-                  onAnswer={(response) => {
-                    answer(request.id, response)
-                  }}
-                />
-                {answerError?.id === request.id ? (
-                  <p role="alert" className="px-1 text-sm text-danger">
-                    {answerError.text}
-                  </p>
-                ) : null}
-              </div>
-            ))}
+            <div className="flex min-h-full shrink-0 flex-col gap-2">
+              {chat.data?.hasMore === true ? (
+                <p className="text-center text-xs text-muted">
+                  {t('workspace.earlierMessagesAreNotShown')}
+                </p>
+              ) : null}
+              {chat.data === undefined ? (
+                <SkeletonChat label={t('workspace.loadingTheConversation')} />
+              ) : null}
+              {empty ? (
+                <p className="m-auto max-w-sm text-center text-sm text-muted" role="status">
+                  {running
+                    ? t('workspace.claudeIsStarting')
+                    : t('workspace.noConversationYetSendAMessage')}
+                </p>
+              ) : null}
+              <ChatTasks
+                session={session}
+                messages={messages ?? []}
+                live={(working || (requests ?? []).length !== 0) && !startingNext}
+                {...(running && !working ? { onRewind: startRewind } : {})}
+              />
+              {echoed.map((text, index) => (
+                <div
+                  key={`echo-${String(index)}-${text}`}
+                  className="shrink-0 rounded-lg border border-info bg-accent-soft px-3 py-2 text-sm font-semibold whitespace-pre-wrap wrap-anywhere"
+                >
+                  {text}
+                </div>
+              ))}
+              {resumable ? (
+                <p
+                  className="rounded-2xl bg-surface-secondary px-3 py-2 text-center text-xs text-muted"
+                  role="status"
+                >
+                  {t('workspace.thisIsTheHistoryOfAn')}
+                </p>
+              ) : null}
+              {(requests ?? []).map((request) => (
+                <div key={request.id} className="flex flex-col gap-1">
+                  <ChatRequestCard
+                    request={request}
+                    busy={answering}
+                    onAnswer={(response) => {
+                      answer(request.id, response)
+                    }}
+                  />
+                  {answerError?.id === request.id ? (
+                    <p role="alert" className="px-1 text-sm text-danger">
+                      {answerError.text}
+                    </p>
+                  ) : null}
+                </div>
+              ))}
+            </div>
           </div>
           {awayFromBottom ? (
             <Button
@@ -467,6 +507,10 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
             }}
           />
         )}
+        {/* A card waiting for an answer, the hooks and an update say on their own what the turn waits for. */}
+        {working && stopHooks === 0 && updatingTo === null && (requests ?? []).length === 0 ? (
+          <WorkStatus messages={messages ?? []} waiting={startingNext} />
+        ) : null}
         {/* The reply is done but the turn waits for the Stop hooks (typecheck, backups); say so, or the spinner looks stuck. */}
         {working && stopHooks !== 0 ? (
           <div

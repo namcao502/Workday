@@ -230,10 +230,26 @@ describe('tool details', () => {
       toolResult('e', { content: 'edited' }),
       toolUse('w', 'Write', { file_path: 'b.ts', content: 'hello' }),
     ])
-    expect(rows[0]?.edit).toEqual({ oldText: 'x', newText: 'y' })
+    expect(rows[0]?.edit).toMatchObject({ oldText: 'x', newText: 'y' })
     expect(rows[0]?.output).toBe('edited')
-    expect(rows[1]?.edit).toEqual({ oldText: '', newText: 'hello' })
+    expect(rows[1]?.edit).toMatchObject({ oldText: '', newText: 'hello', added: null })
     expect(rows[1]?.output).toBeNull()
+  })
+
+  it('counts the lines an edit changed from its result, and every line of a new file', () => {
+    const result = (id: string, toolUseResult: object): object => ({
+      type: 'user',
+      toolUseResult,
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: 'ok' }] },
+    })
+    const rows = parse([
+      toolUse('e', 'Edit', { file_path: 'a.ts', old_string: 'x', new_string: 'y' }),
+      result('e', { structuredPatch: [{ lines: [' a', '-x', '+y', '+z'] }, { lines: ['+q'] }] }),
+      toolUse('w', 'Write', { file_path: 'b.ts', content: 'one\ntwo\n' }),
+      result('w', { type: 'create', content: 'one\ntwo\n', structuredPatch: [] }),
+    ])
+    expect(rows[0]?.edit).toMatchObject({ added: 3, removed: 1 })
+    expect(rows[1]?.edit).toMatchObject({ added: 2, removed: 0 })
   })
 
   it('reads the list of a TodoWrite and drops items with an unknown status', () => {
