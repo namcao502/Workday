@@ -4,7 +4,7 @@ import type { NoticeInput } from '../notices/noticeService.js'
 import { boardWith, deferred, makeTicket } from '../testing/fakes.js'
 import { PollReactions } from './pollReactions.js'
 
-const NOTHING: PollChanges = { newTickets: [], reopened: [], finished: [] }
+const NOTHING: PollChanges = { newTickets: [], reopened: [], returned: [], finished: [] }
 const OK = { ok: true } as const
 
 function byKey(...tickets: Ticket[]): Record<string, Ticket> {
@@ -135,6 +135,7 @@ describe('PollReactions', () => {
     const { reactions, notices, started } = harness()
     await reactions.react({
       newTickets: [],
+      returned: [makeTicket('MDP-5', { status: 'QA Failed' })],
       finished: [makeTicket('MDP-3')],
       reopened: [makeTicket('MDP-4')],
     })
@@ -142,6 +143,7 @@ describe('PollReactions', () => {
     expect(notices.map((notice) => notice.event)).toEqual([
       { type: 'ticketsDone', keys: ['MDP-3'] },
       { type: 'ticketsReopened', keys: ['MDP-4'] },
+      { type: 'ticketReturned', key: 'MDP-5', status: 'QA Failed' },
     ])
     expect(started).toEqual([])
   })

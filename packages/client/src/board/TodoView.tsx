@@ -5,6 +5,7 @@ import { useAccess } from '../api/useMe.js'
 import { useSettings } from '../api/useSettings.js'
 import { errorText } from '../errors.js'
 import { actionErrorText, useRepoLabels, useWorkActions } from '../api/useWork.js'
+import type { FixBugResult } from '../api/workApi.js'
 import { t, type Language } from '../i18n.js'
 import { navigateToWorkspace } from '../shell/pages.js'
 import { KeyPill } from './KeyPill.js'
@@ -35,6 +36,7 @@ const ICONS: Readonly<Record<TodoItem['kind'], string>> = {
   dbReview: 'D',
   qcBugReply: 'Q',
   qcBug: 'Q',
+  returned: 'Q',
   overdue: '!',
 }
 
@@ -116,10 +118,10 @@ export function TodoView({
     }
   }
 
-  async function fixBug(key: string): Promise<void> {
+  async function handToClaude(call: () => Promise<FixBugResult>): Promise<void> {
     setMessage(null)
     try {
-      const result = await actions.fixBug(key)
+      const result = await call()
       if (!result.ok) {
         setMessage(errorText(result.error))
       }
@@ -292,7 +294,19 @@ export function TodoView({
                 id: 'fix',
                 label: t('board.fix'),
                 onClick: () => {
-                  void fixBug(item.ticketKey)
+                  void handToClaude(() => actions.fixBug(item.ticketKey))
+                },
+              },
+            ]
+          : []
+      case 'returned':
+        return canAct
+          ? [
+              {
+                id: 'fix',
+                label: t('board.giveToClaude'),
+                onClick: () => {
+                  void handToClaude(() => actions.fixReturned(item.ticketKey))
                 },
               },
             ]

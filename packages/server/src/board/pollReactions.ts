@@ -48,6 +48,11 @@ export class PollReactions {
         ),
       )
     }
+    for (const { key, status } of changes.returned) {
+      await this.deps.notices.add(
+        boardNotice({ type: 'ticketReturned', key, status: status ?? '' }, key),
+      )
+    }
     if (changes.newTickets.length !== 0) {
       const keys = changes.newTickets.map((ticket) => ticket.key)
       if (this.deps.autoStart()) {

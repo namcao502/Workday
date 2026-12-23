@@ -16,7 +16,7 @@ import {
 import { reviewWaits, type ReviewWait } from './reviewWait.js'
 import type { Holiday } from './timesheet/holidays.js'
 import { isWithDeveloper, readyToTestSteps } from './readyToTest.js'
-import type { StatusFlow } from './statusFlow.js'
+import { isReturned, type StatusFlow } from './statusFlow.js'
 import type { TeamsAttentionItem } from './teams/teamsAttention.js'
 import { dueUrgency, isStatusDone, type DueUrgency, type Ticket } from './ticket/ticket.js'
 import { pendingFields, type TicketField, type TicketUpdate } from './ticket/ticketChanges.js'
@@ -39,6 +39,7 @@ export type TodoItem =
       readonly fix: BugFix
     }
   | { readonly kind: 'qcBug'; readonly ticketKey: string; readonly parentKey: string }
+  | { readonly kind: 'returned'; readonly ticketKey: string; readonly status: string }
   | {
       readonly kind: 'jiraUpdated'
       readonly ticketKey: string
@@ -106,6 +107,7 @@ const KIND_ORDER: readonly TodoKind[] = [
   'dbReview',
   'qcBugReply',
   'qcBug',
+  'returned',
   'jiraUpdated',
   'readyToTest',
   'prReview',
@@ -120,6 +122,7 @@ const NEEDED_NOW: ReadonlySet<TodoKind> = new Set([
   'claudeWaiting',
   'qcBugReply',
   'qcBug',
+  'returned',
   'prBlocked',
   'overdue',
 ])
@@ -256,6 +259,15 @@ export function buildTodos(input: TodoInput): readonly TodoItem[] {
   todos.push(...readyToTestTodos(input, 'done', done))
   for (const ticket of started.filter(isStatusDone)) {
     todos.push({ kind: 'jiraDone', ticketKey: ticket.key })
+  }
+  // Sent back by QC, until Jira shows it is being worked on again. With an open QC bug, the bug's row says it.
+  const withOpenBug = new Set(
+    input.qcBugs.filter(({ bug }) => !isStatusDone(bug)).map(({ parentKey }) => parentKey),
+  )
+  for (const { key, status } of started) {
+    if (status !== null && isReturned(status, input.flow) && !withOpenBug.has(key)) {
+      todos.push({ kind: 'returned', ticketKey: key, status })
+    }
   }
   // Overdue asks the user to act, so not for a ticket on Hold or waiting in review.
   const overdue = (section: 'new' | 'inProgress', tickets: readonly Ticket[]): void => {

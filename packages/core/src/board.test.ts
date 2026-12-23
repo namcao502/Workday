@@ -388,7 +388,7 @@ describe('pollChanges', () => {
     const known = makeTicket('MDP-1')
     const before = boardWith({ inProgress: byKey(known), seenKeys: ['MDP-1'] })
     const after = applyAssignedPoll(before, byKey(known, makeTicket('MDP-2')), mdpFlow)
-    const changes = pollChanges(before, after)
+    const changes = pollChanges(before, after, mdpFlow)
     expect(changes.newTickets.map((ticket) => ticket.key)).toEqual(['MDP-2'])
     expect(changes.reopened).toEqual([])
     expect(changes.finished).toEqual([])
@@ -397,7 +397,12 @@ describe('pollChanges', () => {
   it('names nothing on the first run, which only takes a baseline', () => {
     const before = boardWith({ seenKeys: null })
     const after = applyAssignedPoll(before, byKey(makeTicket('MDP-1')), mdpFlow)
-    expect(pollChanges(before, after)).toEqual({ newTickets: [], reopened: [], finished: [] })
+    expect(pollChanges(before, after, mdpFlow)).toEqual({
+      newTickets: [],
+      reopened: [],
+      returned: [],
+      finished: [],
+    })
   })
 
   it('names a Done ticket Jira sent back as reopened', () => {
@@ -408,7 +413,25 @@ describe('pollChanges', () => {
       byKey(makeTicket('MDP-1', { status: 'QA Failed' })),
       mdpFlow,
     )
-    expect(pollChanges(before, after).reopened.map((ticket) => ticket.key)).toEqual(['MDP-1'])
+    expect(pollChanges(before, after, mdpFlow).reopened.map((ticket) => ticket.key)).toEqual([
+      'MDP-1',
+    ])
+  })
+
+  it('names an in-progress ticket QC sent back, once', () => {
+    const before = boardWith({
+      inProgress: byKey(makeTicket('MDP-1', { status: 'Ready to Test' })),
+      seenKeys: ['MDP-1'],
+    })
+    const failed = byKey(makeTicket('MDP-1', { status: 'QA Failed' }))
+    const after = applyAssignedPoll(before, failed, mdpFlow)
+    expect(pollChanges(before, after, mdpFlow).returned.map((ticket) => ticket.key)).toEqual([
+      'MDP-1',
+    ])
+    expect(pollChanges(after, after, mdpFlow).returned).toEqual([])
+    const redone = byKey(makeTicket('MDP-1', { status: 'In Progress' }))
+    const working = applyAssignedPoll(after, redone, mdpFlow)
+    expect(pollChanges(after, working, mdpFlow).returned).toEqual([])
   })
 
   it('names an in-progress ticket Jira finished, but not a new one that was finished', () => {
@@ -420,6 +443,8 @@ describe('pollChanges', () => {
       makeTicket('MDP-2', { statusCategory: 'done', status: 'Done' }),
     )
     const after = applyLiveTickets(before, live)
-    expect(pollChanges(before, after).finished.map((ticket) => ticket.key)).toEqual(['MDP-1'])
+    expect(pollChanges(before, after, mdpFlow).finished.map((ticket) => ticket.key)).toEqual([
+      'MDP-1',
+    ])
   })
 })

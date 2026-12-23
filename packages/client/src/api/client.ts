@@ -213,6 +213,7 @@ const PLAIN_CODES: ReadonlySet<string> = new Set<PlainCode>([
   'claudeWaiting',
   'insightsFailed',
   'notABug',
+  'notReturned',
   'busy',
   'backupWrongPassword',
   'backupInvalid',

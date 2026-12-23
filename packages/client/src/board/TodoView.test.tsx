@@ -364,3 +364,27 @@ it('the To do section stays in sight on every view, its items shown from the fir
   expect(await screen.findByText('Nothing to do')).toBeInTheDocument()
   expect(within(screen.getByTestId('board-todo')).queryByRole('button')).toBeNull()
 })
+
+it('a ticket QC sent back is handed to its Claude, and a waiting review can be marked as reminded', async () => {
+  const group: TodoGroup = {
+    ticketKey: 'MDP-1',
+    neededNow: true,
+    items: [
+      { kind: 'returned', ticketKey: 'MDP-1', status: 'QA Failed' },
+      { kind: 'prWaiting', ticketKey: 'MDP-1', days: 4, due: 'dueSoon', prs: [] },
+    ],
+  }
+  const fetchMock = stubBackend([group], () => jsonResponse({ ok: true }))
+  renderWithQuery(<BoardPage />)
+  expect(await screen.findByText('QC sent it back: QA Failed')).toBeInTheDocument()
+  expect(screen.getByText('Waiting for a review for 4 workday(s) - due soon')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Have Claude fix it' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Reminded' }))
+  await waitFor(() => {
+    const posted = fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')
+    expect(posted.map(([url]) => url)).toEqual([
+      '/api/work/returned/MDP-1/fix',
+      '/api/work/nudges/MDP-1',
+    ])
+  })
+})

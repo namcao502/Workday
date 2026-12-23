@@ -204,6 +204,12 @@ export function todoText(item: TodoItem, context: TodoTextContext): TodoTextPart
         detail: summary,
         tone: 'danger',
       }
+    case 'returned':
+      return {
+        title: t('board.returnedByQc', { status: item.status }),
+        detail: summary,
+        tone: 'danger',
+      }
     case 'qcBugReply':
       return {
         title: t('board.isFixedAnswerQcOn', {

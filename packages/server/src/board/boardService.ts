@@ -270,7 +270,10 @@ export class BoardService {
         }
         const before = this.state
         await this.commit(applyAssignedPoll(this.state, assigned, jira.statusFlow))
-        return { keys: offPollKeys(this.state, assigned), changes: pollChanges(before, this.state) }
+        return {
+          keys: offPollKeys(this.state, assigned),
+          changes: pollChanges(before, this.state, jira.statusFlow),
+        }
       })
       if (offPoll === null) {
         return
@@ -283,7 +286,7 @@ export class BoardService {
         }
         const before = this.state
         await this.commit(applyLiveTickets(this.state, live))
-        this.reportChanges(pollChanges(before, this.state))
+        this.reportChanges(pollChanges(before, this.state, jira.statusFlow))
         this.recordPoll(true, startedAt)
         return true
       })
@@ -301,6 +304,7 @@ export class BoardService {
       this.onPollChanges === undefined ||
       (changes.newTickets.length === 0 &&
         changes.reopened.length === 0 &&
+        changes.returned.length === 0 &&
         changes.finished.length === 0)
     ) {
       return

@@ -16,6 +16,11 @@ function hasStatus(statuses: readonly string[], status: string | null): boolean 
   return statuses.some((candidate) => candidate.toLowerCase() === lowerStatus)
 }
 
+// QC sent the ticket back ("QA Failed", "Reopened"): a rework status work does not start from.
+export function isReturned(status: string | null, flow: StatusFlow): boolean {
+  return hasStatus(flow.reworkStatuses, status) && !hasStatus(flow.preWorkStatuses, status)
+}
+
 // A done ticket was sent back when its status moved from past pre-work into a rework status.
 export function isSentBack(
   storedStatus: string | null,

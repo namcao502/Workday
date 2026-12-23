@@ -10,6 +10,7 @@ import type { TeamsWatcher } from '../teams/teamsWatcher.js'
 import { buildWorkView } from '../work/workView.js'
 import { qcBugsOf } from '../workspace/bugFixes.js'
 import { BugFixer } from '../workspace/fixBug.js'
+import { ReturnedFixer } from '../workspace/fixReturned.js'
 import type { WorkspaceService } from '../workspace/workspaceService.js'
 
 export interface WorkRouteDeps {
@@ -39,6 +40,14 @@ export function registerWorkRoutes(
     workspace,
     timesheet,
     devRepoPath: () => settings.view().config.workspace.devRepoPath,
+    logError,
+  })
+
+  const returnedFixer = new ReturnedFixer({
+    board,
+    workspace,
+    timesheet,
+    flow: () => settings.view().config.jira?.statusFlow ?? null,
     logError,
   })
 
@@ -151,6 +160,12 @@ export function registerWorkRoutes(
       return reply.code(409).send(outcome)
     }
     return outcome
+  })
+
+  // Hands a ticket QC sent back to its own Claude session; a refusal changes nothing.
+  app.post<{ Params: { key: string } }>('/api/work/returned/:key/fix', async (request, reply) => {
+    const { key } = request.params
+    return isTicketKey(key) ? returnedFixer.fix(key) : fail(reply, 400, 'invalidKey')
   })
 
   app.post<{ Params: { key: string } }>(

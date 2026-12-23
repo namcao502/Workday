@@ -78,8 +78,15 @@ export async function hideSuggestion(key: string): Promise<void> {
 export type FixBugResult = { readonly ok: true } | { readonly ok: false; readonly error: AppError }
 
 // A refusal is a result, not a throw: parentWorktreeMissing carries the parent's key for the message.
-export async function fixBug(key: string): Promise<FixBugResult> {
-  const path = `/api/work/bugs/${encodeURIComponent(key)}/fix`
+export function fixBug(key: string): Promise<FixBugResult> {
+  return handToClaude(`/api/work/bugs/${encodeURIComponent(key)}/fix`)
+}
+
+export function fixReturned(key: string): Promise<FixBugResult> {
+  return handToClaude(`/api/work/returned/${encodeURIComponent(key)}/fix`)
+}
+
+async function handToClaude(path: string): Promise<FixBugResult> {
   const raw = await send('POST', path)
   if (raw.ok && isRecord(raw.body) && raw.body['ok'] === true) {
     return { ok: true }

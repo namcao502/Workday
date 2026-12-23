@@ -171,6 +171,7 @@ describe('noticeText', () => {
     { type: 'qcBugLogged', key: 'MDP-9', parentKey: 'MDP-1', summary: 'It breaks' },
     { type: 'ticketsDone', keys: ['MDP-2'] },
     { type: 'ticketsReopened', keys: ['MDP-2'] },
+    { type: 'ticketReturned', key: 'MDP-2', status: 'QA Failed' },
     { type: 'autoStartFailed', key: 'MDP-2', code: 'worktreeFailed' },
   ]
 

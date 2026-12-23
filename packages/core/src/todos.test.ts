@@ -386,3 +386,37 @@ describe('qc bug todos', () => {
     expect(groupTodos(todos).map((group) => group.neededNow)).toEqual([true, true])
   })
 })
+
+it('a ticket QC sent back is needed now, unless an open QC bug already says it', () => {
+  const board = {
+    ...emptyBoard,
+    inProgress: {
+      'MDP-1': makeTicket('MDP-1', { status: 'QA Failed' }),
+      'MDP-2': makeTicket('MDP-2', { status: 'In Progress' }),
+    },
+  }
+  const failedFlow = {
+    ...flow,
+    preWorkStatuses: ['In Progress'],
+    reworkStatuses: ['In Progress', 'QA Failed'],
+  }
+  const returned = (overrides: Partial<TodoInput>): readonly TodoItem[] =>
+    buildTodos(input({ board, flow: failedFlow, ...overrides })).filter(
+      (item) => item.kind === 'returned',
+    )
+  expect(returned({})).toEqual([{ kind: 'returned', ticketKey: 'MDP-1', status: 'QA Failed' }])
+  expect(groupTodos(returned({}))[0]?.neededNow).toBe(true)
+  expect(returned({ qcBugs: [{ bug: makeTicket('MDP-9'), parentKey: 'MDP-1' }] })).toEqual([])
+})
+
+it('a review wait is needed now only close to its due date', () => {
+  const waiting = (due: 'none' | 'dueSoon'): TodoItem => ({
+    kind: 'prWaiting',
+    ticketKey: 'MDP-1',
+    days: 3,
+    due,
+    prs: [],
+  })
+  expect(groupTodos([waiting('none')])[0]?.neededNow).toBe(false)
+  expect(groupTodos([waiting('dueSoon')])[0]?.neededNow).toBe(true)
+})

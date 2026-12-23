@@ -18,7 +18,7 @@ export interface FixBugDeps {
 
 export type FixBugOutcome = { readonly ok: true } | { readonly ok: false; readonly error: AppError }
 
-const PROMPT_ERRORS = {
+export const PROMPT_ERRORS = {
   notFound: 'sessionNotFound',
   notRunning: 'claudeNotRunning',
   waiting: 'claudeWaiting',

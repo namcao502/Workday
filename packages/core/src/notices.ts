@@ -81,6 +81,7 @@ export type NoticeEvent =
       readonly type: 'ticketsDone' | 'ticketsReopened' | 'worktreesCleaned'
       readonly keys: readonly string[]
     }
+  | { readonly type: 'ticketReturned'; readonly key: string; readonly status: string } // QC sent it back
   | { readonly type: 'autoStartFailed'; readonly key: string; readonly code: string }
   | { readonly type: 'dbReviewApproved'; readonly key: string; readonly approver: string }
   | {
@@ -365,6 +366,8 @@ function jiraPollText(event: NoticeEvent, say: Say): string | null {
       return say('notices.ticketsDone', { keys: event.keys.join(', ') })
     case 'ticketsReopened':
       return say('notices.ticketsReopened', { keys: event.keys.join(', ') })
+    case 'ticketReturned':
+      return say('notices.ticketReturned', { key: event.key, status: event.status })
     case 'worktreesCleaned':
       return say('notices.worktreesCleaned', { keys: event.keys.join(', ') })
     case 'autoStartFailed':

@@ -205,6 +205,7 @@ export type AppError =
         | 'claudeWaiting' // a permission or question is open: the Enter would answer it
         | 'insightsFailed'
         | 'notABug'
+        | 'notReturned'
         | 'busy'
         | 'backupWrongPassword'
         | 'backupInvalid'

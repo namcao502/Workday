@@ -97,6 +97,8 @@ export function errorText(error: AppError): string {
       return t('app.teamsRequestFailed')
     case 'claudeNotRunning':
       return t('app.claudeIsNotRunningInThat')
+    case 'notReturned':
+      return t('app.ticketIsNotSentBack')
     case 'notABug':
       return t('app.thatTicketIsNotAQc')
     case 'busy':

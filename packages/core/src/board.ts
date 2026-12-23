@@ -1,4 +1,4 @@
-import { isSentBack, type StatusFlow } from './statusFlow.js'
+import { isReturned, isSentBack, type StatusFlow } from './statusFlow.js'
 import { isStatusDone, ticketEquals, type Ticket } from './ticket/ticket.js'
 
 export type BoardSection = 'new' | 'inProgress' | 'done'
@@ -98,16 +98,21 @@ function sentBackTickets(state: BoardState, assigned: TicketMap, flow: StatusFlo
 export interface PollChanges {
   readonly newTickets: readonly Ticket[] // newly assigned, filed under New
   readonly reopened: readonly Ticket[] // Jira sent them back: Done -> In progress
+  readonly returned: readonly Ticket[] // QC sent them back while they were still In progress
   readonly finished: readonly Ticket[] // Jira finished them: In progress -> Done
 }
 
 // What one step of a poll changed, read off the board before and after it.
-export function pollChanges(before: BoardState, after: BoardState): PollChanges {
+export function pollChanges(before: BoardState, after: BoardState, flow: StatusFlow): PollChanges {
   return {
     newTickets: Object.values(after.new).filter((ticket) => !isOnBoard(before, ticket.key)),
     reopened: Object.values(after.inProgress).filter((ticket) =>
       Object.hasOwn(before.done, ticket.key),
     ),
+    returned: Object.values(after.inProgress).filter((ticket) => {
+      const old = before.inProgress[ticket.key]
+      return old !== undefined && isReturned(ticket.status, flow) && !isReturned(old.status, flow)
+    }),
     finished: Object.values(after.done).filter((ticket) =>
       Object.hasOwn(before.inProgress, ticket.key),
     ),

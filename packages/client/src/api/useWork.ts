@@ -8,6 +8,7 @@ import {
   getWork,
   hideReview,
   fixBug,
+  fixReturned,
   hideSuggestion,
   markCommentsSeen,
   markNudged,
@@ -67,6 +68,7 @@ export interface WorkActions {
   readonly ticketUpdateViewed: (key: string, shown: TicketContent) => Promise<void>
   readonly ticketUpdateSeen: (key: string) => Promise<void>
   readonly fixBug: (key: string) => Promise<FixBugResult>
+  readonly fixReturned: (key: string) => Promise<FixBugResult>
 }
 
 // Marks the content Jira shows now as viewed; nothing to do when no update is pending.
@@ -97,6 +99,7 @@ export function useWorkActions(): WorkActions {
       ticketUpdateViewed: (key, shown) => refetched(markTicketUpdateViewed(key, shown)),
       ticketUpdateSeen: (key) => refetched(seenWithCurrent(key)),
       fixBug: (key) => refetched(fixBug(key)),
+      fixReturned: (key) => refetched(fixReturned(key)),
       teamsSeen: (key, conversationId) =>
         refetched(markTeamsSeen(key, conversationId).then(() => undefined)),
     }
