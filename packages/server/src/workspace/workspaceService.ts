@@ -79,6 +79,7 @@ export interface WorkspaceServiceDeps {
   readonly board: TicketLauncherDeps['board']
   readonly timesheet: TicketLauncherDeps['timesheet']
   readonly createWorktree: TicketLauncherDeps['createWorktree']
+  readonly pending: TicketLauncherDeps['pending']
 }
 
 // mainSession: the first session of a tab closes only with its tab.
@@ -129,6 +130,7 @@ export class WorkspaceService {
       board: deps.board,
       timesheet: deps.timesheet,
       createWorktree: deps.createWorktree,
+      pending: deps.pending,
       openTab: (key) => this.openTicketTab(key),
       changed: () => {
         deps.events.broadcast({ type: 'workspace.changed' })
@@ -265,6 +267,20 @@ export class WorkspaceService {
 
   start(key: string): Promise<StartOutcome> {
     return this.launcher.start(key)
+  }
+
+  // After a restart: the Starts it cut off go on. One whose ticket left New and In progress since is dropped.
+  async resumeStarts(isCurrent: (key: string) => boolean): Promise<void> {
+    for (const key of this.deps.pending.starts) {
+      if (!isCurrent(key)) {
+        this.launcher.shipDone(key)
+        continue
+      }
+      const outcome = await this.start(key)
+      if (!outcome.ok) {
+        this.logError(`Going on with the start of ${key} failed: ${outcome.error.code}`, null)
+      }
+    }
   }
 
   open(key: string, recreate: boolean): Promise<OpenOutcome> {
@@ -584,8 +600,10 @@ export class WorkspaceService {
       return
     }
     const outcome = this.send(key, prompt)
-    this.launcher.shipDone(key)
-    if (outcome !== 'sent') {
+    if (outcome === 'sent') {
+      this.launcher.shipDone(key)
+    } else {
+      // Still pending: the next Start or open of the ticket sends it.
       this.logError(`The start prompt of ${key} was not sent: ${outcome}`, null)
     }
   }

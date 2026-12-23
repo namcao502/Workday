@@ -134,6 +134,9 @@ async function main(): Promise<void> {
   await app.listen({ host: LISTEN_HOST, port })
   services.remote.attachLan(lan)
   services.settings.start()
+  services.resumeStarts().catch((error: unknown) => {
+    console.error('Going on with the unfinished starts failed', error)
+  })
   services.timesheet.catchUp().catch((error: unknown) => {
     console.error('Startup catch-up failed', error)
   })

@@ -19,6 +19,7 @@ interface Built {
   readonly events: ServerEvent[]
   readonly saved: WorkspaceState[]
   readonly waits: { session: string; wait: WaitReason }[]
+  readonly pending: { readonly starts: readonly string[]; setStarts(keys: readonly string[]): void }
   readonly quietWaits: boolean[]
   readonly asked: (string | null)[]
   readonly seen: string[]
@@ -63,6 +64,12 @@ function build(state: WorkspaceState | StateFactory = EMPTY_WORKSPACE): Built {
     result: { value: 'created' },
     parents: {},
   }
+  const pending = {
+    starts: [] as readonly string[],
+    setStarts(keys: readonly string[]): void {
+      this.starts = keys
+    },
+  }
   const service = new WorkspaceService({
     board: {
       parentKeyOf: (key) => git.parents[key] ?? null,
@@ -86,6 +93,7 @@ function build(state: WorkspaceState | StateFactory = EMPTY_WORKSPACE): Built {
       }
       return git.result.value
     },
+    pending,
     config: { ...DEFAULT_WORKSPACE, devRepoPath: devRepo, startPrompt: 'ship {key}' },
     initialState,
     save: (next) => {
@@ -108,6 +116,7 @@ function build(state: WorkspaceState | StateFactory = EMPTY_WORKSPACE): Built {
   })
   return {
     service,
+    pending,
     agent,
     events,
     saved,
@@ -495,12 +504,13 @@ describe('WorkspaceService start and open', () => {
     expect(agent.handles.map((handle) => handle.options.continueLatest)).toEqual([true, false])
   })
 
-  it('a failed worktree still starts the ticket on the board and queue but opens no tab', async () => {
-    const { service, git, agent } = build()
+  it('a failed worktree leaves the ticket in Available: nothing queued, no tab, no start prompt due', async () => {
+    const { service, git, agent, pending } = build()
     git.result.value = 'failed'
     expect(await service.start('MDP-1')).toEqual({ ok: false, error: { code: 'worktreeFailed' } })
-    expect(git.boardStarts).toEqual(['MDP-1'])
-    expect(git.queued).toEqual([['MDP-1']])
+    expect(git.boardStarts).toEqual([])
+    expect(git.queued).toEqual([])
+    expect(pending.starts).toEqual([])
     expect(service.view().tabs).toEqual([])
     expect(service.view().starting).toEqual([])
     expect(agent.handles).toEqual([])
@@ -509,6 +519,15 @@ describe('WorkspaceService start and open', () => {
       ok: false,
       error: { code: 'parentBranchMissing' },
     })
+  })
+
+  it('a Start cut off by a restart goes on, unless its ticket is no longer current', async () => {
+    const { service, agent, pending, devRepo } = build()
+    mkdirSync(join(devRepo, '.claude', 'worktrees', 'MDP-1'), { recursive: true })
+    pending.setStarts(['MDP-1', 'MDP-2'])
+    await service.resumeStarts((key) => key === 'MDP-1')
+    expect(agent.handles.map((handle) => handle.sent)).toEqual([['ship MDP-1']])
+    expect(pending.starts).toEqual([])
   })
 
   it('mainNotMerged opens the tab with a warning', async () => {

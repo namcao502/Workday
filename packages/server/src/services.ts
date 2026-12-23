@@ -73,6 +73,7 @@ import type { SpawnEditor } from './workspace/openInEditor.js'
 import { createSdkAgent } from './workspace/sdkAgent.js'
 import { WorkspaceService } from './workspace/workspaceService.js'
 import { loadWorkspace, saveWorkspace } from './workspace/workspaceStore.js'
+import { PendingWork } from './workspace/pendingWork.js'
 import { WorktreeCleanupService } from './workspace/worktreeCleanup.js'
 import {
   createWorktree,
@@ -119,6 +120,7 @@ export interface ServicesOptions {
 }
 
 export interface Services {
+  readonly resumeStarts: () => Promise<void> // the Starts a restart cut off
   readonly board: BoardService
   readonly settings: SettingsService
   readonly timesheet: TimesheetService
@@ -277,7 +279,9 @@ export function createServices(options: ServicesOptions): Services {
       logError: reportError,
       additionalDirectories: [tmpDir],
     })
+  const pending = new PendingWork(dataDir, reportError)
   const workspace = new WorkspaceService({
+    pending,
     config: config.workspace,
     initialState: loadWorkspace(dataDir),
     save: (state) => saveWorkspace(dataDir, state),
@@ -339,6 +343,8 @@ export function createServices(options: ServicesOptions): Services {
       propose: async (proposals) => {
         await autopilot.propose(proposals)
         void worktreeWatch.scan()
+        // Lines kept from before a restart, or whose Claude was busy, get another try with every PR check.
+        void autoLines.run()
       },
       minBehind: () => settings.view().config.autopilot.minBehind,
     },
@@ -378,6 +384,7 @@ export function createServices(options: ServicesOptions): Services {
   })
   // Declared after workspace and prs, which only call it once the app runs.
   const autoLines: AutoLineRunner = new AutoLineRunner({
+    pending,
     board,
     workspace,
     hasWorktree: (key) => {
@@ -615,7 +622,13 @@ export function createServices(options: ServicesOptions): Services {
       reportError("Offering the day's tickets failed", error)
     }
   }
+  const resumeStarts = (): Promise<void> =>
+    workspace.resumeStarts((key) => {
+      const { new: fresh, inProgress } = board.snapshot()
+      return Object.hasOwn(fresh, key) || Object.hasOwn(inProgress, key)
+    })
   return {
+    resumeStarts,
     board,
     settings,
     timesheet,

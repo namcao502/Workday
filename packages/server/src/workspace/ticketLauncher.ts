@@ -19,6 +19,8 @@ export interface TicketLauncherDeps {
   readonly createWorktree: (options: WorktreeOptions) => Promise<WorktreeResult>
   readonly openTab: (key: string) => Promise<void>
   readonly changed: () => void
+  // The keys whose start prompt still has to go out, kept across a restart.
+  readonly pending: { readonly starts: readonly string[]; setStarts(keys: readonly string[]): void }
 }
 
 const OK: StartOutcome = { ok: true, warning: null }
@@ -39,8 +41,6 @@ function outcomeOf(result: WorktreeResult): StartOutcome {
 // Start / Open of a ticket tab. Git runs outside the workspace's serial chain, so a slow fetch blocks nothing else.
 export class TicketLauncher {
   private readonly starting = new Set<string>()
-  // Keys whose first claude session still has to get the start prompt; in memory only.
-  private readonly shipPending = new Set<string>()
 
   constructor(private readonly deps: TicketLauncherDeps) {}
 
@@ -51,11 +51,16 @@ export class TicketLauncher {
   // Null once the start prompt was sent, or when the worktree was not created by Start.
   pendingPrompt(key: string): string | null {
     const prompt = this.deps.config().startPrompt
-    return this.shipPending.has(key) && prompt !== null ? prompt.replaceAll('{key}', key) : null
+    return this.deps.pending.starts.includes(key) && prompt !== null
+      ? prompt.replaceAll('{key}', key)
+      : null
   }
 
   shipDone(key: string): void {
-    this.shipPending.delete(key)
+    const { starts } = this.deps.pending
+    if (starts.includes(key)) {
+      this.deps.pending.setStarts(starts.filter((other) => other !== key))
+    }
   }
 
   async start(key: string): Promise<StartOutcome> {
@@ -74,15 +79,18 @@ export class TicketLauncher {
       if (isDirectory(path)) {
         outcome = OK
       } else {
+        // Marked first: a restart while git works must still know this ticket was being started.
+        this.deps.pending.setStarts([...new Set([...this.deps.pending.starts, key])])
         const result = await this.create(devRepo, key)
-        if (result === 'created') {
-          this.shipPending.add(key)
+        if (result !== 'created') {
+          this.shipDone(key)
         }
         outcome = outcomeOf(result)
       }
-      await this.deps.board.start(key)
-      await this.deps.timesheet.queueToday([key])
+      // A failed one stays in Available, where Start tries again.
       if (outcome.ok) {
+        await this.deps.board.start(key)
+        await this.deps.timesheet.queueToday([key])
         await this.deps.openTab(key)
       }
     } finally {

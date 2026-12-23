@@ -1,4 +1,4 @@
-import type { BoardState } from '@workday/core'
+import type { AutoLines, BoardState } from '@workday/core'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { PromptOutcome } from '../teams/teamsHandOff.js'
 import { boardWith, makeTicket } from '../testing/fakes.js'
@@ -37,6 +37,12 @@ beforeEach(() => {
   sent = []
   reported = []
   opened = []
+  const pending = {
+    lines: {} as AutoLines,
+    setLines(lines: AutoLines): void {
+      this.lines = lines
+    },
+  }
   runner = new AutoLineRunner({
     board: { snapshot: () => board },
     workspace: {
@@ -55,6 +61,7 @@ beforeEach(() => {
         return Promise.resolve()
       },
     },
+    pending,
     hasWorktree: (key) => worktrees.has(key),
     delayMs: 0,
     logError: () => undefined,

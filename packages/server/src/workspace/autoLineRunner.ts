@@ -20,6 +20,8 @@ export interface AutoLineRunnerDeps {
     prompt(name: string, text: string): PromptOutcome
     openTicketTab(key: string): Promise<void>
   }
+  // Where the waiting lines live, so a restart does not lose them.
+  readonly pending: { readonly lines: AutoLines; setLines(lines: AutoLines): void }
   readonly hasWorktree: (ticketKey: string) => boolean
   // After a turn ends: lets the turn's own follow-ups (a retried Teams analysis) go first.
   readonly delayMs?: number
@@ -30,7 +32,6 @@ export interface AutoLineRunnerDeps {
 const DEFAULT_DELAY_MS = 5000
 
 export class AutoLineRunner {
-  private lines: AutoLines = {}
   private running = false
   private readonly delayMs: number
 
@@ -39,7 +40,7 @@ export class AutoLineRunner {
   }
 
   waiting(): AutoLines {
-    return this.lines
+    return this.deps.pending.lines
   }
 
   // A QC bug's PRs are worked in its parent's worktree, so its lines go to the parent's Claude.
@@ -48,14 +49,16 @@ export class AutoLineRunner {
       qcBugsOf(this.deps.board.snapshot()).map((found) => [found.bug.key, found.parentKey]),
     )
     for (const { ticketKey, line } of requests) {
-      this.lines = addAutoLine(this.lines, parentByBug.get(ticketKey) ?? ticketKey, line)
+      this.deps.pending.setLines(
+        addAutoLine(this.deps.pending.lines, parentByBug.get(ticketKey) ?? ticketKey, line),
+      )
     }
     await this.run()
   }
 
   // A Claude turn just ended.
   runSoon(): void {
-    if (Object.keys(this.lines).length === 0) {
+    if (Object.keys(this.deps.pending.lines).length === 0) {
       return
     }
     setTimeout(() => {
@@ -70,7 +73,7 @@ export class AutoLineRunner {
     }
     this.running = true
     try {
-      for (const session of Object.keys(this.lines)) {
+      for (const session of Object.keys(this.deps.pending.lines)) {
         await this.sendNext(session)
       }
     } catch (error: unknown) {
@@ -81,13 +84,13 @@ export class AutoLineRunner {
   }
 
   private async sendNext(session: string): Promise<void> {
-    const line = nextAutoLine(this.lines, session)
+    const line = nextAutoLine(this.deps.pending.lines, session)
     if (line === null) {
       return
     }
     if (!this.deps.hasWorktree(session)) {
       this.deps.logError(`${session} has no worktree, dropped "${line}"`, null)
-      this.lines = dropAutoLines(this.lines, session)
+      this.deps.pending.setLines(dropAutoLines(this.deps.pending.lines, session))
       return
     }
     const { workspace } = this.deps
@@ -98,7 +101,7 @@ export class AutoLineRunner {
       return
     }
     if (workspace.prompt(session, line) === 'sent') {
-      this.lines = removeAutoLine(this.lines, session, line)
+      this.deps.pending.setLines(removeAutoLine(this.deps.pending.lines, session, line))
       this.deps.onSent?.(session, line)
     }
   }
