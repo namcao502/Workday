@@ -30,6 +30,7 @@ describe('work routes', () => {
       post(local, '/api/work/suggestions/nope/take'),
       post(local, '/api/work/suggestions/nope/hide'),
       post(local, '/api/work/bugs/nope/fix'),
+      post(local, '/api/work/nudges/nope'),
     ])
     const noAdo = await post(local, '/api/work/comments/MDP-1/seen')
 
@@ -38,7 +39,7 @@ describe('work routes', () => {
       adoConnected: false,
       suggestions: null,
     })
-    expect(replies.map((reply) => reply.statusCode)).toEqual([400, 400, 400, 400, 400, 400])
+    expect(replies.map((reply) => reply.statusCode)).toEqual([400, 400, 400, 400, 400, 400, 400])
     expect(replies[0].json()).toEqual({ ok: false, error: { code: 'invalidKey' } })
     expect(noAdo.statusCode).toBe(409)
     expect(noAdo.json()).toEqual({ ok: false, error: { code: 'adoNotConfigured' } })

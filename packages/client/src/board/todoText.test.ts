@@ -41,3 +41,12 @@ it('the detail carries the summary, unless the group header above already shows 
     'Jira: Dev Deployed',
   )
 })
+
+it('a review wait says how long, and that the due date is close', () => {
+  const item = { kind: 'prWaiting', ticketKey: 'MDP-1', days: 3, due: 'none', prs: [] } as const
+  expect(todoText(item, context).title).toBe('Waiting for a review for 3 workday(s)')
+  expect(todoText({ ...item, days: null, due: 'overdue' }, context)).toMatchObject({
+    title: 'Waiting for a review - past its due date',
+    tone: 'danger',
+  })
+})

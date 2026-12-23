@@ -61,6 +61,8 @@ export function registerWorkRoutes(
       ticketUpdates: ticketUpdates.view(),
       qcBugs: qcBugsOf(board.snapshot()),
       bugFixes: teamsWatcher.bugFixesToAnswer(),
+      timeZone: config.timeZone,
+      holidays: config.holidays,
     })
   })
 
@@ -89,6 +91,15 @@ export function registerWorkRoutes(
       return fail(reply, 409, 'adoNotConfigured')
     }
     await prs.markCommentsSeen(key)
+    return { ok: true }
+  })
+
+  app.post<{ Params: { key: string } }>('/api/work/nudges/:key', async (request, reply) => {
+    const { key } = request.params
+    if (!isTicketKey(key)) {
+      return fail(reply, 400, 'invalidKey')
+    }
+    await prs.markNudged(key)
     return { ok: true }
   })
 

@@ -32,6 +32,7 @@ export interface PrState {
   readonly commentAlerts: Readonly<Record<string, CommentAlert>>
   readonly deploys: Readonly<Record<string, DevDeploy>>
   readonly behind: Readonly<Record<string, number>> // open PRs behind their target: tracking key -> commits
+  readonly nudges: Readonly<Record<string, string>> // ticket -> when its reviewer was last reminded
 }
 
 export interface PrSettings {
@@ -155,6 +156,19 @@ export class PrService {
       }
     })
     await this.deps.notices.markReadAt(commentsPlace(key))
+  }
+
+  // The user reminded the reviewer: the to-do rests for a while. Tickets no longer In progress are dropped.
+  async markNudged(ticketKey: string): Promise<void> {
+    await this.enqueue(async () => {
+      const { inProgress } = this.deps.board.snapshot()
+      const nudges = Object.fromEntries(
+        Object.entries({ ...this.current.nudges, [ticketKey]: this.now().toISOString() }).filter(
+          ([key]) => Object.hasOwn(inProgress, key),
+        ),
+      )
+      await this.commit({ ...this.current, nudges })
+    })
   }
 
   async hideReview(reviewKey: string): Promise<void> {

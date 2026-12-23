@@ -52,6 +52,7 @@ function tracked(status: TrackedPr['status'], overrides: Partial<TrackedPr> = {}
     mergeCommit: null,
     mergedAt: null,
     targetBranch: null,
+    createdAt: null,
     ...overrides,
   }
 }

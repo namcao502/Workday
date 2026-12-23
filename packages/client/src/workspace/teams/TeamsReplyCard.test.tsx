@@ -1,7 +1,8 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { BugReply, TeamsMessage, TeamsReadView } from '@workday/core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { jsonResponse, renderWithQuery, stubFetch } from '../../testSupport.js'
+import { jsonResponse, renderWithQuery, settingsView, stubFetch } from '../../testSupport.js'
+import { ticketPr, workView } from '../../board/workTestSupport.js'
 import { TeamsView } from './TeamsView.js'
 
 const REPLY: BugReply = {
@@ -66,6 +67,47 @@ it('TeamsBugReplyCard Use reply fills the composer with the reply and its mentio
   })
   expect(editor.querySelector('span[data-mention="0"]')).not.toBeNull()
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+})
+
+it('a ticket waiting for a review offers the reminder, with the lead tagged, and Reminded ends it', async () => {
+  const lead = { mri: '8:orgid:lead', displayName: 'Minh Tran' }
+  const waiting = {
+    kind: 'prWaiting',
+    ticketKey: 'MDP-1',
+    days: 3,
+    due: 'none',
+    prs: [ticketPr('main')],
+  } as const
+  const fetchMock = stubFetch((url) => {
+    if (url === '/api/work') {
+      const groups = [{ ticketKey: 'MDP-1', neededNow: false, items: [waiting] }]
+      return jsonResponse(workView({ groups }))
+    }
+    if (url === '/api/settings') {
+      const { config } = settingsView()
+      const teams = { ...config.teams, postLeadName: 'Minh' }
+      return jsonResponse(settingsView({ config: { ...config, teams } }))
+    }
+    return jsonResponse(url.startsWith('/api/teams') ? { ...thread([]), people: [lead] } : {})
+  })
+  renderWithQuery(<TeamsView ticket="MDP-1" conversation="" firstSession="MDP-1" visible />)
+  const card = await screen.findByTestId('teams-review-nudge')
+  expect(card.textContent).toContain('PR MDP-1')
+  await waitFor(() => {
+    expect(card.textContent).toContain('@Minh')
+  })
+  fireEvent.click(within(card).getByRole('button', { name: 'Use reply' }))
+  const editor = screen.getByRole('textbox', { name: /Team > Chan/ })
+  await waitFor(() => {
+    expect(editor.querySelector('span[data-mention="0"]')).not.toBeNull()
+  })
+  const posted = (): readonly string[] =>
+    fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST').map(([url]) => url)
+  expect(posted()).toEqual([])
+  fireEvent.click(within(card).getByRole('button', { name: 'Reminded' }))
+  await waitFor(() => {
+    expect(posted()).toEqual(['/api/work/nudges/MDP-1'])
+  })
 })
 
 it('a thread without bugReplies renders no bug reply card', async () => {

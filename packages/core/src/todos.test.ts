@@ -51,6 +51,9 @@ function input(overrides: Partial<TodoInput> = {}): TodoInput {
     ticketUpdates: {},
     qcBugs: [],
     bugFixes: [],
+    timeZone: 'UTC',
+    holidays: [],
+    nudges: {},
     ...overrides,
   }
 }

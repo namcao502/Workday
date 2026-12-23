@@ -207,6 +207,7 @@ export function parsePrs(
         mergeCommit: isCompleted ? mergeCommit : null,
         mergedAt: isCompleted ? isoOrNull(source['closedDate']) : null,
         targetBranch: parseTargetBranch(source),
+        createdAt: isoOrNull(source['creationDate']),
       },
     }
   })

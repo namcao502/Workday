@@ -25,7 +25,8 @@ import {
   shownConversationId,
   StatePanel,
 } from './TeamsPanels.js'
-import { TeamsBugReplyCard } from './TeamsBugReplyCard.js'
+import { ReviewNudgeCard } from './ReviewNudgeCard.js'
+import { TeamsReplyCard } from './TeamsReplyCard.js'
 import { TeamsEditBox, TeamsReplyBox, type LoadedReply } from './TeamsComposeParts.js'
 import { addEcho, dropEchoes, newestUserId } from '../promptEchoes.js'
 import { TeamsAnalysisPanel } from './TeamsAnalysisPanel.js'
@@ -83,6 +84,10 @@ export function TeamsView({
   useEffect(() => {
     setSelected(conversation)
   }, [conversation])
+
+  function loadReply(html: string, mentions: LoadedReply['mentions']): void {
+    setLoadedReply((current) => ({ id: (current?.id ?? 0) + 1, html, mentions }))
+  }
 
   // True when the write went through.
   async function run(action: () => Promise<TeamsWrite>): Promise<boolean> {
@@ -263,27 +268,30 @@ export function TeamsView({
             session={firstSession}
             waitingLine={waitingLineOf(view.thread.messages.at(-1), view.myId, timeZone)}
             onUseReply={(text) => {
-              setLoadedReply((current) => ({
-                id: (current?.id ?? 0) + 1,
-                html: paragraphsFromText(text),
-                mentions: [],
-              }))
+              loadReply(paragraphsFromText(text), [])
             }}
           />
           {view.bugReplies.map((reply) => (
-            <TeamsBugReplyCard
+            <TeamsReplyCard
               key={reply.fix.bugKey}
-              reply={reply}
+              title={t('teams.answerQcFor', { bugKey: reply.fix.bugKey })}
+              html={reply.replyHtml}
+              testId="teams-bug-reply"
               locked={writing}
-              onUse={(chosen) => {
-                setLoadedReply((current) => ({
-                  id: (current?.id ?? 0) + 1,
-                  html: chosen.replyHtml,
-                  mentions: chosen.mentions,
-                }))
+              onUse={() => {
+                loadReply(reply.replyHtml, reply.mentions)
               }}
             />
           ))}
+          <ReviewNudgeCard
+            ticket={ticket}
+            people={view.people}
+            locked={writing}
+            onUse={(nudge) => {
+              loadReply(nudge.html, nudge.mentions)
+            }}
+            onProblem={setProblem}
+          />
           <TeamsReplyBox
             ticket={ticket}
             conversationId={view.conversationId}

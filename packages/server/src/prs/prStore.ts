@@ -20,6 +20,7 @@ export const EMPTY_PR_STATE: PrState = {
   commentAlerts: {},
   deploys: {},
   behind: {},
+  nudges: {},
 }
 
 const PR_STATUSES: ReadonlySet<unknown> = new Set(['active', 'completed', 'abandoned'])
@@ -36,6 +37,10 @@ const DEPLOY_STATES: ReadonlySet<unknown> = new Set(['deploying', 'deployed', 'f
 
 function isCount(value: unknown): value is number {
   return typeof value === 'number'
+}
+
+function isText(value: unknown): value is string {
+  return typeof value === 'string'
 }
 
 function isNullableText(value: unknown): value is string | null {
@@ -59,7 +64,8 @@ function isTrackedPr(raw: unknown): raw is TrackedPr {
     isNullableIn(raw['vote'], PR_VOTES) &&
     isNullableText(raw['mergeCommit']) &&
     isNullableText(raw['mergedAt']) &&
-    isNullableText(raw['targetBranch'])
+    isNullableText(raw['targetBranch']) &&
+    (raw['createdAt'] === undefined || isNullableText(raw['createdAt']))
   )
 }
 
@@ -137,12 +143,15 @@ function parsePrState(raw: unknown): PrState | null {
   const deploys = parseMap(raw['deploys'], isDevDeploy)
   // Absent in a file saved before the hourly behind check.
   const behind = raw['behind'] === undefined ? {} : parseMap(raw['behind'], isCount)
+  // Absent in a file saved before the review reminders.
+  const nudges = raw['nudges'] === undefined ? {} : parseMap(raw['nudges'], isText)
   if (
     tracking === null ||
     reviews === null ||
     commentAlerts === null ||
     deploys === null ||
-    behind === null
+    behind === null ||
+    nudges === null
   ) {
     return null
   }
@@ -154,6 +163,7 @@ function parsePrState(raw: unknown): PrState | null {
     commentAlerts,
     deploys,
     behind,
+    nudges,
   }
 }
 

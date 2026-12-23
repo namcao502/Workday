@@ -10,6 +10,7 @@ import {
   fixBug,
   hideSuggestion,
   markCommentsSeen,
+  markNudged,
   moveToReadyToTest,
   takeSuggestion,
   type FixBugResult,
@@ -57,6 +58,7 @@ async function dbReviewDoneChecked(conversationKey: string): Promise<void> {
 export interface WorkActions {
   readonly readyToTest: (key: string) => Promise<ReadyToTestOutcome>
   readonly commentsSeen: (key: string) => Promise<void>
+  readonly nudged: (key: string) => Promise<void>
   readonly teamsSeen: (key: string, conversationId: string) => Promise<void>
   readonly hideReview: (repository: string, pullRequestId: number) => Promise<void>
   readonly take: (key: string) => Promise<TakeOutcome>
@@ -87,6 +89,7 @@ export function useWorkActions(): WorkActions {
     return {
       readyToTest: (key) => refetched(moveToReadyToTest(key)),
       commentsSeen: (key) => refetched(markCommentsSeen(key)),
+      nudged: (key) => refetched(markNudged(key)),
       hideReview: (repository, id) => refetched(hideReview(repository, id)),
       take: (key) => refetched(takeSuggestion(key)),
       hideSuggestion: (key) => refetched(hideSuggestion(key)),

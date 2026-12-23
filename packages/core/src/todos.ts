@@ -13,10 +13,12 @@ import {
   type PrTracking,
   type TicketPr,
 } from './prTracking.js'
+import { reviewWaits, type ReviewWait } from './reviewWait.js'
+import type { Holiday } from './timesheet/holidays.js'
 import { isWithDeveloper, readyToTestSteps } from './readyToTest.js'
 import type { StatusFlow } from './statusFlow.js'
 import type { TeamsAttentionItem } from './teams/teamsAttention.js'
-import { dueUrgency, isStatusDone, type Ticket } from './ticket/ticket.js'
+import { dueUrgency, isStatusDone, type DueUrgency, type Ticket } from './ticket/ticket.js'
 import { pendingFields, type TicketField, type TicketUpdate } from './ticket/ticketChanges.js'
 
 // The order of the union is the order on screen.
@@ -51,6 +53,7 @@ export type TodoItem =
       readonly deploy: DevDeploy | null
     }
   | { readonly kind: 'prReview'; readonly review: PrReviewRequest }
+  | ({ readonly kind: 'prWaiting' } & ReviewWait)
   | { readonly kind: 'prBlocked'; readonly ticketKey: string; readonly pr: TicketPr }
   | {
       readonly kind: 'prComments'
@@ -86,6 +89,9 @@ export interface TodoInput {
   readonly qcBugs: readonly { readonly bug: Ticket; readonly parentKey: string }[]
   // The fixes still waiting for an answer; the server works out which.
   readonly bugFixes: readonly BugFix[]
+  readonly timeZone: string
+  readonly holidays: readonly Holiday[]
+  readonly nudges: Readonly<Record<string, string>> // see reviewWaits
 }
 
 export interface TodoGroup {
@@ -105,6 +111,7 @@ const KIND_ORDER: readonly TodoKind[] = [
   'prReview',
   'prBlocked',
   'prComments',
+  'prWaiting',
   'jiraDone',
   'overdue',
 ]
@@ -137,6 +144,12 @@ function byDue(tickets: Readonly<Record<string, Ticket>>): readonly Ticket[] {
       compareText(a.dueDate ?? '', b.dueDate ?? '') ||
       compareTicketKeys(a.key, b.key),
   )
+}
+
+const DUE_ORDER: readonly DueUrgency[] = ['overdue', 'dueSoon', 'none']
+
+function byReviewUrgency(a: ReviewWait, b: ReviewWait): number {
+  return DUE_ORDER.indexOf(a.due) - DUE_ORDER.indexOf(b.due) || (b.days ?? 0) - (a.days ?? 0)
 }
 
 function readyToTestTodos(
@@ -266,6 +279,10 @@ export function buildTodos(input: TodoInput): readonly TodoItem[] {
     pending.filter((ticket) => !bugKeys.has(ticket.key)),
   )
   todos.push(...blockedPrTodos(input, [...started, ...done]))
+  // The ticket closest to its due date first, then the PR that has waited longest.
+  for (const wait of [...reviewWaits(input)].sort(byReviewUrgency)) {
+    todos.push({ kind: 'prWaiting', ...wait })
+  }
   // Oldest first: the teammate has waited longest on it.
   const unseen = Object.values(input.reviews)
     .filter((review) => !review.seen)
@@ -302,6 +319,9 @@ function ticketKeyOf(item: TodoItem): string | null {
 function isNeededNow(item: TodoItem): boolean {
   if (item.kind === 'teamsMessage') {
     return item.item.mentionsMe
+  }
+  if (item.kind === 'prWaiting') {
+    return item.due !== 'none'
   }
   return NEEDED_NOW.has(item.kind)
 }

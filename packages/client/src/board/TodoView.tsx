@@ -29,6 +29,7 @@ const ICONS: Readonly<Record<TodoItem['kind'], string>> = {
   prReview: 'R',
   prBlocked: '!',
   prComments: '#',
+  prWaiting: 'R',
   jiraUpdated: 'J',
   jiraDone: '✓',
   dbReview: 'D',
@@ -181,6 +182,23 @@ export function TodoView({
       }
       case 'prBlocked':
         return [{ id: 'view', label: t('board.viewPr'), href: item.pr.pr.url }]
+      case 'prWaiting': {
+        const remind: TodoButton = {
+          id: 'remind',
+          label: t('board.remind'),
+          onClick: () => {
+            navigateToWorkspace(item.ticketKey, null, '')
+          },
+        }
+        const reminded: TodoButton = {
+          id: 'reminded',
+          label: t('board.reminded'),
+          onClick: () => {
+            void run(() => actions.nudged(item.ticketKey))
+          },
+        }
+        return canAct ? [remind, reminded] : [remind]
+      }
       case 'prComments': {
         // Claude already got pr-comments for them (auto lines); Seen only clears the row, View PR also opens it.
         const seen = (): void => {

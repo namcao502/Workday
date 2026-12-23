@@ -9,6 +9,7 @@ import {
   type BoardState,
   type BugFix,
   type DbReviewApproval,
+  type Holiday,
   type JiraConfig,
   type SessionView,
   type TeamsAttentionItem,
@@ -42,6 +43,8 @@ export interface WorkViewInput {
   readonly ticketUpdates: Readonly<Record<string, TicketUpdate>>
   readonly qcBugs: readonly QcBug[]
   readonly bugFixes: readonly BugFix[]
+  readonly timeZone: string
+  readonly holidays: readonly Holiday[]
 }
 
 const NO_FLOW: StatusFlow = {
@@ -91,6 +94,9 @@ export function buildWorkView(input: WorkViewInput): WorkView {
       ticketUpdates: input.ticketUpdates,
       qcBugs: input.qcBugs,
       bugFixes: input.bugFixes,
+      timeZone: input.timeZone,
+      holidays: input.holidays,
+      nudges: prs.nudges,
     }),
   )
   const ticketPrs: Record<string, readonly TicketPr[]> = {}

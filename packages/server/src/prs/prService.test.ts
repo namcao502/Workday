@@ -188,6 +188,13 @@ describe('PrService notices', () => {
     expect(h.readPlaces).toEqual(['pr-comments:MDP-1'])
   })
 
+  it('markNudged keeps when the reviewer was reminded, for tickets still In progress', async () => {
+    h.board = inProgress('MDP-1')
+    const service = h.createService({ nudges: { 'MDP-9': '2026-01-01T00:00:00.000Z' } })
+    await service.markNudged('MDP-1')
+    expect(service.state().nudges).toEqual({ 'MDP-1': NOW.toISOString() })
+  })
+
   it('check sends devMerged once every dev PR merged', async () => {
     h.board = boardWith({
       inProgress: { 'MDP-1': makeTicket('MDP-1', { status: 'PR & Code Review' }) },

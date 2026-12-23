@@ -65,6 +65,11 @@ export function holidayOn(date: string, holidays: readonly Holiday[]): Holiday |
   )
 }
 
+function isWorkday(date: string, holidays: readonly Holiday[]): boolean {
+  const weekday = weekdayOf(date)
+  return weekday !== 0 && weekday !== 6 && holidayOn(date, holidays) === null
+}
+
 // A month of days at most, so a mistyped end date cannot log a whole year off.
 export const MAX_OFF_DAYS = 31
 
@@ -80,10 +85,24 @@ export function workdaysBetween(
     date <= end && count < MAX_OFF_DAYS;
     date = addDays(date, 1), count += 1
   ) {
-    const weekday = weekdayOf(date)
-    if (weekday !== 0 && weekday !== 6 && holidayOn(date, holidays) === null) {
+    if (isWorkday(date, holidays)) {
       days.push(date)
     }
+  }
+  return days
+}
+
+const MAX_COUNTED_DAYS = 366
+
+// The working days after start, up to and including end: 0 on the day itself.
+export function workdaysAfter(start: string, end: string, holidays: readonly Holiday[]): number {
+  let days = 0
+  for (
+    let date = addDays(start, 1), count = 0;
+    date <= end && count < MAX_COUNTED_DAYS;
+    date = addDays(date, 1), count += 1
+  ) {
+    days += isWorkday(date, holidays) ? 1 : 0
   }
   return days
 }

@@ -53,6 +53,8 @@ function input(overrides: Partial<WorkViewInput> = {}): WorkViewInput {
     ticketUpdates: {},
     qcBugs: [],
     bugFixes: [],
+    timeZone: 'UTC',
+    holidays: [],
     ...overrides,
   }
 }

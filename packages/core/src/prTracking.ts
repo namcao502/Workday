@@ -20,6 +20,7 @@ export interface PrRead {
   readonly mergeCommit: string | null // completed PR only
   readonly mergedAt: string | null // ISO instant
   readonly targetBranch: string | null // without "refs/heads/"
+  readonly createdAt?: string | null // ISO instant it was opened
 }
 
 export interface PrLookup {
@@ -39,6 +40,7 @@ export interface TrackedPr {
   readonly mergeCommit: string | null
   readonly mergedAt: string | null
   readonly targetBranch: string | null
+  readonly createdAt?: string | null // absent when saved before it was read
 }
 
 export type PrTracking = Readonly<Record<string, TrackedPr>> // "<ticket>|<branch>|<pullRequestId>"
@@ -91,7 +93,8 @@ function sameTracked(a: TrackedPr, b: TrackedPr): boolean {
     a.vote === b.vote &&
     a.mergeCommit === b.mergeCommit &&
     a.mergedAt === b.mergedAt &&
-    a.targetBranch === b.targetBranch
+    a.targetBranch === b.targetBranch &&
+    (a.createdAt ?? null) === (b.createdAt ?? null)
   )
 }
 
@@ -118,6 +121,7 @@ function nextTracked(pr: PrRead, previous: TrackedPr | undefined): TrackedPr {
     mergeCommit: pr.mergeCommit ?? previous?.mergeCommit ?? null,
     mergedAt: pr.mergedAt ?? previous?.mergedAt ?? null,
     targetBranch: pr.targetBranch ?? previous?.targetBranch ?? null,
+    createdAt: pr.createdAt ?? previous?.createdAt ?? null,
   }
 }
 

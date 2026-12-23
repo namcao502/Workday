@@ -104,6 +104,21 @@ function plural(count: number, one: string, many: string): string {
   return count === 1 ? one : many
 }
 
+function waitingTitle(item: Extract<TodoItem, { kind: 'prWaiting' }>): string {
+  const waited =
+    item.days === null
+      ? t('board.waitingForReview')
+      : t('board.waitingForReviewDays', { days: String(item.days) })
+  switch (item.due) {
+    case 'overdue':
+      return `${waited} - ${t('board.pastDue')}`
+    case 'dueSoon':
+      return `${waited} - ${t('board.dueSoon')}`
+    case 'none':
+      return waited
+  }
+}
+
 export function todoText(item: TodoItem, context: TodoTextContext): TodoTextParts {
   const ticket =
     'ticketKey' in item && item.ticketKey !== null ? context.ticketOf(item.ticketKey) : undefined
@@ -154,6 +169,17 @@ export function todoText(item: TodoItem, context: TodoTextContext): TodoTextPart
         tone: onlyWaiting ? 'warning' : 'danger',
       }
     }
+    case 'prWaiting':
+      return {
+        title: waitingTitle(item),
+        detail: joinDetail(
+          summary,
+          item.prs
+            .map(({ branch, pr }) => `${repoLabel(pr.repository, context.repoLabels)} ${branch}`)
+            .join(', '),
+        ),
+        tone: item.due === 'overdue' ? 'danger' : item.due === 'dueSoon' ? 'warning' : 'accent',
+      }
     case 'prComments':
       return {
         title: t('board.newPr', {

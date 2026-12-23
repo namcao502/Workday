@@ -51,6 +51,10 @@ export async function markCommentsSeen(key: string): Promise<void> {
   await post(`/api/work/comments/${encodeURIComponent(key)}/seen`)
 }
 
+export async function markNudged(key: string): Promise<void> {
+  await post(`/api/work/nudges/${encodeURIComponent(key)}`)
+}
+
 export async function hideReview(repository: string, pullRequestId: number): Promise<void> {
   await post(`/api/work/reviews/${encodeURIComponent(repository)}/${String(pullRequestId)}/hide`)
 }
