@@ -12,6 +12,7 @@ import { useStoredSplit } from '../ui/useStoredSplit.js'
 import { Tip } from '../ui/Tip.js'
 import { PaneToolbar } from './paneToolbar.js'
 import { useListPane } from './useListPane.js'
+import { useChatNotes } from './chatNotes.js'
 import { buildTree, treeOrder } from './buildTree.js'
 import { DiffView } from './DiffView.js'
 import { GroupTrees, type FileRef, type TreeGroup } from './GroupTrees.js'
@@ -21,18 +22,20 @@ const LIST_MIN_PX = 200
 
 interface ChangesViewProps {
   readonly tabId: string
+  readonly session?: string | null // the Claude session of the tab a note on a diff goes to
 }
 
 function sameRef(a: FileRef | null, b: FileRef): boolean {
   return a !== null && a.group === b.group && a.path === b.path
 }
 
-export function ChangesView({ tabId }: ChangesViewProps): React.JSX.Element {
+export function ChangesView({ tabId, session = null }: ChangesViewProps): React.JSX.Element {
   const { data } = useChanges(tabId)
   const { refresh, refreshing } = useRefreshTabFiles(tabId)
   const [chosen, setChosen] = useState<FileRef | null>(null)
   const [overview, setOverview] = useState<readonly OverviewMark[]>([])
   const split = useStoredSplit('changes')
+  const noteCount = useChatNotes(session ?? '').length
   const groups = useMemo<readonly TreeGroup[]>(
     () =>
       (data ?? []).map((group) => ({
@@ -56,6 +59,12 @@ export function ChangesView({ tabId }: ChangesViewProps): React.JSX.Element {
   // A selection that left the change list falls back to the first file.
   const selected = order.find((ref) => sameRef(chosen, ref)) ?? order[0] ?? null
   const pane = useListPane(split, selected !== null)
+
+  // Two repos can hold the same path, so a note then names the repo too.
+  function placeOf(ref: FileRef): string {
+    const label = groups.find((group) => group.id === ref.group)?.label
+    return groups.length < 2 || label === undefined ? ref.path : `[${label}] ${ref.path}`
+  }
 
   useEffect(() => {
     function handleKey(event: KeyboardEvent): void {
@@ -104,6 +113,12 @@ export function ChangesView({ tabId }: ChangesViewProps): React.JSX.Element {
           </Button>
         </Tip>
         {selected === null ? null : <CopyPath text={selected.path} />}
+        {/* The list itself is above the chat's input, which a phone does not show next to the diff. */}
+        {noteCount === 0 ? null : (
+          <span className="shrink-0 text-xs text-muted" role="status">
+            {t('workspace.noteCount', { count: String(noteCount) })}
+          </span>
+        )}
       </PaneToolbar>
       <SplitView
         className="flex-1"
@@ -135,7 +150,13 @@ export function ChangesView({ tabId }: ChangesViewProps): React.JSX.Element {
           <FindablePane overview={overview}>
             {selected === null ? null : (
               <div key={`${selected.group}:${selected.path}`} className="animate-fade-in">
-                <DiffView tabId={tabId} {...selected} onOverview={setOverview} />
+                <DiffView
+                  tabId={tabId}
+                  {...selected}
+                  place={placeOf(selected)}
+                  session={session}
+                  onOverview={setOverview}
+                />
               </div>
             )}
           </FindablePane>

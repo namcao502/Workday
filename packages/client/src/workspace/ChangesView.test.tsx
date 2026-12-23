@@ -1,7 +1,8 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { jsonResponse, renderWithQuery, stubFetch } from '../testSupport.js'
 import { ChangesView } from './ChangesView.js'
+import { notesOf } from './chatNotes.js'
 
 it('Refresh rereads the open diff too, not only the list of changed files', async () => {
   const fetchMock = stubFetch((url) =>
@@ -43,4 +44,46 @@ it('a tab with no worktree or docs folder says so instead of showing nothing', a
   renderWithQuery(<ChangesView tabId="MDP-1" />)
   expect(await screen.findByText('This tab has no worktree or docs folder yet')).toBeInTheDocument()
   expect(screen.queryByText('No changes')).not.toBeInTheDocument()
+})
+
+it('a click on a line number, or a selection, notes those lines for the Claude session', async () => {
+  const group = (id: string, label: string, paths: readonly string[]): unknown => ({
+    id,
+    label,
+    files: paths.map((path) => ({ path, status: 'modified' })),
+    error: null,
+  })
+  stubFetch((url) =>
+    url.startsWith('/api/workspace/tabs/MDP-1/changes/diff')
+      ? jsonResponse({ kind: 'full', original: 'one\ntwo\n', modified: 'one\nthree\nfour\n' })
+      : jsonResponse([group('wt0', 'BE', ['src/app.ts']), group('wt1', 'FE', [])]),
+  )
+  renderWithQuery(<ChangesView tabId="MDP-1" session="MDP-1~2" />)
+  const addComment = (comment: string): void => {
+    const box = within(screen.getByRole('dialog', { name: 'Note' })).getByRole('textbox')
+    fireEvent.change(box, { target: { value: comment } })
+    fireEvent.keyDown(box, { key: 'Enter' })
+  }
+
+  const three = (await screen.findByText('three')).closest('tr')
+  fireEvent.click(three?.querySelectorAll('.diff-number')[1] as Element)
+  addComment('why three?')
+
+  const range = document.createRange()
+  range.setStart(screen.getByText('three').firstChild as Node, 2)
+  range.setEnd(screen.getByText('four').firstChild as Node, 1)
+  window.getSelection()?.removeAllRanges()
+  window.getSelection()?.addRange(range)
+  act(() => {
+    document.dispatchEvent(new Event('selectionchange'))
+  })
+  expect(screen.queryByRole('button', { name: 'Quote' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Note' }))
+  addComment('drop both')
+
+  expect(notesOf('MDP-1~2')).toEqual([
+    { id: 1, where: '[BE] src/app.ts:2', passage: 'three', comment: 'why three?' },
+    { id: 2, where: '[BE] src/app.ts:2-3', passage: 'three\nfour', comment: 'drop both' },
+  ])
+  expect(screen.getByText('2 note(s)')).toBeInTheDocument()
 })

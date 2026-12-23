@@ -1216,6 +1216,8 @@ export const vi: Messages = {
     addNote: 'Thêm ghi chú',
     noteComment: 'Nội dung ghi chú',
     notePlaceholder: 'Bạn muốn nói gì về đoạn này?',
+    removedLines: 'dòng đã xóa',
+    noteCount: '{count} ghi chú',
     notes: 'Ghi chú',
     notesWaiting: '{count} ghi chú, gửi kèm tin nhắn tiếp theo',
     removeNote: 'Xóa ghi chú',

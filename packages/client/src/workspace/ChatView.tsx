@@ -583,8 +583,8 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
           onQuote={(text) => {
             setQuote((last) => ({ text, id: (last?.id ?? 0) + 1 }))
           }}
-          onNote={(passage, comment) => {
-            addNote(session, passage, comment)
+          onNote={(note) => {
+            addNote(session, note)
           }}
         />
         <ChatComposer

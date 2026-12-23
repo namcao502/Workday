@@ -15,6 +15,17 @@
   width: 3em;
 }
 
+/* A line number takes a click: a note on that line. */
+.diff-notable tr:not(.diff-gap) .diff-number {
+  cursor: pointer;
+}
+
+.diff-notable tr:not(.diff-gap) .diff-number:hover {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 .diff-text {
   white-space: pre;
 }

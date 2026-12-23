@@ -25,7 +25,7 @@ export function NoteList({
         {notes.map((note) => (
           <li key={note.id} className="flex items-start gap-2 rounded-lg bg-accent-soft px-2 py-1">
             <div className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-xs text-muted">{note.passage}</span>
+              <span className="truncate text-xs text-muted">{note.where ?? note.passage}</span>
               <input
                 className="w-full bg-transparent text-sm outline-none focus-visible:underline"
                 aria-label={t('workspace.noteComment')}

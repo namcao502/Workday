@@ -1219,6 +1219,8 @@ export const en = {
     addNote: 'Add note',
     noteComment: 'Comment',
     notePlaceholder: 'What about this passage?',
+    removedLines: 'removed',
+    noteCount: '{count} note(s)',
     notes: 'Notes',
     notesWaiting: '{count} note(s), sent with your next message',
     removeNote: 'Remove the note',

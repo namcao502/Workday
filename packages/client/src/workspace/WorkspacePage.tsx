@@ -328,6 +328,7 @@ export function WorkspacePage(): React.JSX.Element {
               <LeftPane
                 key={`left-${tab.id}`}
                 tab={tab}
+                session={session}
                 teamsConversation={teamsConversation}
                 fileRequest={fileRequest?.tabId === tab.id ? fileRequest : null}
                 headerEnd={infoToggle}

@@ -14,6 +14,7 @@ import { TeamsView } from './teams/TeamsView.js'
 
 interface LeftPaneProps {
   readonly tab: WorkspaceTab
+  readonly session?: string | null // the Claude session shown beside it: a note on a diff goes there
   readonly teamsConversation: string | null // from the hash; opens the Teams view on it
   readonly toggle: PaneToggle // hides this pane, or brings Claude back
   readonly fileRequest?: OpenFileRequest | null // a file link from the chat: show it in Files
@@ -23,6 +24,7 @@ interface LeftPaneProps {
 
 export function LeftPane({
   tab: workspaceTab,
+  session = null,
   teamsConversation,
   toggle,
   fileRequest = null,
@@ -94,7 +96,7 @@ export function LeftPane({
         className={`min-h-0 flex-1 ${tab === 'teams' ? 'overflow-auto pr-2 [scrollbar-gutter:stable]' : 'overflow-hidden'}`}
       >
         <PaneToolbarSlot.Provider value={toolbarSlot}>
-          {tab === 'changes' ? <ChangesView tabId={tabId} /> : null}
+          {tab === 'changes' ? <ChangesView tabId={tabId} session={session} /> : null}
           {tab === 'files' ? <FilesView tabId={tabId} request={fileRequest} /> : null}
           {tab === 'teams' ? (
             <TeamsView
