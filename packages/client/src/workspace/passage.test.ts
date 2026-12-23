@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { diffPassage } from './diffPlace.js'
+import { diffPassage, linePassage, placeOf } from './passage.js'
 import type { DiffRow } from './diffRows.js'
 
 function row(kind: DiffRow['kind'], oldLine: number | null, newLine: number | null): DiffRow {
@@ -22,4 +22,18 @@ it('cuts a long passage', () => {
   const passage = diffPassage('a', rows)
   expect(passage?.where).toBe('a:1-30')
   expect(passage?.text.split('\n')).toHaveLength(21)
+})
+
+it('names lines of a plain file, and the repo only when the tab has several', () => {
+  expect(linePassage('a.md', ['one', 'two', 'three'], [1, 2])).toEqual({
+    where: 'a.md:2-3',
+    text: 'two\nthree',
+  })
+  expect(linePassage('a.md', ['one'], [5])).toBeNull()
+  const groups = [
+    { id: 'be', label: 'BE' },
+    { id: 'docs', label: 'Docs' },
+  ]
+  expect(placeOf(groups, { group: 'docs', path: 'plan.md' })).toBe('[Docs] plan.md')
+  expect(placeOf(groups.slice(0, 1), { group: 'be', path: 'a.ts' })).toBe('a.ts')
 })

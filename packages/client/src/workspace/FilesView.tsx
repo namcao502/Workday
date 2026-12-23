@@ -1,6 +1,6 @@
 import { ArrowsRotateRight, ArrowUpRightFromSquare, LayoutSideContent } from '@gravity-ui/icons'
 import { Button } from '@heroui/react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useFileContent, useFiles, useRefreshTabFiles } from '../api/useWorkspace.js'
 import { useAccess } from '../api/useMe.js'
 import { openInVsCode } from '../api/workspaceApi.js'
@@ -11,7 +11,10 @@ import { FindablePane } from '../ui/FindablePane.js'
 import { SplitView } from '../ui/SplitView.js'
 import { useStoredSplit } from '../ui/useStoredSplit.js'
 import { Tip } from '../ui/Tip.js'
+import { linePassage, placeOf } from './passage.js'
+import { NoteCount, PassageNotes } from './PassageNotes.js'
 import { PaneToolbar } from './paneToolbar.js'
+import type { Locate } from './SelectionQuote.js'
 import { useListPane } from './useListPane.js'
 import { FileViewer } from './FileViewer.js'
 import { GroupTrees, type FileRef } from './GroupTrees.js'
@@ -19,6 +22,7 @@ import type { OpenFileRequest } from './fileLinks.js'
 
 interface FilesViewProps {
   readonly tabId: string
+  readonly session?: string | null // the Claude session of the tab a note on a file goes to
   readonly request?: OpenFileRequest | null // a file link from the chat: open it, at its line
 }
 
@@ -34,16 +38,34 @@ function OpenFile({
   knownPaths,
   onSelect,
   line = null,
+  place,
+  session,
 }: {
   readonly tabId: string
   readonly file: FileRef
   readonly knownPaths: readonly string[]
   readonly onSelect: (ref: FileRef) => void
   readonly line?: number | null // brought into view once the text is shown
+  readonly place: string // how a note names the file
+  readonly session: string | null
 }): React.JSX.Element {
   const { data, isError } = useFileContent(tabId, file.group, file.path)
   const shown = useRef<HTMLDivElement>(null)
   const loaded = data !== undefined
+  const text = data !== undefined && 'text' in data ? data.text : null
+  // Source: the lines touched, by number. Rendered markdown has no line to name, so the file and the words do.
+  const locate = useCallback<Locate>(
+    (range) => {
+      const lines = [...(shown.current?.querySelectorAll('.code-view .code-line') ?? [])]
+      if (text !== null && lines.length !== 0) {
+        const picked = lines.flatMap((item, index) => (range.intersectsNode(item) ? [index] : []))
+        return linePassage(place, text.split(/\r?\n/), picked)
+      }
+      const words = window.getSelection()?.toString().trim() ?? ''
+      return words === '' ? null : { where: place, text: words }
+    },
+    [place, text],
+  )
   useEffect(() => {
     const target =
       line === null ? undefined : shown.current?.querySelectorAll('.code-number')[line - 1]
@@ -58,7 +80,7 @@ function OpenFile({
     return <SkeletonRows label={t('workspace.loading')} rows={6} />
   }
   return (
-    <div ref={shown}>
+    <div ref={shown} className={session === null ? undefined : 'notable'}>
       <FileViewer
         tabId={tabId}
         group={file.group}
@@ -69,11 +91,18 @@ function OpenFile({
           onSelect({ group: file.group, path })
         }}
       />
+      {session === null || text === null ? null : (
+        <PassageNotes session={session} target={shown} locate={locate} />
+      )}
     </div>
   )
 }
 
-export function FilesView({ tabId, request = null }: FilesViewProps): React.JSX.Element {
+export function FilesView({
+  tabId,
+  session = null,
+  request = null,
+}: FilesViewProps): React.JSX.Element {
   const { data } = useFiles(tabId)
   const { refresh, refreshing } = useRefreshTabFiles(tabId)
   // VS Code opens on the PC, so a phone gets no button for it.
@@ -135,6 +164,7 @@ export function FilesView({ tabId, request = null }: FilesViewProps): React.JSX.
           </Button>
         </Tip>
         {selected === null ? null : <CopyPath text={selected.path} />}
+        {session === null ? null : <NoteCount session={session} />}
         {selected === null || remote ? null : (
           <Tip className="shrink-0" content={t('workspace.openInVsCode')}>
             <Button
@@ -182,6 +212,8 @@ export function FilesView({ tabId, request = null }: FilesViewProps): React.JSX.
                   file={selected}
                   knownPaths={known}
                   onSelect={setChosen}
+                  place={placeOf(groups, selected)}
+                  session={session}
                   line={
                     request !== null &&
                     request.group === selected.group &&

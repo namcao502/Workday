@@ -97,7 +97,9 @@ export function LeftPane({
       >
         <PaneToolbarSlot.Provider value={toolbarSlot}>
           {tab === 'changes' ? <ChangesView tabId={tabId} session={session} /> : null}
-          {tab === 'files' ? <FilesView tabId={tabId} request={fileRequest} /> : null}
+          {tab === 'files' ? (
+            <FilesView tabId={tabId} session={session} request={fileRequest} />
+          ) : null}
           {tab === 'teams' ? (
             <TeamsView
               ticket={tabId}

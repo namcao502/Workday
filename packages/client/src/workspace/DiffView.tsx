@@ -1,5 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import { useDiff } from '../api/useWorkspace.js'
 import { t } from '../i18n.js'
 import { SkeletonRows } from '../ui/Skeleton.js'
@@ -8,11 +7,10 @@ import { changeRuns, measureOverview } from './diffOverview.js'
 import { highlightRows } from './diffHighlight.js'
 import { languageOf } from '../ui/highlight.js'
 import type { OverviewMark } from '../ui/OverviewRuler.js'
-import { addNote } from './chatNotes.js'
-import { diffPassage, type DiffPassage } from './diffPlace.js'
+import { diffPassage } from './passage.js'
+import { PassageNotes } from './PassageNotes.js'
 import { diffRows } from './diffRows.js'
-import { NoteBox } from './NoteBox.js'
-import { SelectionQuote, type Locate } from './SelectionQuote.js'
+import type { Locate } from './SelectionQuote.js'
 
 interface DiffViewProps {
   readonly tabId: string
@@ -24,11 +22,6 @@ interface DiffViewProps {
 }
 
 const MARKS = { context: ' ', added: '+', removed: '-', gap: '' } as const
-
-interface LineNote extends DiffPassage {
-  readonly top: number
-  readonly left: number
-}
 
 export function DiffView({
   tabId,
@@ -60,18 +53,6 @@ export function DiffView({
     },
     [place, rows],
   )
-  const [noting, setNoting] = useState<LineNote | null>(null) // the line whose number was clicked
-
-  function noteLine(event: React.MouseEvent<HTMLTableElement>): void {
-    const cell = event.target instanceof Element ? event.target.closest('.diff-number') : null
-    const line = cell?.closest('tr') ?? null
-    const row = line === null ? undefined : rows[line.rowIndex]
-    const passage = session === null || row === undefined ? null : diffPassage(place, [row])
-    if (cell !== null && passage !== null) {
-      const box = cell.getBoundingClientRect()
-      setNoting({ ...passage, top: box.bottom, left: box.right })
-    }
-  }
 
   // Re-measured on resize, since a narrower pane wraps more lines.
   useLayoutEffect(() => {
@@ -104,9 +85,8 @@ export function DiffView({
     <>
       <table
         ref={table}
-        className={`diff-view${session === null ? '' : ' diff-notable'}`}
+        className={`diff-view${session === null ? '' : ' notable'}`}
         onCopy={copyNewSide}
-        onClick={noteLine}
       >
         <tbody>
           {rows.map((row, index) =>
@@ -133,33 +113,7 @@ export function DiffView({
           )}
         </tbody>
       </table>
-      {session === null ? null : (
-        <SelectionQuote
-          list={table}
-          locate={locate}
-          onNote={(note) => {
-            addNote(session, note)
-          }}
-        />
-      )}
-      {session === null || noting === null
-        ? null
-        : createPortal(
-            <NoteBox
-              key={noting.where}
-              passage={noting.where}
-              top={noting.top}
-              left={noting.left}
-              onAdd={(comment) => {
-                addNote(session, { where: noting.where, passage: noting.text, comment })
-                setNoting(null)
-              }}
-              onCancel={() => {
-                setNoting(null)
-              }}
-            />,
-            document.body,
-          )}
+      {session === null ? null : <PassageNotes session={session} target={table} locate={locate} />}
     </>
   )
 }

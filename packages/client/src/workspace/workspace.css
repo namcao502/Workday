@@ -16,11 +16,11 @@
 }
 
 /* A line number takes a click: a note on that line. */
-.diff-notable tr:not(.diff-gap) .diff-number {
+.notable :is(tr:not(.diff-gap) .diff-number, .code-number) {
   cursor: pointer;
 }
 
-.diff-notable tr:not(.diff-gap) .diff-number:hover {
+.notable :is(tr:not(.diff-gap) .diff-number, .code-number):hover {
   color: var(--accent);
   font-weight: 600;
   text-decoration: underline;

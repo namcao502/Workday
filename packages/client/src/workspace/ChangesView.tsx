@@ -10,9 +10,10 @@ import type { OverviewMark } from '../ui/OverviewRuler.js'
 import { SplitView } from '../ui/SplitView.js'
 import { useStoredSplit } from '../ui/useStoredSplit.js'
 import { Tip } from '../ui/Tip.js'
+import { placeOf } from './passage.js'
+import { NoteCount } from './PassageNotes.js'
 import { PaneToolbar } from './paneToolbar.js'
 import { useListPane } from './useListPane.js'
-import { useChatNotes } from './chatNotes.js'
 import { buildTree, treeOrder } from './buildTree.js'
 import { DiffView } from './DiffView.js'
 import { GroupTrees, type FileRef, type TreeGroup } from './GroupTrees.js'
@@ -35,7 +36,6 @@ export function ChangesView({ tabId, session = null }: ChangesViewProps): React.
   const [chosen, setChosen] = useState<FileRef | null>(null)
   const [overview, setOverview] = useState<readonly OverviewMark[]>([])
   const split = useStoredSplit('changes')
-  const noteCount = useChatNotes(session ?? '').length
   const groups = useMemo<readonly TreeGroup[]>(
     () =>
       (data ?? []).map((group) => ({
@@ -59,12 +59,6 @@ export function ChangesView({ tabId, session = null }: ChangesViewProps): React.
   // A selection that left the change list falls back to the first file.
   const selected = order.find((ref) => sameRef(chosen, ref)) ?? order[0] ?? null
   const pane = useListPane(split, selected !== null)
-
-  // Two repos can hold the same path, so a note then names the repo too.
-  function placeOf(ref: FileRef): string {
-    const label = groups.find((group) => group.id === ref.group)?.label
-    return groups.length < 2 || label === undefined ? ref.path : `[${label}] ${ref.path}`
-  }
 
   useEffect(() => {
     function handleKey(event: KeyboardEvent): void {
@@ -113,12 +107,7 @@ export function ChangesView({ tabId, session = null }: ChangesViewProps): React.
           </Button>
         </Tip>
         {selected === null ? null : <CopyPath text={selected.path} />}
-        {/* The list itself is above the chat's input, which a phone does not show next to the diff. */}
-        {noteCount === 0 ? null : (
-          <span className="shrink-0 text-xs text-muted" role="status">
-            {t('workspace.noteCount', { count: String(noteCount) })}
-          </span>
-        )}
+        {session === null ? null : <NoteCount session={session} />}
       </PaneToolbar>
       <SplitView
         className="flex-1"
@@ -153,7 +142,7 @@ export function ChangesView({ tabId, session = null }: ChangesViewProps): React.
                 <DiffView
                   tabId={tabId}
                   {...selected}
-                  place={placeOf(selected)}
+                  place={placeOf(groups, selected)}
                   session={session}
                   onOverview={setOverview}
                 />
