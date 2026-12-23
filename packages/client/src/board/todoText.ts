@@ -180,6 +180,16 @@ export function todoText(item: TodoItem, context: TodoTextContext): TodoTextPart
         ),
         tone: item.due === 'overdue' ? 'danger' : item.due === 'dueSoon' ? 'warning' : 'accent',
       }
+    case 'prLeftover':
+      return {
+        title: t('board.shippedButPrOpen', {
+          prs: item.prs
+            .map(({ branch, pr }) => `${repoLabel(pr.repository, context.repoLabels)} ${branch}`)
+            .join(', '),
+        }),
+        detail: summary,
+        tone: 'muted',
+      }
     case 'prComments':
       return {
         title: t('board.newPr', {

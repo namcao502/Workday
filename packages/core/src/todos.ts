@@ -8,6 +8,7 @@ import {
   isBlocked,
   isDevPrMerged,
   latestPrs,
+  shippedKeys,
   type CommentAlert,
   type PrReviewRequest,
   type PrTracking,
@@ -62,6 +63,12 @@ export type TodoItem =
       readonly count: number
       readonly url: string
     }
+  // Shipped, yet another of its PRs (usually the dev one) is still open.
+  | {
+      readonly kind: 'prLeftover'
+      readonly ticketKey: string
+      readonly prs: readonly TicketPr[]
+    }
   | { readonly kind: 'jiraDone'; readonly ticketKey: string }
   | { readonly kind: 'overdue'; readonly ticketKey: string; readonly section: 'new' | 'inProgress' }
 
@@ -115,6 +122,7 @@ const KIND_ORDER: readonly TodoKind[] = [
   'prComments',
   'prWaiting',
   'jiraDone',
+  'prLeftover',
   'overdue',
 ]
 
@@ -291,6 +299,14 @@ export function buildTodos(input: TodoInput): readonly TodoItem[] {
     pending.filter((ticket) => !bugKeys.has(ticket.key)),
   )
   todos.push(...blockedPrTodos(input, [...started, ...done]))
+  for (const key of shippedKeys(Object.keys(input.board.done), input.tracking, input.repoLabels)) {
+    const open = latestPrs(key, input.tracking, input.repoLabels).filter(
+      ({ pr }) => pr.status === 'active',
+    )
+    if (open.length !== 0) {
+      todos.push({ kind: 'prLeftover', ticketKey: key, prs: open })
+    }
+  }
   // The ticket closest to its due date first, then the PR that has waited longest.
   for (const wait of [...reviewWaits(input)].sort(byReviewUrgency)) {
     todos.push({ kind: 'prWaiting', ...wait })

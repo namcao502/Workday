@@ -420,3 +420,22 @@ it('a review wait is needed now only close to its due date', () => {
   expect(groupTodos([waiting('none')])[0]?.neededNow).toBe(false)
   expect(groupTodos([waiting('dueSoon')])[0]?.neededNow).toBe(true)
 })
+
+it('a shipped ticket with a PR still open is a to-do; one whose main PR is still open is not', () => {
+  const merged = pr({ status: 'completed' })
+  const leftovers = buildTodos(
+    input({
+      board: {
+        ...emptyBoard,
+        done: { 'MDP-1': makeTicket('MDP-1'), 'MDP-2': makeTicket('MDP-2') },
+      },
+      tracking: {
+        'MDP-1|main|1': merged,
+        'MDP-1|dev|2': pr(),
+        'MDP-2|main|3': pr(),
+        'MDP-2|dev|4': pr(),
+      },
+    }),
+  ).filter((item) => item.kind === 'prLeftover')
+  expect(leftovers).toMatchObject([{ ticketKey: 'MDP-1', prs: [{ branch: 'dev' }] }])
+})

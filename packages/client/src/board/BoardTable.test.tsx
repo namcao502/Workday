@@ -5,7 +5,7 @@ import { BoardTable, type RowWork } from './BoardTable.js'
 import { boardRow, ticketPr } from './workTestSupport.js'
 
 function work(prs: RowWork['prs']): RowWork {
-  return { prs, repoLabels: {}, readyToTest: {}, onReadyToTest: vi.fn() }
+  return { prs, repoLabels: {}, readyToTest: {}, stages: {}, onReadyToTest: vi.fn() }
 }
 
 it('PRs sit in a column of their own, not after the summary', () => {

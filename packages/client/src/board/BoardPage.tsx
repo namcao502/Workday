@@ -220,6 +220,7 @@ export function BoardPage(): React.JSX.Element {
           prs: work.prs,
           repoLabels,
           readyToTest: work.readyToTest,
+          stages: work.stages,
           onReadyToTest: readyToTest.ask,
         }
 

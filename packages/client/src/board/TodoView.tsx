@@ -1,5 +1,5 @@
 import { Chip } from '@heroui/react'
-import type { BoardRow, TodoGroup, TodoItem } from '@workday/core'
+import { repoLabel, type BoardRow, type TodoGroup, type TodoItem } from '@workday/core'
 import { useState } from 'react'
 import { useAccess } from '../api/useMe.js'
 import { useSettings } from '../api/useSettings.js'
@@ -31,6 +31,7 @@ const ICONS: Readonly<Record<TodoItem['kind'], string>> = {
   prBlocked: '!',
   prComments: '#',
   prWaiting: 'R',
+  prLeftover: 'P',
   jiraUpdated: 'J',
   jiraDone: '✓',
   dbReview: 'D',
@@ -182,6 +183,15 @@ export function TodoView({
         }
         return canAct ? [view, hide] : [view]
       }
+      case 'prLeftover':
+        return item.prs.map(({ key, branch, pr }) => ({
+          id: key,
+          label:
+            item.prs.length === 1
+              ? t('board.viewPr')
+              : `${repoLabel(pr.repository, repoLabels)} ${branch}`,
+          href: pr.url,
+        }))
       case 'prBlocked':
         return [{ id: 'view', label: t('board.viewPr'), href: item.pr.pr.url }]
       case 'prWaiting': {

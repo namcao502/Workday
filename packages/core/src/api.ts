@@ -9,6 +9,7 @@ import type { QueueEntry } from './timesheet/timesheetQueue.js'
 import type { DayCoverage, HrmTask } from './timesheet/timesheetWeek.js'
 import type { WeekReviewItem } from './timesheet/weekReview.js'
 import type { NoticePrefs, Notice } from './notices.js'
+import type { TicketStage } from './ticketStage.js'
 import type { Holiday } from './timesheet/holidays.js'
 import type { NoticeRouting } from './presence.js'
 import type { TicketPr } from './prTracking.js'
@@ -525,6 +526,7 @@ export interface WorkView {
   readonly attention: number // attentionKeys(groups).length
   readonly prs: Readonly<Record<string, readonly TicketPr[]>> // per board ticket
   readonly readyToTest: Readonly<Record<string, readonly string[]>> // keys with steps left
+  readonly stages: Readonly<Record<string, TicketStage>> // per ticket In progress
   readonly suggestions: {
     readonly epicKey: string | null
     readonly items: readonly Suggestion[]

@@ -5,6 +5,7 @@ import {
   isDevPrMerged,
   latestPrs,
   readyToTestSteps,
+  ticketStage,
   type AzureDevOpsConfig,
   type BoardState,
   type BugFix,
@@ -16,6 +17,7 @@ import {
   type StatusFlow,
   type Suggestion,
   type TicketPr,
+  type TicketStage,
   type TicketUpdate,
   type TodoWait,
   type WorkspaceTab,
@@ -118,6 +120,17 @@ export function buildWorkView(input: WorkViewInput): WorkView {
       }
     }
   }
+  const stages: Record<string, TicketStage> = {}
+  for (const ticket of Object.values(board.inProgress)) {
+    stages[ticket.key] = ticketStage(ticket, {
+      today: input.today,
+      timeZone: input.timeZone,
+      holidays: input.holidays,
+      flow,
+      tracking: prs.tracking,
+      deploys: prs.deploys,
+    })
+  }
   const configured = input.jira !== null && input.jira.suggestions !== null
   return {
     adoConnected: input.adoConnected,
@@ -126,6 +139,7 @@ export function buildWorkView(input: WorkViewInput): WorkView {
     attention: attentionKeys(groups).length,
     prs: ticketPrs,
     readyToTest,
+    stages,
     suggestions: configured ? input.suggestions : null,
   }
 }
