@@ -283,10 +283,13 @@ it('shows the context percent and the plan usage in the popup', async () => {
   })
   renderWithQuery(<ChatView session="MDP-1" tabId="MDP-1" />)
   const tip = await openSessionInfo()
-  expect(tip).toHaveTextContent('Context: 7%')
-  expect(within(tip).getByText('7%')).toHaveClass('text-success')
+  const context = within(tip).getByRole('meter', { name: 'Context' })
+  expect(context).toHaveAttribute('aria-valuenow', '7')
+  expect(context).toHaveTextContent('75.5K')
+  // Colored only when it needs a look: a low percent stays plain.
+  expect(within(tip).getByText('7%')).not.toHaveClass('text-danger')
   expect(within(tip).getByText('92%')).toHaveClass('text-danger')
-  expect(tip).toHaveTextContent(/\(resets /)
+  expect(tip).toHaveTextContent(/resets /)
 })
 
 it('expands an Edit to its diff and shows a TodoWrite as a checklist', async () => {

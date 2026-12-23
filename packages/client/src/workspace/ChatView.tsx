@@ -1,7 +1,7 @@
 import { ArrowDown, Cpu } from '@gravity-ui/icons'
-import { Button, Dropdown, Popover } from '@heroui/react'
+import { Button, Chip, Dropdown, Popover } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { AgentModel, AgentRewind, ChatAnswer, ChatMessage, UsageWindow } from '@workday/core'
+import type { AgentModel, AgentRewind, ChatAnswer, ChatMessage } from '@workday/core'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { chatKey, useChat, useRefreshFilesAfterTurn } from '../api/useWorkspace.js'
 import { actionErrorText } from '../api/useWork.js'
@@ -16,9 +16,10 @@ import { t } from '../i18n.js'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
 import { QUOTE_EVENT } from '../ui/contextMenuActions.js'
 import { ChatFileLinks } from './chatFileLinks.js'
-import { BranchStatus } from './BranchStatus.js'
+import { BranchStatus, ChangedLines } from './BranchStatus.js'
 import { ChatComposer, type ChatQuoteRequest } from './ChatComposer.js'
 import { SelectionQuote } from './SelectionQuote.js'
+import { SessionUsage } from './SessionUsage.js'
 import { ChatRequestCard } from './ChatRequestCard.js'
 import { ChatRows } from './ChatRows.js'
 import {
@@ -30,8 +31,11 @@ import {
   useEchoes,
 } from './promptEchoes.js'
 import { SkeletonChat } from '../ui/SkeletonLayouts.js'
+import { Tip } from '../ui/Tip.js'
 
 const BOTTOM_SLACK_PX = 24
+// One group of the session popup, ruled off from the one above.
+const INFO_GROUP = 'w-full border-t border-separator pt-2'
 
 // The user's own prompts, oldest first, without the repeats of a row that was sent twice in a row.
 function userPrompts(messages: readonly ChatMessage[]): readonly string[] {
@@ -43,54 +47,6 @@ function userPrompts(messages: readonly ChatMessage[]): readonly string[] {
     }
   }
   return prompts
-}
-
-const TOKENS_PER_K = 1000
-
-// "Tue Nov 17, 5:00 PM" for a reset after today, "5:00 PM" for one today.
-function formatReset(iso: string | null): string | null {
-  if (iso === null) {
-    return null
-  }
-  const at = new Date(iso)
-  if (Number.isNaN(at.getTime())) {
-    return null
-  }
-  const sameDay = at.toDateString() === new Date().toDateString()
-  return at.toLocaleString('en-US', {
-    ...(sameDay ? {} : { weekday: 'short', month: 'short', day: 'numeric' }),
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
-
-// The usage thresholds: red from 90%, yellow from 70%, else green.
-function usageTone(percent: number): string {
-  if (percent >= 90) {
-    return 'text-danger'
-  }
-  return percent >= 70 ? 'text-warning' : 'text-success'
-}
-
-function UsageStat({ window }: { readonly window: UsageWindow }): React.JSX.Element {
-  const reset = formatReset(window.resetsAt)
-  return (
-    <span>
-      {t('workspace.usage')}:{' '}
-      <span className={usageTone(window.percent)}>{String(Math.round(window.percent))}%</span>
-      {reset === null ? null : (
-        <span className="opacity-70">
-          {' '}
-          ({t('workspace.resets')} {reset})
-        </span>
-      )}
-    </span>
-  )
-}
-
-// 75500 -> "75.5K"; small counts stay whole.
-function formatTokens(count: number): string {
-  return count < TOKENS_PER_K ? String(count) : `${(count / TOKENS_PER_K).toFixed(1)}K`
 }
 
 interface ModelPickerProps {
@@ -236,40 +192,9 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
   // The send row shows just an icon; the model, branch, diff, tokens, context fill, plan usage and the bypass flag
   // wait in its popup.
   const contextPercent = usage?.contextPercent ?? null
-  const hasStatus =
-    branch !== null ||
-    added !== 0 ||
-    removed !== 0 ||
-    tokens !== null ||
-    contextPercent !== null ||
-    (usage !== null && usage.usage !== null) ||
-    mode === 'bypassPermissions'
-  const statusInfo = !hasStatus ? null : (
-    <span className="flex flex-col gap-0.5 text-left text-xs">
-      {branch === null ? null : (
-        <BranchStatus session={session} branch={branch} ahead={ahead} behind={behind} />
-      )}
-      {added === 0 && removed === 0 ? null : (
-        <span>
-          <span className="text-success">+{added}</span>{' '}
-          <span className="text-danger">-{removed}</span>
-        </span>
-      )}
-      {tokens === null ? null : (
-        <span>
-          {t('workspace.tokens')}: <span className="font-semibold">{formatTokens(tokens)}</span>
-        </span>
-      )}
-      {contextPercent === null ? null : (
-        <span>
-          {t('workspace.contextUsed')}:{' '}
-          <span className={usageTone(contextPercent)}>{String(Math.round(contextPercent))}%</span>
-        </span>
-      )}
-      {usage === null || usage.usage === null ? null : <UsageStat window={usage.usage} />}
-      {mode === 'bypassPermissions' ? <span>{t('workspace.bypassPermissionsOn')}</span> : null}
-    </span>
-  )
+  const plan = usage?.usage ?? null
+  const hasGit = branch !== null || added !== 0 || removed !== 0
+  const hasUsage = tokens !== null || contextPercent !== null || plan !== null
   const picker =
     model === null ? null : (
       <ModelPicker
@@ -288,9 +213,40 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
         </Button>
         <Popover.Content placement="top end">
           <Popover.Dialog className="flex w-72 max-w-[92vw] flex-col items-start gap-2">
-            {picker}
-            {statusInfo}
-            <div className="flex w-full flex-wrap gap-2 border-t border-separator pt-2">
+            <div className="flex w-full flex-wrap items-center justify-between gap-2">
+              {picker}
+              {mode === 'bypassPermissions' ? (
+                <Tip content={t('workspace.bypassPermissionsOn')}>
+                  <Chip size="sm" color="warning">
+                    {t('workspace.bypassShort')}
+                  </Chip>
+                </Tip>
+              ) : null}
+            </div>
+            {hasGit ? (
+              <div className={INFO_GROUP}>
+                {branch === null ? (
+                  <span className="flex text-xs">
+                    <ChangedLines added={added} removed={removed} />
+                  </span>
+                ) : (
+                  <BranchStatus
+                    session={session}
+                    branch={branch}
+                    ahead={ahead}
+                    behind={behind}
+                    added={added}
+                    removed={removed}
+                  />
+                )}
+              </div>
+            ) : null}
+            {hasUsage ? (
+              <div className={INFO_GROUP}>
+                <SessionUsage tokens={tokens} contextPercent={contextPercent} plan={plan} />
+              </div>
+            ) : null}
+            <div className={`${INFO_GROUP} flex flex-wrap justify-between gap-2`}>
               <Button
                 size="sm"
                 variant="secondary"
