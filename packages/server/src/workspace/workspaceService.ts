@@ -14,6 +14,8 @@ import {
   type AgentCatalog,
   type AgentImage,
   type AgentRewind,
+  type ChatCut,
+  chatCutPoint,
   type AgentMode,
   type ChatAnswer,
   type ChatView,
@@ -44,7 +46,7 @@ import {
 import { explorerCommand, openInVsCode, spawnEditor, type SpawnEditor } from './openInEditor.js'
 import { listPastChats } from './pastChats.js'
 import { TicketLauncher, type TicketLauncherDeps } from './ticketLauncher.js'
-import { readTranscriptLineAt } from './transcriptReader.js'
+import { readTranscriptLineAt, readTranscriptLinesAsync } from './transcriptReader.js'
 import { WorkspaceStartError, type WorkspaceStartCode } from './workspaceStartError.js'
 import { MAX_RECENT_FOLDERS, type WorkspaceState } from './workspaceStore.js'
 // Every chat session starts with permissions bypassed; the user chose that over a per-session mode picker.
@@ -85,6 +87,7 @@ export interface WorkspaceServiceDeps {
 // mainSession: the first session of a tab closes only with its tab.
 export type WorkspaceOutcome = 'ok' | 'notFound' | 'mainSession'
 
+export type AskAgainOutcome = 'ok' | 'notFound' | 'cannotAskAgain' | 'claudeWorking'
 export type ResumeOutcome = 'ok' | 'notFound' | 'chatNotFound' | 'claudeWorking'
 
 // sessionNotFound: the tab closed while the prompt was on its way.
@@ -381,7 +384,12 @@ export class WorkspaceService {
     }
     const session = this.sessions.get(name)
     const cwd = session?.state.cwd ?? this.idleDirectory(name)
-    const view = readChat(this.transcriptPath(name, cwd), cwd, session?.state.working === true)
+    const view = readChat(
+      this.transcriptPath(name, cwd),
+      cwd,
+      session?.state.working === true,
+      session?.state.cutAt,
+    )
     if (session === undefined) {
       return { ...view, mode: START_MODE, catalog: this.lastCatalog }
     }
@@ -530,6 +538,32 @@ export class WorkspaceService {
       await this.commit({ ...this.state, sessionIds }, true)
       this.deps.events.broadcast({ type: 'chat.changed' })
       return 'ok'
+    })
+  }
+
+  // Takes a prompt back out of the chat, so the next one is asked in its place.
+  askAgain(name: string, promptId: string): Promise<AskAgainOutcome> {
+    return this.enqueue(async (): Promise<AskAgainOutcome> => {
+      const session = this.session(name)
+      if (session === null) {
+        return 'notFound'
+      }
+      const cwd = session.state.cwd ?? this.idleDirectory(name)
+      const path = this.transcriptPath(name, cwd)
+      const sessionId = cwd === null ? null : this.shownChatId(name, cwd)
+      if (path === null || sessionId === null) {
+        return 'cannotAskAgain'
+      }
+      let point: ChatCut | null
+      try {
+        point = chatCutPoint((await readTranscriptLinesAsync(path)).lines, promptId)
+      } catch {
+        return 'cannotAskAgain' // the transcript is gone
+      }
+      if (point === null) {
+        return 'cannotAskAgain'
+      }
+      return session.cutChat({ promptId, sessionId, keepTo: point.keepTo }) ? 'ok' : 'claudeWorking'
     })
   }
 

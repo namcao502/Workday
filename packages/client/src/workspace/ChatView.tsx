@@ -1,12 +1,13 @@
 import { ArrowDown, Cpu } from '@gravity-ui/icons'
 import { Button, Chip, Dropdown, Popover } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { AgentModel, AgentRewind, ChatAnswer, ChatMessage } from '@workday/core'
+import type { AgentModel, ChatAnswer, ChatMessage } from '@workday/core'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { chatKey, useChat, useRefreshFilesAfterTurn } from '../api/useWorkspace.js'
 import { actionErrorText } from '../api/useWork.js'
 import {
   answerRequest,
+  askAgain,
   rewindFiles,
   sendPrompt,
   setSessionModel,
@@ -16,6 +17,7 @@ import { t } from '../i18n.js'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
 import { QUOTE_EVENT } from '../ui/contextMenuActions.js'
 import { ChatFileLinks } from './chatFileLinks.js'
+import { RewindCard, type RewindState } from './RewindCard.js'
 import { BranchStatus, ChangedLines } from './BranchStatus.js'
 import { ChatComposer, type ChatQuoteRequest } from './ChatComposer.js'
 import { addNote } from './chatNotes.js'
@@ -92,56 +94,6 @@ function ModelPicker({ session, model, models, disabled }: ModelPickerProps): Re
         </Dropdown.Menu>
       </Dropdown.Popover>
     </Dropdown>
-  )
-}
-
-interface RewindState {
-  readonly uuid: string
-  readonly preview: AgentRewind | null
-  readonly failed: boolean
-  readonly busy: boolean
-}
-
-interface RewindCardProps {
-  readonly rewind: RewindState
-  readonly onConfirm: () => void
-  readonly onCancel: () => void
-}
-
-// The question before files are put back, or the reason they cannot be.
-function RewindCard({ rewind, onConfirm, onCancel }: RewindCardProps): React.JSX.Element {
-  const { preview, failed, busy } = rewind
-  const blocked = failed || (preview !== null && !preview.canRewind)
-  let message = t('workspace.checkingWhatWouldChange')
-  if (failed) {
-    message = t('workspace.couldNotRewindTheFiles')
-  } else if (preview !== null && !preview.canRewind) {
-    message = t('workspace.cannotRewindToThisMessage', {
-      reason: preview.error ?? t('workspace.unknownReason'),
-    })
-  } else if (preview !== null) {
-    message = t('workspace.putFileSBackToHow', {
-      files: String(preview.files),
-      insertions: String(preview.insertions),
-      deletions: String(preview.deletions),
-    })
-  }
-  return (
-    <div
-      className="mx-2 flex flex-wrap items-center gap-2 rounded-2xl bg-warning-soft px-3 py-2 text-sm"
-      role="alertdialog"
-      aria-label={t('workspace.rewindFiles')}
-    >
-      <span className="min-w-0 flex-1">{message}</span>
-      {blocked || preview === null ? null : (
-        <Button size="sm" variant="danger" isDisabled={busy} onPress={onConfirm}>
-          {t('workspace.rewind')}
-        </Button>
-      )}
-      <Button size="sm" variant="secondary" onPress={onCancel}>
-        {blocked ? t('workspace.close') : t('workspace.cancel')}
-      </Button>
-    </div>
   )
 }
 
@@ -382,19 +334,45 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
       })
   }
 
-  function confirmRewind(): void {
+  // Puts the files back; false, with the reason in the card, when it could not.
+  async function putFilesBack(uuid: string): Promise<boolean> {
+    try {
+      const done = await rewindFiles(session, uuid, false)
+      if (!done.canRewind) {
+        setRewind({ uuid, preview: done, failed: false, busy: false })
+      }
+      return done.canRewind
+    } catch {
+      setRewind({ uuid, preview: null, failed: true, busy: false })
+      return false
+    }
+  }
+
+  async function goBack(chatToo: boolean): Promise<void> {
     if (rewind === null) {
       return
     }
-    const { uuid } = rewind
+    const { uuid, preview } = rewind
     setRewind({ ...rewind, busy: true })
-    void rewindFiles(session, uuid, false)
-      .then((done) => {
-        setRewind(done.canRewind ? null : { uuid, preview: done, failed: false, busy: false })
-      })
-      .catch(() => {
-        setRewind({ uuid, preview: null, failed: true, busy: false })
-      })
+    setCommandError(null)
+    const hasFiles = preview !== null && preview.canRewind && preview.files !== 0
+    if (hasFiles && !(await putFilesBack(uuid))) {
+      return
+    }
+    if (chatToo) {
+      const asked = (messages ?? [])
+        .filter((message) => message.uuid === uuid && message.role === 'user' && !message.isImage)
+        .map((message) => message.text ?? '')
+        .join('\n')
+      try {
+        await askAgain(session, uuid)
+        setQuote((last) => ({ text: asked, id: (last?.id ?? 0) + 1, asked: true }))
+      } catch (error: unknown) {
+        setCommandError(actionErrorText(error))
+      }
+      await queryClient.invalidateQueries({ queryKey: chatKey(session) })
+    }
+    setRewind(null)
   }
 
   function answer(id: string, response: ChatAnswer): void {
@@ -502,7 +480,8 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
         {rewind === null ? null : (
           <RewindCard
             rewind={rewind}
-            onConfirm={confirmRewind}
+            onFilesOnly={() => void goBack(false)}
+            onAskAgain={() => void goBack(true)}
             onCancel={() => {
               setRewind(null)
             }}

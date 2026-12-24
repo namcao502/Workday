@@ -230,13 +230,13 @@ export function TaskBlock({ task, live, startsOpen, onRewind }: TaskBlockProps):
           <span className="shrink-0 pt-0.5 text-xs text-muted tabular-nums">{at}</span>
         )}
         {canRewind ? (
-          <Tip content={t('workspace.rewindFilesToHere')}>
+          <Tip content={t('workspace.goBackToHere')}>
             <Button
               isIconOnly
               size="sm"
               variant="ghost"
               className="size-6 min-w-6 pointer-coarse:size-10"
-              aria-label={t('workspace.rewindFilesToHere')}
+              aria-label={t('workspace.goBackToHere')}
               data-rewind-button
               onPress={() => {
                 onRewind(uuid)

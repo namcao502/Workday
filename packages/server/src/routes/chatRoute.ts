@@ -228,6 +228,26 @@ export function registerChatRoutes(app: FastifyInstance, workspace: WorkspaceSer
     },
   )
 
+  app.post<{ Params: { name: string } }>(
+    '/api/workspace/sessions/:name/ask-again',
+    async (request, reply) => {
+      const messageId = isRecord(request.body) ? request.body['messageId'] : undefined
+      if (typeof messageId !== 'string' || !UUID.test(messageId)) {
+        return reply.code(400).send({ error: 'Body must be { messageId: uuid }' })
+      }
+      const outcome = await workspace.askAgain(request.params.name, messageId)
+      switch (outcome) {
+        case 'ok':
+          return OK
+        case 'notFound':
+          return reply.code(404).send(SESSION_NOT_FOUND)
+        case 'cannotAskAgain':
+        case 'claudeWorking':
+          return reply.code(409).send({ ok: false, error: { code: outcome } })
+      }
+    },
+  )
+
   app.get<{ Params: { name: string } }>(
     '/api/workspace/sessions/:name/past-chats',
     (request, reply) => {

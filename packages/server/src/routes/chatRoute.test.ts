@@ -101,6 +101,62 @@ describe('chat routes', () => {
     expect(bad.statusCode).toBe(400)
   })
 
+  it('ask-again drops a prompt and what followed, and the next prompt resumes from before it', async () => {
+    const { testApp, devRepoPath } = await setup()
+    const second = '7c9e6679-7425-40de-944b-e07fc1f90ae7'
+    const line = (type: string, uuid: string, parentUuid: string | null, content: string): string =>
+      JSON.stringify({ type, uuid, parentUuid, message: { content } })
+    const folder = join(testApp.homeDir, '.claude', 'projects', claudeProjectDirName(devRepoPath))
+    mkdirSync(folder, { recursive: true })
+    writeFileSync(
+      join(folder, `${SESSION_ID}.jsonl`),
+      [
+        line('user', SESSION_ID, null, 'one'),
+        line('assistant', 'a1', SESSION_ID, 'reply'),
+        line('user', second, 'a1', 'two'),
+        line('assistant', 'a2', second, 'wrong way'),
+      ].join('\n') + '\n',
+    )
+    await post(testApp, 'resume', { sessionId: SESSION_ID })
+    await post(testApp, 'prompt', { text: 'three' })
+    const first = testApp.agent.last()
+    first.emit({ type: 'init', sessionId: SESSION_ID, model: 'opus', mode: 'plan' })
+    const busy = await post(testApp, 'ask-again', { messageId: second })
+    expect(busy.json()).toEqual({ ok: false, error: { code: 'claudeWorking' } })
+    first.emit({ type: 'turnEnded', ok: true })
+    first.emit({ type: 'backgroundTasks', tasks: [{ id: 't', description: 'tests' }] })
+    expect((await post(testApp, 'ask-again', { messageId: second })).statusCode).toBe(409)
+    first.emit({ type: 'backgroundTasks', tasks: [] })
+
+    const gone = await post(testApp, 'ask-again', {
+      messageId: '11111111-1111-4111-8111-111111111111',
+    })
+    expect(gone.json()).toEqual({ ok: false, error: { code: 'cannotAskAgain' } })
+    expect(first.closed).toBe(false)
+    expect((await post(testApp, 'ask-again', { messageId: 'nope' })).statusCode).toBe(400)
+    expect((await post(testApp, 'ask-again', { messageId: second })).json()).toEqual({ ok: true })
+    expect(first.closed).toBe(true)
+    const chat = await testApp.app.inject({
+      url: '/api/workspace/sessions/claude/chat',
+      headers: LOOPBACK_HEADERS,
+    })
+    const texts = chat.json<ChatView>().messages.map((message) => message.text)
+    expect(texts).not.toContain('two')
+    expect(texts).toContain('one')
+
+    await post(testApp, 'prompt', { text: 'two, better' })
+    expect(testApp.agent.last().options).toMatchObject({
+      resume: SESSION_ID,
+      resumeAt: 'a1',
+      mode: 'plan',
+    })
+    // Once that turn is over, a restart resumes the whole chat, which now ends with the new prompt.
+    testApp.agent.last().emit({ type: 'turnEnded', ok: true })
+    testApp.agent.last().emit({ type: 'exited', error: null })
+    await post(testApp, 'prompt', { text: 'next' })
+    expect(testApp.agent.last().options).toMatchObject({ resume: SESSION_ID, resumeAt: null })
+  })
+
   it('answers 404 for an unknown session', async () => {
     const { testApp } = await setup()
     const chat = await testApp.app.inject({

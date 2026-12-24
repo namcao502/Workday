@@ -34,7 +34,7 @@ const LABELS: Readonly<Record<MenuItemId, () => string>> = {
   copyMessage: () => t('ui.copyMessage'),
   copyMarkdown: () => t('ui.copyMarkdown'),
   quoteMessage: () => t('ui.quoteMessage'),
-  rewindHere: () => t('workspace.rewindFilesToHere'),
+  rewindHere: () => t('workspace.goBackToHere'),
   openLink: () => t('ui.openLink'),
   copyLink: () => t('ui.copyLink'),
   copyImage: () => t('ui.copyImage'),

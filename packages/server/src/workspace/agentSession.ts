@@ -66,6 +66,14 @@ export interface AgentSessionState {
   readonly sessionId: string | null
   readonly cwd: string | null
   readonly requests: readonly ChatRequest[]
+  readonly cutAt: string | null // the prompt taken back: it and what followed no longer show
+}
+
+// A prompt taken back to be asked again.
+export interface SessionCut {
+  readonly promptId: string
+  readonly sessionId: string
+  readonly keepTo: string | null // null: nothing to keep, the next prompt starts a new chat
 }
 
 interface PendingRequest {
@@ -112,6 +120,7 @@ export class AgentSession {
   private nextModel: string | null = null // set while stopped, used by the next start
   private turns = 0 // prompts sent whose turn has not ended; a prompt sent mid-turn queues behind it
   private loud = false // a prompt of the user is among those turns
+  private cut: SessionCut | null = null // until the next turn wrote its prompt in place of the old one
   private sessionId: string | null = null
   private cwd: string | null = null
   private pending: readonly PendingRequest[] = []
@@ -141,6 +150,7 @@ export class AgentSession {
       sessionId: this.sessionId,
       cwd: this.cwd,
       requests: this.pending.map((item) => item.request),
+      cutAt: this.cut?.promptId ?? null,
     }
   }
 
@@ -230,6 +240,26 @@ export class AgentSession {
     }
   }
 
+  // Takes a prompt back: the process ends, and the next one resumes the chat from before that prompt.
+  // False while a turn or a background task runs, which ending the process would kill.
+  cutChat(cut: SessionCut): boolean {
+    if (this.progress.working || this.background.length !== 0) {
+      return false
+    }
+    const handle = this.handle
+    if (handle !== null) {
+      this.handle = null
+      this.nextMode = this.runningMode
+      this.nextModel = this.model
+      handle.close()
+      this.end()
+    }
+    this.cut = cut
+    this.update({ finished: false })
+    this.deps.onChange()
+    return true
+  }
+
   async setModel(model: string): Promise<void> {
     const handle = this.handle
     if (handle === null) {
@@ -268,7 +298,9 @@ export class AgentSession {
       }
       cwd = fallback
     }
-    const resume = this.deps.resumeId(cwd)
+    const cut = this.cut
+    const resume =
+      cut === null ? this.deps.resumeId(cwd) : cut.keepTo === null ? null : cut.sessionId
     const mode = this.nextMode ?? this.deps.mode()
     // Claude Code resumes a chat on the exact model it last used, so an old chat would never reach a newer one.
     const model = this.nextModel ?? this.deps.savedModel?.(cwd) ?? null
@@ -279,7 +311,8 @@ export class AgentSession {
       cwd,
       mode,
       resume,
-      continueLatest: resume === null && this.deps.continueLatest(cwd),
+      resumeAt: cut?.keepTo ?? null,
+      continueLatest: cut === null && resume === null && this.deps.continueLatest(cwd),
       model: model === null ? null : newestOfModel(model),
       onEvent: (event) => {
         if (isCurrent()) {
@@ -317,6 +350,7 @@ export class AgentSession {
         this.deps.onChange()
         return
       case 'turnEnded': {
+        this.cut = null
         // A turn nobody prompted (a background task reporting back) is not the user's turn to take.
         const prompted = this.turns !== 0
         // The SDK's own count wins: a prompt sent mid-turn may be folded into this turn and get no result of its own.

@@ -251,6 +251,11 @@ describe('createSdkAgent', () => {
     })
     const plain = start()
     expect(plain.options()).not.toHaveProperty('resume')
+    expect(started.options()).not.toHaveProperty('resumeSessionAt')
+    expect(start({ resume: 's-9', resumeAt: 'a-1' }).options()).toMatchObject({
+      resume: 's-9',
+      resumeSessionAt: 'a-1',
+    })
     expect(plain.options()).not.toHaveProperty('model')
     expect(plain.options().allowDangerouslySkipPermissions).toBe(false)
   })

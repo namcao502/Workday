@@ -455,10 +455,10 @@ it('previews a rewind, asks first, and only then puts the files back', async () 
     )
   })
   renderWithQuery(<ChatView session="claude" tabId="claude" />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Rewind files to here' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Go back to here' }))
   expect(await screen.findByText(/Put 3 file\(s\) back/)).toBeInTheDocument()
   expect(posts(fetchMock).map((post) => post.body)).toEqual([{ messageId: 'u-1', dryRun: true }])
-  fireEvent.click(screen.getByRole('button', { name: 'Rewind' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Files only' }))
   await waitFor(() => {
     expect(posts(fetchMock).map((post) => post.body)).toEqual([
       { messageId: 'u-1', dryRun: true },
@@ -478,7 +478,7 @@ it('offers no rewind while Claude is not running', async () => {
   })
   renderWithQuery(<ChatView session="claude" tabId="claude" />)
   expect(await screen.findByText('fix it')).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Rewind files to here' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Go back to here' })).not.toBeInTheDocument()
 })
 
 function userMessage(id: number, text: string): ChatMessage {
@@ -696,6 +696,52 @@ it('Compact in the session popup sends /compact at once', async () => {
       { url: '/api/workspace/sessions/claude/prompt', body: { text: '/compact', images: [] } },
     ])
   })
+})
+
+it('Edit and ask again puts the files back, drops the chat, and the prompt returns to the box', async () => {
+  const fetchMock = stubFetch((url, init) =>
+    init?.method !== 'POST'
+      ? jsonResponse(
+          chatData({ running: true, messages: [{ ...userMessage(1, 'fix it'), uuid: 'u-1' }] }),
+        )
+      : url.endsWith('/rewind')
+        ? jsonResponse({ canRewind: true, error: null, files: 1, insertions: 1, deletions: 0 })
+        : jsonResponse({ ok: true }),
+  )
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Go back to here' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit and ask again' }))
+  await waitFor(() => {
+    expect(screen.getByRole('textbox')).toHaveValue('fix it')
+  })
+  expect(posts(fetchMock).map((post) => [post.url.split('/').at(-1), post.body])).toEqual([
+    ['rewind', { messageId: 'u-1', dryRun: true }],
+    ['rewind', { messageId: 'u-1', dryRun: false }],
+    ['ask-again', { messageId: 'u-1' }],
+  ])
+})
+
+it('with no files to put back only the chat goes back, and a refusal says why', async () => {
+  const fetchMock = stubFetch((url, init) =>
+    init?.method !== 'POST'
+      ? jsonResponse(
+          chatData({ running: true, messages: [{ ...userMessage(1, 'fix it'), uuid: 'u-1' }] }),
+        )
+      : url.endsWith('/rewind')
+        ? jsonResponse({ canRewind: true, error: null, files: 0, insertions: 0, deletions: 0 })
+        : jsonResponse({ ok: false, error: { code: 'cannotAskAgain' } }, 409),
+  )
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Go back to here' }))
+  expect(await screen.findByText('No files changed since this message.')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Files only' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Edit and ask again' }))
+  expect(await screen.findByText(/cannot go back to that prompt/)).toBeInTheDocument()
+  expect(posts(fetchMock).map((post) => post.url.split('/').at(-1))).toEqual([
+    'rewind',
+    'ask-again',
+  ])
+  expect(screen.getByRole('textbox')).toHaveValue('')
 })
 
 it('Clear asks first, and only a confirm sends /clear', async () => {

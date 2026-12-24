@@ -76,6 +76,8 @@ export const en = {
     cannotReachTheWorkdayServer: 'Cannot reach the Workday server',
     claudeIsNotRunningInThat: 'Claude is not running in that session',
     claudeIsWaitingForYourAnswer: 'Claude is waiting for your answer; answer it, then try again',
+    cannotAskAgain:
+      'The chat cannot go back to that prompt: it was sent while Claude worked, or the chat was compacted after it.',
     stopClaudeBeforeResuming: 'Claude is working; stop it, then resume another chat',
     enterValidTicketKeys: 'Enter valid ticket keys',
     hasNoWorktreeYetStartOr: '{parentKey} has no worktree yet; start or open it first',
@@ -1282,9 +1284,6 @@ export const en = {
     resumeAnEarlierChat: 'Resume an earlier chat of this folder',
     shownNow: 'shown now',
     untitledChat: '(no prompt)',
-    rewind: 'Rewind',
-    rewindFiles: 'Rewind files',
-    rewindFilesToHere: 'Rewind files to here',
     runClaudeInATerminalAnd:
       'Run "claude" in a terminal and type /login, then send your message again.',
     running: 'running',
@@ -1322,6 +1321,12 @@ export const en = {
     clearChatConfirm: 'Clear',
     clearChatQuestion:
       'Start a new conversation? Claude forgets everything in this one. It stays saved, and /resume opens it again.',
+    askAgain: 'Edit and ask again',
+    askAgainDropsTheChat:
+      'Edit and ask again also drops this prompt and all after it from the chat.',
+    filesOnly: 'Files only',
+    noFilesChangedSince: 'No files changed since this message.',
+    goBackToHere: 'Go back to here',
     compactChat: 'Compact',
     sessionInfo: 'Session info',
     branch: 'Branch',

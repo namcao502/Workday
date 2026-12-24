@@ -117,6 +117,8 @@ export function errorText(error: AppError): string {
       return t('app.claudeIsWaitingForYourAnswer')
     case 'chatNotFound':
       return t('app.thatChatIsGone')
+    case 'cannotAskAgain':
+      return t('app.cannotAskAgain')
     case 'claudeWorking':
       return t('app.stopClaudeBeforeResuming')
   }

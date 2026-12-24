@@ -55,6 +55,7 @@ export interface AgentStartOptions {
   readonly cwd: string
   readonly mode: AgentMode
   readonly resume: string | null // session id
+  readonly resumeAt?: string | null // with resume: only up to this transcript line; what followed is dropped
   readonly continueLatest: boolean
   readonly model: string | null // chosen while stopped; null keeps Claude's default
   readonly onEvent: (event: AgentEvent) => void

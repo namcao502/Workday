@@ -213,6 +213,7 @@ export type AppError =
         | 'backupPasswordTooShort'
         | 'sessionInApp'
         | 'chatNotFound' // the picked chat's transcript is gone
+        | 'cannotAskAgain' // the chat cannot be cut at that prompt
         | 'claudeWorking' // a turn runs: stop it before another chat is resumed
     }
   | { readonly code: 'notFound' | 'alreadyOnBoard'; readonly key: string }

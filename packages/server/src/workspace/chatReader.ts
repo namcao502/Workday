@@ -88,7 +88,13 @@ function parseCached(path: string, cwd: string | null): ParsedTranscript {
 }
 
 // A null or unreadable path is an empty chat; the caller has already checked the path is accepted.
-export function readChat(path: string | null, cwd: string | null, working: boolean): ChatView {
+// cutAt: a prompt taken back, hidden with all that followed until the next prompt replaces it.
+export function readChat(
+  path: string | null,
+  cwd: string | null,
+  working: boolean,
+  cutAt: string | null = null,
+): ChatView {
   if (path === null) {
     return { ...EMPTY, working }
   }
@@ -101,12 +107,12 @@ export function readChat(path: string | null, cwd: string | null, working: boole
   } catch {
     return { ...EMPTY, working }
   }
+  const cutIndex = cutAt === null ? -1 : parsed.findIndex((message) => message.uuid === cutAt)
+  const kept = cutIndex === -1 ? parsed : parsed.slice(0, cutIndex)
   // A step left without a result was stopped: nothing runs once the turn is over.
   const messages = working
-    ? parsed
-    : parsed.map((message) =>
-        message.status === 'running' ? { ...message, status: null } : message,
-      )
+    ? kept
+    : kept.map((message) => (message.status === 'running' ? { ...message, status: null } : message))
   const start = pageStart(messages)
   return {
     ...EMPTY,
@@ -114,6 +120,6 @@ export function readChat(path: string | null, cwd: string | null, working: boole
     hasMore: start !== 0,
     working,
     model: usage.model,
-    contextTokens: usage.contextTokens,
+    contextTokens: cutIndex === -1 ? usage.contextTokens : null,
   }
 }

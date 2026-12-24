@@ -326,7 +326,7 @@ function MessageRow({ message, onRewind }: MessageRowProps): React.JSX.Element {
               onRewind(uuid)
             }}
           >
-            {t('workspace.rewindFilesToHere')}
+            {t('workspace.goBackToHere')}
           </Button>
         )}
       </div>

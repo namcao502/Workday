@@ -258,6 +258,11 @@ export async function rewindFiles(
   return raw.body
 }
 
+// Drops this prompt and what followed from the chat; the next prompt is asked in its place.
+export function askAgain(session: string, messageId: string): Promise<void> {
+  return expectOkWithCode(sessionPath(session, 'ask-again'), { messageId })
+}
+
 export function interruptSession(session: string): Promise<void> {
   return expectOk('POST', sessionPath(session, 'interrupt'))
 }

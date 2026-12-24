@@ -227,6 +227,9 @@ function start(deps: SdkAgentDeps, options: AgentStartOptions): AgentSessionHand
       env: { ...deps.env(), CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: '1' },
       settingSources: ['user', 'project', 'local'],
       ...(options.resume === null ? {} : { resume: options.resume }),
+      ...(options.resume === null || options.resumeAt == null
+        ? {}
+        : { resumeSessionAt: options.resumeAt }),
       continue: options.continueLatest,
       enableFileCheckpointing: true,
       includeHookEvents: true, // tells when the Stop hooks still run after the reply

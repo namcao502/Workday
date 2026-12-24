@@ -71,6 +71,7 @@ interface ChatComposerProps {
 export interface ChatQuoteRequest {
   readonly text: string
   readonly id: number // a new one per Quote press, so the same text quoted twice is added twice
+  readonly asked?: boolean // a prompt taken back to be edited, not a quote: it comes first, as it was
 }
 
 function failureText(error: unknown): string {
@@ -162,7 +163,12 @@ export function ChatComposer({
       return
     }
     setText((draft) => {
-      const next = withQuote(draft, quote.text)
+      const next =
+        quote.asked !== true
+          ? withQuote(draft, quote.text)
+          : draft.trim() === ''
+            ? quote.text
+            : `${quote.text}\n\n${draft}`
       requestAnimationFrame(() => {
         boxRef.current?.focus()
         boxRef.current?.setSelectionRange(next.length, next.length)
