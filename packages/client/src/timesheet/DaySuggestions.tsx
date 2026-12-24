@@ -5,6 +5,7 @@ import { formatMinutes } from './timesheetText.js'
 
 interface DaySuggestionsProps {
   readonly suggestions: readonly DaySuggestion[]
+  readonly emptyNote: boolean // say that nothing was found, for a day still to be logged
   readonly busy: boolean
   readonly onAdd: (tickets: readonly string[], minutes: readonly number[] | null) => void
 }
@@ -31,11 +32,12 @@ function detailOf(item: DaySuggestion): string {
 // Tickets the day's git log and Claude sessions show work on; one press queues it, so nothing is typed.
 export function DaySuggestions({
   suggestions,
+  emptyNote,
   busy,
   onAdd,
 }: DaySuggestionsProps): React.JSX.Element {
   if (suggestions.length === 0) {
-    return <></>
+    return emptyNote ? <p className="text-xs text-muted">{t('timesheet.noWorkFound')}</p> : <></>
   }
   const shares = suggestions.map((item) => item.shareMinutes)
   const allShares = shares.every((share) => share !== null) ? (shares as readonly number[]) : null

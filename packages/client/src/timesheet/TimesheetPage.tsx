@@ -37,7 +37,7 @@ import { LogInput, TypedTickets, type LogAction } from './LogInput.js'
 import { LogOffDialog } from './LogOffDialog.js'
 import { TimesheetBanners } from './TimesheetBanners.js'
 import { logTimeMinutes, showReminder } from './timesheetState.js'
-import { formatMinutes } from './timesheetText.js'
+import { dateLabel, formatMinutes } from './timesheetText.js'
 import { useTimesheetActions } from './useTimesheetActions.js'
 import { hrmCell } from './weekCells.js'
 import { WeekNav } from './WeekNav.js'
@@ -117,6 +117,7 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
   const [custom, setCustom] = useState<readonly number[] | null>(null)
   const [confirming, setConfirming] = useState<Confirming>(null)
   const [pointed, setPointed] = useState<string | null>(null)
+  const [dragged, setDragged] = useState<string | null>(null)
   useFirstRead(thisMonday, view.week !== null)
   const daySuggestions = useDaySuggestions(date, canAct)
   const refreshDaySuggestions = useRefreshDaySuggestions()
@@ -172,8 +173,31 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
   }
   const canLog = view.tscConnected && view.hrmConnected
   const working = actions.working
+  // What a day already holds: queued, written in TSC, or logged in HRM.
+  const keysOn = (target: string): ReadonlySet<string> =>
+    new Set([
+      ...view.queue.flatMap((entry) => (entry.date === target ? entry.tickets : [])),
+      ...parseTicketKeys(
+        week?.coverage?.find((day) => day.date === target)?.tscText ?? null,
+        projectKey,
+      ).tickets,
+      ...(week?.hrmTasks ?? []).flatMap((task) => (task.date === target ? [task.ticketKey] : [])),
+    ])
+  // The same request as typing the ticket: an even split with what the day has queued.
+  const addTicket = (target: string, key: string): void => {
+    void actions.addTyped({ date: target, tickets: [key], minutes: null }, refreshSuggestions)
+  }
+  const pickedDay = days.find((day) => day.date === date)
+  // Only once the search ran, on a day still to be logged; without a dev repo there was no search.
+  const nothingFound =
+    daySuggestions.data !== undefined &&
+    config.workspace.devRepoPath !== null &&
+    !reading &&
+    date <= clock.date &&
+    (pickedDay?.state === 'empty' || pickedDay?.state === 'queued')
   const suggestions = canAct ? (
     <DaySuggestions
+      emptyNote={nothingFound}
       suggestions={daySuggestions.data ?? []}
       busy={working !== null}
       onAdd={(tickets, minutes) => {
@@ -233,6 +257,14 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
           void actions.saveMinutes(target, tickets, minutes)
         }
         onRemove={(target, key) => void actions.removeTicket(target, key)}
+        onDropTicket={
+          dragged === null || working !== null || keysOn(day.date).has(dragged)
+            ? undefined
+            : () => {
+                setDragged(null)
+                addTicket(day.date, dragged)
+              }
+        }
       />
     )
   }
@@ -354,6 +386,19 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
         summaries={weekSummaries}
         pointed={pointed}
         onPoint={setPointed}
+        {...(canAct
+          ? {
+              add: {
+                day: dateLabel(date, language),
+                dayKeys: keysOn(date),
+                busy: working !== null,
+                onAdd: (key: string) => {
+                  addTicket(date, key)
+                },
+                onDrag: setDragged,
+              },
+            }
+          : {})}
       />
       {narrow && canAct ? (
         <Button

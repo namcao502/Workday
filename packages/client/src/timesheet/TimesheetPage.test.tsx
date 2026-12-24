@@ -586,3 +586,96 @@ it('a phone shows an empty day as one line, and the log input behind a Log butto
   fireEvent.click(screen.getByRole('button', { name: 'Log hours' }))
   expect(await screen.findByRole('textbox', { name: 'Tickets' })).toBeInTheDocument()
 })
+
+function dragData(): DataTransfer {
+  const data = new Map<string, string>()
+  return {
+    effectAllowed: 'none',
+    dropEffect: 'none',
+    get types() {
+      return [...data.keys()]
+    },
+    setData: (type: string, value: string) => data.set(type, value),
+    getData: (type: string) => data.get(type) ?? '',
+  } as unknown as DataTransfer
+}
+
+async function weekRow(key: string): Promise<HTMLElement> {
+  const block = await screen.findByRole('region', { name: 'This week by ticket' })
+  return block.querySelector(`[data-ticket="${key}"]`) as HTMLElement
+}
+
+it('a ticket dragged from the week block onto a day queues there, as a typed one does', async () => {
+  const fetchMock = backend(timesheetView({ queue: [queued('2026-11-12', ['MDP-9'])] }))
+  renderWithQuery(<TimesheetPage />)
+  const dataTransfer = dragData()
+  const row = await weekRow('MDP-9')
+  expect(row).toHaveAttribute('draggable', 'true')
+  fireEvent.dragStart(row, { dataTransfer })
+  const day = card(/WED 11/)
+  fireEvent.dragOver(day, { dataTransfer })
+  expect(day).toHaveAttribute('data-drop', 'true')
+  fireEvent.drop(day, { dataTransfer })
+  expect(day).toHaveAttribute('data-drop', 'false')
+  await waitFor(() => {
+    expect(bodyOf(fetchMock, '/api/timesheet/queue')).toEqual({
+      date: '2026-11-11',
+      tickets: ['MDP-9'],
+      minutes: null,
+    })
+  })
+})
+
+it('a day card ignores a drag that is not a ticket', async () => {
+  const fetchMock = backend(timesheetView({ queue: [queued('2026-11-12', ['MDP-9'])] }))
+  renderWithQuery(<TimesheetPage />)
+  await weekRow('MDP-9')
+  const dataTransfer = dragData()
+  dataTransfer.setData('text/plain', 'some text')
+  const day = card(/WED 11/)
+  fireEvent.dragOver(day, { dataTransfer })
+  expect(day).toHaveAttribute('data-drop', 'false')
+  fireEvent.drop(day, { dataTransfer })
+  expect(callsTo(fetchMock, '/api/timesheet/queue')).toBe(0)
+})
+
+it('the week block adds a ticket to the picked day with a press, for a phone or a keyboard', async () => {
+  const fetchMock = backend(timesheetView({ queue: [queued('2026-11-12', ['MDP-9'])] }))
+  renderWithQuery(<TimesheetPage />)
+  await weekRow('MDP-9')
+  // The picked day (today) already holds it: there is nothing to add.
+  expect(screen.queryByRole('button', { name: /^Add MDP-9 to/ })).toBeNull()
+  fireEvent.click(card(/WED 11/))
+  fireEvent.click(screen.getByRole('button', { name: 'Add MDP-9 to Wed, Nov 11' }))
+  await waitFor(() => {
+    expect(bodyOf(fetchMock, '/api/timesheet/queue')).toEqual({
+      date: '2026-11-11',
+      tickets: ['MDP-9'],
+      minutes: null,
+    })
+  })
+})
+
+it('a day with no work found says so instead of hiding the suggestions', async () => {
+  backend(timesheetView())
+  renderWithQuery(<TimesheetPage />)
+  await screen.findByRole('group', { name: /THU 12/ })
+  const note = 'No other started ticket has commits or Claude work on this day.'
+  expect(await within(card(/THU 12/)).findByText(note)).toBeInTheDocument()
+  // A logged day and a day still to come have nothing to suggest.
+  fireEvent.click(card(/MON 9/))
+  await waitFor(() => {
+    expect(screen.queryByText(note)).toBeNull()
+  })
+  fireEvent.click(card(/FRI 13/))
+  expect(screen.queryByText(note)).toBeNull()
+})
+
+it('a day that already holds the ticket does not take it again', async () => {
+  backend(timesheetView({ queue: [queued('2026-11-12', ['MDP-9'])] }))
+  renderWithQuery(<TimesheetPage />)
+  const dataTransfer = dragData()
+  fireEvent.dragStart(await weekRow('MDP-9'), { dataTransfer })
+  fireEvent.dragOver(card(/THU 12/), { dataTransfer })
+  expect(card(/THU 12/)).toHaveAttribute('data-drop', 'false')
+})

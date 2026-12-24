@@ -50,6 +50,7 @@ export function connectedSettings(): SettingsView {
     ...base,
     config: {
       ...base.config,
+      workspace: { ...base.config.workspace, devRepoPath: 'C:\\repo' },
       jira: {
         baseUrl: 'https://example.atlassian.net',
         email: 'me@example.com',

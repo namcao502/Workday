@@ -52,6 +52,7 @@ export interface DayCardProps {
     minutes: readonly number[],
   ) => void
   readonly onRemove: (date: string, key: string) => void
+  readonly onDropTicket?: (() => void) | undefined // set while a ticket this day can take is dragged
 }
 
 function stateLabel(props: DayCardProps): string {
@@ -313,11 +314,17 @@ const SELECTED_CARD = 'bg-accent-soft/40'
 // Today stands out from the other days whether or not it is the picked one.
 const TODAY_CARD = 'outline-2 outline-solid outline-accent -outline-offset-2'
 
+// While a ticket is dragged: where it may go, and the day under it.
+const DROP_CARD = 'outline-2 outline-dashed outline-accent/50 -outline-offset-2'
+const DROP_OVER_CARD = 'bg-accent-soft! outline-2 outline-solid outline-accent -outline-offset-2'
+
 // A press on a control or the hours bar does its own job; picking the day then would steal its focus.
 const OWN_PRESS = 'button, input, textarea, select, a'
 
 export function DayCard(props: DayCardProps): React.JSX.Element {
-  const { day, clock, language, selected, hrm = null } = props
+  const { day, clock, language, selected, hrm = null, onDropTicket } = props
+  const [dragOver, setDragOver] = useState(false)
+  const dropping = onDropTicket !== undefined && dragOver
   const header = dayHeader(day.date, language)
   const today = day.date === clock.date
   // The HRM pill already says a logged day's hours.
@@ -330,8 +337,31 @@ export function DayCard(props: DayCardProps): React.JSX.Element {
     <Card
       role="group"
       aria-label={header}
-      className={`card-pressable min-w-0 gap-2 p-3 ${today ? TODAY_CARD : ''} ${selected && !today ? SELECTED_CARD : ''} ${off ? OFF_CARD : ''}`}
+      className={`card-pressable min-w-0 gap-2 p-3 ${today ? TODAY_CARD : ''} ${selected && !today ? SELECTED_CARD : ''} ${off ? OFF_CARD : ''} ${dropping ? DROP_OVER_CARD : onDropTicket !== undefined ? DROP_CARD : ''}`}
       data-off={off}
+      data-drop={dropping}
+      onDragOver={(event) => {
+        if (onDropTicket !== undefined) {
+          event.preventDefault()
+          event.dataTransfer.dropEffect = 'copy'
+          setDragOver(true)
+        }
+      }}
+      onDragLeave={(event) => {
+        // Moving onto something inside the card is not leaving it.
+        if (!(
+          event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)
+        )) {
+          setDragOver(false)
+        }
+      }}
+      onDrop={(event) => {
+        setDragOver(false)
+        if (onDropTicket !== undefined) {
+          event.preventDefault()
+          onDropTicket()
+        }
+      }}
       onClick={(event) => {
         if (!(event.target instanceof Element) || event.target.closest(OWN_PRESS) === null) {
           props.onSelect(day.date)
