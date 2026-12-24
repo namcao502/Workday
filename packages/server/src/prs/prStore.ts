@@ -21,6 +21,7 @@ export const EMPTY_PR_STATE: PrState = {
   deploys: {},
   behind: {},
   nudges: {},
+  ignoredPrs: {},
 }
 
 const PR_STATUSES: ReadonlySet<unknown> = new Set(['active', 'completed', 'abandoned'])
@@ -145,13 +146,15 @@ function parsePrState(raw: unknown): PrState | null {
   const behind = raw['behind'] === undefined ? {} : parseMap(raw['behind'], isCount)
   // Absent in a file saved before the review reminders.
   const nudges = raw['nudges'] === undefined ? {} : parseMap(raw['nudges'], isText)
+  const ignoredPrs = raw['ignoredPrs'] === undefined ? {} : parseMap(raw['ignoredPrs'], isText)
   if (
     tracking === null ||
     reviews === null ||
     commentAlerts === null ||
     deploys === null ||
     behind === null ||
-    nudges === null
+    nudges === null ||
+    ignoredPrs === null
   ) {
     return null
   }
@@ -164,6 +167,7 @@ function parsePrState(raw: unknown): PrState | null {
     deploys,
     behind,
     nudges,
+    ignoredPrs,
   }
 }
 

@@ -33,6 +33,7 @@ export interface PrState {
   readonly deploys: Readonly<Record<string, DevDeploy>>
   readonly behind: Readonly<Record<string, number>> // open PRs behind their target: tracking key -> commits
   readonly nudges: Readonly<Record<string, string>> // ticket -> when its reviewer was last reminded
+  readonly ignoredPrs: Readonly<Record<string, string>> // open PRs the user is done with: tracking key -> when
 }
 
 export interface PrSettings {
@@ -168,6 +169,39 @@ export class PrService {
         ),
       )
       await this.commit({ ...this.current, nudges })
+    })
+  }
+
+  // Undo of markNudged: the to-do is due again.
+  async clearNudge(ticketKey: string): Promise<void> {
+    await this.enqueue(async () => {
+      const nudges = Object.fromEntries(
+        Object.entries(this.current.nudges).filter(([key]) => key !== ticketKey),
+      )
+      await this.commit({ ...this.current, nudges })
+    })
+  }
+
+  // The ticket's PRs open now no longer show as left over or waiting for a review; one opened later does. Closed ones are forgotten.
+  async ignoreOpenPrs(ticketKey: string): Promise<void> {
+    await this.enqueue(async () => {
+      const { tracking, ignoredPrs } = this.current
+      const isOpen = (key: string): boolean => tracking[key]?.status === 'active'
+      const now = this.now().toISOString()
+      const added = Object.keys(tracking).filter((key) => key.startsWith(`${ticketKey}|`))
+      const all = { ...ignoredPrs, ...Object.fromEntries(added.map((key) => [key, now])) }
+      const next = Object.fromEntries(Object.entries(all).filter(([key]) => isOpen(key)))
+      await this.commit({ ...this.current, ignoredPrs: next })
+    })
+  }
+
+  // Undo of ignoreOpenPrs.
+  async unignorePrs(ticketKey: string): Promise<void> {
+    await this.enqueue(async () => {
+      const ignoredPrs = Object.fromEntries(
+        Object.entries(this.current.ignoredPrs).filter(([key]) => !key.startsWith(`${ticketKey}|`)),
+      )
+      await this.commit({ ...this.current, ignoredPrs })
     })
   }
 

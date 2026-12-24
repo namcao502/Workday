@@ -131,7 +131,7 @@ export function BoardTable({
                   )}
                   {stage === undefined ? null : (
                     <span className="flex justify-center">
-                      <StageBar stage={stage} />
+                      <StageBar stage={stage} showDays />
                     </span>
                   )}
                 </td>

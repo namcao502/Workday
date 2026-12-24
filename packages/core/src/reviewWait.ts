@@ -35,6 +35,7 @@ export interface ReviewWaitInput {
   readonly tracking: PrTracking
   readonly repoLabels: Readonly<Record<string, string>>
   readonly nudges: Readonly<Record<string, string>> // ticket -> when the user last reminded the reviewer
+  readonly ignoredPrs: Readonly<Record<string, string>> // PRs the user is done with: tracking key -> when
 }
 
 // The open PRs, when the next move is the reviewer's: nothing blocks them, no comment is open, dev is not merged yet
@@ -49,7 +50,9 @@ function prsInReview(ticket: Ticket, input: ReviewWaitInput): readonly TicketPr[
   const open = latestPrs(ticket.key, input.tracking, input.repoLabels).filter(
     ({ pr }) => pr.status === 'active',
   )
-  return open.some(({ pr }) => isBlocked(pr) || (pr.openThreadCount ?? 0) > 0) ? [] : open
+  return open.some(({ pr }) => isBlocked(pr) || (pr.openThreadCount ?? 0) > 0)
+    ? []
+    : open.filter(({ key }) => !Object.hasOwn(input.ignoredPrs, key))
 }
 
 export function reviewWaits(input: ReviewWaitInput): readonly ReviewWait[] {
@@ -102,4 +105,20 @@ export function buildReviewNudge(
     html: `<p>${chip}dạ nhờ a review giúp e PR ${escapeHtml(wait.ticketKey)} ạ</p><p>${links.join('<br>')}</p>`,
     mentions,
   }
+}
+
+// One plain-text message for several tickets, to paste into any chat.
+export function buildNudgeText(
+  waits: readonly ReviewWait[],
+  repoLabels: Readonly<Record<string, string>>,
+): string {
+  const blocks = waits.map(({ ticketKey, prs }) =>
+    [
+      ticketKey,
+      ...prs.map(
+        ({ branch, pr }) => `[${repoLabel(pr.repository, repoLabels)}] ${branch}: ${pr.url}`,
+      ),
+    ].join('\n'),
+  )
+  return ['dạ nhờ a review giúp e các PR này ạ', ...blocks].join('\n\n')
 }

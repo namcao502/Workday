@@ -99,6 +99,7 @@ export function buildWorkView(input: WorkViewInput): WorkView {
       timeZone: input.timeZone,
       holidays: input.holidays,
       nudges: prs.nudges,
+      ignoredPrs: prs.ignoredPrs,
     }),
   )
   const ticketPrs: Record<string, readonly TicketPr[]> = {}

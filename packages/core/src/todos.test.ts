@@ -54,6 +54,7 @@ function input(overrides: Partial<TodoInput> = {}): TodoInput {
     timeZone: 'UTC',
     holidays: [],
     nudges: {},
+    ignoredPrs: {},
     ...overrides,
   }
 }
@@ -423,19 +424,23 @@ it('a review wait is needed now only close to its due date', () => {
 
 it('a shipped ticket with a PR still open is a to-do; one whose main PR is still open is not', () => {
   const merged = pr({ status: 'completed' })
-  const leftovers = buildTodos(
-    input({
-      board: {
-        ...emptyBoard,
-        done: { 'MDP-1': makeTicket('MDP-1'), 'MDP-2': makeTicket('MDP-2') },
-      },
-      tracking: {
-        'MDP-1|main|1': merged,
-        'MDP-1|dev|2': pr(),
-        'MDP-2|main|3': pr(),
-        'MDP-2|dev|4': pr(),
-      },
-    }),
-  ).filter((item) => item.kind === 'prLeftover')
-  expect(leftovers).toMatchObject([{ ticketKey: 'MDP-1', prs: [{ branch: 'dev' }] }])
+  const leftoversOf = (ignoredPrs: TodoInput['ignoredPrs']): readonly TodoItem[] =>
+    buildTodos(
+      input({
+        ignoredPrs,
+        board: {
+          ...emptyBoard,
+          done: { 'MDP-1': makeTicket('MDP-1'), 'MDP-2': makeTicket('MDP-2') },
+        },
+        tracking: {
+          'MDP-1|main|1': merged,
+          'MDP-1|dev|2': pr(),
+          'MDP-2|main|3': pr(),
+          'MDP-2|dev|4': pr(),
+        },
+      }),
+    ).filter((item) => item.kind === 'prLeftover')
+  expect(leftoversOf({})).toMatchObject([{ ticketKey: 'MDP-1', prs: [{ branch: 'dev' }] }])
+  expect(leftoversOf({ 'MDP-1|dev|2': '2026-10-14T00:00:00Z' })).toEqual([])
+  expect(leftoversOf({ 'MDP-1|dev|1': '2026-10-14T00:00:00Z' })).toHaveLength(1)
 })

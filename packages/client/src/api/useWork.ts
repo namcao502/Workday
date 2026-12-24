@@ -11,6 +11,9 @@ import {
   fixReturned,
   hideSuggestion,
   markCommentsSeen,
+  clearNudge,
+  ignoreLeftovers,
+  unignoreLeftovers,
   markNudged,
   moveToReadyToTest,
   takeSuggestion,
@@ -60,6 +63,9 @@ export interface WorkActions {
   readonly readyToTest: (key: string) => Promise<ReadyToTestOutcome>
   readonly commentsSeen: (key: string) => Promise<void>
   readonly nudged: (key: string) => Promise<void>
+  readonly ignoreLeftovers: (key: string) => Promise<void>
+  readonly unignoreLeftovers: (key: string) => Promise<void>
+  readonly undoNudged: (key: string) => Promise<void>
   readonly teamsSeen: (key: string, conversationId: string) => Promise<void>
   readonly hideReview: (repository: string, pullRequestId: number) => Promise<void>
   readonly take: (key: string) => Promise<TakeOutcome>
@@ -92,6 +98,9 @@ export function useWorkActions(): WorkActions {
       readyToTest: (key) => refetched(moveToReadyToTest(key)),
       commentsSeen: (key) => refetched(markCommentsSeen(key)),
       nudged: (key) => refetched(markNudged(key)),
+      ignoreLeftovers: (key) => refetched(ignoreLeftovers(key)),
+      unignoreLeftovers: (key) => refetched(unignoreLeftovers(key)),
+      undoNudged: (key) => refetched(clearNudge(key)),
       hideReview: (repository, id) => refetched(hideReview(repository, id)),
       take: (key) => refetched(takeSuggestion(key)),
       hideSuggestion: (key) => refetched(hideSuggestion(key)),

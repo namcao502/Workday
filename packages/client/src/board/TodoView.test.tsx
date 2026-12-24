@@ -9,7 +9,7 @@ import {
   stubMatchMedia,
 } from '../testSupport.js'
 import { BoardPage } from './BoardPage.js'
-import { boardOf, boardRow, workView } from './workTestSupport.js'
+import { boardOf, boardRow, ticketPr, workView } from './workTestSupport.js'
 
 const ROWS = [boardRow('MDP-1', 'Alpha work'), boardRow('MDP-2', 'Beta work')]
 
@@ -365,7 +365,7 @@ it('the To do section stays in sight on every view, its items shown from the fir
   expect(within(screen.getByTestId('board-todo')).queryByRole('button')).toBeNull()
 })
 
-it('a ticket QC sent back is handed to its Claude, and a waiting review can be marked as reminded', async () => {
+it('a ticket QC sent back is handed to its Claude, and a review already asked for is marked in the dialog', async () => {
   const group: TodoGroup = {
     ticketKey: 'MDP-1',
     neededNow: true,
@@ -379,12 +379,73 @@ it('a ticket QC sent back is handed to its Claude, and a waiting review can be m
   expect(await screen.findByText('QC sent it back: QA Failed')).toBeInTheDocument()
   expect(screen.getByText('Waiting for a review for 4 workday(s) - due soon')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Have Claude fix it' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Reminded' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Remind' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Already reminded' }))
   await waitFor(() => {
     const posted = fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')
     expect(posted.map(([url]) => url)).toEqual([
       '/api/work/returned/MDP-1/fix',
       '/api/work/nudges/MDP-1',
     ])
+  })
+})
+
+function waitingGroup(key: string, days: number): TodoGroup {
+  return {
+    ticketKey: key,
+    neededNow: false,
+    items: [{ kind: 'prWaiting', ticketKey: key, days, due: 'none', prs: [ticketPr('main')] }],
+  }
+}
+
+it('reviews with no due date near share one row, and one message reminds of the picked ones', async () => {
+  const fetchMock = stubBackend([waitingGroup('MDP-1', 9), waitingGroup('MDP-2', 4)], () =>
+    jsonResponse({ ok: true }),
+  )
+  renderWithQuery(<BoardPage />)
+  expect(await screen.findByText('2 more tickets wait for a review')).toBeInTheDocument()
+  expect(screen.getByText('The longest wait is 9 workday(s)')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Remind' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Show' }))
+  expect(screen.getAllByRole('button', { name: 'Remind' })).toHaveLength(2)
+
+  fireEvent.click(screen.getByRole('button', { name: 'One message for all' }))
+  const dialog = await screen.findByRole('dialog')
+  fireEvent.click(within(dialog).getByRole('checkbox', { name: /^MDP-2/ }))
+  expect(dialog.querySelector('p')?.textContent).not.toContain('MDP-2')
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Mark 1 as reminded' }))
+  await waitFor(() => {
+    const posted = fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')
+    expect(posted.map(([url]) => url)).toEqual(['/api/work/nudges/MDP-1'])
+  })
+})
+
+it('a leftover PR can be ignored', async () => {
+  const group: TodoGroup = {
+    ticketKey: 'MDP-1',
+    neededNow: false,
+    items: [{ kind: 'prLeftover', ticketKey: 'MDP-1', prs: [ticketPr('dev')] }],
+  }
+  const fetchMock = stubBackend([group], () => jsonResponse({ ok: true }))
+  renderWithQuery(<BoardPage />)
+  expect(await screen.findByRole('link', { name: 'View PR' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Ignore' }))
+  await waitFor(() => {
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/work/leftovers/MDP-1',
+      expect.objectContaining({ method: 'POST' }),
+    )
+  })
+})
+
+it('a review to wait for can be ignored', async () => {
+  const fetchMock = stubBackend([waitingGroup('MDP-1', 9)], () => jsonResponse({ ok: true }))
+  renderWithQuery(<BoardPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Ignore' }))
+  await waitFor(() => {
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/work/leftovers/MDP-1',
+      expect.objectContaining({ method: 'POST' }),
+    )
   })
 })

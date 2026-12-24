@@ -157,6 +157,7 @@ describe('TeamsWatcher.check', () => {
         timeZone: 'UTC',
         holidays: [],
         nudges: {},
+        ignoredPrs: {},
       }),
     )
     expect(groups.map((group) => [group.ticketKey, group.neededNow])).toEqual([['MDP-1', true]])

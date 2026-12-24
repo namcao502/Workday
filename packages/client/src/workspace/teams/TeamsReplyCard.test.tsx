@@ -104,7 +104,7 @@ it('a ticket waiting for a review offers the reminder, with the lead tagged, and
   const posted = (): readonly string[] =>
     fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST').map(([url]) => url)
   expect(posted()).toEqual([])
-  fireEvent.click(within(card).getByRole('button', { name: 'Reminded' }))
+  fireEvent.click(within(card).getByRole('button', { name: 'Already reminded' }))
   await waitFor(() => {
     expect(posted()).toEqual(['/api/work/nudges/MDP-1'])
   })

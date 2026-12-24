@@ -1,5 +1,11 @@
 import { Chip } from '@heroui/react'
-import { repoLabel, type BoardRow, type TodoGroup, type TodoItem } from '@workday/core'
+import {
+  repoLabel,
+  type BoardRow,
+  type ReviewWait,
+  type TodoGroup,
+  type TodoItem,
+} from '@workday/core'
 import { useState } from 'react'
 import { useAccess } from '../api/useMe.js'
 import { useSettings } from '../api/useSettings.js'
@@ -8,7 +14,10 @@ import { actionErrorText, useRepoLabels, useWorkActions } from '../api/useWork.j
 import type { FixBugResult } from '../api/workApi.js'
 import { t, type Language } from '../i18n.js'
 import { navigateToWorkspace } from '../shell/pages.js'
+import { BulkNudgeDialog } from './BulkNudgeDialog.js'
+import { offerUndo } from '../ui/undo.js'
 import { KeyPill } from './KeyPill.js'
+import { ReviewNudgeDialog } from './ReviewNudgeDialog.js'
 import type { RowWorkspace } from './RowMenu.js'
 import { TicketUpdateDialog } from './TicketUpdateDialog.js'
 import { TodoRow, type TodoButton } from './TodoRow.js'
@@ -92,6 +101,16 @@ function GroupHeader({ ticketKey, rows }: GroupHeaderProps): React.JSX.Element |
   )
 }
 
+// Only a review to wait for, and no due date near: nothing to do today beyond a reminder.
+function isQuietWait(group: TodoGroup): boolean {
+  return group.items.every((item) => item.kind === 'prWaiting' && item.due === 'none')
+}
+
+// The least pressing kind: it stays under the reviews to ask for.
+function isLeftoverOnly(group: TodoGroup): boolean {
+  return group.items.every((item) => item.kind === 'prLeftover')
+}
+
 export function TodoView({
   groups,
   rows,
@@ -106,6 +125,9 @@ export function TodoView({
   const actions = useWorkActions()
   const repoLabels = useRepoLabels()
   const [message, setMessage] = useState<string | null>(null)
+  const [nudging, setNudging] = useState<ReviewWait | null>(null)
+  const [bulkOpen, setBulkOpen] = useState(false)
+  const [quietOpen, setQuietOpen] = useState(false)
   const [changesKey, setChangesKey] = useState<string | null>(null)
   const ticketOf = (key: string): BoardRow['ticket'] | undefined =>
     rows.find((row) => row.ticket.key === key)?.ticket
@@ -137,6 +159,22 @@ export function TodoView({
       setMessage(t('board.sqlCopied'))
     } catch {
       setMessage(t('board.couldNotCopyTheSql'))
+    }
+  }
+
+  // Its PRs open now leave the list; one opened later shows again.
+  function ignoreButton(ticketKey: string): TodoButton {
+    return {
+      id: 'ignore',
+      label: t('board.ignore'),
+      onClick: () => {
+        void run(async () => {
+          await actions.ignoreLeftovers(ticketKey)
+          offerUndo(t('board.leftoversIgnored', { key: ticketKey }), () =>
+            actions.unignoreLeftovers(ticketKey),
+          )
+        })
+      },
     }
   }
 
@@ -183,8 +221,8 @@ export function TodoView({
         }
         return canAct ? [view, hide] : [view]
       }
-      case 'prLeftover':
-        return item.prs.map(({ key, branch, pr }) => ({
+      case 'prLeftover': {
+        const links = item.prs.map(({ key, branch, pr }) => ({
           id: key,
           label:
             item.prs.length === 1
@@ -192,25 +230,23 @@ export function TodoView({
               : `${repoLabel(pr.repository, repoLabels)} ${branch}`,
           href: pr.url,
         }))
+        return canAct ? [...links, ignoreButton(item.ticketKey)] : links
+      }
       case 'prBlocked':
         return [{ id: 'view', label: t('board.viewPr'), href: item.pr.pr.url }]
-      case 'prWaiting': {
-        const remind: TodoButton = {
-          id: 'remind',
-          label: t('board.remind'),
-          onClick: () => {
-            navigateToWorkspace(item.ticketKey, null, '')
-          },
-        }
-        const reminded: TodoButton = {
-          id: 'reminded',
-          label: t('board.reminded'),
-          onClick: () => {
-            void run(() => actions.nudged(item.ticketKey))
-          },
-        }
-        return canAct ? [remind, reminded] : [remind]
-      }
+      case 'prWaiting':
+        return canAct
+          ? [
+              {
+                id: 'remind',
+                label: t('board.remind'),
+                onClick: () => {
+                  setNudging(item)
+                },
+              },
+              ignoreButton(item.ticketKey),
+            ]
+          : [{ id: 'view', label: t('board.viewPr'), href: item.prs[0]?.pr.url ?? '' }]
       case 'prComments': {
         // Claude already got pr-comments for them (auto lines); Seen only clears the row, View PR also opens it.
         const seen = (): void => {
@@ -336,6 +372,43 @@ export function TodoView({
     }
   }
 
+  const waits = groups.flatMap((group) => group.items).filter((item) => item.kind === 'prWaiting')
+  const quietGroups = groups.filter(isQuietWait)
+  // One alone keeps its own row: folding it would only hide its button.
+  const quiet = quietGroups.length > 1 ? quietGroups : []
+  const others = groups.filter((group) => !quiet.includes(group))
+  const longest = Math.max(0, ...waits.map((wait) => wait.days ?? 0))
+
+  const section = (group: TodoGroup, index: number): React.JSX.Element => (
+    <section
+      key={group.ticketKey ?? `group-${String(index)}`}
+      className={`rounded-2xl px-3 py-1 ${group.neededNow ? 'bg-info-soft' : 'bg-surface shadow-surface'}`}
+    >
+      <GroupHeader ticketKey={group.ticketKey} rows={rows} />
+      <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+        {group.items.map((item, itemIndex) => {
+          const text = todoText(item, {
+            ticketOf,
+            repoLabels,
+            language,
+            timeZone,
+            summaryInHeader: hasHeaderSummary(group.ticketKey, rows),
+          })
+          return (
+            <TodoRow
+              key={`${item.kind}-${String(itemIndex)}`}
+              icon={ICONS[item.kind]}
+              tone={text.tone}
+              title={text.title}
+              detail={text.detail}
+              buttons={buttonsFor(item)}
+            />
+          )
+        })}
+      </ul>
+    </section>
+  )
+
   return (
     <div className="flex flex-col gap-3">
       {message === null ? null : (
@@ -343,35 +416,57 @@ export function TodoView({
           {message}
         </p>
       )}
-      {groups.map((group, index) => (
-        <section
-          key={group.ticketKey ?? `group-${String(index)}`}
-          className={`rounded-2xl px-3 py-1 ${group.neededNow ? 'bg-info-soft' : 'bg-surface shadow-surface'}`}
-        >
-          <GroupHeader ticketKey={group.ticketKey} rows={rows} />
+      {others.filter((group) => !isLeftoverOnly(group)).map(section)}
+      {quiet.length === 0 ? null : (
+        <section className="rounded-2xl bg-surface px-3 py-1 shadow-surface">
           <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-            {group.items.map((item, itemIndex) => {
-              const text = todoText(item, {
-                ticketOf,
-                repoLabels,
-                language,
-                timeZone,
-                summaryInHeader: hasHeaderSummary(group.ticketKey, rows),
-              })
-              return (
-                <TodoRow
-                  key={`${item.kind}-${String(itemIndex)}`}
-                  icon={ICONS[item.kind]}
-                  tone={text.tone}
-                  title={text.title}
-                  detail={text.detail}
-                  buttons={buttonsFor(item)}
-                />
-              )
-            })}
+            <TodoRow
+              icon={ICONS.prWaiting}
+              tone="accent"
+              title={t('board.ticketsWaitForReview', { count: String(quiet.length) })}
+              detail={longest === 0 ? '' : t('board.longestReviewWait', { days: String(longest) })}
+              buttons={[
+                {
+                  id: 'show',
+                  label: quietOpen ? t('board.hideList') : t('board.showList'),
+                  onClick: () => {
+                    setQuietOpen(!quietOpen)
+                  },
+                },
+                ...(canAct
+                  ? [
+                      {
+                        id: 'together',
+                        label: t('board.remindTogether'),
+                        onClick: () => {
+                          setBulkOpen(true)
+                        },
+                      },
+                    ]
+                  : []),
+              ]}
+            />
           </ul>
         </section>
-      ))}
+      )}
+      {quietOpen ? quiet.map(section) : null}
+      {others.filter(isLeftoverOnly).map(section)}
+      {nudging === null ? null : (
+        <ReviewNudgeDialog
+          wait={nudging}
+          onClose={() => {
+            setNudging(null)
+          }}
+        />
+      )}
+      {bulkOpen ? (
+        <BulkNudgeDialog
+          waits={waits}
+          onClose={() => {
+            setBulkOpen(false)
+          }}
+        />
+      ) : null}
       {changesKey === null ? null : (
         <TicketUpdateDialog
           ticketKey={changesKey}

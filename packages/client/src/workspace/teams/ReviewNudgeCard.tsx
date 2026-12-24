@@ -5,7 +5,8 @@ import {
   type TeamsPerson,
 } from '@workday/core'
 import { useSettings } from '../../api/useSettings.js'
-import { actionErrorText, useRepoLabels, useWork, useWorkActions } from '../../api/useWork.js'
+import { actionErrorText, useRepoLabels, useWork } from '../../api/useWork.js'
+import { useNudged } from '../../board/useNudged.js'
 import { t } from '../../i18n.js'
 import { TeamsReplyCard } from './TeamsReplyCard.js'
 
@@ -28,7 +29,7 @@ export function ReviewNudgeCard({
   const groups = useWork().data?.groups ?? []
   const leadName = useSettings().data?.config.teams.postLeadName ?? null
   const repoLabels = useRepoLabels()
-  const actions = useWorkActions()
+  const markNudged = useNudged()
   const wait = groups
     .flatMap((group) => group.items)
     .find((item) => item.kind === 'prWaiting' && item.ticketKey === ticket)
@@ -46,9 +47,9 @@ export function ReviewNudgeCard({
         onUse(nudge)
       }}
       onDone={{
-        label: t('board.reminded'),
+        label: t('board.alreadyReminded'),
         run: () => {
-          actions.nudged(ticket).catch((error: unknown) => {
+          markNudged([ticket]).catch((error: unknown) => {
             onProblem(actionErrorText(error))
           })
         },

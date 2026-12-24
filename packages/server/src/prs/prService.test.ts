@@ -193,6 +193,19 @@ describe('PrService notices', () => {
     const service = h.createService({ nudges: { 'MDP-9': '2026-01-01T00:00:00.000Z' } })
     await service.markNudged('MDP-1')
     expect(service.state().nudges).toEqual({ 'MDP-1': NOW.toISOString() })
+    await service.clearNudge('MDP-1')
+    expect(service.state().nudges).toEqual({})
+  })
+
+  it('ignoreOpenPrs remembers the PRs open now, and undo forgets them', async () => {
+    const service = h.createService({
+      tracking: { 'MDP-1|main|1': tracked('completed'), 'MDP-1|dev|2': tracked('active') },
+      ignoredPrs: { 'MDP-9|dev|9': '2026-01-01T00:00:00.000Z' },
+    })
+    await service.ignoreOpenPrs('MDP-1')
+    expect(service.state().ignoredPrs).toEqual({ 'MDP-1|dev|2': NOW.toISOString() })
+    await service.unignorePrs('MDP-1')
+    expect(service.state().ignoredPrs).toEqual({})
   })
 
   it('check sends devMerged once every dev PR merged', async () => {

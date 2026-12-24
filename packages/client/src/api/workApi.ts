@@ -21,8 +21,8 @@ function refusal(raw: RawResponse, path: string): ApiError {
   return new ApiError(raw.status, path, isPlainCode(code) ? code : null)
 }
 
-async function post(path: string): Promise<Record<string, unknown>> {
-  const raw = await send('POST', path)
+async function post(path: string, method = 'POST'): Promise<Record<string, unknown>> {
+  const raw = await send(method, path)
   if (!raw.ok || !isRecord(raw.body)) {
     throw refusal(raw, path)
   }
@@ -53,6 +53,18 @@ export async function markCommentsSeen(key: string): Promise<void> {
 
 export async function markNudged(key: string): Promise<void> {
   await post(`/api/work/nudges/${encodeURIComponent(key)}`)
+}
+
+export async function clearNudge(key: string): Promise<void> {
+  await post(`/api/work/nudges/${encodeURIComponent(key)}`, 'DELETE')
+}
+
+export async function ignoreLeftovers(key: string): Promise<void> {
+  await post(`/api/work/leftovers/${encodeURIComponent(key)}`)
+}
+
+export async function unignoreLeftovers(key: string): Promise<void> {
+  await post(`/api/work/leftovers/${encodeURIComponent(key)}`, 'DELETE')
 }
 
 export async function hideReview(repository: string, pullRequestId: number): Promise<void> {

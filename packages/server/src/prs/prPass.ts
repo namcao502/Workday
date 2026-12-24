@@ -101,7 +101,8 @@ export function sameState(a: PrState, b: PrState): boolean {
     a.commentAlerts === b.commentAlerts &&
     a.deploys === b.deploys &&
     a.behind === b.behind &&
-    a.nudges === b.nudges
+    a.nudges === b.nudges &&
+    a.ignoredPrs === b.ignoredPrs
   )
 }
 

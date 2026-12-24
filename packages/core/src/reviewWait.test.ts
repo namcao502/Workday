@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { TrackedPr } from './prTracking.js'
-import { buildReviewNudge, reviewWaits, type ReviewWaitInput } from './reviewWait.js'
+import {
+  buildNudgeText,
+  buildReviewNudge,
+  reviewWaits,
+  type ReviewWaitInput,
+} from './reviewWait.js'
 import { makeTicket } from './testing/ticketFixture.js'
 
 const FRIDAY = '2026-12-18T03:00:00.000Z'
@@ -44,6 +49,7 @@ function input(overrides: Partial<ReviewWaitInput> = {}): ReviewWaitInput {
     tracking: { 'MDP-1|main|1': pr(), 'MDP-1|dev|2': pr() },
     repoLabels: { Backend: 'BE' },
     nudges: {},
+    ignoredPrs: {},
     ...overrides,
   }
 }
@@ -81,6 +87,16 @@ describe('reviewWaits', () => {
     expect(reviewWaits(input({ tracking: unread }))).toEqual([])
   })
 
+  it('leaves out ignored PRs; one opened later still asks for its review', () => {
+    const at = '2026-12-22T01:00:00Z'
+    const ignoredPrs = { 'MDP-1|main|1': at, 'MDP-1|dev|2': at }
+    expect(reviewWaits(input({ ignoredPrs }))).toEqual([])
+    const tracking = { 'MDP-1|main|1': pr(), 'MDP-1|dev|3': pr() }
+    expect(reviewWaits(input({ ignoredPrs, tracking }))).toMatchObject([
+      { ticketKey: 'MDP-1', prs: [{ branch: 'dev' }] },
+    ])
+  })
+
   it('stays quiet after a reminder: two workdays, or the day itself near the due date', () => {
     const nudged = (instant: string): Partial<ReviewWaitInput> => ({ nudges: { 'MDP-1': instant } })
     const due = withTicket({ status: 'PR & Code Review', dueDate: '2026-12-22' })
@@ -102,4 +118,9 @@ it('the reminder names the PRs, and tags the lead when one is known', () => {
   expect(tagged.html).toContain('[BE] main: <a href="https://pr/1">')
   expect(tagged.mentions).toMatchObject([{ mri: '8:orgid:lead' }])
   expect(buildReviewNudge(wait, null, {}).mentions).toEqual([])
+  const together = buildNudgeText([wait, { ...wait, ticketKey: 'MDP-2' }], { Backend: 'BE' })
+  expect(together.split('\n\n').slice(1)).toEqual([
+    'MDP-1\n[BE] main: https://pr/1',
+    'MDP-2\n[BE] main: https://pr/1',
+  ])
 })

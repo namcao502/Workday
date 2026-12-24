@@ -100,6 +100,7 @@ export interface TodoInput {
   readonly timeZone: string
   readonly holidays: readonly Holiday[]
   readonly nudges: Readonly<Record<string, string>> // see reviewWaits
+  readonly ignoredPrs: Readonly<Record<string, string>> // open PRs the user is done with: tracking key -> when
 }
 
 export interface TodoGroup {
@@ -301,7 +302,7 @@ export function buildTodos(input: TodoInput): readonly TodoItem[] {
   todos.push(...blockedPrTodos(input, [...started, ...done]))
   for (const key of shippedKeys(Object.keys(input.board.done), input.tracking, input.repoLabels)) {
     const open = latestPrs(key, input.tracking, input.repoLabels).filter(
-      ({ pr }) => pr.status === 'active',
+      (found) => found.pr.status === 'active' && !Object.hasOwn(input.ignoredPrs, found.key),
     )
     if (open.length !== 0) {
       todos.push({ kind: 'prLeftover', ticketKey: key, prs: open })

@@ -3,6 +3,7 @@ import {
   repoLabel,
   sessionLabel,
   type DevDeploy,
+  type ReviewWait,
   type Ticket,
   type TicketPr,
   type TodoItem,
@@ -104,7 +105,7 @@ function plural(count: number, one: string, many: string): string {
   return count === 1 ? one : many
 }
 
-function waitingTitle(item: Extract<TodoItem, { kind: 'prWaiting' }>): string {
+export function waitingTitle(item: ReviewWait): string {
   const waited =
     item.days === null
       ? t('board.waitingForReview')

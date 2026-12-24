@@ -112,6 +112,33 @@ export function registerWorkRoutes(
     return { ok: true }
   })
 
+  app.delete<{ Params: { key: string } }>('/api/work/nudges/:key', async (request, reply) => {
+    const { key } = request.params
+    if (!isTicketKey(key)) {
+      return fail(reply, 400, 'invalidKey')
+    }
+    await prs.clearNudge(key)
+    return { ok: true }
+  })
+
+  app.post<{ Params: { key: string } }>('/api/work/leftovers/:key', async (request, reply) => {
+    const { key } = request.params
+    if (!isTicketKey(key)) {
+      return fail(reply, 400, 'invalidKey')
+    }
+    await prs.ignoreOpenPrs(key)
+    return { ok: true }
+  })
+
+  app.delete<{ Params: { key: string } }>('/api/work/leftovers/:key', async (request, reply) => {
+    const { key } = request.params
+    if (!isTicketKey(key)) {
+      return fail(reply, 400, 'invalidKey')
+    }
+    await prs.unignorePrs(key)
+    return { ok: true }
+  })
+
   app.post<{ Params: { repo: string; id: string } }>(
     '/api/work/reviews/:repo/:id/hide',
     async (request, reply) => {
