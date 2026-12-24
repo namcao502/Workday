@@ -1322,6 +1322,13 @@ export const vi: Messages = {
     filesOnly: 'Chỉ file',
     noFilesChangedSince: 'Không có file nào thay đổi từ tin nhắn này.',
     goBackToHere: 'Quay lại đây',
+    compactQuestion: 'Claude thay phần chat đến giờ bằng một bản tóm tắt rồi làm tiếp từ đó.',
+    compactKeep: 'Cần giữ lại gì? (không bắt buộc)',
+    compactKeepExample: 'Các quyết định về API, những file còn phải sửa...',
+    chatIsLong:
+      'Chat này đã {tokens}K token. Chat dài thế này thì câu trả lời kém dần; nên tóm tắt trước khi sang việc mới.',
+    compactNow: 'Tóm tắt...',
+    hideLongChat: 'Ẩn nhắc nhở',
     compactChat: 'Thu gọn',
     sessionInfo: 'Thông tin phiên',
     branch: 'Nhánh',

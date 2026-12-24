@@ -1,5 +1,5 @@
 import { ArrowDown, Cpu } from '@gravity-ui/icons'
-import { Button, Chip, Dropdown, Popover } from '@heroui/react'
+import { Button, Chip, CloseButton, Dropdown, Popover } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { AgentModel, ChatAnswer, ChatMessage } from '@workday/core'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -17,6 +17,7 @@ import { t } from '../i18n.js'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
 import { QUOTE_EVENT } from '../ui/contextMenuActions.js'
 import { ChatFileLinks } from './chatFileLinks.js'
+import { CompactDialog, LONG_CHAT_TOKENS } from './CompactDialog.js'
 import { RewindCard, type RewindState } from './RewindCard.js'
 import { BranchStatus, ChangedLines } from './BranchStatus.js'
 import { ChatComposer, type ChatQuoteRequest } from './ChatComposer.js'
@@ -131,6 +132,8 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
   const [quote, setQuote] = useState<ChatQuoteRequest | null>(null)
   const [infoOpen, setInfoOpen] = useState(false)
   const [confirmingClear, setConfirmingClear] = useState(false)
+  const [compacting, setCompacting] = useState(false)
+  const [longChatHidden, setLongChatHidden] = useState(false)
   const [commandError, setCommandError] = useState<string | null>(null)
   const background = chat.data?.background ?? []
   const stopHooks = chat.data?.stopHooks ?? 0
@@ -212,7 +215,8 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
                 variant="secondary"
                 isDisabled={working}
                 onPress={() => {
-                  sendCommand('/compact')
+                  setInfoOpen(false)
+                  setCompacting(true)
                 }}
               >
                 {t('workspace.compactChat')}
@@ -301,7 +305,7 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
   }, [shown, messages, queued, session])
 
   // Compact and Clear go out as the typed commands would, echoed in the chat like any prompt.
-  function sendCommand(command: '/compact' | '/clear'): void {
+  function sendCommand(command: string): void {
     setInfoOpen(false)
     setCommandError(null)
     addEcho(session, command, messages === undefined ? null : newestUserId(messages))
@@ -544,6 +548,46 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
             {commandError}
           </p>
         )}
+        {working ||
+        rewind !== null ||
+        longChatHidden ||
+        tokens === null ||
+        tokens < LONG_CHAT_TOKENS ? null : (
+          <div
+            role="status"
+            className="mx-2 flex items-center gap-2 rounded-2xl bg-warning-soft px-3 py-1.5 text-xs"
+          >
+            <span className="min-w-0 flex-1">
+              {t('workspace.chatIsLong', { tokens: String(Math.round(tokens / 1000)) })}
+            </span>
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => {
+                setCompacting(true)
+              }}
+            >
+              {t('workspace.compactNow')}
+            </Button>
+            <CloseButton
+              aria-label={t('workspace.hideLongChat')}
+              onPress={() => {
+                setLongChatHidden(true)
+              }}
+            />
+          </div>
+        )}
+        {compacting ? (
+          <CompactDialog
+            onCompact={(command) => {
+              setCompacting(false)
+              sendCommand(command)
+            }}
+            onCancel={() => {
+              setCompacting(false)
+            }}
+          />
+        ) : null}
         {confirmingClear ? (
           <ConfirmDialog
             message={t('workspace.clearChatQuestion')}

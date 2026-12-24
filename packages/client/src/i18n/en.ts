@@ -1327,6 +1327,13 @@ export const en = {
     filesOnly: 'Files only',
     noFilesChangedSince: 'No files changed since this message.',
     goBackToHere: 'Go back to here',
+    compactQuestion: 'Claude replaces the conversation so far with a summary and goes on from it.',
+    compactKeep: 'What must it keep? (optional)',
+    compactKeepExample: 'The decisions on the API, the files still to change...',
+    chatIsLong:
+      'This chat holds {tokens}K tokens. Answers get worse in a chat this long; compact it before the next task.',
+    compactNow: 'Compact...',
+    hideLongChat: 'Hide the reminder',
     compactChat: 'Compact',
     sessionInfo: 'Session info',
     branch: 'Branch',

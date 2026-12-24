@@ -686,16 +686,33 @@ it('the right-click menu on a message quotes it and rewinds from it', async () =
   })
 })
 
-it('Compact in the session popup sends /compact at once', async () => {
+it('Compact in the session popup asks what to keep and sends it along', async () => {
   const fetchMock = stubChat({ model: 'claude-sonnet-5-5' })
   renderWithQuery(<ChatView session="claude" tabId="claude" />)
   const info = await openSessionInfo()
   fireEvent.click(within(info).getByRole('button', { name: 'Compact' }))
+  const ask = await screen.findByRole('dialog', { name: 'Compact' })
+  fireEvent.change(within(ask).getByRole('textbox'), { target: { value: 'the API\ndecisions' } })
+  fireEvent.click(within(ask).getByRole('button', { name: 'Compact' }))
   await waitFor(() => {
     expect(posts(fetchMock)).toEqual([
-      { url: '/api/workspace/sessions/claude/prompt', body: { text: '/compact', images: [] } },
+      {
+        url: '/api/workspace/sessions/claude/prompt',
+        body: { text: '/compact the API decisions', images: [] },
+      },
     ])
   })
+})
+
+it('a very long chat offers to compact until the reminder is hidden', async () => {
+  stubChat({ contextTokens: 312_400 })
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  expect(await screen.findByText(/holds 312K tokens/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Compact...' }))
+  const ask = await screen.findByRole('dialog', { name: 'Compact' })
+  fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Hide the reminder' }))
+  expect(screen.queryByText(/holds 312K tokens/)).toBeNull()
 })
 
 it('Edit and ask again puts the files back, drops the chat, and the prompt returns to the box', async () => {
@@ -782,5 +799,10 @@ it('a failed Compact says why', async () => {
   )
   renderWithQuery(<ChatView session="claude" tabId="claude" />)
   fireEvent.click(within(await openSessionInfo()).getByRole('button', { name: 'Compact' }))
+  fireEvent.click(
+    within(await screen.findByRole('dialog', { name: 'Compact' })).getByRole('button', {
+      name: 'Compact',
+    }),
+  )
   expect(await screen.findByText('The ticket has no worktree yet')).toBeInTheDocument()
 })
