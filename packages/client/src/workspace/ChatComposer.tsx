@@ -1,6 +1,6 @@
 import { Button, CloseButton, Spinner, TextArea } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { AgentCommand, AgentImage, AgentImageType, PastChat } from '@workday/core'
+import type { AgentCommand, AgentImageType, PastChat } from '@workday/core'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/client.js'
 import { useSettings } from '../api/useSettings.js'
@@ -8,6 +8,7 @@ import { chatKey, useFilePaths, usePastChats } from '../api/useWorkspace.js'
 import { interruptSession, resumeChat, sendPrompt } from '../api/workspaceApi.js'
 import { errorText } from '../errors.js'
 import { formatShortDate, getLanguage, t } from '../i18n.js'
+import { chatDrafts, type PastedImage } from './chatDrafts.js'
 import { notesOf, setNotes, useChatNotes, withNotes } from './chatNotes.js'
 import { withQuote } from './chatQuote.js'
 import { NoteList } from './NoteList.js'
@@ -31,10 +32,6 @@ const IMAGE_TYPES: ReadonlySet<string> = new Set([
   'image/gif',
   'image/webp',
 ])
-
-interface PastedImage extends AgentImage {
-  readonly id: number
-}
 
 function isImageType(value: string): value is AgentImageType {
   return IMAGE_TYPES.has(value)
@@ -96,12 +93,13 @@ export function ChatComposer({
 }: ChatComposerProps): React.JSX.Element {
   const queryClient = useQueryClient()
   const narrow = useNarrow()
-  const [text, setText] = useState('')
+  const [kept] = useState(() => chatDrafts.read(session))
+  const [text, setText] = useState(kept?.text ?? '')
   const [failure, setFailure] = useState<string | null>(null)
   const boxRef = useRef<HTMLTextAreaElement>(null)
   const [caret, setCaret] = useState(0)
-  const [images, setImages] = useState<readonly PastedImage[]>([])
-  const nextImageId = useRef(1)
+  const [images, setImages] = useState<readonly PastedImage[]>(kept?.images ?? [])
+  const nextImageId = useRef(Math.max(0, ...images.map((image) => image.id)) + 1)
   const [picked, setPicked] = useState(0)
   const [closedAt, setClosedAt] = useState<string | null>(null) // the text whose menu Esc closed
   const [recall, setRecall] = useState<{ readonly at: number; readonly draft: string } | null>(null)
@@ -177,6 +175,16 @@ export function ChatComposer({
     })
   }, [quote])
 
+  // Kept while it is written. A recalled prompt only shows; what was typed before it is the draft.
+  const unsent = recall?.draft ?? text
+  useEffect(() => {
+    if (unsent === '' && images.length === 0) {
+      chatDrafts.forget(session)
+    } else {
+      chatDrafts.keep(session, { text: unsent, images })
+    }
+  }, [session, unsent, images])
+
   // Grow with the text up to eight lines, then scroll.
   useLayoutEffect(() => {
     const box = boxRef.current
@@ -197,6 +205,21 @@ export function ChatComposer({
     await queryClient.invalidateQueries({ queryKey: chatKey(session) })
   }
 
+  // A prompt that did not go out is back in the box, before anything typed since. It goes through the kept draft:
+  // the view may have been left while it was sent.
+  function putBack(typed: string, attached: readonly PastedImage[]): void {
+    const since = chatDrafts.read(session)
+    const parts = [typed, since?.text ?? ''].filter((part) => part.trim() !== '')
+    const draft = {
+      text: parts.join('\n\n'),
+      images: [...attached, ...(since?.images ?? [])],
+    }
+    chatDrafts.keep(session, draft)
+    setRecall(null)
+    setText(draft.text)
+    setImages(draft.images)
+  }
+
   function submit(): void {
     const prompt = withNotes(notes, text)
     if (!canSend) {
@@ -213,6 +236,7 @@ export function ChatComposer({
     void run(
       () => sendPrompt(session, prompt, attached),
       () => {
+        putBack(text, images)
         // Notes gathered over a long answer are not typed again: back above the input, before any made since.
         const all = [...notes, ...notesOf(session)]
         setNotes(

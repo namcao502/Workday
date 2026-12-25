@@ -18,6 +18,7 @@ import { Page, PageHeading } from '../ui/Page.js'
 import { SplitView } from '../ui/SplitView.js'
 import { useStoredSplit } from '../ui/useStoredSplit.js'
 import { TicketInfoBar, TicketInfoToggle } from './TicketInfoBar.js'
+import { chatDrafts } from './chatDrafts.js'
 import { ClaudePane } from './ClaudePane.js'
 import { isOpenFileRequest, OPEN_FILE_EVENT, type OpenFileRequest } from './fileLinks.js'
 import { LeftPane } from './LeftPane.js'
@@ -217,13 +218,20 @@ export function WorkspacePage(): React.JSX.Element {
     setClosing(target)
   }
 
+  // A new session may get the closed one's name; it must not open with that one's unsent prompt.
+  function closeSession(name: string): void {
+    void actions.closeSession(name).then(() => {
+      chatDrafts.forget(name)
+    })
+  }
+
   // As in the WPF app a session that is still running asks first; an idle one closes at once.
   function closeSessionOf(paneTab: WorkspaceTab, name: string): void {
     if (view?.sessions.some((candidate) => candidate.name === name && candidate.running) === true) {
       setClosingSession({ tabId: paneTab.id, name })
       return
     }
-    void actions.closeSession(name)
+    closeSession(name)
     navigateToWorkspace(paneTab.id)
   }
 
@@ -444,7 +452,7 @@ export function WorkspacePage(): React.JSX.Element {
           })}
           confirmLabel={t('workspace.close2', { name: sessionLabel(closingSession.name) })}
           onConfirm={() => {
-            void actions.closeSession(closingSession.name)
+            closeSession(closingSession.name)
             navigateToWorkspace(closingSession.tabId)
             setClosingSession(null)
           }}

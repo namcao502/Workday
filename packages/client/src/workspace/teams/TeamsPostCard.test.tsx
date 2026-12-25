@@ -3,6 +3,7 @@ import type { TeamsReadView } from '@workday/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, stubFetch } from '../../testSupport.js'
 import { TeamsPostCard } from './TeamsPostCard.js'
+import { teamsDrafts } from './teamsDrafts.js'
 import { outcomeOf, type SendAction } from './teamsSend.js'
 
 type NotPosted = Extract<TeamsReadView, { state: 'notPosted' }>
@@ -27,6 +28,7 @@ function view(posted: boolean): NotPosted {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  teamsDrafts.forget('MDP-1:ch1:post')
 })
 
 it('post card warns first when the ticket was posted', async () => {
@@ -200,4 +202,25 @@ it('a test screenshot goes where the caret was, and the picker stays open while 
     block.querySelector('img') === null ? block.textContent : `${block.textContent}+IMAGE`,
   )
   expect(blocks).toEqual(['Intro+IMAGE', 'Outro', '[BE]main: u'])
+})
+
+it('Reload draft drops the kept text for the fresh draft', async () => {
+  stubFetch(() =>
+    jsonResponse({ subject: 'MDP-1 Title', body: '', bodyHtml: '<p>fresh</p>', lead: null }),
+  )
+  const send: SendAction = async (action) => outcomeOf(await action())
+  renderWithQuery(
+    <TeamsPostCard ticket="MDP-1" view={view(false)} label="New post" locked={false} send={send} />,
+  )
+  const editor = screen.getByRole('textbox', { name: 'New post' })
+  editor.textContent = 'mine'
+  fireEvent.input(editor)
+  expect(teamsDrafts.read('MDP-1:ch1:post')?.html).toBe('mine')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Reload draft' }))
+
+  await waitFor(() => {
+    expect(screen.getByRole('textbox', { name: 'New post' }).textContent).toBe('text')
+  })
+  expect(teamsDrafts.read('MDP-1:ch1:post')).toBeNull()
 })

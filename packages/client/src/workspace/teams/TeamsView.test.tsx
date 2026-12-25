@@ -1,9 +1,10 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import type { TeamsMessage, TeamsReadView } from '@workday/core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, stubFetch, type FetchMock } from '../../testSupport.js'
 import { TeamsMessageRow } from './TeamsMessageRow.js'
 import { PaneToolbarSlot } from '../paneToolbar.js'
+import { teamsDrafts, teamsEditing } from './teamsDrafts.js'
 import { TeamsView } from './TeamsView.js'
 
 const AMS = 'https://eu-api.asm.skype.com/v1/objects/0-abc/views/imgo'
@@ -54,6 +55,9 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  teamsEditing.forget('MDP-1')
+  teamsDrafts.forget('MDP-1:c1:edit:m1')
+  teamsDrafts.forget('MDP-1:c1:reply')
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
@@ -193,4 +197,23 @@ it('in a pane, the conversation and its buttons sit in the pane tab row', async 
   expect(slot.contains(refresh)).toBe(true)
   expect(slot.contains(screen.getByRole('button', { name: /Team > Chan/ }))).toBe(true)
   slot.remove()
+})
+
+it('an edit left half-way is open again with its text; Cancel drops it', async () => {
+  stubFetch(() => jsonResponse(thread([message()])))
+  teamsEditing.keep('MDP-1', 'm1')
+  renderView()
+  const editor = await screen.findByRole('textbox', { name: 'Edit message' })
+  expect(editor.textContent).toBe('hello')
+  editor.textContent = 'hello again'
+  fireEvent.input(editor)
+  cleanup()
+
+  renderView()
+  const reopened = await screen.findByRole('textbox', { name: 'Edit message' })
+  expect(reopened.textContent).toBe('hello again')
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByRole('textbox', { name: 'Edit message' })).not.toBeInTheDocument()
+  expect(teamsEditing.read('MDP-1')).toBeNull()
+  expect(teamsDrafts.read('MDP-1:c1:edit:m1')).toBeNull()
 })

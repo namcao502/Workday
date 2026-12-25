@@ -31,6 +31,7 @@ import { TeamsEditBox, TeamsReplyBox, type LoadedReply } from './TeamsComposePar
 import { addEcho, dropEchoes, newestUserId } from '../promptEchoes.js'
 import { TeamsAnalysisPanel } from './TeamsAnalysisPanel.js'
 import { TeamsPostCard } from './TeamsPostCard.js'
+import { teamsDrafts, teamsEditing } from './teamsDrafts.js'
 import { outcomeOf, type SendAction } from './teamsSend.js'
 import { TeamsThread } from './TeamsThread.js'
 import { useMarkTeamsSeen, useTeamsRead } from './useTeams.js'
@@ -71,10 +72,11 @@ export function TeamsView({
   const [selected, setSelected] = useState(conversation)
   const [writing, setWriting] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editingId, setEditingId] = useState(() => teamsEditing.read(ticket))
   const [loadedReply, setLoadedReply] = useState<LoadedReply | null>(null)
   const { data: view, isError, isFetching } = useTeamsRead(ticket, selected, { visible, writing })
   useMarkTeamsSeen(ticket, view, visible)
+  const replyKey = view?.state === 'thread' ? `${ticket}:${view.conversationId}:reply` : null
   const hasPending = view !== undefined && view.pending.length !== 0
   useEffect(() => {
     onPendingChange?.(hasPending)
@@ -85,7 +87,11 @@ export function TeamsView({
     setSelected(conversation)
   }, [conversation])
 
+  // It takes the place of the text typed so far, and is kept like typed text.
   function loadReply(html: string, mentions: LoadedReply['mentions']): void {
+    if (replyKey !== null) {
+      teamsDrafts.keep(replyKey, { html, mentions, subject: '', images: [], files: [] })
+    }
     setLoadedReply((current) => ({ id: (current?.id ?? 0) + 1, html, mentions }))
   }
 
@@ -225,6 +231,7 @@ export function TeamsView({
                   locked={writing}
                   send={send}
                   onClose={() => {
+                    teamsEditing.forget(ticket)
                     setEditingId(null)
                   }}
                 />
@@ -249,6 +256,7 @@ export function TeamsView({
                 })
               }}
               onEdit={(message) => {
+                teamsEditing.keep(ticket, message.id)
                 setEditingId(message.id)
               }}
               onDelete={(message) => {
@@ -300,6 +308,7 @@ export function TeamsView({
             label={label}
             locked={writing}
             send={send}
+            {...(replyKey === null ? {} : { draftKey: replyKey })}
             loaded={loadedReply}
           />
         </div>

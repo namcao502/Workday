@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { ChatMessage, ChatView as ChatData } from '@workday/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, stubFetch, type FetchMock } from '../testSupport.js'
+import { chatDrafts } from './chatDrafts.js'
 import { ChatView } from './ChatView.js'
 import { OPEN_FILE_EVENT } from './fileLinks.js'
 import { QueryClient } from '@tanstack/react-query'
@@ -10,6 +11,7 @@ import { runMenuItem } from '../ui/contextMenuActions.js'
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  chatDrafts.forget('claude')
 })
 
 function tool(id: number): ChatMessage {

@@ -19,6 +19,7 @@ import {
   chipBefore,
   currentRange,
   draftFromEditor,
+  editorHtml,
   insertChip,
   insertImage,
   insertImageAbovePrs,
@@ -27,11 +28,13 @@ import {
   makeChip,
   matchPeople,
   mentionTrigger,
+  restoreImages,
   setEditorHtml,
   type FormatCommand,
   type PickedImage,
   type MentionTrigger,
 } from './teamsComposerDom.js'
+import { teamsDrafts } from './teamsDrafts.js'
 import { ImageViewer, type ViewerImage } from '../../ui/ImageViewer.js'
 import { Tip } from '../../ui/Tip.js'
 import { TestImagesButton, type TestImage } from './TestImagesButton.js'
@@ -51,6 +54,7 @@ export interface TeamsComposerProps {
   readonly initialMentions?: readonly TeamsMention[]
   readonly withSubject?: boolean
   readonly initialSubject?: string
+  readonly draftKey?: string // keeps what is typed under this key until it is sent; it wins over the initial text
   readonly locked?: boolean // another write is running
   readonly onSend: (draft: TeamsDraft, subject: string, confirm: boolean) => Promise<ComposeOutcome>
   readonly onCancel?: () => void
@@ -71,6 +75,7 @@ export function TeamsComposer({
   initialMentions = NO_MENTIONS,
   withSubject = false,
   initialSubject = '',
+  draftKey,
   locked = false,
   onSend,
   onCancel,
@@ -79,15 +84,20 @@ export function TeamsComposer({
   actions,
 }: TeamsComposerProps): React.JSX.Element {
   const editorRef = useRef<HTMLDivElement>(null)
-  const mentionsRef = useRef<readonly TeamsMention[]>(initialMentions)
+  const [kept] = useState(() => (draftKey === undefined ? null : teamsDrafts.read(draftKey)))
+  const mentionsRef = useRef<readonly TeamsMention[]>(kept?.mentions ?? initialMentions)
   const linkRangeRef = useRef<Range | null>(null)
   const testImageRangeRef = useRef<Range | null>(null)
-  const imagesRef = useRef<readonly PickedImage[]>([])
-  const [files, setFiles] = useState<readonly AttachedFile[]>([])
+  const imagesRef = useRef<readonly PickedImage[]>(kept?.images ?? [])
+  const [files, setFiles] = useState<readonly AttachedFile[]>(kept?.files ?? [])
   const attachInput = useRef<HTMLInputElement>(null)
-  const nextImageId = useRef(1)
+  const nextImageId = useRef(
+    Math.max(0, ...[...imagesRef.current, ...files].map((item) => item.id)) + 1,
+  )
   const fileInput = useRef<HTMLInputElement>(null)
-  const [subject, setSubject] = useState(initialSubject)
+  const [subject, setSubject] = useState(kept?.subject ?? initialSubject)
+  // What the next save writes beside the editor's text: a file may finish loading after a later keystroke.
+  const latest = useRef({ subject, files })
   const [trigger, setTrigger] = useState<MentionTrigger | null>(null)
   const [active, setActive] = useState(0)
   const [sending, setSending] = useState(false)
@@ -103,10 +113,32 @@ export function TeamsComposer({
 
   useEffect(() => {
     if (editorRef.current !== null) {
-      setEditorHtml(editorRef.current, initialHtml)
+      setEditorHtml(editorRef.current, kept?.html ?? initialHtml)
+      restoreImages(editorRef.current, imagesRef.current)
     }
     // Loaded once: the caller remounts the composer to load another draft.
   }, [])
+
+  // The user changed something: tell the caller and keep the draft.
+  function changed(next: Partial<typeof latest.current> = {}): void {
+    latest.current = { ...latest.current, ...next }
+    onChange?.()
+    const editor = editorRef.current
+    if (draftKey === undefined || editor === null) {
+      return
+    }
+    const html = editorHtml(editor)
+    const images = imagesRef.current
+    if (
+      isEmptyHtml(html) &&
+      editor.querySelector('img') === null &&
+      latest.current.files.length === 0
+    ) {
+      teamsDrafts.forget(draftKey)
+    } else {
+      teamsDrafts.keep(draftKey, { html, mentions: mentionsRef.current, images, ...latest.current })
+    }
+  }
 
   // The toolbar shows the formats at the caret; the selection is tracked only while it is inside this editor.
   useEffect(() => {
@@ -125,6 +157,7 @@ export function TeamsComposer({
   function format(command: FormatCommand): void {
     const editor = editorRef.current
     applyFormat(command, editor)
+    changed()
     if (editor !== null) {
       setFormats(activeFormats(editor))
     }
@@ -148,7 +181,7 @@ export function TeamsComposer({
     ]
     insertChip(trigger, makeChip(index, text))
     setTrigger(null)
-    onChange?.()
+    changed()
   }
 
   // A pasted or chosen image goes where the caret is; a test screenshot where the caret was when the picker
@@ -181,7 +214,7 @@ export function TeamsComposer({
           insertImageAbovePrs(editor, picked)
         }
         setProblem(null)
-        onChange?.()
+        changed()
       } catch {
         setProblem(t('teams.couldNotReadTheImage'))
       }
@@ -202,7 +235,7 @@ export function TeamsComposer({
         attached = [...attached, await readAttached(file, id)]
         setFiles(attached)
         setProblem(null)
-        onChange?.()
+        changed({ files: attached })
       } catch {
         setProblem(t('teams.couldNotReadTheFile'))
       }
@@ -232,6 +265,7 @@ export function TeamsComposer({
     }
     editor.focus()
     insertPlainText(editor, '@')
+    changed()
     refreshTrigger()
   }
 
@@ -254,7 +288,11 @@ export function TeamsComposer({
       if (outcome.ok) {
         setProblem(null)
         setUncertain(false)
+        if (draftKey !== undefined) {
+          teamsDrafts.forget(draftKey)
+        }
         if (mode !== 'edit') {
+          latest.current = { subject: '', files: [] }
           editor.innerHTML = ''
           mentionsRef.current = []
           imagesRef.current = []
@@ -317,6 +355,7 @@ export function TeamsComposer({
       if (chip !== null) {
         event.preventDefault()
         chip.remove()
+        changed()
       }
       return
     }
@@ -332,7 +371,7 @@ export function TeamsComposer({
       } else if (event.shiftKey && editorRef.current !== null) {
         event.preventDefault()
         insertLineBreak(editorRef.current)
-        onChange?.()
+        changed()
       }
     }
   }
@@ -353,7 +392,7 @@ export function TeamsComposer({
           value={subject}
           onChange={(event) => {
             setSubject(event.target.value)
-            onChange?.()
+            changed({ subject: event.target.value })
           }}
         />
       ) : null}
@@ -367,7 +406,7 @@ export function TeamsComposer({
         suppressContentEditableWarning
         onInput={() => {
           refreshTrigger()
-          onChange?.()
+          changed()
         }}
         onClick={(event) => {
           // Editable text never follows a link; Ctrl+click opens it, as everywhere else in Workday.
@@ -408,7 +447,7 @@ export function TeamsComposer({
           }
           if (editorRef.current !== null) {
             insertPlainText(editorRef.current, event.clipboardData.getData('text/plain'))
-            onChange?.()
+            changed()
           }
         }}
       />
@@ -437,7 +476,9 @@ export function TeamsComposer({
                 className="size-6 hover:bg-danger hover:text-danger-foreground"
                 aria-label={t('teams.remove', { name: file.name })}
                 onPress={() => {
-                  setFiles((current) => current.filter((item) => item.id !== file.id))
+                  const left = files.filter((item) => item.id !== file.id)
+                  setFiles(left)
+                  changed({ files: left })
                 }}
               />
             </li>
@@ -502,7 +543,7 @@ export function TeamsComposer({
                 selection?.removeAllRanges()
                 selection?.addRange(range)
                 applyLink(range, url)
-                onChange?.()
+                changed()
               }
             }}
           />

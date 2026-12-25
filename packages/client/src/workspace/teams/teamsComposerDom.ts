@@ -176,7 +176,6 @@ export function chipBefore(editor: HTMLElement): HTMLElement | null {
     : null
 }
 
-// The editor's HTML with the chips renumbered 0..n-1 in document order, plus the mentions they point at.
 const LOCAL_IMAGE_ATTRIBUTE = 'data-local-image'
 
 export interface PickedImage {
@@ -244,6 +243,30 @@ export function insertImage(
   placeCaretAfter(element)
 }
 
+// The editor's HTML to keep: a picked image stays as its place only, its data is kept apart.
+export function editorHtml(editor: HTMLElement): string {
+  const clone = editor.cloneNode(true) as HTMLElement
+  for (const element of clone.querySelectorAll(`img[${LOCAL_IMAGE_ATTRIBUTE}]`)) {
+    element.removeAttribute('src')
+  }
+  return clone.innerHTML
+}
+
+// Puts the picked images back in their places; a place whose image is gone goes too.
+export function restoreImages(editor: HTMLElement, pictures: readonly PickedImage[]): void {
+  for (const element of editor.querySelectorAll(`img[${LOCAL_IMAGE_ATTRIBUTE}]`)) {
+    const picked = pictures.find(
+      (image) => String(image.id) === element.getAttribute(LOCAL_IMAGE_ATTRIBUTE),
+    )
+    if (picked === undefined) {
+      element.remove()
+    } else {
+      element.replaceWith(imageElement(picked))
+    }
+  }
+}
+
+// The editor's HTML with the chips renumbered 0..n-1 in document order, plus the mentions they point at.
 export function draftFromEditor(
   editor: HTMLElement,
   known: readonly TeamsMention[],

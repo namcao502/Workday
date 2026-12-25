@@ -6,6 +6,7 @@ import { getTeamsDraft, postToChannel } from '../../api/teamsApi.js'
 import { t } from '../../i18n.js'
 import { TeamsComposer } from './TeamsComposer.js'
 import { leadChip } from './teamsComposerDom.js'
+import { teamsDrafts } from './teamsDrafts.js'
 import { renderTeamsHtml } from './teamsContent.js'
 import type { SendAction } from './teamsSend.js'
 import { useTestImages } from './TestImagesButton.js'
@@ -42,6 +43,7 @@ export function TeamsPostCard({
   const [version, setVersion] = useState(0)
   const [warned, setWarned] = useState(false)
   const draft = frozen?.draft ?? view.draft
+  const keptKey = `${ticket}:${view.channelId}:post`
   const liveKey = draftKey(view.draft)
   const initial = useMemo(
     () => leadChip(renderTeamsHtml(draft.bodyHtml, false), draft.lead),
@@ -51,6 +53,7 @@ export function TeamsPostCard({
   // Refreshes only the draft text; the channel scan a full read runs is skipped. A failure falls back to it.
   const reloadDraft = async (): Promise<void> => {
     setWarned(false)
+    teamsDrafts.forget(keptKey)
     setVersion((current) => current + 1)
     try {
       const fresh = await getTeamsDraft(ticket, view.channelId)
@@ -69,6 +72,7 @@ export function TeamsPostCard({
       <TeamsComposer
         key={`${String(version)}:${frozen?.key ?? liveKey}`}
         mode="post"
+        draftKey={keptKey}
         people={view.people}
         label={label}
         submitLabel={t('teams.post2')}

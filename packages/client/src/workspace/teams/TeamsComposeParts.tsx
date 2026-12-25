@@ -3,6 +3,7 @@ import { editMessage, replyToThread } from '../../api/teamsApi.js'
 import { t } from '../../i18n.js'
 import { TeamsComposer } from './TeamsComposer.js'
 import { loadMessage } from './teamsComposerDom.js'
+import { teamsDrafts } from './teamsDrafts.js'
 import { useTestImages } from './TestImagesButton.js'
 import type { SendAction } from './teamsSend.js'
 
@@ -14,6 +15,7 @@ interface ReplyBoxProps {
   readonly label: string
   readonly locked: boolean
   readonly send: SendAction
+  readonly draftKey?: string // the composer keeps its text under this key, a prepared reply included
   readonly loaded?: LoadedReply | null // a prepared reply; a new one remounts the composer
 }
 
@@ -31,16 +33,20 @@ export function TeamsReplyBox({
   label,
   locked,
   send,
+  draftKey,
   loaded = null,
 }: ReplyBoxProps): React.JSX.Element {
+  // With a draft key the prepared reply comes from the kept draft: sent or cleared, it must not come back.
+  const initial = draftKey === undefined ? loaded : null
   // The test screenshots stay at hand in every reply, not only in the first post.
   const testImages = useTestImages(ticket)
   return (
     <TeamsComposer
       key={`${conversationId}:${String(loaded?.id ?? 0)}`}
       mode="reply"
-      initialHtml={loaded?.html ?? ''}
-      initialMentions={loaded?.mentions ?? []}
+      initialHtml={initial?.html ?? ''}
+      initialMentions={initial?.mentions ?? []}
+      {...(draftKey === undefined ? {} : { draftKey })}
       people={people}
       label={label}
       submitLabel={t('teams.send')}
@@ -76,6 +82,7 @@ export function TeamsEditBox({
   onClose,
 }: EditBoxProps): React.JSX.Element {
   const loaded = loadMessage(message)
+  const draftKey = `${ticket}:${conversationId}:edit:${message.id}`
   const testImages = useTestImages(ticket)
   return (
     <TeamsComposer
@@ -89,7 +96,11 @@ export function TeamsEditBox({
       initialSubject={message.subject ?? ''}
       locked={locked}
       testImages={testImages}
-      onCancel={onClose}
+      draftKey={draftKey}
+      onCancel={() => {
+        teamsDrafts.forget(draftKey)
+        onClose()
+      }}
       onSend={async (draft, subject) => {
         const outcome = await send(() =>
           editMessage(ticket, {
