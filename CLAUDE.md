@@ -10,7 +10,7 @@ Run from the repo root.
 ```sh
 npm install
 npm run dev        # server (tsx watch, port 4870) + Vite client (port 5173)
-npm run build      # tsc -b for core + server, then vite build
+npm run build      # tsc -b checks core + server, scripts/bundle-server.mjs writes the server as one file, then vite build
 npm start          # node --env-file-if-exists=.env packages/server/dist/main.js (serves packages/client/dist)
 WORKDAY_DATA_DIR=<tmp> WORKDAY_PORT=<port> WORKDAY_EXIT_AFTER_IDLE_MINUTES=30 node packages/server/dist/main.js   # a scratch server: ends itself after 30 min with no request
 npm test           # all three workspaces
@@ -47,7 +47,8 @@ npx vitest run -t "health returns ok" --root packages/server
 - `.github/workflows/ci.yml`: on push to main and on PRs, Windows: format, lint, typecheck, test, build, e2e; and the desktop tests.
 
 `@workday/core` exports a `development` condition pointing at `src`, so dev and tests need no core build;
-`npm start` uses the built `dist`.
+`npm start` uses the built `dist`: one file for the server, with only the packages in `EXTERNAL` (`scripts/bundle-server.mjs`) left in
+`node_modules`. Load a heavy package that few starts need on first use, as `playwright-core` is.
 
 Each package has two tsconfigs: `tsconfig.json` (noEmit, includes tests; used by typecheck and lint) and
 `tsconfig.build.json` (composite, no tests). `npm run dev` sets `WORKDAY_DEV=1` via `packages/server/dev.env`

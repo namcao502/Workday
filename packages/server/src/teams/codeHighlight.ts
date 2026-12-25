@@ -9,9 +9,16 @@ interface HighlightJs {
   highlight(code: string, options: { language: string; ignoreIllegals: boolean }): { value: string }
 }
 
-const hljs = createRequire(import.meta.url)('highlight.js') as unknown as HighlightJs
+const require = createRequire(import.meta.url)
+
+// Loaded with the first code block: it registers every language, which would slow each start of the server.
+// Node keeps the module, so later calls are free.
+function loadHighlightJs(): HighlightJs {
+  return require('highlight.js') as HighlightJs
+}
 
 export const highlightCode: CodeHighlighter = (code, language) => {
+  const hljs = loadHighlightJs()
   if (hljs.getLanguage(language) === undefined) {
     return null
   }

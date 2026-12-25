@@ -11,7 +11,7 @@
   ],
   "scripts": {
     "dev": "concurrently -n server,client -c blue,green \"npm run dev -w @workday/server\" \"npm run dev -w @workday/client\"",
-    "build": "tsc -b packages/core/tsconfig.build.json packages/server/tsconfig.build.json && npm run build -w @workday/client",
+    "build": "tsc -b packages/core/tsconfig.build.json packages/server/tsconfig.build.json && node scripts/bundle-server.mjs && npm run build -w @workday/client",
     "start": "node --env-file-if-exists=.env packages/server/dist/main.js",
     "test": "npm test --workspaces --if-present",
     "test:coverage": "npm run test:coverage --workspaces --if-present",
@@ -27,6 +27,7 @@
     "@tauri-apps/cli": "^2.13.1",
     "@vitest/coverage-v8": "^5.1.2",
     "concurrently": "^10.1.0",
+    "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "prettier": "^3.10.3",
     "typescript": "~6.0.3",

@@ -1,5 +1,5 @@
 import type { SheetError, SheetWrite, TscConfig } from '@workday/core'
-import { chromium, type BrowserContext, type Page } from 'playwright-core'
+import type { BrowserContext, Page } from 'playwright-core'
 import { BROWSER_CHANNEL } from '../browserChannel.js'
 import { logBrowserLaunch } from '../browserLaunchLog.js'
 import type { BrowserLock } from './browserLock.js'
@@ -21,7 +21,9 @@ const BUSY: SheetError = { failure: 'browserBusy', detail: 'The TSC browser is a
 
 export type LaunchContext = (profileDir: string, visible: boolean) => Promise<BrowserContext>
 
-function launchBrowser(profileDir: string, visible: boolean): Promise<BrowserContext> {
+// Playwright is loaded on the first launch: it is slow to load and most starts never need it.
+async function launchBrowser(profileDir: string, visible: boolean): Promise<BrowserContext> {
+  const { chromium } = await import('playwright-core')
   return chromium.launchPersistentContext(profileDir, {
     channel: BROWSER_CHANNEL,
     headless: !visible,
