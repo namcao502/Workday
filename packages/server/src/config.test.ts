@@ -47,9 +47,6 @@ describe('loadConfig', () => {
       timeZone: 'Asia/Ho_Chi_Minh',
       pollMinutes: 5,
       theme: 'dark',
-      season: 'auto',
-      seasonEffects: 'auto',
-      seasonCursor: true,
       language: 'en',
       jira: null,
       vpn: null,
@@ -97,7 +94,6 @@ describe('loadConfig', () => {
     const config = loadConfig(directory)
     expect(config.port).toBe(4870)
     expect(config.theme).toBe('light')
-    expect(config.season).toBe('auto')
     expect(config.language).toBe('en')
   })
 

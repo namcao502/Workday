@@ -106,7 +106,7 @@ Priority (P) and ETA are information only and never colored.
 The menu on the left is grouped; the search box on top finds a setting by name or content ("jql", "vpn"). A green dot means
 set up.
 
-- **General**: appearance (theme, season, language), notices, backup and moving PCs.
+- **General**: appearance (theme, language), notices, backup and moving PCs.
 - **Integrations**: Jira, Azure DevOps, Teams. **Check** tests what you typed before you **Save**. If Teams is signed out,
   press **Sign in to Teams**.
 - **Work**: timesheet (HRM, TSC, auto-log time), public holidays, workspace (repos, start command), schedules.

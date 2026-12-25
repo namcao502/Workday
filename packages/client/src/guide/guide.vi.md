@@ -104,7 +104,7 @@ Bạn đã làm gì trong một khoảng ngày, theo từng ticket.
 
 Menu bên trái chia theo nhóm, ô tìm kiếm trên cùng tìm theo tên hoặc nội dung ("jql", "vpn"). Chấm xanh là đã thiết lập.
 
-- **Chung**: giao diện (theme, mùa, ngôn ngữ), thông báo, sao lưu và chuyển máy.
+- **Chung**: giao diện (theme, ngôn ngữ), thông báo, sao lưu và chuyển máy.
 - **Tích hợp**: Jira, Azure DevOps, Teams. **Kiểm tra** thử thông tin trước khi **Lưu**. Teams bị đăng xuất thì bấm
   **Đăng nhập Teams**.
 - **Công việc**: chấm công (HRM, TSC, giờ auto-log), ngày lễ, không gian làm việc (repo, câu lệnh bắt đầu), lịch chạy.

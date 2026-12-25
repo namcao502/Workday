@@ -122,8 +122,7 @@ export function NoticeBell(): React.JSX.Element {
 
   return (
     <Popover isOpen={open} onOpenChange={setOpen}>
-      {/* notice-bell: a season can dress the bell (a Santa hat at Christmas, season.css). */}
-      <Badge.Anchor className="notice-bell">
+      <Badge.Anchor>
         {/* While work runs the bell glyph is the spinner, as in the WPF app (BusyIndicator). */}
         <Button
           isIconOnly

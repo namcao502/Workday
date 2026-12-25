@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { Shell } from './Shell.js'
 import { badgeText } from './Sidebar.js'
@@ -229,35 +229,4 @@ it('from 1024 to 1279px the sidebar also starts as icons, so the pages keep the 
   renderWithQuery(<Shell page="timesheet" />)
   const sidebar = screen.getByRole('navigation', { name: 'Pages' })
   expect(within(sidebar).getByRole('button', { name: 'Timesheet' }).textContent).toBe('')
-})
-
-function settingsWithSeason(seasonEffects: 'full' | 'off'): unknown {
-  const base = connectedSettings()
-  return { ...base, config: { ...base.config, season: 'midautumn', seasonEffects } }
-}
-
-it('the season shows above Settings, and not when its effects are off', async () => {
-  stubMatchMedia(false)
-  stubFetch((url) =>
-    url === '/api/settings' ? jsonResponse(settingsWithSeason('full')) : jsonResponse({}, 500),
-  )
-  const { unmount } = renderWithQuery(<Shell page="tickets" />)
-  expect(await screen.findByTestId('season-badge')).toHaveClass('season-badge--moving')
-  // The window out of use: the picture stays but stands still.
-  act(() => {
-    window.dispatchEvent(new Event('blur'))
-  })
-  expect(screen.getByTestId('season-badge')).not.toHaveClass('season-badge--moving')
-  act(() => {
-    window.dispatchEvent(new Event('focus'))
-  })
-  expect(screen.getByTestId('season-badge')).toHaveClass('season-badge--moving')
-  unmount()
-  stubFetch((url) =>
-    url === '/api/settings' ? jsonResponse(settingsWithSeason('off')) : jsonResponse({}, 500),
-  )
-  renderWithQuery(<Shell page="tickets" />)
-  await screen.findByRole('navigation', { name: 'Pages' })
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  expect(screen.queryByTestId('season-badge')).toBeNull()
 })

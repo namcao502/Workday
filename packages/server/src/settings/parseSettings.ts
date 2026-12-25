@@ -23,7 +23,6 @@ import {
   parseVpn,
   parseWorkspace,
 } from '../config.js'
-import { parseSeasonEffects, parseSeasonSetting } from '@workday/core'
 import { isRecord } from '../jsonFile.js'
 
 const MIN_PORT = 1024
@@ -153,27 +152,6 @@ export function parseSettingsUpdate(raw: unknown, currentPort: number): Settings
       return null
     }
     update = { ...update, theme }
-  }
-  if (Object.hasOwn(raw, 'season')) {
-    const season = parseSeasonSetting(raw['season'])
-    if (season === null) {
-      return null
-    }
-    update = { ...update, season }
-  }
-  if (Object.hasOwn(raw, 'seasonEffects')) {
-    const seasonEffects = parseSeasonEffects(raw['seasonEffects'])
-    if (seasonEffects === null) {
-      return null
-    }
-    update = { ...update, seasonEffects }
-  }
-  if (Object.hasOwn(raw, 'seasonCursor')) {
-    const seasonCursor = raw['seasonCursor']
-    if (typeof seasonCursor !== 'boolean') {
-      return null
-    }
-    update = { ...update, seasonCursor }
   }
   if (language !== undefined) {
     if (language !== 'en' && language !== 'vi') {

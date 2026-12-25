@@ -11,9 +11,6 @@ import { useSettings } from './api/useSettings.js'
 import { errorText } from './errors.js'
 import { setLanguage, t } from './i18n.js'
 import { PairPage } from './remote/PairPage.js'
-import { SeasonLayer } from './season/SeasonLayer.js'
-import { CURSOR_KINDS, CURSOR_VARIABLES, cursorValue } from './season/cursors.js'
-import { useSeasonShown } from './season/useSeasonShown.js'
 import { currentHash } from './shell/appHash.js'
 import { useSession } from './shell/session.js'
 import { SessionTakenOverlay } from './shell/SessionTakenOverlay.js'
@@ -22,9 +19,8 @@ import { Shell } from './shell/Shell.js'
 import { useSoftRefresh } from './shell/softRefresh.js'
 import { UpdateBanner } from './shell/UpdateBanner.js'
 
-// Same keys as the inline script in index.html.
+// Same key as the inline script in index.html.
 const THEME_STORAGE_KEY = 'workday.theme'
-const SEASON_STORAGE_KEY = 'workday.season'
 
 function useHashPage(): PageId {
   const [page, setPage] = useState(() => pageFromHash(currentHash()))
@@ -47,7 +43,6 @@ function AppContent({ socketFactory }: AppProps): React.JSX.Element | null {
   const settings = useSettings()
   const theme = settings.data?.config.theme
   const language = settings.data?.config.language
-  const { season, level, active } = useSeasonShown()
 
   useLayoutEffect(() => {
     if (theme !== undefined) {
@@ -60,40 +55,6 @@ function AppContent({ socketFactory }: AppProps): React.JSX.Element | null {
     }
   }, [theme, language])
 
-  useLayoutEffect(() => {
-    if (settings.data === undefined) {
-      return
-    }
-    const root = document.documentElement.dataset
-    if (season === null) {
-      delete root['season']
-      delete root['seasonEffects']
-      localStorage.removeItem(SEASON_STORAGE_KEY)
-    } else {
-      root['season'] = season
-      // season.css hangs the block decorations only above 'off'; 'light' keeps them still.
-      root['seasonEffects'] = level
-      localStorage.setItem(SEASON_STORAGE_KEY, season)
-    }
-  }, [season, level, settings.data])
-
-  const cursor = season !== null && settings.data?.config.seasonCursor === true ? season : null
-  useLayoutEffect(() => {
-    const root = document.documentElement
-    if (cursor === null) {
-      delete root.dataset['seasonCursor']
-      for (const kind of CURSOR_KINDS) {
-        root.style.removeProperty(CURSOR_VARIABLES[kind])
-      }
-      return
-    }
-    // season.css reads one variable per cursor kind the app shows.
-    for (const kind of CURSOR_KINDS) {
-      root.style.setProperty(CURSOR_VARIABLES[kind], cursorValue(cursor, kind))
-    }
-    root.dataset['seasonCursor'] = ''
-  }, [cursor])
-
   if (settings.data === undefined) {
     return settings.isError ? (
       <CenteredAlert message={t('app.cannotReachTheWorkdayServer')} />
@@ -102,7 +63,6 @@ function AppContent({ socketFactory }: AppProps): React.JSX.Element | null {
   setLanguage(settings.data.config.language)
   return (
     <>
-      <SeasonLayer season={season} level={active ? level : 'off'} dark={theme === 'dark'} />
       <Shell page={page} />
       <UpdateBanner />
       <ContextMenuHost />

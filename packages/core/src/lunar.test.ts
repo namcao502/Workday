@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { lunarToSolar, solarToLunar } from './lunar.js'
-import { midAutumnDate, tetDate } from './season.js'
 
 describe('lunar calendar', () => {
-  it('reproduces the Tet and Mid-Autumn tables of the season pictures for every year they hold', () => {
-    for (let year = 2024; year <= 2060; year += 1) {
-      expect(lunarToSolar({ day: 1, month: 1, year, leap: false })).toBe(tetDate(year))
-      expect(lunarToSolar({ day: 15, month: 8, year, leap: false })).toBe(midAutumnDate(year))
-    }
+  // 2030 differs from the Chinese calendar, which has Tet on Feb 3.
+  it.each([
+    [2024, '2024-02-10', '2024-09-17'],
+    [2026, '2026-02-17', '2026-09-25'],
+    [2028, '2028-01-26', '2028-10-03'],
+    [2030, '2030-02-02', '2030-09-12'],
+    [2045, '2045-02-17', '2045-09-25'],
+    [2060, '2060-02-02', '2060-09-09'],
+  ])('finds Tet and Mid-Autumn of %i', (year, tet, midAutumn) => {
+    expect(lunarToSolar({ day: 1, month: 1, year, leap: false })).toBe(tet)
+    expect(lunarToSolar({ day: 15, month: 8, year, leap: false })).toBe(midAutumn)
   })
 
   it('turns a date into its lunar day, month and year', () => {

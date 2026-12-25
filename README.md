@@ -35,7 +35,7 @@ paired phone can reach it over a VPN or a Microsoft Dev Tunnel.
 - **Settings**: one entry per page beside a two-level menu, with a dot on the integrations that are set up.
 
 Around them: a notice bell with per-topic toasts, desktop and phone notifications; English and Vietnamese; light and
-dark themes with seasonal backgrounds; an in-app guide (Settings > Guide).
+dark themes; an in-app guide (Settings > Guide).
 
 ## Requirements
 

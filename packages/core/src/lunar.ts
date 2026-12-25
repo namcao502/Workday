@@ -1,6 +1,5 @@
 // The Vietnamese lunar calendar (UTC+7), Ho Ngoc Duc's algorithm: new moons and solar terms from astronomical
 // series, month 11 holding the winter solstice, a leap month being the first without a major solar term.
-// It reproduces season.ts's Tet and Mid-Autumn tables (lunar.test.ts).
 
 export interface LunarDate {
   readonly day: number

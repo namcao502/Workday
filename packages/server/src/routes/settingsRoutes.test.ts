@@ -68,9 +68,6 @@ async function connectedApp(): Promise<TestApp> {
     knowledgeScan: null,
     autopilot: DEFAULT_AUTOPILOT_CONFIG,
     theme: 'dark',
-    season: 'auto',
-    seasonEffects: 'auto',
-    seasonCursor: true,
     language: 'en',
     jira: JIRA,
     timesheet: { logTime: '18:00', hrm: null, tsc: null },
@@ -97,9 +94,6 @@ async function hrmApp(): Promise<TestApp> {
     knowledgeScan: null,
     autopilot: DEFAULT_AUTOPILOT_CONFIG,
     theme: 'dark',
-    season: 'auto',
-    seasonEffects: 'auto',
-    seasonCursor: true,
     language: 'en',
     jira: null,
     timesheet: TIMESHEET,
@@ -154,9 +148,6 @@ describe('settings routes', () => {
         knowledgeScan: null,
         autopilot: DEFAULT_AUTOPILOT_CONFIG,
         theme: 'dark',
-        season: 'auto',
-        seasonEffects: 'auto',
-        seasonCursor: true,
         language: 'en',
         jira: JIRA,
         timesheet: { logTime: '18:00', hrm: null, tsc: null },
@@ -210,22 +201,6 @@ describe('settings routes', () => {
     const board = await testApp.app.inject({ url: '/api/board', headers: LOOPBACK_HEADERS })
     expect(board.json()).toMatchObject({ connected: false })
     expect(testApp.schedulerStops.count).toBe(1)
-  })
-
-  it('PUT /api/settings saves a picked season and rejects an unknown one', async () => {
-    const testApp = await connectedApp()
-
-    expect((await putSettings(testApp, { season: 'winter' })).statusCode).toBe(200)
-    expect((await putSettings(testApp, { season: 'monsoon' })).statusCode).toBe(400)
-    expect((await putSettings(testApp, { seasonEffects: 'light' })).statusCode).toBe(200)
-    expect((await putSettings(testApp, { seasonEffects: 'loud' })).statusCode).toBe(400)
-    expect((await putSettings(testApp, { seasonCursor: false })).statusCode).toBe(200)
-    expect((await putSettings(testApp, { seasonCursor: 'no' })).statusCode).toBe(400)
-
-    const settings = await testApp.app.inject({ url: '/api/settings', headers: LOOPBACK_HEADERS })
-    expect(settings.json()).toMatchObject({
-      config: { season: 'winter', seasonEffects: 'light', seasonCursor: false },
-    })
   })
 
   it('PUT /api/settings broadcasts settings.changed', async () => {

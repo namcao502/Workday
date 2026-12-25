@@ -56,7 +56,7 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
         {
           id: 'appearance',
           title: t('settings.appearance'),
-          keywords: 'theme dark light language english vietnamese season',
+          keywords: 'theme dark light language english vietnamese',
           render: (settings) => <GeneralSection settings={settings} />,
         },
         {

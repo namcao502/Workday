@@ -16,7 +16,6 @@ import { TicketUpdateHost } from '../board/TicketUpdateHost.js'
 import { AutopilotHost } from '../autopilot/AutopilotHost.js'
 import { useNotices } from '../notices/useNotices.js'
 import { ShellConfirmHost } from './ShellConfirmHost.js'
-import { useSeasonShown } from '../season/useSeasonShown.js'
 import { Sidebar } from './Sidebar.js'
 import { TabBar } from './TabBar.js'
 import { TopBar } from './TopBar.js'
@@ -104,7 +103,6 @@ export function Shell({ page }: ShellProps): React.JSX.Element {
   const todoAttention = useWork().data?.attention ?? 0
   const alerts = useNotices(page)
   const schedulesDot = useSchedulesView(true).data?.scan.unseenBad === true
-  const shownSeason = useSeasonShown()
   useIdlePreload(LAZY_PAGE_LOADERS)
   useAutoHideScrollbars()
   return (
@@ -120,9 +118,6 @@ export function Shell({ page }: ShellProps): React.JSX.Element {
           boardBadge={todoAttention}
           collapsed={collapsed}
           onToggleCollapsed={toggleCollapsed}
-          season={shownSeason.level === 'off' ? null : shownSeason.season}
-          seasonMoving={shownSeason.level === 'full' && shownSeason.active}
-          today={shownSeason.today}
         />
       )}
       {/* On a phone, room for the tab bar: its 3.5rem (h-14 in TabBar), a 0.5rem gap like its side insets,

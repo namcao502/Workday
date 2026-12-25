@@ -26,9 +26,6 @@ const HRM_KEY_REQUIRED = {
 const PERSONAL_KEYS: ReadonlySet<string> = new Set([
   'theme',
   'language',
-  'season',
-  'seasonEffects',
-  'seasonCursor',
   'notices',
   'noticeRouting',
   'holidays',

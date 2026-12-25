@@ -2,7 +2,6 @@
 
 @import 'tailwindcss';
 @import './heroui.css';
-@import './season.css';
 
 /* Colors with a role but no HeroUI token: a day off (leave, holiday) and the second chart series (tokens). */
 @theme inline {
@@ -83,8 +82,7 @@
   --ink: #141413;
   --ink-muted: #57564f;
   --accent: oklch(0.47 0.085 250);
-  /* A status meaning (work in progress, waiting, needed now) keeps this blue: a seasonal accent such as
-     Christmas red would read as an error next to --danger-text. */
+  /* A status meaning (work in progress, waiting, needed now) keeps this blue, whatever the accent. */
   --info: oklch(0.47 0.085 250);
   --info-soft: color-mix(in oklab, var(--info) 13%, transparent);
   --paper-raised: inset 0 0 0 1px var(--paper-line-strong), 0 6px 18px -6px rgba(60, 50, 30, 0.16);

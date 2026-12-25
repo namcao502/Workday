@@ -1,5 +1,4 @@
 import type { AutopilotConfig } from './autopilot.js'
-import type { SeasonEffects, SeasonSetting } from './season.js'
 import type { StatusFlow } from './statusFlow.js'
 import type { BoardSection } from './board.js'
 import type { WaitReason } from './claudeAttention.js'
@@ -138,9 +137,6 @@ export interface WorkdayConfig {
   readonly timeZone: string
   readonly pollMinutes: number
   readonly theme: 'dark' | 'light'
-  readonly season: SeasonSetting // 'auto' follows the date
-  readonly seasonEffects: SeasonEffects
-  readonly seasonCursor: boolean // a seasonal mouse cursor while a season is shown
   readonly language: 'en' | 'vi'
   readonly jira: JiraConfig | null
   readonly timesheet: TimesheetConfig
@@ -236,9 +232,6 @@ export interface SettingsUpdate {
   readonly timeZone?: string
   readonly pollMinutes?: number
   readonly theme?: 'dark' | 'light'
-  readonly season?: SeasonSetting
-  readonly seasonEffects?: SeasonEffects
-  readonly seasonCursor?: boolean
   readonly language?: 'en' | 'vi'
   readonly jira?: JiraConfig | null
   readonly jiraApiToken?: string

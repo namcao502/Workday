@@ -1,9 +1,7 @@
-import type { Season } from '@workday/core'
 import { ChevronsLeft, ChevronsRight } from '@gravity-ui/icons'
 import { Badge, Button, buttonVariants } from '@heroui/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { t } from '../i18n.js'
-import { SeasonBadge } from '../season/SeasonBadge.js'
 import { PageIcon } from './pageIcons.js'
 import { PAGE_IDS, pageLabel, type PageId } from './pages.js'
 import { Tip } from '../ui/Tip.js'
@@ -18,9 +16,6 @@ interface NavProps {
   readonly settingsBadge?: number // a knowledge scan ended badly and was not seen yet
   readonly collapsed?: boolean // icon rail: labels become tooltips, a badge becomes a dot
   readonly onToggleCollapsed?: () => void // the button at the top of the sidebar
-  readonly season?: Season | null // its picture sits above Settings
-  readonly seasonMoving?: boolean
-  readonly today?: string | null // for the season picture's festival countdown
 }
 
 const PULSE_MS = 1200
@@ -124,9 +119,6 @@ export function Sidebar({
   settingsBadge = 0,
   collapsed = false,
   onToggleCollapsed,
-  season = null,
-  seasonMoving = false,
-  today = null,
 }: NavProps): React.JSX.Element {
   const mainPages = pages.filter((page) => page !== 'settings')
   const item = (page: PageId): React.JSX.Element => (
@@ -172,10 +164,7 @@ export function Sidebar({
           </div>
         ))}
       </div>
-      <div className="mt-auto">
-        <SeasonBadge season={season} collapsed={collapsed} moving={seasonMoving} today={today} />
-        {pages.includes('settings') ? item('settings') : null}
-      </div>
+      <div className="mt-auto">{pages.includes('settings') ? item('settings') : null}</div>
     </nav>
   )
 }
