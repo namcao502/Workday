@@ -1,6 +1,7 @@
+import { Clock } from '@gravity-ui/icons'
 import { Button, CloseButton, Spinner, TextArea } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { AgentCommand, AgentImageType, PastChat } from '@workday/core'
+import type { AgentCommand, AgentImage, AgentImageType, PastChat } from '@workday/core'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/client.js'
 import { useSettings } from '../api/useSettings.js'
@@ -13,6 +14,7 @@ import { notesOf, setNotes, useChatNotes, withNotes } from './chatNotes.js'
 import { withQuote } from './chatQuote.js'
 import { NoteList } from './NoteList.js'
 import { useNarrow } from '../shell/useNarrow.js'
+import { Tip } from '../ui/Tip.js'
 import {
   activeToken,
   applySuggestion,
@@ -69,6 +71,7 @@ export interface ChatQuoteRequest {
   readonly text: string
   readonly id: number // a new one per Quote press, so the same text quoted twice is added twice
   readonly asked?: boolean // a prompt taken back to be edited, not a quote: it comes first, as it was
+  readonly images?: readonly AgentImage[] // attached to the prompt taken back
   readonly command?: boolean // a "/name " picked from the session settings: what was typed becomes its argument
 }
 
@@ -89,7 +92,8 @@ function failureText(error: unknown): string {
   return t('workspace.couldNotSend')
 }
 
-// The prompt box: Enter sends, Shift+Enter adds a line, while Claude works Stop appears and a message typed now queues behind the turn.
+// The prompt box: Enter sends, Shift+Enter adds a line, while Claude works Stop appears: a message sent now is read at
+// Claude's next step, one sent for later when the turn is over.
 export function ChatComposer({
   session,
   tabId,
@@ -179,6 +183,15 @@ export function ChatComposer({
       })
       return next
     })
+    const added = quote.images ?? []
+    if (added.length !== 0) {
+      const first = nextImageId.current
+      nextImageId.current += added.length
+      setImages((current) => [
+        ...added.map((image, index) => ({ ...image, id: first + index })),
+        ...current,
+      ])
+    }
   }, [quote])
 
   // Kept while it is written. A recalled prompt only shows; what was typed before it is the draft.
@@ -226,7 +239,7 @@ export function ChatComposer({
     setImages(draft.images)
   }
 
-  function submit(): void {
+  function submit(later = false): void {
     const prompt = withNotes(notes, text)
     if (!canSend) {
       return
@@ -236,11 +249,11 @@ export function ChatComposer({
     setText('')
     setImages([])
     setNotes(session, [])
-    if (prompt !== '') {
+    if (prompt !== '' && !later) {
       onSending?.(prompt)
     }
     void run(
-      () => sendPrompt(session, prompt, attached),
+      () => sendPrompt(session, prompt, attached, later),
       () => {
         putBack(text, images)
         // Notes gathered over a long answer are not typed again: back above the input, before any made since.
@@ -249,7 +262,9 @@ export function ChatComposer({
           session,
           all.map((note, index) => ({ ...note, id: index + 1 })),
         )
-        onSendFailed?.()
+        if (!later) {
+          onSendFailed?.()
+        }
       },
     )
   }
@@ -467,15 +482,34 @@ export function ChatComposer({
             {t('workspace.stop')}
           </Button>
         ) : null}
+        {/* No room for it on a phone; there the waiting message's own row has the same button. */}
+        {working && canSend && !narrow ? (
+          <Tip className="flex shrink-0" content={t('workspace.sendAfterTurn')}>
+            <Button
+              isIconOnly
+              variant="secondary"
+              size="md"
+              className="h-auto"
+              aria-label={t('workspace.sendAfterTurn')}
+              onPress={() => {
+                submit(true)
+              }}
+            >
+              <Clock width={16} height={16} aria-hidden="true" />
+            </Button>
+          </Tip>
+        ) : null}
         <Button
           // A disabled primary still reads as clickable; the neutral look says there is nothing to send.
           variant={canSend ? 'primary' : 'secondary'}
           size="md"
           className="h-auto"
           isDisabled={!canSend}
-          onPress={submit}
+          onPress={() => {
+            submit()
+          }}
         >
-          {working ? t('workspace.queue') : t('workspace.send')}
+          {t('workspace.send')}
         </Button>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { statSync } from 'node:fs'
 import {
   newestOfModel,
@@ -20,6 +21,7 @@ import {
   type ChatAnswer,
   type ChatRequest,
   type ClaudeAgent,
+  type WaitingPrompt,
 } from '@workday/core'
 import { WorkspaceStartError } from './workspaceStartError.js'
 
@@ -68,6 +70,7 @@ export interface AgentSessionState {
   readonly sessionId: string | null
   readonly cwd: string | null
   readonly requests: readonly ChatRequest[]
+  readonly waiting: readonly WaitingPrompt[]
   readonly cutAt: string | null // the prompt taken back: it and what followed no longer show
 }
 
@@ -88,6 +91,12 @@ interface Prompt {
   readonly text: string
   readonly images: readonly AgentImage[]
   readonly quiet: boolean
+}
+
+// Sent while Claude worked. Held here until the turn ends, or already with Claude Code, which reads it at the next step.
+interface Waiting extends Prompt {
+  readonly id: string
+  readonly held: boolean
 }
 
 // A Claude Code update in progress: the refused process, and what the user did meanwhile.
@@ -130,6 +139,9 @@ export class AgentSession {
   // A prompted turn ended while background tasks ran: the finish is told once they and their report-back turn are done.
   private owed = false
   private stopHooks: ReadonlySet<string> = new Set()
+  private waiting: readonly Waiting[] = []
+  private stopped = false // the user pressed Stop: held prompts stay until the next one is sent
+  private sendNext: string | null = null // the held prompt this turn was cut short for
   private settleTimer: ReturnType<typeof setTimeout> | null = null
   private disposed = false
   private updateRun: Update | null = null
@@ -152,6 +164,12 @@ export class AgentSession {
       sessionId: this.sessionId,
       cwd: this.cwd,
       requests: this.pending.map((item) => item.request),
+      waiting: this.waiting.map(({ id, text, images, held }) => ({
+        id,
+        text,
+        images: images.length,
+        held,
+      })),
       cutAt: this.cut?.promptId ?? null,
     }
   }
@@ -166,14 +184,98 @@ export class AgentSession {
       this.updateRun = { ...this.updateRun, prompts }
       return
     }
+    const id = randomUUID()
+    const midTurn = this.progress.working && !quiet
+    this.deliver(id, { text, images, quiet })
+    if (midTurn) {
+      this.waiting = [...this.waiting, { id, text, images, quiet, held: false }]
+      this.deps.onChange()
+    }
+  }
+
+  private deliver(id: string, { text, images, quiet }: Prompt): void {
     const handle = this.handle ?? this.start()
+    this.stopped = false
     this.turns += 1
     this.loud = this.loud || !quiet
     this.owed = false
     this.clearSettle()
     this.update({ running: true, working: true, finished: false })
     // quiet only silences the finish notice: a Teams analysis runs in the session's mode like any prompt.
-    handle.send(text, images)
+    handle.send(text, images, id)
+  }
+
+  // For the end of the turn; with none running it goes at once.
+  sendLater(text: string, images: readonly AgentImage[] = []): void {
+    if (!this.progress.working || this.updateRun !== null) {
+      this.send(text, images)
+      return
+    }
+    this.waiting = [...this.waiting, { id: randomUUID(), text, images, quiet: false, held: true }]
+    this.deps.onChange()
+  }
+
+  // Null when Claude has read it already.
+  async takeBack(id: string): Promise<Prompt | null> {
+    const item = this.waiting.find((candidate) => candidate.id === id)
+    if (item === undefined || (!item.held && (await this.handle?.takeBack(id)) !== true)) {
+      return null
+    }
+    if (!item.held && this.turns > 1) {
+      this.turns -= 1
+    }
+    this.dropWaiting(id)
+    return item
+  }
+
+  // A prompt on its way to the next step waits for the end of the turn instead.
+  async hold(id: string): Promise<boolean> {
+    const prompt = await this.takeBack(id)
+    if (prompt === null) {
+      return false
+    }
+    this.sendLater(prompt.text, prompt.images)
+    return true
+  }
+
+  // Cuts the turn short and goes on with this prompt.
+  async sendNow(id: string): Promise<boolean> {
+    const prompt = await this.takeBack(id)
+    if (prompt === null) {
+      return false
+    }
+    if (!this.progress.working) {
+      this.send(prompt.text, prompt.images)
+      return true
+    }
+    this.waiting = [{ ...prompt, id, held: true }, ...this.waiting]
+    this.sendNext = id
+    this.deps.onChange()
+    await this.handle?.interrupt()
+    return true
+  }
+
+  private dropWaiting(id: string): void {
+    const left = this.waiting.filter((item) => item.id !== id)
+    if (left.length !== this.waiting.length) {
+      this.waiting = left
+      this.deps.onChange()
+    }
+  }
+
+  // The turn is over: the next held prompt goes, unless the user stopped it. False when there is none to send.
+  private sendHeld(ok: boolean): boolean {
+    const wanted = this.waiting.find((item) => item.id === this.sendNext)
+    this.sendNext = null
+    const next =
+      wanted ?? (ok && !this.stopped ? this.waiting.find((item) => item.held) : undefined)
+    if (next === undefined) {
+      return false
+    }
+    this.waiting = this.waiting.filter((item) => item !== next)
+    // A new id: Claude Code ignores a prompt whose id was taken back before.
+    this.deliver(randomUUID(), next)
+    return true
   }
 
   answer(requestId: string, answer: ChatAnswer): 'ok' | 'notFound' | 'invalid' {
@@ -203,6 +305,7 @@ export class AgentSession {
       this.updateRun = { ...this.updateRun, stopped: true }
       return
     }
+    this.stopped = true
     await this.handle?.interrupt()
   }
 
@@ -352,6 +455,9 @@ export class AgentSession {
         this.runningMode = event.mode
         this.deps.onChange()
         return
+      case 'promptTaken':
+        this.dropWaiting(event.id)
+        return
       case 'message':
         // Claude is reading a finished background task's result: its turn end tells the finish.
         this.clearSettle()
@@ -363,11 +469,20 @@ export class AgentSession {
         const prompted = this.turns !== 0
         // The SDK's own count wins: a prompt sent mid-turn may be folded into this turn and get no result of its own.
         this.turns = event.queued ?? Math.max(0, this.turns - 1)
+        if (this.turns === 0) {
+          this.waiting = this.waiting.filter((item) => item.held) // Claude has read the others
+        }
         // Prompts still queued are refused too and land in the transcript first, so wait for the last one.
         if (this.turns === 0 && this.startUpdate(event.requiredVersion)) {
           return
         }
         this.stopHooks = new Set() // the turn ends after its Stop hooks; a lost response must not keep one
+        // A prompt the turn was cut short for goes even when others are queued before it.
+        if ((this.turns === 0 || this.sendNext !== null) && this.sendHeld(event.ok)) {
+          this.deps.onChange()
+          void this.refreshUsage()
+          return
+        }
         if (this.turns === 0) {
           // Also a turn Claude started by itself: its busy event set working.
           this.update({ working: false })
@@ -563,6 +678,9 @@ export class AgentSession {
   // The process is gone: every open request is denied so no SDK call is left hanging.
   private end(): void {
     const pending = this.pending
+    // What Claude had not read stays, to be sent, edited or removed by the user.
+    this.waiting = this.waiting.map((item) => ({ ...item, held: true }))
+    this.sendNext = null
     this.turns = 0
     this.loud = false
     this.owed = false

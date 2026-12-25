@@ -31,7 +31,7 @@ export interface SdkAgentDeps {
 }
 
 interface PromptQueue {
-  readonly push: (text: string, images: readonly AgentImage[]) => void
+  readonly push: (text: string, images: readonly AgentImage[], id: string) => void
   readonly end: () => void
   readonly messages: AsyncIterable<SDKUserMessage>
 }
@@ -96,13 +96,13 @@ function createPromptQueue(): PromptQueue {
     }
   }
   return {
-    push: (text, images) => {
+    push: (text, images, id) => {
       const message: SDKUserMessage = {
         type: 'user',
         message: { role: 'user', content: promptContent(text, images) },
         parent_tool_use_id: null,
         // Our own id: the transcript line carries it, and a file rewind goes back to it.
-        uuid: randomUUID(),
+        uuid: id as ReturnType<typeof randomUUID>,
         session_id: '',
       }
       buffer = [...buffer, message]
@@ -166,6 +166,24 @@ export function toEvent(message: SDKMessage, startMode: AgentMode): AgentEvent |
     return { type: 'message' }
   }
   return null
+}
+
+// Two things Claude Code does that the SDK's types leave out: it reports what became of each prompt by its uuid,
+// and drops one it has not read yet. Both are checked for, so a version without them only loses the taking back.
+function takenPrompt(message: object): string | null {
+  const { type, command_uuid: id, state } = message as Readonly<Record<string, unknown>>
+  return type === 'command_lifecycle' && typeof id === 'string' && state !== 'queued' ? id : null
+}
+
+async function cancelPrompt(session: object, id: string): Promise<boolean> {
+  const { cancelAsyncMessage: cancel } = session as {
+    readonly cancelAsyncMessage?: (this: object, id: string) => Promise<unknown>
+  }
+  if (typeof cancel !== 'function') {
+    return false
+  }
+  // It fails when the process has ended meanwhile; the session then keeps the prompt.
+  return (await cancel.call(session, id).catch(() => false)) === true
 }
 
 interface RawWindow {
@@ -246,6 +264,11 @@ function start(deps: SdkAgentDeps, options: AgentStartOptions): AgentSessionHand
     let error: string | null = null
     try {
       for await (const message of session) {
+        const taken = takenPrompt(message)
+        if (taken !== null) {
+          options.onEvent({ type: 'promptTaken', id: taken })
+          continue
+        }
         const event = toEvent(message, options.mode)
         if (event !== null) {
           options.onEvent(event)
@@ -265,9 +288,10 @@ function start(deps: SdkAgentDeps, options: AgentStartOptions): AgentSessionHand
   void run()
 
   return {
-    send: (text, images = []) => {
-      prompts.push(text, images)
+    send: (text, images = [], id = randomUUID()) => {
+      prompts.push(text, images, id)
     },
+    takeBack: (id) => cancelPrompt(session, id),
     stopTask: async (taskId) => {
       await session.stopTask(taskId)
     },

@@ -337,6 +337,33 @@ describe('chat routes', () => {
     expect(chat.json<ChatView>().messages.map((message) => message.text)).toEqual(['hi'])
   })
 
+  it('a waiting prompt can be held and taken back; one that is gone answers 409', async () => {
+    const { testApp } = await setup()
+    await post(testApp, 'prompt', { text: 'go' })
+    await post(testApp, 'prompt', { text: 'next' })
+    const waiting = async (): Promise<ChatView['waiting']> => {
+      const url = '/api/workspace/sessions/claude/chat'
+      const reply = await testApp.app.inject({ url, headers: LOOPBACK_HEADERS })
+      return reply.json<ChatView>().waiting
+    }
+    const [sent] = await waiting()
+    expect(sent).toMatchObject({ text: 'next', images: 0, held: false })
+    expect((await post(testApp, `waiting/${sent?.id ?? ''}/hold`, {})).statusCode).toBe(200)
+    await post(testApp, 'prompt', { text: 'last', later: true })
+    const held = await waiting()
+    expect(held.map((item) => [item.text, item.held])).toEqual([
+      ['next', true],
+      ['last', true],
+    ])
+    const take = `waiting/${held[0]?.id ?? ''}/take`
+    expect((await post(testApp, take, {})).json()).toEqual({ ok: true, text: 'next', images: [] })
+    const again = await post(testApp, take, {})
+    expect(again.statusCode).toBe(409)
+    expect(again.json()).toEqual({ ok: false, error: { code: 'promptTaken' } })
+    expect((await post(testApp, `waiting/${held[1]?.id ?? ''}/now`, {})).statusCode).toBe(200)
+    expect((await post(testApp, 'waiting/x/other', {})).statusCode).toBe(404)
+  })
+
   it('the terminal and hook routes are gone (404)', async () => {
     const { testApp } = await setup()
     const replies = await Promise.all([

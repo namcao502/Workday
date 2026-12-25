@@ -78,6 +78,7 @@ export const en = {
     claudeIsWaitingForYourAnswer: 'Claude is waiting for your answer; answer it, then try again',
     cannotAskAgain:
       'The chat cannot go back to that prompt: it was sent while Claude worked, or the chat was compacted after it.',
+    promptTaken: 'Claude has already read this message.',
     stopClaudeBeforeResuming: 'Claude is working; stop it, then resume another chat',
     enterValidTicketKeys: 'Enter valid ticket keys',
     hasNoWorktreeYetStartOr: '{parentKey} has no worktree yet; start or open it first',
@@ -1259,7 +1260,14 @@ export const en = {
     pastedImage: 'Pasted image',
     putFileSBackToHow:
       'Put {files} file(s) back to how they were at this message (+{insertions} -{deletions})? Changes made since will be lost.',
-    queue: 'Queue',
+    sendAfterTurn: 'Send when this turn ends',
+    sendNow: 'Send now (stops the current turn)',
+    editWaiting: 'Edit',
+    removeWaiting: 'Remove',
+    waitingMessages: 'Waiting messages',
+    waitsForTurnEnd: 'Waits for the turn to end',
+    waitsForNextStep: 'Claude reads it at its next step',
+    imageCount: '{count} image(s)',
     note: 'Note',
     addNote: 'Add note',
     noteComment: 'Comment',

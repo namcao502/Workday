@@ -1,16 +1,19 @@
 import { ArrowDown, Sliders } from '@gravity-ui/icons'
 import { Button, CloseButton } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { ChatAnswer, ChatMessage } from '@workday/core'
+import type { ChatAnswer, ChatMessage, WaitingPrompt } from '@workday/core'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { chatKey, useChat, useRefreshFilesAfterTurn } from '../api/useWorkspace.js'
 import { actionErrorText } from '../api/useWork.js'
 import {
   answerRequest,
   askAgain,
+  holdWaiting,
   rewindFiles,
   sendPrompt,
+  sendWaitingNow,
   stopBackground,
+  takeWaiting,
 } from '../api/workspaceApi.js'
 import { t } from '../i18n.js'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
@@ -22,6 +25,7 @@ import { ChatComposer, type ChatQuoteRequest } from './ChatComposer.js'
 import { addNote } from './chatNotes.js'
 import { SelectionQuote } from './SelectionQuote.js'
 import { SessionDialog } from './SessionDialog.js'
+import { WaitingList, type WaitingAction } from './WaitingList.js'
 import { WorkStatus } from './WorkStatus.js'
 import { ChatRequestCard } from './ChatRequestCard.js'
 import { ChatTasks } from './ChatTasks.js'
@@ -29,6 +33,7 @@ import { chatItems, taskOutcome } from './taskModel.js'
 import {
   addEcho,
   consumeEchoes,
+  dropEcho,
   dropEchoes,
   newestUserId,
   pendingEchoes,
@@ -38,6 +43,17 @@ import { SkeletonChat } from '../ui/SkeletonLayouts.js'
 
 const BOTTOM_SLACK_PX = 24
 const NO_MESSAGES: readonly ChatMessage[] = []
+
+// Without the prompts the waiting list shows: each takes one echo of its text away.
+function withoutWaiting(
+  echoed: readonly string[],
+  waiting: readonly WaitingPrompt[],
+): readonly string[] {
+  return waiting.reduce<readonly string[]>((left, { text }) => {
+    const at = left.indexOf(text)
+    return at === -1 ? left : left.toSpliced(at, 1)
+  }, echoed)
+}
 
 // The user's own prompts, oldest first, without the repeats of a row that was sent twice in a row.
 function userPrompts(messages: readonly ChatMessage[]): readonly string[] {
@@ -78,7 +94,9 @@ export const ChatView = memo(function ChatView({
   const [awayFromBottom, setAwayFromBottom] = useState(false)
   const messages = chat.data?.messages
   const requests = chat.data?.requests
-  const echoed = pendingEchoes(queued, messages ?? [])
+  const waiting = chat.data?.waiting ?? []
+  const echoed = withoutWaiting(pendingEchoes(queued, messages ?? []), waiting)
+  const [changing, setChanging] = useState(false)
   const prompts = useMemo(() => userPrompts(messages ?? []), [messages])
   const working = chat.data?.working === true
   // A sent prompt the transcript lacks, after a finished answer: Claude works on that one, not on the last shown.
@@ -191,6 +209,29 @@ export const ChatView = memo(function ChatView({
       dropEchoes(session)
       setCommandError(actionErrorText(error))
     })
+  }
+
+  async function changeWaiting(prompt: WaitingPrompt, action: WaitingAction): Promise<void> {
+    setCommandError(null)
+    setChanging(true)
+    try {
+      if (action === 'now') {
+        await sendWaitingNow(session, prompt.id)
+      } else if (action === 'hold') {
+        await holdWaiting(session, prompt.id)
+        dropEcho(session, prompt.text)
+      } else {
+        const taken = await takeWaiting(session, prompt.id)
+        dropEcho(session, prompt.text)
+        if (action === 'edit') {
+          setQuote((last) => ({ ...taken, id: (last?.id ?? 0) + 1, asked: true }))
+        }
+      }
+    } catch (error: unknown) {
+      setCommandError(actionErrorText(error))
+    }
+    await queryClient.invalidateQueries({ queryKey: chatKey(session) })
+    setChanging(false)
   }
 
   // The refetch shows the real state: a stale request card disappears, and its error with it.
@@ -424,6 +465,11 @@ export const ChatView = memo(function ChatView({
             </Button>
           </div>
         )}
+        <WaitingList
+          waiting={waiting}
+          busy={changing}
+          onAction={(prompt, action) => void changeWaiting(prompt, action)}
+        />
         {commandError === null ? null : (
           <p role="alert" className="px-3 pb-1 text-xs text-danger">
             {commandError}

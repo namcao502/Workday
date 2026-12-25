@@ -49,6 +49,22 @@ export function dropEchoes(session: string): void {
   emit()
 }
 
+// A prompt taken back before Claude read it.
+export function dropEcho(session: string, text: string): void {
+  const state = echoes.get(session)
+  const at = state?.texts.indexOf(text) ?? -1
+  if (state === undefined || at === -1) {
+    return
+  }
+  const texts = state.texts.toSpliced(at, 1)
+  if (texts.length === 0) {
+    echoes.delete(session)
+  } else {
+    echoes.set(session, { ...state, texts })
+  }
+  emit()
+}
+
 export function readEchoes(session: string): Echoes | null {
   return echoes.get(session) ?? null
 }

@@ -344,6 +344,28 @@ describe('createSdkAgent', () => {
     expect((await prompts.next()).done).toBe(true)
   })
 
+  it('reports a prompt as taken once it leaves the queue', async () => {
+    const started = start()
+    const frame = { type: 'command_lifecycle', command_uuid: 'p-1' }
+    started.fake.add({ ...frame, state: 'queued' })
+    started.fake.add({ ...frame, state: 'started' })
+    await settle()
+    expect(started.events).toEqual([{ type: 'promptTaken', id: 'p-1' }])
+  })
+
+  it('takes a prompt back by its id, and says no when Claude Code cannot', async () => {
+    const older = start()
+    expect(await older.handle.takeBack('p-1')).toBe(false)
+    const started = start()
+    const cancel = vi.fn((id: string) =>
+      id === 'gone' ? Promise.reject(new Error('closed')) : Promise.resolve(id === 'p-1'),
+    )
+    Object.assign(started.fake.session, { cancelAsyncMessage: cancel })
+    expect(await started.handle.takeBack('p-1')).toBe(true)
+    expect(await started.handle.takeBack('p-2')).toBe(false)
+    expect(await started.handle.takeBack('gone')).toBe(false)
+  })
+
   it('asks for each tool call and maps the answer for the SDK', async () => {
     const answers: readonly AgentDecision[] = [
       { kind: 'allow' },

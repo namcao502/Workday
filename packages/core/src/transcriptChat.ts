@@ -31,6 +31,14 @@ export interface ChatMessage {
   readonly isImage: boolean // an image the user pasted into a prompt; transcriptImage reads it back
 }
 
+// A prompt sent while Claude works that it has not read yet.
+export interface WaitingPrompt {
+  readonly id: string
+  readonly text: string
+  readonly images: number
+  readonly held: boolean // waits for the end of the turn; false: Claude reads it at its next step
+}
+
 export interface ChatView {
   readonly messages: readonly ChatMessage[]
   readonly hasMore: boolean
@@ -43,6 +51,7 @@ export interface ChatView {
   readonly mode: AgentMode
   readonly model: string | null
   readonly effort: AgentEffort | null // picked for this session; null: as in the user's Claude Code settings
+  readonly waiting: readonly WaitingPrompt[] // oldest first
   readonly contextTokens: number | null // prompt size of the last reply, from the transcript
   readonly branch: string | null // filled by the route from git
   readonly added: number

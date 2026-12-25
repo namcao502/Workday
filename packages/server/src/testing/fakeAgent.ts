@@ -29,8 +29,18 @@ export class FakeAgentHandle implements AgentSessionHandle {
 
   readonly sentImages: (readonly AgentImage[])[] = []
 
-  send(text: string, images: readonly AgentImage[] = []): void {
+  readonly sentIds: string[] = []
+  readonly takenBack: string[] = []
+  readsAtOnce = false // Claude read every prompt before it could be taken back
+
+  takeBack(id: string): Promise<boolean> {
+    this.takenBack.push(id)
+    return Promise.resolve(!this.readsAtOnce)
+  }
+
+  send(text: string, images: readonly AgentImage[] = [], id = ''): void {
     this.sent.push(text)
+    this.sentIds.push(id)
     this.sentImages.push(images)
   }
 

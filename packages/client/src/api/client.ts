@@ -221,6 +221,7 @@ const PLAIN_CODES: ReadonlySet<string> = new Set<PlainCode>([
   'sessionInApp',
   'chatNotFound',
   'claudeWorking',
+  'promptTaken',
   'cannotAskAgain',
 ])
 

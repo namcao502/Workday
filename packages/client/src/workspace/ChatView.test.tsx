@@ -45,6 +45,7 @@ function chatData(overrides: Partial<ChatData> = {}): ChatData {
     mode: 'default',
     model: null,
     effort: null,
+    waiting: [],
     contextTokens: null,
     branch: null,
     added: 0,
@@ -201,8 +202,7 @@ it('Stop shows while working and calls interrupt', async () => {
   const fetchMock = stubChat({ working: true })
   renderWithQuery(<ChatView session="claude" tabId="claude" />)
   expect(await screen.findByLabelText('Working...')).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Send' })).not.toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Queue' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
   await waitFor(() => {
     expect(posts(fetchMock).map((post) => post.url)).toEqual([
@@ -900,4 +900,65 @@ it('a failed Compact says why', async () => {
     }),
   )
   expect(await screen.findByText('The ticket has no worktree yet')).toBeInTheDocument()
+})
+
+const WAITING = [
+  { id: 'w1', text: 'then the tests', images: 0, held: false },
+  { id: 'w2', text: 'and the docs', images: 1, held: true },
+]
+
+it('a waiting message can be sent now, held, or taken back into the box with its image', async () => {
+  const image = { mediaType: 'image/png', data: 'AAA' }
+  const fetchMock = stubChat({ working: true, waiting: WAITING }, () =>
+    jsonResponse({ ok: true, text: 'and the docs', images: [image] }),
+  )
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  const list = await screen.findByRole('list', { name: 'Waiting messages' })
+  const [first, second] = within(list).getAllByRole('listitem')
+  if (first === undefined || second === undefined) {
+    throw new Error('two rows expected')
+  }
+  // One that is held already has no button to hold it.
+  expect(within(second).queryByRole('button', { name: 'Send when this turn ends' })).toBeNull()
+  const urls = (): string[] => posts(fetchMock).map((post) => post.url.split('/waiting/')[1] ?? '')
+  const press = async (row: HTMLElement, name: string | RegExp): Promise<void> => {
+    const button = within(row).getByRole('button', { name })
+    await waitFor(() => {
+      expect(button).toBeEnabled()
+    })
+    fireEvent.click(button)
+  }
+  await press(first, 'Send when this turn ends')
+  await press(first, /^Send now/)
+  await press(second, 'Edit')
+  expect(await screen.findByRole('img', { name: 'Pasted image' })).toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Message to Claude' })).toHaveValue('and the docs')
+  expect(urls()).toEqual(['w1/hold', 'w1/now', 'w2/take'])
+})
+
+it('a message Claude has read already says so', async () => {
+  stubChat({ working: true, waiting: WAITING }, () =>
+    jsonResponse({ ok: false, error: { code: 'promptTaken' } }, 409),
+  )
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  const [remove] = await screen.findAllByRole('button', { name: 'Remove' })
+  if (remove !== undefined) {
+    fireEvent.click(remove)
+  }
+  expect(await screen.findByText('Claude has already read this message.')).toBeInTheDocument()
+})
+
+it('while Claude works a message can be sent for the end of the turn', async () => {
+  const fetchMock = stubChat({ working: true })
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  const box = await screen.findByRole('textbox', { name: 'Message to Claude' })
+  fireEvent.change(box, { target: { value: 'later' } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Send when this turn ends' }))
+  await waitFor(() => {
+    expect(posts(fetchMock).map((post) => post.body)).toEqual([
+      { text: 'later', images: [], later: true },
+    ])
+  })
+  expect(box).toHaveValue('')
+  expect(screen.queryByText('later')).not.toBeInTheDocument()
 })

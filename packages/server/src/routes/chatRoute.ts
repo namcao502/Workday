@@ -176,7 +176,8 @@ export function registerChatRoutes(app: FastifyInstance, workspace: WorkspaceSer
           error: 'Body must be { text: up to 100000 characters, images?: up to 5 base64 images }',
         })
       }
-      const outcome = workspace.send(name, text, images)
+      const later = isRecord(request.body) && request.body['later'] === true
+      const outcome = workspace.send(name, text, images, false, later)
       if (outcome === 'sent') {
         return OK
       }
@@ -185,6 +186,31 @@ export function registerChatRoutes(app: FastifyInstance, workspace: WorkspaceSer
       }
       const code = outcome === 'waiting' ? 'claudeWaiting' : outcome
       return reply.code(409).send({ ok: false, error: { code } })
+    },
+  )
+
+  // A prompt Claude has not read yet: taken back (its text and images come with the answer), kept for the end of the
+  // turn, or sent now, which cuts the turn short.
+  app.post<{ Params: { name: string; id: string; action: string } }>(
+    '/api/workspace/sessions/:name/waiting/:id/:action',
+    async (request, reply) => {
+      const { name, id, action } = request.params
+      if (!workspace.hasSession(name)) {
+        return reply.code(404).send(SESSION_NOT_FOUND)
+      }
+      const taken = { ok: false, error: { code: 'promptTaken' } } as const
+      switch (action) {
+        case 'take': {
+          const prompt = await workspace.takeBackPrompt(name, id)
+          return prompt === null ? reply.code(409).send(taken) : { ok: true, ...prompt }
+        }
+        case 'hold':
+          return (await workspace.holdPrompt(name, id)) ? OK : reply.code(409).send(taken)
+        case 'now':
+          return (await workspace.sendPromptNow(name, id)) ? OK : reply.code(409).send(taken)
+        default:
+          return reply.code(404).send({ error: 'Unknown action' })
+      }
     },
   )
 

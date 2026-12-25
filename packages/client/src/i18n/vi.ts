@@ -80,6 +80,7 @@ export const vi: Messages = {
     claudeIsWaitingForYourAnswer: 'Claude đang chờ bạn trả lời; trả lời xong rồi thử lại',
     cannotAskAgain:
       'Không quay chat về yêu cầu đó được: nó được gửi lúc Claude đang làm, hoặc chat đã được tóm tắt sau đó.',
+    promptTaken: 'Claude đã đọc tin này rồi.',
     stopClaudeBeforeResuming: 'Claude đang làm việc; dừng lại rồi mới mở cuộc trò chuyện khác',
     enterValidTicketKeys: 'Hãy nhập mã ticket hợp lệ',
     hasNoWorktreeYetStartOr: '{parentKey} chưa có worktree; hãy bắt đầu hoặc mở nó trước',
@@ -1256,7 +1257,14 @@ export const vi: Messages = {
     pastedImage: 'Ảnh đã dán',
     putFileSBackToHow:
       'Đưa {files} file về trạng thái lúc tin nhắn này (+{insertions} -{deletions})? Các thay đổi sau đó sẽ mất.',
-    queue: 'Xếp hàng',
+    sendAfterTurn: 'Gửi khi lượt này xong',
+    sendNow: 'Gửi ngay (dừng lượt đang chạy)',
+    editWaiting: 'Sửa',
+    removeWaiting: 'Xóa',
+    waitingMessages: 'Tin đang chờ',
+    waitsForTurnEnd: 'Chờ lượt này xong',
+    waitsForNextStep: 'Claude đọc ở bước kế tiếp',
+    imageCount: '{count} ảnh',
     note: 'Ghi chú',
     addNote: 'Thêm ghi chú',
     noteComment: 'Nội dung ghi chú',

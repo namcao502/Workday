@@ -188,7 +188,8 @@ export async function getChat(session: string): Promise<ChatView> {
 
 // A server from before the session settings sends less: filled in, so the dialog opens without them.
 function withSettings(chat: ChatView): ChatView {
-  const { effort, catalog } = chat as Omit<ChatView, 'effort' | 'catalog'> & {
+  const { effort, waiting, catalog } = chat as Omit<ChatView, 'effort' | 'waiting' | 'catalog'> & {
+    readonly waiting?: ChatView['waiting']
     readonly effort?: AgentEffort | null
     readonly catalog?: {
       readonly models: readonly (Pick<AgentModel, 'value' | 'label'> & Partial<AgentModel>)[]
@@ -198,6 +199,7 @@ function withSettings(chat: ChatView): ChatView {
   return {
     ...chat,
     effort: effort ?? null,
+    waiting: waiting ?? [],
     catalog:
       catalog == null
         ? null
@@ -232,8 +234,46 @@ export function sendPrompt(
   session: string,
   text: string,
   images: readonly AgentImage[] = [],
+  later = false, // for the end of the running turn, not its next step
 ): Promise<void> {
-  return expectOkWithCode(sessionPath(session, 'prompt'), { text, images })
+  return expectOkWithCode(sessionPath(session, 'prompt'), {
+    text,
+    images,
+    ...(later ? { later } : {}),
+  })
+}
+
+export interface TakenPrompt {
+  readonly text: string
+  readonly images: readonly AgentImage[]
+}
+
+function isTakenPrompt(value: unknown): value is TakenPrompt {
+  return isRecord(value) && typeof value['text'] === 'string' && Array.isArray(value['images'])
+}
+
+function waitingPath(session: string, id: string, action: 'take' | 'hold' | 'now'): string {
+  return sessionPath(session, `waiting/${encodeURIComponent(id)}/${action}`)
+}
+
+// Takes a waiting prompt back before Claude reads it; refused with promptTaken once it has.
+export async function takeWaiting(session: string, id: string): Promise<TakenPrompt> {
+  const path = waitingPath(session, id, 'take')
+  const raw = await send('POST', path)
+  if (!raw.ok || !isTakenPrompt(raw.body)) {
+    const error = isRecord(raw.body) ? raw.body['error'] : undefined
+    const code = isRecord(error) && isPlainCode(error['code']) ? error['code'] : null
+    throw new ApiError(raw.status, path, code)
+  }
+  return raw.body
+}
+
+export function holdWaiting(session: string, id: string): Promise<void> {
+  return expectOkWithCode(waitingPath(session, id, 'hold'), {})
+}
+
+export function sendWaitingNow(session: string, id: string): Promise<void> {
+  return expectOkWithCode(waitingPath(session, id, 'now'), {})
 }
 
 function isPastChat(value: unknown): value is PastChat {

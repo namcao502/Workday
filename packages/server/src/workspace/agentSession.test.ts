@@ -448,3 +448,109 @@ describe('AgentSession', () => {
     expect(agent.last().modes).toEqual([])
   })
 })
+
+describe('AgentSession: prompts sent while Claude works', () => {
+  const ENDED = { type: 'turnEnded', ok: true, queued: 0 } as const
+
+  function working() {
+    const built = build()
+    built.session.send('first')
+    return { ...built, handle: built.agent.last() }
+  }
+
+  function waitingOf(session: AgentSession): readonly (readonly [string, boolean])[] {
+    return session.state.waiting.map(({ text, held }) => [text, held] as const)
+  }
+
+  function idOf(session: AgentSession, text: string): string {
+    return session.state.waiting.find((item) => item.text === text)?.id ?? ''
+  }
+
+  it('lists a prompt until Claude reads it', () => {
+    const { session, handle } = working()
+    expect(session.state.waiting).toEqual([])
+    session.send('second')
+    expect(waitingOf(session)).toEqual([['second', false]])
+    handle.emit({ type: 'promptTaken', id: handle.sentIds[1] ?? '' })
+    expect(session.state.waiting).toEqual([])
+  })
+
+  it('sends the ones for later one turn at a time, and finishes after the last', () => {
+    const { session, handle } = working()
+    session.sendLater('a')
+    session.sendLater('b')
+    expect(handle.sent).toEqual(['first'])
+    handle.emit(ENDED)
+    expect(handle.sent).toEqual(['first', 'a'])
+    expect(session.state).toMatchObject({ working: true, finished: false })
+    expect(waitingOf(session)).toEqual([['b', true]])
+    handle.emit(ENDED)
+    handle.emit(ENDED)
+    expect(handle.sent).toEqual(['first', 'a', 'b'])
+    expect(session.state).toMatchObject({ working: false, finished: true, waiting: [] })
+  })
+
+  it('keeps them after Stop and after a failed turn, until the next turn ends', async () => {
+    const { session, handle } = working()
+    session.sendLater('a')
+    await session.interrupt()
+    handle.emit(ENDED)
+    expect(waitingOf(session)).toEqual([['a', true]])
+    session.send('again')
+    handle.emit({ ...ENDED, ok: false })
+    expect(waitingOf(session)).toEqual([['a', true]])
+    expect(await session.sendNow(idOf(session, 'a'))).toBe(true)
+    expect(handle.sent).toEqual(['first', 'again', 'a'])
+    expect(session.state).toMatchObject({ working: true, waiting: [] })
+  })
+
+  it('takes a prompt back, with its images, unless Claude has read it', async () => {
+    const { session, handle } = working()
+    const images = [{ mediaType: 'image/png', data: 'AAA' }] as const
+    session.send('look', images)
+    expect(await session.takeBack(idOf(session, 'look'))).toMatchObject({ text: 'look', images })
+    expect(handle.takenBack).toEqual([handle.sentIds[1]])
+    expect(session.state.waiting).toEqual([])
+    session.send('late')
+    handle.readsAtOnce = true
+    expect(await session.takeBack(idOf(session, 'late'))).toBeNull()
+    expect(await session.takeBack('unknown')).toBeNull()
+  })
+
+  it('holds a prompt that was on its way', async () => {
+    const { session, handle } = working()
+    session.send('second')
+    expect(await session.hold(idOf(session, 'second'))).toBe(true)
+    expect(waitingOf(session)).toEqual([['second', true]])
+    handle.emit(ENDED)
+    expect(handle.sent).toEqual(['first', 'second', 'second'])
+  })
+
+  it('send now cuts the turn short for that prompt, ahead of the others', async () => {
+    const { session, handle } = working()
+    session.sendLater('a')
+    session.sendLater('b')
+    await session.sendNow(idOf(session, 'b'))
+    expect(handle.interrupts).toBe(1)
+    handle.emit({ ...ENDED, ok: false })
+    expect(handle.sent).toEqual(['first', 'b'])
+    expect(waitingOf(session)).toEqual([['a', true]])
+    expect(session.state).toMatchObject({ working: true, finished: false })
+  })
+
+  it('sends a prompt taken back for send now under a new id', async () => {
+    const { session, handle } = working()
+    session.send('second')
+    await session.sendNow(idOf(session, 'second'))
+    handle.emit({ ...ENDED, ok: false })
+    expect(handle.sent).toEqual(['first', 'second', 'second'])
+    expect(new Set(handle.sentIds).size).toBe(3)
+  })
+
+  it('keeps what Claude had not read when its process ends', () => {
+    const { session, handle } = working()
+    session.send('second')
+    handle.emit({ type: 'exited', error: null })
+    expect(waitingOf(session)).toEqual([['second', true]])
+  })
+})

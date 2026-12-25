@@ -35,6 +35,7 @@ export type AgentEvent =
       readonly model: string
       readonly mode: AgentMode
     }
+  | { readonly type: 'promptTaken'; readonly id: string } // Claude read a prompt sent while it worked
   | { readonly type: 'message' } // something was written to the transcript
   | { readonly type: 'mode'; readonly mode: AgentMode }
   // queued: prompts the SDK still holds; sends merged into the ended turn are not counted. Absent on older CLIs.
@@ -122,7 +123,9 @@ export interface AgentRewind {
 }
 
 export interface AgentSessionHandle {
-  send(text: string, images?: readonly AgentImage[]): void
+  // id: a uuid for the prompt, for takeBack and its promptTaken event.
+  send(text: string, images?: readonly AgentImage[], id?: string): void
+  takeBack(id: string): Promise<boolean> // false: Claude has read it already
   usage(): Promise<AgentUsage>
   catalog(): Promise<AgentCatalog>
   setModel(model: string): Promise<void>

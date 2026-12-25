@@ -94,6 +94,11 @@ export type AskAgainOutcome = 'ok' | 'notFound' | 'cannotAskAgain' | 'claudeWork
 export type ResumeOutcome = 'ok' | 'notFound' | 'chatNotFound' | 'claudeWorking'
 
 // sessionNotFound: the tab closed while the prompt was on its way.
+export interface TakenPrompt {
+  readonly text: string
+  readonly images: readonly AgentImage[]
+}
+
 export type SendOutcome = 'sent' | 'notFound' | 'waiting' | WorkspaceStartCode
 
 function sessionKey(name: string, cwd: string): string {
@@ -419,6 +424,7 @@ export class WorkspaceService {
       running,
       mode,
       effort,
+      waiting: session.state.waiting,
       model: model ?? view.model,
       usage,
       catalog: catalog ?? this.lastCatalog,
@@ -446,7 +452,14 @@ export class WorkspaceService {
   }
 
   // An open request blocks a new prompt: the user answers it first.
-  send(name: string, text: string, images: readonly AgentImage[] = [], quiet = false): SendOutcome {
+  // later: for the end of the running turn, not its next step.
+  send(
+    name: string,
+    text: string,
+    images: readonly AgentImage[] = [],
+    quiet = false,
+    later = false,
+  ): SendOutcome {
     const session = this.session(name)
     if (session === null) {
       return 'notFound'
@@ -455,7 +468,11 @@ export class WorkspaceService {
       return 'waiting'
     }
     try {
-      session.send(text, images, quiet)
+      if (later) {
+        session.sendLater(text, images)
+      } else {
+        session.send(text, images, quiet)
+      }
       return 'sent'
     } catch (error: unknown) {
       if (error instanceof WorkspaceStartError) {
@@ -507,6 +524,20 @@ export class WorkspaceService {
   }
 
   // False for an unknown session; a stopped one has nothing to interrupt.
+  // Null when the session is unknown or Claude has read the prompt already.
+  async takeBackPrompt(name: string, id: string): Promise<TakenPrompt | null> {
+    const prompt = await this.sessions.get(name)?.takeBack(id)
+    return prompt == null ? null : { text: prompt.text, images: prompt.images }
+  }
+
+  async holdPrompt(name: string, id: string): Promise<boolean> {
+    return (await this.sessions.get(name)?.hold(id)) ?? false
+  }
+
+  async sendPromptNow(name: string, id: string): Promise<boolean> {
+    return (await this.sessions.get(name)?.sendNow(id)) ?? false
+  }
+
   async interrupt(name: string): Promise<boolean> {
     if (this.tabOf(name) === undefined) {
       return false
