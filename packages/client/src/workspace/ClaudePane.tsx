@@ -1,7 +1,7 @@
 import { Button, CloseButton } from '@heroui/react'
 import { Plus } from '@gravity-ui/icons'
 import { sessionLabel, type WorkspaceTab } from '@workday/core'
-import { t } from '../i18n.js'
+import { getLanguage, t } from '../i18n.js'
 import { SEGMENT_GROUP_WRAP, segmentClass } from '../ui/segmentedStyle.js'
 import { ChatView } from './ChatView.js'
 import { PaneTabs, type PhonePane } from './paneTabs.js'
@@ -117,7 +117,13 @@ export function ClaudePane({
           className="flex min-h-0 flex-1"
           hidden={!active || name !== selected}
         >
-          <ChatView session={name} tabId={tab.id} shown={active && name === selected} />
+          {/* A new language draws the chat anew: it is memoized, and its texts are read as it draws. */}
+          <ChatView
+            key={getLanguage()}
+            session={name}
+            tabId={tab.id}
+            shown={active && name === selected}
+          />
         </div>
       ))}
     </div>

@@ -1,7 +1,7 @@
 import { ArrowUturnCcwLeft, Check, ChevronRight } from '@gravity-ui/icons'
 import { Button } from '@heroui/react'
 import { useState } from 'react'
-import { getLanguage, t } from '../i18n.js'
+import { dateFormatter, getLanguage, t } from '../i18n.js'
 import { Tip } from '../ui/Tip.js'
 import { EditBlock, groupRows, PastedImage, RowList, type Row } from './ChatRows.js'
 import {
@@ -23,12 +23,12 @@ function formatAt(iso: string | null): string | null {
     return null
   }
   const today = at.toDateString() === new Date().toDateString()
-  return at.toLocaleString(getLanguage(), {
+  return dateFormatter(getLanguage(), {
     ...(today ? {} : { month: 'short', day: 'numeric' }),
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
-  })
+  }).format(at)
 }
 
 function LineCounts({

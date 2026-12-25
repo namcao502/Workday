@@ -136,7 +136,31 @@ const COMPONENTS: Components = {
   code: ({ className, children }) => <ChatCode className={className}>{children}</ChatCode>,
 }
 
-// Memoized by text: a refetch hands over the same strings, and parsing markdown is the costly part of a render.
+const PARSED_MAX = 400 // replies kept parsed: about what the open chats show
+const parsed = new Map<string, React.JSX.Element>()
+
+// Parsing is the costly part of drawing a chat. Kept outside the components, so coming back to the page (which
+// mounts every chat again) does not parse the same replies once more; the oldest goes when it is full.
+function parseMarkdown(text: string): React.JSX.Element {
+  const known = parsed.get(text)
+  if (known !== undefined) {
+    return known
+  }
+  const [oldest] = parsed.keys()
+  if (parsed.size >= PARSED_MAX && oldest !== undefined) {
+    parsed.delete(oldest)
+  }
+  // Called as the plain function it is (it has no hooks): the result is what gets kept.
+  const made = Markdown({
+    children: text,
+    remarkPlugins: [remarkGfm],
+    components: COMPONENTS,
+  })
+  parsed.set(text, made)
+  return made
+}
+
+// Memoized by text: a refetch hands over the same strings.
 export const ChatMarkdown = memo(function ChatMarkdown({
   text,
 }: {
@@ -144,9 +168,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
 }): React.JSX.Element {
   return (
     <div className="markdown-view break-words text-sm" onCopy={copyWithListMarkers}>
-      <Markdown remarkPlugins={[remarkGfm]} components={COMPONENTS}>
-        {text}
-      </Markdown>
+      {parseMarkdown(text)}
     </div>
   )
 })

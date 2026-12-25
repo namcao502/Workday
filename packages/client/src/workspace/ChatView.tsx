@@ -2,7 +2,7 @@ import { ArrowDown, Sliders } from '@gravity-ui/icons'
 import { Button, CloseButton } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { ChatAnswer, ChatMessage } from '@workday/core'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { chatKey, useChat, useRefreshFilesAfterTurn } from '../api/useWorkspace.js'
 import { actionErrorText } from '../api/useWork.js'
 import {
@@ -37,6 +37,7 @@ import {
 import { SkeletonChat } from '../ui/SkeletonLayouts.js'
 
 const BOTTOM_SLACK_PX = 24
+const NO_MESSAGES: readonly ChatMessage[] = []
 
 // The user's own prompts, oldest first, without the repeats of a row that was sent twice in a row.
 function userPrompts(messages: readonly ChatMessage[]): readonly string[] {
@@ -56,8 +57,13 @@ interface ChatViewProps {
   readonly shown?: boolean // false: stay mounted, do not fetch
 }
 
-// One session: mode / model / status header, the transcript, open requests and the composer.
-export function ChatView({ session, tabId, shown = true }: ChatViewProps): React.JSX.Element {
+// One session: mode / model / status header, the transcript, open requests and the composer. Memoized: every open session stays
+// mounted, and a tab switch must redraw only the one left and the one shown.
+export const ChatView = memo(function ChatView({
+  session,
+  tabId,
+  shown = true,
+}: ChatViewProps): React.JSX.Element {
   const chat = useChat(session, shown)
   const queryClient = useQueryClient()
   const [answering, setAnswering] = useState(false)
@@ -199,16 +205,19 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
   }
 
   // Previews the rewind first; the files are only touched after the user confirms.
-  function startRewind(uuid: string): void {
-    setRewind({ uuid, preview: null, failed: false, busy: true })
-    void rewindFiles(session, uuid, true)
-      .then((preview) => {
-        setRewind({ uuid, preview, failed: false, busy: false })
-      })
-      .catch(() => {
-        setRewind({ uuid, preview: null, failed: true, busy: false })
-      })
-  }
+  const startRewind = useCallback(
+    (uuid: string): void => {
+      setRewind({ uuid, preview: null, failed: false, busy: true })
+      void rewindFiles(session, uuid, true)
+        .then((preview) => {
+          setRewind({ uuid, preview, failed: false, busy: false })
+        })
+        .catch(() => {
+          setRewind({ uuid, preview: null, failed: true, busy: false })
+        })
+    },
+    [session],
+  )
 
   // Puts the files back; false, with the reason in the card, when it could not.
   async function putFilesBack(uuid: string): Promise<boolean> {
@@ -295,7 +304,7 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
               ) : null}
               <ChatTasks
                 session={session}
-                messages={messages ?? []}
+                messages={messages ?? NO_MESSAGES}
                 live={(working || (requests ?? []).length !== 0) && !startingNext}
                 {...(running && !working ? { onRewind: startRewind } : {})}
               />
@@ -523,4 +532,4 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
       </div>
     </ChatFileLinks>
   )
-}
+})

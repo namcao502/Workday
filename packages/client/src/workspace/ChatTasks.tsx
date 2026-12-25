@@ -1,5 +1,5 @@
 import type { ChatMessage } from '@workday/core'
-import { useMemo } from 'react'
+import { memo, useMemo } from 'react'
 import { ChatSessionContext, groupRows, RowList } from './ChatRows.js'
 import { chatItems } from './taskModel.js'
 import { TaskBlock } from './TaskBlock.js'
@@ -14,8 +14,9 @@ interface ChatTasksProps {
   readonly onRewind?: (uuid: string) => void
 }
 
-// The chat as a work log: a block per request, and the rows that belong to none between them.
-export function ChatTasks({
+// The chat as a work log: a block per request, and the rows that belong to none between them. Memoized: a tab
+// switch or a card opening under the chat leaves its messages as they were.
+export const ChatTasks = memo(function ChatTasks({
   session,
   messages,
   live = false,
@@ -45,4 +46,4 @@ export function ChatTasks({
       )}
     </ChatSessionContext.Provider>
   )
-}
+})

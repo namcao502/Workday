@@ -34,9 +34,26 @@ export function t(key: MessageKey, params?: MessageParams): string {
   )
 }
 
+const formatters = new Map<string, Intl.DateTimeFormat>()
+
+// Making a DateTimeFormat costs far more than using it, and a chat or a board draws dozens of times at once.
+export function dateFormatter(
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  const key = `${locale}|${JSON.stringify(options)}`
+  const known = formatters.get(key)
+  if (known !== undefined) {
+    return known
+  }
+  const made = new Intl.DateTimeFormat(locale, options)
+  formatters.set(key, made)
+  return made
+}
+
 // "YYYY-MM-DD" as a short date with no time and no zone shift, e.g. "Nov 20".
 export function formatDateOnly(date: string, language: Language): string {
-  return new Intl.DateTimeFormat(language === 'vi' ? 'vi-VN' : 'en-US', {
+  return dateFormatter(language === 'vi' ? 'vi-VN' : 'en-US', {
     timeZone: 'UTC',
     month: 'short',
     day: 'numeric',
@@ -45,7 +62,7 @@ export function formatDateOnly(date: string, language: Language): string {
 
 // "9:05 AM" in the configured zone.
 export function formatClock(date: Date, language: Language, timeZone: string): string {
-  return new Intl.DateTimeFormat(language === 'vi' ? 'vi-VN' : 'en-US', {
+  return dateFormatter(language === 'vi' ? 'vi-VN' : 'en-US', {
     timeZone,
     hour: 'numeric',
     minute: '2-digit',
@@ -55,7 +72,7 @@ export function formatClock(date: Date, language: Language, timeZone: string): s
 
 // 12-hour clock with AM/PM in both languages, in the configured zone, not the browser's.
 export function formatShortDate(date: Date, language: Language, timeZone: string): string {
-  return new Intl.DateTimeFormat(language === 'vi' ? 'vi-VN' : 'en-US', {
+  return dateFormatter(language === 'vi' ? 'vi-VN' : 'en-US', {
     timeZone,
     month: 'short',
     day: 'numeric',
