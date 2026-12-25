@@ -1,7 +1,7 @@
-import { ArrowDown, Cpu } from '@gravity-ui/icons'
-import { Button, Chip, CloseButton, Dropdown, Popover } from '@heroui/react'
+import { ArrowDown, Sliders } from '@gravity-ui/icons'
+import { Button, CloseButton } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { AgentModel, ChatAnswer, ChatMessage } from '@workday/core'
+import type { ChatAnswer, ChatMessage } from '@workday/core'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { chatKey, useChat, useRefreshFilesAfterTurn } from '../api/useWorkspace.js'
 import { actionErrorText } from '../api/useWork.js'
@@ -10,7 +10,6 @@ import {
   askAgain,
   rewindFiles,
   sendPrompt,
-  setSessionModel,
   stopBackground,
 } from '../api/workspaceApi.js'
 import { t } from '../i18n.js'
@@ -19,11 +18,10 @@ import { QUOTE_EVENT } from '../ui/contextMenuActions.js'
 import { ChatFileLinks } from './chatFileLinks.js'
 import { CompactDialog, LONG_CHAT_TOKENS } from './CompactDialog.js'
 import { RewindCard, type RewindState } from './RewindCard.js'
-import { BranchStatus, ChangedLines } from './BranchStatus.js'
 import { ChatComposer, type ChatQuoteRequest } from './ChatComposer.js'
 import { addNote } from './chatNotes.js'
 import { SelectionQuote } from './SelectionQuote.js'
-import { SessionUsage } from './SessionUsage.js'
+import { SessionDialog } from './SessionDialog.js'
 import { WorkStatus } from './WorkStatus.js'
 import { ChatRequestCard } from './ChatRequestCard.js'
 import { ChatTasks } from './ChatTasks.js'
@@ -37,11 +35,8 @@ import {
   useEchoes,
 } from './promptEchoes.js'
 import { SkeletonChat } from '../ui/SkeletonLayouts.js'
-import { Tip } from '../ui/Tip.js'
 
 const BOTTOM_SLACK_PX = 24
-// One group of the session popup, ruled off from the one above.
-const INFO_GROUP = 'w-full border-t border-separator pt-2'
 
 // The user's own prompts, oldest first, without the repeats of a row that was sent twice in a row.
 function userPrompts(messages: readonly ChatMessage[]): readonly string[] {
@@ -53,49 +48,6 @@ function userPrompts(messages: readonly ChatMessage[]): readonly string[] {
     }
   }
   return prompts
-}
-
-interface ModelPickerProps {
-  readonly session: string
-  readonly model: string
-  readonly models: readonly AgentModel[]
-  readonly disabled: boolean
-}
-
-// The model name; a menu to switch it once the session has reported what it offers.
-function ModelPicker({ session, model, models, disabled }: ModelPickerProps): React.JSX.Element {
-  const queryClient = useQueryClient()
-  const name = <span className="font-semibold text-accent">{model}</span>
-  if (models.length === 0) {
-    return name
-  }
-  return (
-    <Dropdown>
-      <Button
-        size="sm"
-        variant="secondary"
-        aria-label={t('workspace.switchModel')}
-        isDisabled={disabled}
-      >
-        {name}
-      </Button>
-      <Dropdown.Popover>
-        <Dropdown.Menu
-          onAction={(key) => {
-            void setSessionModel(session, String(key))
-              .catch(() => undefined)
-              .then(() => queryClient.invalidateQueries({ queryKey: chatKey(session) }))
-          }}
-        >
-          {models.map((item) => (
-            <Dropdown.Item key={item.value} id={item.value} textValue={item.label}>
-              {item.label}
-            </Dropdown.Item>
-          ))}
-        </Dropdown.Menu>
-      </Dropdown.Popover>
-    </Dropdown>
-  )
 }
 
 interface ChatViewProps {
@@ -138,105 +90,26 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
   const background = chat.data?.background ?? []
   const stopHooks = chat.data?.stopHooks ?? 0
   const updatingTo = chat.data?.updatingTo ?? null
-  const model = chat.data?.model ?? null
   const running = chat.data?.running === true
-  const mode = chat.data?.mode
-  const branch = chat.data?.branch ?? null
-  const added = chat.data?.added ?? 0
-  const removed = chat.data?.removed ?? 0
-  const ahead = chat.data?.ahead ?? null
-  const behind = chat.data?.behind ?? null
   const tokens = chat.data?.contextTokens ?? null
-  const usage = chat.data?.usage ?? null
   const empty = chat.data !== undefined && messages?.length === 0 && (requests?.length ?? 0) === 0
   // History is shown from the session's transcript even before Claude is started; the first prompt resumes it.
   const resumable = chat.data !== undefined && !running && (messages?.length ?? 0) !== 0
 
-  // The send row shows just an icon; the model, branch, diff, tokens, context fill, plan usage and the bypass flag
-  // wait in its popup.
-  const contextPercent = usage?.contextPercent ?? null
-  const plan = usage?.usage ?? null
-  const hasGit = branch !== null || added !== 0 || removed !== 0
-  const hasUsage = tokens !== null || contextPercent !== null || plan !== null
-  const picker =
-    model === null ? null : (
-      <ModelPicker
-        session={session}
-        model={model}
-        models={chat.data?.catalog?.models ?? []}
-        disabled={working}
-      />
-    )
-  // An icon, not the model name, so the composer keeps its width; the popup holds the picker and the status.
-  const modelChip =
-    picker === null ? null : (
-      <Popover isOpen={infoOpen} onOpenChange={setInfoOpen}>
-        <Button isIconOnly size="sm" variant="secondary" aria-label={t('workspace.sessionInfo')}>
-          <Cpu width={16} height={16} aria-hidden="true" />
-        </Button>
-        <Popover.Content placement="top end">
-          <Popover.Dialog className="flex w-72 max-w-[92vw] flex-col items-start gap-2">
-            <div className="flex w-full flex-wrap items-center justify-between gap-2">
-              {picker}
-              {mode === 'bypassPermissions' ? (
-                <Tip content={t('workspace.bypassPermissionsOn')}>
-                  <Chip size="sm" color="warning">
-                    {t('workspace.bypassShort')}
-                  </Chip>
-                </Tip>
-              ) : null}
-            </div>
-            {hasGit ? (
-              <div className={INFO_GROUP}>
-                {branch === null ? (
-                  <span className="flex text-xs">
-                    <ChangedLines added={added} removed={removed} />
-                  </span>
-                ) : (
-                  <BranchStatus
-                    session={session}
-                    branch={branch}
-                    ahead={ahead}
-                    behind={behind}
-                    added={added}
-                    removed={removed}
-                  />
-                )}
-              </div>
-            ) : null}
-            {hasUsage ? (
-              <div className={INFO_GROUP}>
-                <SessionUsage tokens={tokens} contextPercent={contextPercent} plan={plan} />
-              </div>
-            ) : null}
-            <div className={`${INFO_GROUP} flex flex-wrap justify-between gap-2`}>
-              <Button
-                size="sm"
-                variant="secondary"
-                isDisabled={working}
-                onPress={() => {
-                  setInfoOpen(false)
-                  setCompacting(true)
-                }}
-              >
-                {t('workspace.compactChat')}
-              </Button>
-              <Button
-                size="sm"
-                variant="danger-soft"
-                isDisabled={working}
-                onPress={() => {
-                  // The popup closes first: the question is its own dialog, outside the popup.
-                  setInfoOpen(false)
-                  setConfirmingClear(true)
-                }}
-              >
-                {t('workspace.clearChat')}
-              </Button>
-            </div>
-          </Popover.Dialog>
-        </Popover.Content>
-      </Popover>
+  // An icon, not the model name, so the composer keeps its width; the dialog holds the rest.
+  const settingsButton =
+    chat.data === undefined ? null : (
+      <Button
+        isIconOnly
+        size="sm"
+        variant="secondary"
+        aria-label={t('workspace.sessionSettings')}
+        onPress={() => {
+          setInfoOpen(true)
+        }}
+      >
+        <Sliders width={16} height={16} aria-hidden="true" />
+      </Button>
     )
 
   // The right-click menu's Quote in reply on one of this chat's messages.
@@ -306,7 +179,6 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
 
   // Compact and Clear go out as the typed commands would, echoed in the chat like any prompt.
   function sendCommand(command: string): void {
-    setInfoOpen(false)
     setCommandError(null)
     addEcho(session, command, messages === undefined ? null : newestUserId(messages))
     sendPrompt(session, command).catch((error: unknown) => {
@@ -577,6 +449,28 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
             />
           </div>
         )}
+        {infoOpen && chat.data !== undefined ? (
+          <SessionDialog
+            session={session}
+            chat={chat.data}
+            onClose={() => {
+              setInfoOpen(false)
+            }}
+            // One dialog at a time: the question takes this one's place.
+            onCompact={() => {
+              setInfoOpen(false)
+              setCompacting(true)
+            }}
+            onClear={() => {
+              setInfoOpen(false)
+              setConfirmingClear(true)
+            }}
+            onCommand={(name) => {
+              setInfoOpen(false)
+              setQuote((last) => ({ text: `/${name} `, id: (last?.id ?? 0) + 1, command: true }))
+            }}
+          />
+        ) : null}
         {compacting ? (
           <CompactDialog
             onCompact={(command) => {
@@ -618,7 +512,7 @@ export function ChatView({ session, tabId, shown = true }: ChatViewProps): React
           working={working}
           inBackground={background.length !== 0}
           history={prompts}
-          status={modelChip}
+          status={settingsButton}
           onSending={(text) => {
             addEcho(session, text, messages === undefined ? null : newestUserId(messages))
           }}

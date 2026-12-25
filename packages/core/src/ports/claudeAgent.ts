@@ -1,5 +1,13 @@
 export type AgentMode = 'default' | 'acceptEdits' | 'plan' | 'bypassPermissions'
 
+// How much Claude thinks before it answers, from quick to thorough.
+export const AGENT_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const
+export type AgentEffort = (typeof AGENT_EFFORTS)[number]
+
+export function isAgentEffort(value: unknown): value is AgentEffort {
+  return AGENT_EFFORTS.some((effort) => effort === value)
+}
+
 export interface AgentToolCall {
   readonly id: string // unique per request, made by the adapter
   readonly toolName: string
@@ -58,6 +66,7 @@ export interface AgentStartOptions {
   readonly resumeAt?: string | null // with resume: only up to this transcript line; what followed is dropped
   readonly continueLatest: boolean
   readonly model: string | null // chosen while stopped; null keeps Claude's default
+  readonly effort: AgentEffort | null // null keeps what the user's Claude Code settings say
   readonly onEvent: (event: AgentEvent) => void
   // Resolves when the user answers; the adapter denies open calls on close.
   // `signal` aborts when the SDK drops the call.
@@ -78,12 +87,16 @@ export interface AgentUsage {
 export interface AgentModel {
   readonly value: string // what setModel takes
   readonly label: string
+  readonly description: string
+  readonly resolved: string | null // the full id `value` stands for, which a session reports as its model
+  readonly efforts: readonly AgentEffort[] // the levels it takes; empty when it has none
 }
 
 export interface AgentCommand {
   readonly name: string // without the leading slash
   readonly description: string
   readonly hint: string // argument hint, e.g. "<file>"; empty when none
+  readonly builtin: boolean // Claude Code's own, not the user's or a plugin's
 }
 
 // What a live session offers: the models to switch to and the slash commands to type.
@@ -113,6 +126,7 @@ export interface AgentSessionHandle {
   usage(): Promise<AgentUsage>
   catalog(): Promise<AgentCatalog>
   setModel(model: string): Promise<void>
+  setEffort(effort: AgentEffort): Promise<void> // from the next message on
   // Puts the files back to how they were when the user message with this id was sent.
   rewind(messageId: string, dryRun: boolean): Promise<AgentRewind>
   interrupt(): Promise<void>

@@ -72,6 +72,7 @@ import { defaultClaudeExecutable, sessionEnvironment } from './workspace/launchE
 import type { SpawnEditor } from './workspace/openInEditor.js'
 import { createSdkAgent } from './workspace/sdkAgent.js'
 import { WorkspaceService } from './workspace/workspaceService.js'
+import { loadCatalog, saveCatalog } from './workspace/catalogStore.js'
 import { loadWorkspace, saveWorkspace } from './workspace/workspaceStore.js'
 import { PendingWork } from './workspace/pendingWork.js'
 import { WorktreeCleanupService } from './workspace/worktreeCleanup.js'
@@ -285,6 +286,12 @@ export function createServices(options: ServicesOptions): Services {
     config: config.workspace,
     initialState: loadWorkspace(dataDir),
     save: (state) => saveWorkspace(dataDir, state),
+    initialCatalog: loadCatalog(dataDir),
+    saveCatalog: (catalog) => {
+      saveCatalog(dataDir, catalog).catch((error: unknown) => {
+        reportError('Saving the models and commands of Claude failed', error)
+      })
+    },
     events,
     onWait: (session, tab, wait, quiet, request) => {
       if (wait === 'finished') {

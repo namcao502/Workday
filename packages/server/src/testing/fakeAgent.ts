@@ -1,5 +1,6 @@
 import type {
   AgentDecision,
+  AgentEffort,
   AgentEvent,
   AgentMode,
   AgentSessionHandle,
@@ -55,7 +56,15 @@ export class FakeAgentHandle implements AgentSessionHandle {
   }
 
   catalog(): Promise<AgentCatalog> {
-    return Promise.resolve({ models: [], commands: [] })
+    return Promise.resolve(this.offered)
+  }
+
+  offered: AgentCatalog = { models: [], commands: [] }
+  readonly efforts: AgentEffort[] = []
+
+  setEffort(effort: AgentEffort): Promise<void> {
+    this.efforts.push(effort)
+    return Promise.resolve()
   }
 
   readonly rewinds: { messageId: string; dryRun: boolean }[] = []

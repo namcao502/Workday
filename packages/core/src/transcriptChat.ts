@@ -1,7 +1,7 @@
 // Turns a Claude Code transcript (JSONL lines) into chat rows. Pure: the server reads the file.
 
 import type { ChatRequest } from './agentRequests.js'
-import type { AgentCatalog, AgentMode, AgentUsage } from './ports/claudeAgent.js'
+import type { AgentCatalog, AgentEffort, AgentMode, AgentUsage } from './ports/claudeAgent.js'
 
 export interface ToolEdit {
   readonly oldText: string // empty for a Write
@@ -42,6 +42,7 @@ export interface ChatView {
   readonly running: boolean
   readonly mode: AgentMode
   readonly model: string | null
+  readonly effort: AgentEffort | null // picked for this session; null: as in the user's Claude Code settings
   readonly contextTokens: number | null // prompt size of the last reply, from the transcript
   readonly branch: string | null // filled by the route from git
   readonly added: number

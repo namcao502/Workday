@@ -91,7 +91,7 @@ export function withResume(
   description: string,
 ): readonly AgentCommand[] {
   return [
-    { name: RESUME, description, hint: '' },
+    { name: RESUME, description, hint: '', builtin: false },
     ...commands.filter((command) => command.name !== RESUME),
   ]
 }

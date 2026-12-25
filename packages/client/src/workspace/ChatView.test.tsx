@@ -44,6 +44,7 @@ function chatData(overrides: Partial<ChatData> = {}): ChatData {
     running: false,
     mode: 'default',
     model: null,
+    effort: null,
     contextTokens: null,
     branch: null,
     added: 0,
@@ -213,7 +214,7 @@ it('Stop shows while working and calls interrupt', async () => {
 it('shows no permission mode picker', async () => {
   stubChat({ model: 'claude-opus' })
   renderWithQuery(<ChatView session="claude" tabId="claude" />)
-  expect(await screen.findByRole('button', { name: 'Session info' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Session settings' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Permission mode/ })).not.toBeInTheDocument()
 })
 
@@ -252,7 +253,7 @@ it('shows no earlier-session note while Claude runs', async () => {
 })
 
 async function openSessionInfo(): Promise<HTMLElement> {
-  fireEvent.click(await screen.findByRole('button', { name: 'Session info' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Session settings' }))
   return screen.findByRole('dialog')
 }
 
@@ -265,7 +266,7 @@ it('folds the model into an icon whose popup holds the model, branch, changed li
     contextTokens: 75500,
   })
   renderWithQuery(<ChatView session="MDP-1" tabId="MDP-1" />)
-  await screen.findByRole('button', { name: 'Session info' })
+  await screen.findByRole('button', { name: 'Session settings' })
   expect(screen.queryByText('claude-sonnet-5-5')).toBeNull()
   const tip = await openSessionInfo()
   expect(tip).toHaveTextContent('claude-sonnet-5-5')
@@ -337,28 +338,120 @@ it('a message typed while Claude works is sent as a queued prompt', async () => 
   })
 })
 
+const EFFORTS = ['low', 'high', 'max'] as const
 const CATALOG = {
   models: [
-    { value: 'opus', label: 'Opus' },
-    { value: 'sonnet', label: 'Sonnet' },
+    {
+      value: 'opus',
+      label: 'Opus',
+      description: 'For complex work',
+      resolved: 'claude-opus-5-6',
+      efforts: EFFORTS,
+    },
+    {
+      value: 'sonnet',
+      label: 'Sonnet',
+      description: 'For simpler tasks',
+      resolved: 'claude-sonnet-5-6',
+      efforts: EFFORTS,
+    },
   ],
   commands: [
-    { name: 'ship', description: 'Run the ticket flow', hint: '<key>' },
-    { name: 'compact', description: 'Summarize the conversation', hint: '' },
+    { name: 'ship', description: 'Run the ticket flow', hint: '<key>', builtin: false },
+    { name: 'postman:flows', description: 'Run a flow', hint: '', builtin: false },
+    { name: 'recap', description: 'One line on the chat', hint: '', builtin: true },
+    { name: 'compact', description: 'Summarize the conversation', hint: '', builtin: true },
   ],
 }
 
-it('switches the model from the menu under the composer', async () => {
-  const fetchMock = stubChat({ model: 'claude-opus-5-5', catalog: CATALOG })
+it('switches the model in the session settings', async () => {
+  const fetchMock = stubChat({ model: 'claude-opus-5-6', catalog: CATALOG })
   renderWithQuery(<ChatView session="claude" tabId="claude" />)
-  await openSessionInfo()
-  fireEvent.click(await screen.findByRole('button', { name: 'Switch model' }))
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Sonnet' }))
+  const settings = await openSessionInfo()
+  expect(within(settings).getByRole('radio', { name: 'Opus' })).toBeChecked()
+  fireEvent.click(within(settings).getByRole('radio', { name: 'Sonnet' }))
   await waitFor(() => {
-    expect(posts(fetchMock).map((post) => post.url)).toEqual([
-      '/api/workspace/sessions/claude/model',
+    expect(posts(fetchMock)).toEqual([
+      { url: '/api/workspace/sessions/claude/model', body: { model: 'sonnet' } },
     ])
   })
+})
+
+it('picks an effort among the levels the model takes, also while Claude works', async () => {
+  const fetchMock = stubChat({
+    model: 'claude-opus-5-6',
+    catalog: CATALOG,
+    effort: 'low',
+    working: true,
+  })
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  const settings = await openSessionInfo()
+  expect(within(settings).getByRole('radio', { name: 'Sonnet' })).toBeDisabled()
+  expect(within(settings).getByRole('radio', { name: 'Low' })).toBeChecked()
+  expect(within(settings).queryByRole('radio', { name: 'Medium' })).not.toBeInTheDocument()
+  fireEvent.click(within(settings).getByRole('radio', { name: 'Max' }))
+  await waitFor(() => {
+    expect(posts(fetchMock)).toEqual([
+      { url: '/api/workspace/sessions/claude/effort', body: { effort: 'max' } },
+    ])
+  })
+})
+
+it('a command button puts the command before what was typed, and sends nothing', async () => {
+  const fetchMock = stubChat({ catalog: CATALOG })
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  const box = await screen.findByRole('textbox', { name: 'Message to Claude' })
+  fireEvent.change(box, { target: { value: 'MDP-1' } })
+  const settings = await openSessionInfo()
+  // Compact has its own button above; it is not repeated among the commands.
+  expect(within(settings).queryByRole('button', { name: 'compact' })).not.toBeInTheDocument()
+  fireEvent.change(within(settings).getByRole('textbox', { name: 'Find a command' }), {
+    target: { value: 'ticket' },
+  })
+  expect(within(settings).queryByRole('button', { name: 'recap' })).not.toBeInTheDocument()
+  fireEvent.click(within(settings).getByRole('button', { name: 'ship' }))
+  expect(box).toHaveValue('/ship MDP-1')
+  expect(posts(fetchMock)).toEqual([])
+})
+
+it('opens an earlier chat from the session settings', async () => {
+  const chat = {
+    id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+    title: 'Fix the board',
+    modifiedAt: '2026-11-25T03:00:00Z',
+    current: false,
+  }
+  const fetchMock = stubFetch((url, init) =>
+    init?.method === 'POST'
+      ? jsonResponse({ ok: true })
+      : jsonResponse(url.endsWith('/past-chats') ? [chat] : chatData()),
+  )
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  const settings = await openSessionInfo()
+  fireEvent.click(within(settings).getByRole('button', { name: 'Open an earlier chat' }))
+  fireEvent.click(await within(settings).findByRole('button', { name: /Fix the board/ }))
+  await waitFor(() => {
+    expect(posts(fetchMock)).toEqual([
+      { url: '/api/workspace/sessions/claude/resume', body: { sessionId: chat.id } },
+    ])
+  })
+})
+
+it('the session settings open with what an older server sends', async () => {
+  const older: Record<string, unknown> = {
+    ...chatData({ model: 'claude-opus-5-6' }),
+    catalog: {
+      models: [{ value: 'opus', label: 'Opus' }],
+      commands: [{ name: 'ship', description: 'Run', hint: '' }],
+    },
+  }
+  delete older['effort']
+  stubFetch(() => jsonResponse(older))
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  const settings = await openSessionInfo()
+  expect(within(settings).getByRole('radio', { name: 'Opus' })).toBeChecked()
+  expect(within(settings).queryByRole('radiogroup', { name: 'Effort' })).not.toBeInTheDocument()
+  expect(within(settings).getByRole('button', { name: 'ship' })).toBeInTheDocument()
 })
 
 it('suggests slash commands and completes one with Tab', async () => {
@@ -768,7 +861,7 @@ it('Clear asks first, and only a confirm sends /clear', async () => {
   renderWithQuery(<ChatView session="claude" tabId="claude" />)
   fireEvent.click(within(await openSessionInfo()).getByRole('button', { name: 'Clear...' }))
   const ask = await screen.findByRole('dialog', { name: 'Clear' })
-  expect(ask).toHaveTextContent('/resume')
+  expect(ask).toHaveTextContent('Open an earlier chat')
   fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }))
   await waitFor(() => {
     expect(screen.queryByRole('dialog', { name: 'Clear' })).toBeNull()

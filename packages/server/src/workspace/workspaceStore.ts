@@ -1,5 +1,12 @@
 import { join } from 'node:path'
-import { isTerminalName, isTicketKey, MAX_RECENT_FOLDERS, type WorkspaceTab } from '@workday/core'
+import {
+  isAgentEffort,
+  isTerminalName,
+  isTicketKey,
+  MAX_RECENT_FOLDERS,
+  type AgentEffort,
+  type WorkspaceTab,
+} from '@workday/core'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
 import { isGuid } from './launchEnvironment.js'
 
@@ -8,6 +15,7 @@ export interface WorkspaceState {
   readonly sessionIds: Readonly<Record<string, string>> // "<session>|<cwd>" -> claude session id
   readonly recentFolders: readonly string[]
   readonly closedFolderSessions: Readonly<Record<string, string>> // cwd -> main chat of a closed folder tab
+  readonly efforts: Readonly<Record<string, AgentEffort>> // session -> the effort picked for it
 }
 
 export const EMPTY_WORKSPACE: WorkspaceState = {
@@ -15,6 +23,7 @@ export const EMPTY_WORKSPACE: WorkspaceState = {
   sessionIds: {},
   recentFolders: [],
   closedFolderSessions: {},
+  efforts: {},
 }
 export { MAX_RECENT_FOLDERS }
 const WORKSPACE_FILE = 'workspace.json'
@@ -76,7 +85,13 @@ export function parseWorkspaceFile(raw: unknown): WorkspaceState | null {
   const recentFolders = rawRecent
     .filter((folder: unknown): folder is string => typeof folder === 'string' && folder !== '')
     .slice(0, MAX_RECENT_FOLDERS)
-  return { tabs, sessionIds, recentFolders, closedFolderSessions }
+  const rawEfforts = isRecord(raw['efforts']) ? raw['efforts'] : {}
+  const efforts = Object.fromEntries(
+    Object.entries(rawEfforts).filter((entry): entry is [string, AgentEffort] =>
+      isAgentEffort(entry[1]),
+    ),
+  )
+  return { tabs, sessionIds, recentFolders, closedFolderSessions, efforts }
 }
 
 export function loadWorkspace(dataDir: string): WorkspaceState {

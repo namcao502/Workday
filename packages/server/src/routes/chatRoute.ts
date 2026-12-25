@@ -1,4 +1,10 @@
-import type { AgentImage, AgentImageType, AgentMode, ChatAnswer } from '@workday/core'
+import {
+  isAgentEffort,
+  type AgentImage,
+  type AgentImageType,
+  type AgentMode,
+  type ChatAnswer,
+} from '@workday/core'
 import type { FastifyInstance } from 'fastify'
 import { isRecord } from '../jsonFile.js'
 import { fetchUpstream, readGitStatusCached } from '../workspace/gitStatus.js'
@@ -285,6 +291,18 @@ export function registerChatRoutes(app: FastifyInstance, workspace: WorkspaceSer
         return reply.code(400).send({ error: 'Body must be { model: string }' })
       }
       const found = await workspace.setModel(request.params.name, model.trim())
+      return found ? OK : reply.code(404).send(SESSION_NOT_FOUND)
+    },
+  )
+
+  app.post<{ Params: { name: string } }>(
+    '/api/workspace/sessions/:name/effort',
+    async (request, reply) => {
+      const effort = isRecord(request.body) ? request.body['effort'] : undefined
+      if (!isAgentEffort(effort)) {
+        return reply.code(400).send({ error: 'Body must be { effort: AgentEffort }' })
+      }
+      const found = await workspace.setEffort(request.params.name, effort)
       return found ? OK : reply.code(404).send(SESSION_NOT_FOUND)
     },
   )

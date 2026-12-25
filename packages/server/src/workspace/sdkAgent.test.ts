@@ -20,6 +20,7 @@ interface FakeQuery {
   readonly session: Query
   readonly interrupt: ReturnType<typeof vi.fn>
   readonly setModel: ReturnType<typeof vi.fn>
+  readonly applyFlagSettings: ReturnType<typeof vi.fn>
   readonly setPermissionMode: ReturnType<typeof vi.fn>
 }
 
@@ -53,6 +54,7 @@ function fakeQuery(): FakeQuery {
   }
   const interrupt = vi.fn(() => Promise.resolve())
   const setModel = vi.fn(() => Promise.resolve())
+  const applyFlagSettings = vi.fn(() => Promise.resolve())
   const setPermissionMode = vi.fn(() => Promise.resolve())
   const session = Object.assign(messages(), {
     interrupt,
@@ -60,6 +62,7 @@ function fakeQuery(): FakeQuery {
       add(null)
     }),
     setModel,
+    applyFlagSettings,
     setPermissionMode,
     getContextUsage: vi.fn(() => Promise.resolve({ percentage: 42 })),
     usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET: vi.fn(() =>
@@ -67,15 +70,34 @@ function fakeQuery(): FakeQuery {
         rate_limits: { seven_day: { utilization: 30, resets_at: '2026-12-01' } },
       }),
     ),
-    supportedModels: vi.fn(() => Promise.resolve([{ value: 'opus', displayName: 'Opus' }])),
+    supportedModels: vi.fn(() =>
+      Promise.resolve([
+        {
+          value: 'opus',
+          displayName: 'Opus',
+          description: 'For complex work',
+          resolvedModel: 'claude-opus-5-6',
+          supportedEffortLevels: ['low', 'max'],
+        },
+      ]),
+    ),
     supportedCommands: vi.fn(() =>
-      Promise.resolve([{ name: 'plan', description: 'Plan it', argumentHint: '<task>' }]),
+      Promise.resolve([
+        { name: 'plan', description: 'Plan it', argumentHint: '<task>', builtin: true },
+      ]),
     ),
     rewindFiles: vi.fn(() =>
       Promise.resolve({ canRewind: true, filesChanged: ['a', 'b'], insertions: 3, deletions: 1 }),
     ),
   })
-  return { add, session: session as unknown as Query, interrupt, setModel, setPermissionMode }
+  return {
+    add,
+    session: session as unknown as Query,
+    interrupt,
+    setModel,
+    applyFlagSettings,
+    setPermissionMode,
+  }
 }
 
 interface Started {
@@ -107,6 +129,7 @@ function start(
     resume: null,
     continueLatest: false,
     model: null,
+    effort: null,
     onEvent: (event) => {
       events.push(event)
     },
@@ -237,7 +260,12 @@ describe('toEvent', () => {
 
 describe('createSdkAgent', () => {
   it('starts the SDK with the session options', () => {
-    const started = start({ mode: 'bypassPermissions', resume: 's-9', model: 'opus' })
+    const started = start({
+      mode: 'bypassPermissions',
+      resume: 's-9',
+      model: 'opus',
+      effort: 'low',
+    })
     expect(started.options()).toMatchObject({
       cwd: 'C:/repo',
       additionalDirectories: ['C:/data/tmp'],
@@ -247,9 +275,11 @@ describe('createSdkAgent', () => {
       env: { CLAUDE_X: '1' },
       resume: 's-9',
       model: 'opus',
+      effort: 'low',
       continue: false,
     })
     const plain = start()
+    expect(plain.options()).not.toHaveProperty('effort')
     expect(plain.options()).not.toHaveProperty('resume')
     expect(started.options()).not.toHaveProperty('resumeSessionAt')
     expect(start({ resume: 's-9', resumeAt: 'a-1' }).options()).toMatchObject({
@@ -274,7 +304,12 @@ describe('createSdkAgent', () => {
     started.fake.add(null)
     await settle()
     expect(started.events).toEqual([
-      { type: 'init', sessionId: 's-1', model: 'opus', mode: 'acceptEdits' },
+      {
+        type: 'init',
+        sessionId: 's-1',
+        model: 'opus',
+        mode: 'acceptEdits',
+      },
       { type: 'message' },
       { type: 'turnEnded', ok: true, queued: 0 },
       { type: 'exited', error: null },
@@ -355,8 +390,16 @@ describe('createSdkAgent', () => {
       usage: { percent: 30, resetsAt: '2026-12-01' },
     })
     expect(await started.handle.catalog()).toEqual({
-      models: [{ value: 'opus', label: 'Opus' }],
-      commands: [{ name: 'plan', description: 'Plan it', hint: '<task>' }],
+      models: [
+        {
+          value: 'opus',
+          label: 'Opus',
+          description: 'For complex work',
+          resolved: 'claude-opus-5-6',
+          efforts: ['low', 'max'],
+        },
+      ],
+      commands: [{ name: 'plan', description: 'Plan it', hint: '<task>', builtin: true }],
     })
     expect(await started.handle.rewind('m-1', true)).toEqual({
       canRewind: true,
@@ -367,9 +410,11 @@ describe('createSdkAgent', () => {
     })
     await started.handle.interrupt()
     await started.handle.setModel('sonnet')
+    await started.handle.setEffort('max')
     await started.handle.setMode('plan')
     expect(started.fake.interrupt).toHaveBeenCalled()
     expect(started.fake.setModel).toHaveBeenCalledWith('sonnet')
+    expect(started.fake.applyFlagSettings).toHaveBeenCalledWith({ effortLevel: 'max' })
     expect(started.fake.setPermissionMode).toHaveBeenCalledWith('plan')
   })
 })

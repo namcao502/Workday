@@ -364,6 +364,23 @@ describe('WorkspaceService chat and prompt', () => {
     expect(saved.at(-1)?.closedFolderSessions).toEqual({})
   })
 
+  it('an effort reaches a running Claude, a restart starts on it, and closing the session drops it', async () => {
+    const { service, agent, saved } = build(terminalState('claude', 'claude~2'))
+    service.prompt('claude~2', 'one')
+    expect(agent.last().options.effort).toBeNull()
+    expect(await service.setEffort('claude~2', 'max')).toBe(true)
+    expect(agent.last().efforts).toEqual(['max'])
+    expect(service.chat('claude~2')?.effort).toBe('max')
+    expect(service.chat('claude')?.effort).toBeNull()
+    agent.last().emit({ type: 'exited', error: null })
+    service.prompt('claude~2', 'two')
+    expect(agent.last().options.effort).toBe('max')
+    expect(saved.at(-1)?.efforts).toEqual({ 'claude~2': 'max' })
+    await service.closeSession('claude~2')
+    expect(saved.at(-1)?.efforts).toEqual({})
+    expect(await service.setEffort('ghost', 'low')).toBe(false)
+  })
+
   it('pastChats lists the folder chats newest first and marks the one shown', async () => {
     const { service, agent, devRepo, homeDir } = build(terminalState('claude'))
     const folder = transcriptFolder(homeDir, devRepo)

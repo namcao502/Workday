@@ -7,6 +7,7 @@ import {
   waitOfRequests,
   type AbortSignalLike,
   type AgentDecision,
+  type AgentEffort,
   type AgentEvent,
   type AgentMode,
   type AgentSessionHandle,
@@ -43,6 +44,7 @@ export interface AgentSessionDeps {
   readonly continueLatest: (cwd: string) => boolean // main ticket session with transcripts in the folder
   readonly savedModel?: (cwd: string) => string | null // what the chat to resume last ran on
   readonly mode: () => AgentMode // config default for a new process
+  readonly effort?: () => AgentEffort | null // picked for this session, read at each start
   // Installs the version the API asks for; false when it could not. Absent: a refused turn just ends.
   readonly updateClaude?: ((version: string) => Promise<boolean>) | undefined
   readonly onChange: () => void
@@ -275,6 +277,11 @@ export class AgentSession {
     }
   }
 
+  // A stopped session takes it at its next start, from deps.effort.
+  async setEffort(effort: AgentEffort): Promise<void> {
+    await this.handle?.setEffort(effort)
+  }
+
   seen(): void {
     this.update({ finished: false })
   }
@@ -314,6 +321,7 @@ export class AgentSession {
       resumeAt: cut?.keepTo ?? null,
       continueLatest: cut === null && resume === null && this.deps.continueLatest(cwd),
       model: model === null ? null : newestOfModel(model),
+      effort: this.deps.effort?.() ?? null,
       onEvent: (event) => {
         if (isCurrent()) {
           this.onEvent(cwd, event)

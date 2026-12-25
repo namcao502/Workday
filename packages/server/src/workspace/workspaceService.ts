@@ -12,6 +12,7 @@ import {
   type ChatRequest,
   worktreeKeyOf,
   type AgentCatalog,
+  type AgentEffort,
   type AgentImage,
   type AgentRewind,
   type ChatCut,
@@ -77,6 +78,8 @@ export interface WorkspaceServiceDeps {
   ) => void
   readonly onSeen?: (session: string) => void
   readonly now?: () => Date
+  readonly initialCatalog?: AgentCatalog | null // of an earlier run: models and commands show before Claude starts
+  readonly saveCatalog?: (catalog: AgentCatalog) => void
   readonly updateClaude?: (version: string) => Promise<boolean> // see AgentSessionDeps
   readonly board: TicketLauncherDeps['board']
   readonly timesheet: TicketLauncherDeps['timesheet']
@@ -106,6 +109,13 @@ function withoutSessionIds(
   )
 }
 
+function withoutEfforts(
+  efforts: Readonly<Record<string, AgentEffort>>,
+  names: readonly string[],
+): Readonly<Record<string, AgentEffort>> {
+  return Object.fromEntries(Object.entries(efforts).filter(([name]) => !names.includes(name)))
+}
+
 function recentWith(recent: readonly string[], folder: string | null): readonly string[] {
   if (folder === null) {
     return recent
@@ -119,7 +129,7 @@ export class WorkspaceService {
   private config: WorkspaceConfig
   private queue: Promise<unknown> = Promise.resolve()
   private readonly sessions = new Map<string, AgentSession>()
-  private lastCatalog: AgentCatalog | null = null // models and commands of the last live session
+  private lastCatalog: AgentCatalog | null // models and commands of the last live session
   private readonly waits = new Map<string, string>() // last wait (and request) per session, for onWait
   private readonly lastActivity = new Map<string, number>() // session -> its last chat change, ms
   private readonly platform: 'win32' | 'other'
@@ -140,6 +150,7 @@ export class WorkspaceService {
       },
     })
     this.state = deps.initialState
+    this.lastCatalog = deps.initialCatalog ?? null
     this.config = deps.config
     this.platform = deps.platform ?? (process.platform === 'win32' ? 'win32' : 'other')
     this.environment = deps.environment ?? process.env
@@ -311,7 +322,8 @@ export class WorkspaceService {
       }
       const { tabs } = closeSession(this.state, tab.id, name)
       const sessionIds = withoutSessionIds(this.state.sessionIds, [name])
-      await this.commit({ ...this.state, tabs, sessionIds }, true)
+      const efforts = withoutEfforts(this.state.efforts, [name])
+      await this.commit({ ...this.state, tabs, sessionIds, efforts }, true)
       this.disposeSessions([name])
       return 'ok'
     })
@@ -329,7 +341,8 @@ export class WorkspaceService {
         tab.kind === 'terminal'
           ? { ...this.state.closedFolderSessions, ...this.folderSessionsOf(tab.id) }
           : this.state.closedFolderSessions
-      await this.commit({ ...this.state, tabs, sessionIds, closedFolderSessions }, true)
+      const efforts = withoutEfforts(this.state.efforts, tab.sessions)
+      await this.commit({ ...this.state, tabs, sessionIds, closedFolderSessions, efforts }, true)
       this.disposeSessions(tab.sessions)
       return 'ok'
     })
@@ -390,8 +403,9 @@ export class WorkspaceService {
       session?.state.working === true,
       session?.state.cutAt,
     )
+    const effort = this.state.efforts[name] ?? null
     if (session === undefined) {
-      return { ...view, mode: START_MODE, catalog: this.lastCatalog }
+      return { ...view, effort, mode: START_MODE, catalog: this.lastCatalog }
     }
     const { requests, running, mode, model, usage, catalog, background, stopHooks, updatingTo } =
       session.state
@@ -404,6 +418,7 @@ export class WorkspaceService {
       requests,
       running,
       mode,
+      effort,
       model: model ?? view.model,
       usage,
       catalog: catalog ?? this.lastCatalog,
@@ -582,6 +597,23 @@ export class WorkspaceService {
     return true
   }
 
+  // Kept with the session, so a restart starts Claude on it again.
+  setEffort(name: string, effort: AgentEffort): Promise<boolean> {
+    return this.enqueue(async () => {
+      const session = this.session(name)
+      if (session === null) {
+        return false
+      }
+      await session.setEffort(effort)
+      await this.commit(
+        { ...this.state, efforts: { ...this.state.efforts, [name]: effort } },
+        false,
+      )
+      this.deps.events.broadcast({ type: 'chat.changed' })
+      return true
+    })
+  }
+
   async setMode(name: string, mode: AgentMode): Promise<boolean> {
     const session = this.session(name)
     if (session === null) {
@@ -609,8 +641,13 @@ export class WorkspaceService {
       continueLatest: (cwd) => this.continueLatest(name, cwd),
       savedModel: (cwd) => readChat(this.transcriptPath(name, cwd), cwd, false).model,
       mode: () => START_MODE,
+      effort: () => this.state.efforts[name] ?? null,
       onCatalog: (catalog) => {
-        this.lastCatalog = catalog
+        // Reported at every turn, nearly always the same.
+        if (JSON.stringify(catalog) !== JSON.stringify(this.lastCatalog)) {
+          this.lastCatalog = catalog
+          this.deps.saveCatalog?.(catalog)
+        }
       },
       onChange: () => {
         this.lastActivity.set(name, this.now())

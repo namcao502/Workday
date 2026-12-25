@@ -69,6 +69,17 @@ export interface ChatQuoteRequest {
   readonly text: string
   readonly id: number // a new one per Quote press, so the same text quoted twice is added twice
   readonly asked?: boolean // a prompt taken back to be edited, not a quote: it comes first, as it was
+  readonly command?: boolean // a "/name " picked from the session settings: what was typed becomes its argument
+}
+
+function withAdded(draft: string, added: ChatQuoteRequest): string {
+  if (added.command === true) {
+    return `${added.text}${draft.replace(/^\/\S*\s*/, '')}` // another command's name gives way
+  }
+  if (added.asked !== true) {
+    return withQuote(draft, added.text)
+  }
+  return draft.trim() === '' ? added.text : `${added.text}\n\n${draft}`
 }
 
 function failureText(error: unknown): string {
@@ -161,12 +172,7 @@ export function ChatComposer({
       return
     }
     setText((draft) => {
-      const next =
-        quote.asked !== true
-          ? withQuote(draft, quote.text)
-          : draft.trim() === ''
-            ? quote.text
-            : `${quote.text}\n\n${draft}`
+      const next = withAdded(draft, quote)
       requestAnimationFrame(() => {
         boxRef.current?.focus()
         boxRef.current?.setSelectionRange(next.length, next.length)

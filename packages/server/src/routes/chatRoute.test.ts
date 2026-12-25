@@ -56,6 +56,14 @@ describe('chat routes', () => {
     expect((await post(testApp, 'git-fetch', {}, 'ghost')).statusCode).toBe(404)
   })
 
+  it('sets a known effort and shows it in the chat; anything else is refused', async () => {
+    const { testApp } = await setup()
+    expect((await post(testApp, 'effort', { effort: 'silly' })).statusCode).toBe(400)
+    expect((await post(testApp, 'effort', { effort: 'high' }, 'ghost')).statusCode).toBe(404)
+    expect((await post(testApp, 'effort', { effort: 'high' })).json()).toEqual({ ok: true })
+    expect(testApp.services.workspace.chat('claude')?.effort).toBe('high')
+  })
+
   it('rejects an empty prompt with 400 and normalizes a sent one', async () => {
     const { testApp } = await setup()
     const empty = await post(testApp, 'prompt', { text: '  ' })

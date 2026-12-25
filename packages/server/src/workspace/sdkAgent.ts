@@ -8,7 +8,7 @@ import {
   type SDKMessage,
   type SDKUserMessage,
 } from '@anthropic-ai/claude-agent-sdk'
-import { requiredClaudeVersion } from '@workday/core'
+import { isAgentEffort, requiredClaudeVersion } from '@workday/core'
 import type {
   AgentDecision,
   AgentEvent,
@@ -234,6 +234,7 @@ function start(deps: SdkAgentDeps, options: AgentStartOptions): AgentSessionHand
       enableFileCheckpointing: true,
       includeHookEvents: true, // tells when the Stop hooks still run after the reply
       ...(options.model === null ? {} : { model: options.model }),
+      ...(options.effort === null ? {} : { effort: options.effort }),
       canUseTool,
       stderr: (data) => {
         deps.logError('Claude stderr', data)
@@ -290,17 +291,27 @@ function start(deps: SdkAgentDeps, options: AgentStartOptions): AgentSessionHand
         session.supportedCommands(),
       ])
       const catalog: AgentCatalog = {
-        models: models.map((model) => ({ value: model.value, label: model.displayName })),
+        models: models.map((model) => ({
+          value: model.value,
+          label: model.displayName,
+          description: model.description,
+          resolved: model.resolvedModel ?? null,
+          efforts: (model.supportedEffortLevels ?? []).filter(isAgentEffort),
+        })),
         commands: commands.map((command) => ({
           name: command.name,
           description: command.description,
           hint: command.argumentHint,
+          builtin: command.builtin === true,
         })),
       }
       return catalog
     },
     setModel: async (model) => {
       await session.setModel(model)
+    },
+    setEffort: async (effort) => {
+      await session.applyFlagSettings({ effortLevel: effort })
     },
     rewind: async (messageId, dryRun) => {
       const result = await session.rewindFiles(messageId, { dryRun })

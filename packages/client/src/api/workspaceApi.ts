@@ -1,5 +1,8 @@
 import type {
+  AgentCommand,
+  AgentEffort,
   AgentImage,
+  AgentModel,
   AgentRewind,
   ChangeGroupView,
   ChatAnswer,
@@ -180,7 +183,34 @@ export async function getChat(session: string): Promise<ChatView> {
     `/api/workspace/sessions/${encodeURIComponent(session)}/chat`,
     (value) => isRecord(value) && Array.isArray(value['messages']),
   )
-  return body as ChatView
+  return withSettings(body as ChatView)
+}
+
+// A server from before the session settings sends less: filled in, so the dialog opens without them.
+function withSettings(chat: ChatView): ChatView {
+  const { effort, catalog } = chat as Omit<ChatView, 'effort' | 'catalog'> & {
+    readonly effort?: AgentEffort | null
+    readonly catalog?: {
+      readonly models: readonly (Pick<AgentModel, 'value' | 'label'> & Partial<AgentModel>)[]
+      readonly commands: readonly (Omit<AgentCommand, 'builtin'> & Partial<AgentCommand>)[]
+    } | null
+  }
+  return {
+    ...chat,
+    effort: effort ?? null,
+    catalog:
+      catalog == null
+        ? null
+        : {
+            models: catalog.models.map((model) => ({
+              description: '',
+              resolved: null,
+              efforts: [],
+              ...model,
+            })),
+            commands: catalog.commands.map((command) => ({ builtin: false, ...command })),
+          },
+  }
 }
 
 // A refusal names itself in `error.code`; it rides on the ApiError so the composer can show its text.
@@ -232,6 +262,10 @@ export function resumeChat(session: string, sessionId: string): Promise<void> {
 
 export function setSessionModel(session: string, model: string): Promise<void> {
   return expectOk('POST', sessionPath(session, 'model'), { model })
+}
+
+export function setSessionEffort(session: string, effort: AgentEffort): Promise<void> {
+  return expectOk('POST', sessionPath(session, 'effort'), { effort })
 }
 
 function isRewind(value: unknown): value is AgentRewind {

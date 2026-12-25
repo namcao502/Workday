@@ -80,6 +80,8 @@ Each package has two tsconfigs: `tsconfig.json` (noEmit, includes tests; used by
   (`server/src/workspace/agentSession.ts`, port `ClaudeAgent` in core), started by the first prompt. Permission,
   question and plan prompts arrive through `canUseTool` and wait as `ChatRequest`s; chat history is read from the
   transcript. No PTY, no hooks.
+  The session settings dialog (`SessionDialog.tsx`) stands in for the slash commands; an effort picked there is kept per
+  session in `workspace.json`, the models and commands last offered in `claude-catalog.json`.
 - The desktop shell picks its server once at start (`desktop/tauri/src/server/source.rs`): `desktop.json`'s `serverDir`
   with a built server, or a repo above the exe, is `Repo` (system `node`, tray "Build & restart", update pulls new commits
   via `repo_update.rs`, then `install-desktop.ps1` when `desktop/tauri` changed); otherwise the installed `server\` is `Bundled` (its own `node.exe`, update from the latest

@@ -51,7 +51,7 @@ function useOverflow(group: React.RefObject<HTMLDivElement | null>): Overflow {
 
 interface SegmentedProps<Value extends string> {
   readonly label: string
-  readonly value: Value
+  readonly value: Value | null // null: nothing chosen yet
   readonly options: readonly {
     readonly value: Value
     readonly label: string
@@ -112,7 +112,7 @@ export function Segmented<Value extends string>({
             type="button"
             role="radio"
             aria-checked={selected}
-            tabIndex={selected ? 0 : -1}
+            tabIndex={selected || (selectedIndex === -1 && index === 0) ? 0 : -1}
             className={segmentClass(selected)}
             onClick={() => {
               onChange(option.value)

@@ -18,9 +18,9 @@ it('finds a slash command only at the start and an @path anywhere', () => {
 
 it('ranks a prefix match before a contains match and drops the rest', () => {
   const commands = [
-    { name: 'review', description: 'r', hint: '' },
-    { name: 'ship', description: 's', hint: '<key>' },
-    { name: 'reship', description: 'x', hint: '' },
+    { name: 'review', description: 'r', hint: '', builtin: false },
+    { name: 'ship', description: 's', hint: '<key>', builtin: false },
+    { name: 'reship', description: 'x', hint: '', builtin: false },
   ]
   expect(commandSuggestions(commands, 'sh').map((item) => item.key)).toEqual(['ship', 'reship'])
   expect(commandSuggestions(commands, 'ship')[0]?.label).toBe('/ship <key>')
@@ -52,8 +52,8 @@ it('/resume with a space opens the chat list; its text filters the titles', () =
 
 it('resume is offered first among the commands and only once', () => {
   const commands = [
-    { name: 'review', description: 'r', hint: '' },
-    { name: 'resume', description: 'from the SDK', hint: '' },
+    { name: 'review', description: 'r', hint: '', builtin: false },
+    { name: 'resume', description: 'from the SDK', hint: '', builtin: false },
   ]
   const merged = withResume(commands, 'Resume an earlier chat')
   expect(merged.map((command) => command.name)).toEqual(['resume', 'review'])

@@ -29,6 +29,7 @@ const EMPTY: ChatView = {
   behind: null,
   usage: null,
   catalog: null,
+  effort: null,
 }
 
 // The page counts prompts and replies only: a busy turn's tool rows must not push earlier prompts off it.
