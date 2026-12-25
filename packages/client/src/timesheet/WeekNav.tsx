@@ -1,5 +1,10 @@
-import { Button, Spinner } from '@heroui/react'
-import { ChevronLeft, ChevronRight, ArrowRotateRight } from '@gravity-ui/icons'
+import { Button, buttonVariants, Spinner } from '@heroui/react'
+import {
+  ArrowRotateRight,
+  ArrowUpRightFromSquare,
+  ChevronLeft,
+  ChevronRight,
+} from '@gravity-ui/icons'
 import { addDays, type WeekState, type WeekStep, type WeekStepId } from '@workday/core'
 import { formatClock, formatDateOnly, t, type Language } from '../i18n.js'
 import { DONE_MARK } from './timesheetText.js'
@@ -14,6 +19,8 @@ interface WeekNavProps {
   readonly language: Language
   readonly timeZone: string
   readonly reading: boolean
+  readonly tscUrl: string | null
+  readonly hrmUrl: string | null
   readonly onShift: (weeks: -1 | 1) => void
   readonly onReread: () => void
 }
@@ -26,6 +33,32 @@ function titleFor(monday: string, thisMonday: string): string {
     return t('timesheet.lastWeek')
   }
   return monday === addDays(thisMonday, 7) ? t('timesheet.nextWeek') : t('timesheet.week')
+}
+
+// The sheet or the site itself, to check what was logged; nothing until its address is in Settings.
+function SiteLink({
+  name,
+  url,
+}: {
+  readonly name: string
+  readonly url: string | null
+}): React.JSX.Element | null {
+  if (url === null) {
+    return null
+  }
+  return (
+    <Tip content={t('timesheet.openSite', { name })}>
+      <a
+        className={`${buttonVariants({ variant: 'secondary' })} no-underline`}
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {name}
+        <ArrowUpRightFromSquare aria-hidden="true" />
+      </a>
+    </Tip>
+  )
 }
 
 // One row above the days: the week and its arrows, then how its read went and Read again.
@@ -79,6 +112,11 @@ export function WeekNav(props: WeekNavProps): React.JSX.Element {
           <ArrowRotateRight />
         </Button>
       </Tip>
+      {/* One group, so a phone wraps them to the next line together. */}
+      <span className="inline-flex gap-2 empty:hidden">
+        <SiteLink name="TSC" url={props.tscUrl} />
+        <SiteLink name="HRM" url={props.hrmUrl} />
+      </span>
     </div>
   )
 }

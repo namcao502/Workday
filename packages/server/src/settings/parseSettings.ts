@@ -114,7 +114,12 @@ function parseTimesheetField(raw: unknown): TimesheetConfig | undefined {
     return undefined
   }
   const timesheet = parseTimesheet(raw)
-  return timesheet.hrm === null || isHttpUrl(timesheet.hrm.mcpUrl) ? timesheet : undefined
+  const { hrm } = timesheet
+  if (hrm === null) {
+    return timesheet
+  }
+  const isWebUrlValid = hrm.webUrl === null || isHttpUrl(hrm.webUrl)
+  return isHttpUrl(hrm.mcpUrl) && isWebUrlValid ? timesheet : undefined
 }
 
 // Null when any field is invalid; unknown fields are ignored. vpn is checked against the new or current port.

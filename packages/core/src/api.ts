@@ -51,6 +51,7 @@ export interface AzureDevOpsConfig {
 export interface HrmConfig {
   readonly mcpUrl: string
   readonly projectId: string
+  readonly webUrl: string | null // the HRM site, for the Timesheet page's link; null = no link
 }
 
 export interface TscConfig {

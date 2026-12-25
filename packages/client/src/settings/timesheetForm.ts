@@ -4,6 +4,7 @@ export interface TimesheetForm {
   readonly logTime: string
   readonly mcpUrl: string
   readonly projectId: string
+  readonly hrmWebUrl: string
   readonly shareUrl: string
   readonly worksheetPattern: string
   readonly columns: string
@@ -26,6 +27,7 @@ export function formFromTimesheet(timesheet: TimesheetConfig): TimesheetForm {
     logTime: timesheet.logTime,
     mcpUrl: hrm?.mcpUrl ?? '',
     projectId: hrm?.projectId ?? '',
+    hrmWebUrl: hrm?.webUrl ?? '',
     shareUrl: tsc?.shareUrl ?? '',
     worksheetPattern: tsc?.worksheetPattern ?? '',
     columns: (tsc?.columns ?? []).join(', '),
@@ -48,6 +50,12 @@ function lines(text: string): string[] {
 function textOrNull(text: string): string | null {
   const trimmed = text.trim()
   return trimmed === '' ? null : trimmed
+}
+
+// A site typed without its scheme ("hrm.example.com") is taken as https.
+function webUrlFrom(text: string): string | null {
+  const url = textOrNull(text)
+  return url === null || url.includes('://') ? url : `https://${url}`
 }
 
 function headerRowsFrom(text: string): number {
@@ -88,7 +96,13 @@ export function timesheetFromForm(form: TimesheetForm): TimesheetConfig {
   const hasHrm = form.mcpUrl.trim() !== '' || form.projectId.trim() !== ''
   return {
     logTime: form.logTime.trim(),
-    hrm: hasHrm ? { mcpUrl: form.mcpUrl.trim(), projectId: form.projectId.trim() } : null,
+    hrm: hasHrm
+      ? {
+          mcpUrl: form.mcpUrl.trim(),
+          projectId: form.projectId.trim(),
+          webUrl: webUrlFrom(form.hrmWebUrl),
+        }
+      : null,
     tsc: tscFromForm(form),
   }
 }

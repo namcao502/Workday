@@ -34,7 +34,11 @@ const JIRA: JiraConfig = {
 
 const SAVED_HRM_KEY = 'saved-hrm-key'
 const HRM_URL = 'https://hrm.example/mcp'
-const TIMESHEET = { logTime: '18:00', hrm: { mcpUrl: HRM_URL, projectId: 'P1' }, tsc: null }
+const TIMESHEET = {
+  logTime: '18:00',
+  hrm: { mcpUrl: HRM_URL, projectId: 'P1', webUrl: null },
+  tsc: null,
+}
 
 const openApps: FastifyInstance[] = []
 
@@ -338,6 +342,10 @@ describe('settings routes', () => {
     const moved = await putSettings(testApp, {
       timesheet: { ...TIMESHEET, hrm: { ...TIMESHEET.hrm, mcpUrl: 'https://evil.example/mcp' } },
     })
+    const badWebUrl = await putSettings(testApp, {
+      timesheet: { ...TIMESHEET, hrm: { ...TIMESHEET.hrm, webUrl: 'javascript:alert(1)' } },
+    })
+    expect(badWebUrl.statusCode).toBe(400)
     const badLogTime = await putSettings(testApp, { timesheet: { ...TIMESHEET, logTime: '25:00' } })
 
     expect(otherUrl.statusCode).toBe(400)
@@ -345,7 +353,7 @@ describe('settings routes', () => {
     expect(moved.statusCode).toBe(400)
     expect(badLogTime.statusCode).toBe(400)
     expect(testApp.hoursLogCalls.slice(callsAtStart)).toEqual([
-      { hrm: { mcpUrl: `${HRM_URL}/`, projectId: 'P1' }, apiKey: SAVED_HRM_KEY },
+      { hrm: { mcpUrl: `${HRM_URL}/`, projectId: 'P1', webUrl: null }, apiKey: SAVED_HRM_KEY },
     ])
   })
 

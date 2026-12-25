@@ -42,7 +42,7 @@ async function timesheetApp(): Promise<TestApp> {
     devTunnel: null,
     timesheet: {
       logTime: '18:00',
-      hrm: { mcpUrl: 'https://hrm.example/mcp', projectId: 'P1' },
+      hrm: { mcpUrl: 'https://hrm.example/mcp', projectId: 'P1', webUrl: null },
       tsc: null,
     },
   })

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { HrmHoursLog } from './hrmHoursLog.js'
 import type { McpSession } from './mcpSession.js'
 
-const CONFIG: HrmConfig = { mcpUrl: 'https://hrm.example/mcp', projectId: 'P1' }
+const CONFIG: HrmConfig = { mcpUrl: 'https://hrm.example/mcp', projectId: 'P1', webUrl: null }
 
 interface ToolReply {
   readonly isError: boolean

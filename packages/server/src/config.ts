@@ -346,7 +346,9 @@ function parseHrm(raw: unknown): HrmConfig | null {
   }
   const mcpUrl = textOrNull(raw['mcpUrl'])
   const projectId = textOrNull(raw['projectId'])
-  return mcpUrl === null || projectId === null ? null : { mcpUrl, projectId }
+  return mcpUrl === null || projectId === null
+    ? null
+    : { mcpUrl, projectId, webUrl: textOrNull(raw['webUrl']) }
 }
 
 // Accepts "M, J" or ["M", "J"].

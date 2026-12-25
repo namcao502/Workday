@@ -355,6 +355,8 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
         language={language}
         timeZone={timeZone}
         reading={reading}
+        tscUrl={config.timesheet.tsc?.shareUrl ?? null}
+        hrmUrl={config.timesheet.hrm?.webUrl ?? null}
         onShift={shiftWeek}
         onReread={() => {
           readWeek(monday, true)

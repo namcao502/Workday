@@ -1,9 +1,23 @@
+import type { TimesheetConfig } from '@workday/core'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { renderRemote, renderWithQuery, stubFetch, stubMatchMedia } from '../testSupport.js'
+import {
+  jsonResponse,
+  renderRemote,
+  renderWithQuery,
+  stubFetch,
+  stubMatchMedia,
+} from '../testSupport.js'
 import { HeaderSlotContext } from '../ui/HeaderSlot.js'
 import { TimesheetPage } from './TimesheetPage.js'
-import { backend, bodyOf, callsTo, queued, timesheetView } from './timesheetTestSupport.js'
+import {
+  backend,
+  bodyOf,
+  callsTo,
+  connectedSettings,
+  queued,
+  timesheetView,
+} from './timesheetTestSupport.js'
 
 const MORNING_UTC = '2026-11-12T03:00:00Z' // 10:00 in Ho Chi Minh
 const EVENING_UTC = '2026-11-12T11:30:00Z' // 18:30 in Ho Chi Minh
@@ -678,4 +692,46 @@ it('a day that already holds the ticket does not take it again', async () => {
   fireEvent.dragStart(await weekRow('MDP-9'), { dataTransfer })
   fireEvent.dragOver(card(/THU 12/), { dataTransfer })
   expect(card(/THU 12/)).toHaveAttribute('data-drop', 'false')
+})
+
+it('the week row links to the TSC sheet and the HRM site once their addresses are set', async () => {
+  const base = connectedSettings()
+  const timesheet: TimesheetConfig = {
+    logTime: '18:00',
+    hrm: {
+      mcpUrl: 'https://api.example.com/mcp',
+      projectId: 'P-1',
+      webUrl: 'https://hrm.example.com',
+    },
+    tsc: {
+      shareUrl: 'https://share.example.com/x',
+      worksheetPattern: 'Daily Reports - {year}',
+      columns: ['M'],
+      headerRows: 2,
+      offMarker: 'OFF',
+      offFillColor: '#FFFF00',
+      tokenPages: ['https://a.example.com'],
+      driveId: null,
+      itemId: null,
+    },
+  }
+  stubFetch((url) =>
+    url === '/api/settings'
+      ? jsonResponse({ ...base, config: { ...base.config, timesheet } })
+      : jsonResponse(url === '/api/timesheet' ? timesheetView() : []),
+  )
+  renderWithQuery(<TimesheetPage />)
+  const row = within(await screen.findByTestId('week-nav'))
+  expect(row.getByRole('link', { name: 'TSC' })).toHaveAttribute(
+    'href',
+    'https://share.example.com/x',
+  )
+  expect(row.getByRole('link', { name: 'HRM' })).toHaveAttribute('href', 'https://hrm.example.com')
+})
+
+it('the week row has no links while the addresses are not set', async () => {
+  backend(timesheetView())
+  renderWithQuery(<TimesheetPage />)
+  const row = within(await screen.findByTestId('week-nav'))
+  expect(row.queryByRole('link')).toBeNull()
 })

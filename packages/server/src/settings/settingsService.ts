@@ -264,7 +264,7 @@ export class SettingsService {
     if (apiKey === null) {
       return 'tokenRequired'
     }
-    const hrm = { mcpUrl: request.mcpUrl, projectId: savedHrm?.projectId ?? '' }
+    const hrm = { mcpUrl: request.mcpUrl, projectId: savedHrm?.projectId ?? '', webUrl: null }
     const validation = await this.deps.createHoursLog(hrm, apiKey).validate()
     if (validation.ok) {
       return { ok: true }

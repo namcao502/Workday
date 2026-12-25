@@ -174,6 +174,16 @@ export function TimesheetSection({
           change({ projectId: value })
         }}
       />
+      <TextField
+        id="hrm-web-url"
+        label={t('settings.hrmWebUrl')}
+        hint={t('settings.theHrmSiteTheTimesheetLinks')}
+        placeholder="https://hrm.example.com"
+        value={form.hrmWebUrl}
+        onChange={(value) => {
+          change({ hrmWebUrl: value })
+        }}
+      />
       <TokenField
         id="hrm-api-key"
         label={t('settings.hrmApiKey')}

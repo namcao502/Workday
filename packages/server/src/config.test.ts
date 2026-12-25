@@ -306,7 +306,11 @@ describe('parseDevTunnel', () => {
   })
 })
 
-const HRM = { mcpUrl: 'https://hrm.example/mcp', projectId: 'P1' }
+const HRM = {
+  mcpUrl: 'https://hrm.example/mcp',
+  projectId: 'P1',
+  webUrl: 'https://hrm.example',
+}
 const TSC = {
   shareUrl: 'https://share.example/x',
   worksheetPattern: 'Daily Reports - {year}',
@@ -329,6 +333,11 @@ describe('timesheet config', () => {
     }
     writeConfig({ timesheet: { tsc: { ...TSC, tokenPages: [] } } })
     expect(loadConfig(directory).timesheet.tsc).toBeNull()
+  })
+
+  it('hrm without a website stays connected', () => {
+    writeConfig({ timesheet: { hrm: { ...HRM, webUrl: undefined } } })
+    expect(loadConfig(directory).timesheet.hrm).toEqual({ ...HRM, webUrl: null })
   })
 
   it('hrm is null without an MCP URL or project id', () => {

@@ -25,7 +25,7 @@ const SAVED_TSC = {
 
 const SAVED_TIMESHEET: TimesheetConfig = {
   logTime: '18:00',
-  hrm: { mcpUrl: 'https://hrm.example.com/mcp', projectId: 'P-1' },
+  hrm: { mcpUrl: 'https://hrm.example.com/mcp', projectId: 'P-1', webUrl: null },
   tsc: SAVED_TSC,
 }
 
@@ -48,6 +48,19 @@ it('Save sends the timesheet block and leaves out an untouched HRM key', async (
   const body = sentJson(fetchMock)
   expect(body).not.toHaveProperty('hrmApiKey')
   expect(body['timesheet']).toEqual(SAVED_TIMESHEET)
+})
+
+it('Save sends the HRM website, as https when typed without a scheme', async () => {
+  const fetchMock = stubFetch(() => jsonResponse(connected('file')))
+  renderWithQuery(<TimesheetSection settings={connected('file')} />)
+  fireEvent.change(screen.getByLabelText('HRM website'), { target: { value: 'hrm.example.com' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => {
+    expect(fetchMock).toHaveBeenCalled()
+  })
+  expect(sentJson(fetchMock)['timesheet']).toMatchObject({
+    hrm: { webUrl: 'https://hrm.example.com' },
+  })
 })
 
 it('Save sends null for an HRM and TSC group left empty, and a typed key', async () => {
