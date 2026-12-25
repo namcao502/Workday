@@ -10,7 +10,7 @@ Run from the repo root.
 ```sh
 npm install
 npm run dev        # server (tsx watch, port 4870) + Vite client (port 5173)
-npm run build      # tsc -b checks core + server, scripts/bundle-server.mjs writes the server as one file, then vite build
+npm run build      # tsc -b checks core + server, scripts/bundle-server.mjs writes the server as one file, then vite build and scripts/compress-client.mjs (.br/.gz of the assets)
 npm start          # node --env-file-if-exists=.env packages/server/dist/main.js (serves packages/client/dist)
 WORKDAY_DATA_DIR=<tmp> WORKDAY_PORT=<port> WORKDAY_EXIT_AFTER_IDLE_MINUTES=30 node packages/server/dist/main.js   # a scratch server: ends itself after 30 min with no request
 npm test           # all three workspaces

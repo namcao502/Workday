@@ -1,6 +1,7 @@
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { brotliCompressSync, brotliDecompressSync } from 'node:zlib'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { buildTestApp, LOOPBACK_HEADERS, TEST_PORT as PORT } from './testing/testApp.js'
@@ -52,6 +53,37 @@ describe('createApp', () => {
     expect(worker.headers['cache-control']).toBe('no-cache')
     const offline = await app.inject({ url: '/offline.html', headers: LOOPBACK_HEADERS })
     expect(offline.body).toBe('<title>Offline</title>')
+  })
+
+  it('hashed assets are cached for good and sent compressed when the browser accepts it', async () => {
+    const script = 'console.log("workday")'
+    const clientDist = mkdtempSync(join(tmpdir(), 'workday-client-'))
+    writeFileSync(join(clientDist, 'index.html'), INDEX_HTML)
+    mkdirSync(join(clientDist, 'assets'))
+    writeFileSync(join(clientDist, 'assets', 'index-abc.js'), script)
+    writeFileSync(join(clientDist, 'assets', 'index-abc.js.br'), brotliCompressSync(script))
+    const { app } = await buildTestApp({ clientDist })
+    openApps.push(app)
+    const get = (url: string, encoding: string) =>
+      app.inject({ url, headers: { ...LOOPBACK_HEADERS, 'accept-encoding': encoding } })
+
+    const compressed = await get('/assets/index-abc.js', 'gzip, deflate, br')
+    expect(compressed.headers['content-encoding']).toBe('br')
+    expect(compressed.headers['content-type']).toContain('javascript')
+    expect(compressed.headers['cache-control']).toBe('public, max-age=31536000, immutable')
+    expect(brotliDecompressSync(compressed.rawPayload).toString()).toBe(script)
+
+    const plain = await get('/assets/index-abc.js', 'identity')
+    expect(plain.headers['content-encoding']).toBeUndefined()
+    expect(plain.headers['cache-control']).toBe('public, max-age=31536000, immutable')
+    expect(plain.body).toBe(script)
+
+    // The page names the current assets, and stands in for one a newer build removed: neither may be kept.
+    for (const url of ['/', '/assets/index-old.js']) {
+      const page = await get(url, 'gzip, deflate, br')
+      expect(page.body).toBe(INDEX_HTML)
+      expect(page.headers['cache-control']).toBe('public, max-age=0')
+    }
   })
 
   it('every response forbids framing and MIME sniffing, the page and the api alike', async () => {

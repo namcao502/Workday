@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import type { Server } from 'node:https'
-import { basename, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import fastifyStatic from '@fastify/static'
 import fastifyWebsocket from '@fastify/websocket'
 import Fastify, { type FastifyInstance } from 'fastify'
@@ -49,6 +49,8 @@ import type { WorkspaceService } from './workspace/workspaceService.js'
 import type { WorktreeCleanupService } from './workspace/worktreeCleanup.js'
 
 const SOCKET_MAX_PAYLOAD = 1024 * 1024
+// Vite puts a content hash in every name under assets/, so a changed file is a new URL.
+const HASHED_ASSET_CACHE = 'public, max-age=31536000, immutable'
 const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 export interface AppDeps {
@@ -174,12 +176,16 @@ export async function createApp(deps: AppDeps): Promise<FastifyInstance> {
   const { clientDist } = deps
   const hasClient = clientDist !== undefined && existsSync(join(clientDist, 'index.html'))
   if (hasClient) {
+    const assetsDir = join(clientDist, 'assets')
     await app.register(fastifyStatic, {
       root: clientDist,
+      preCompressed: true, // the .br and .gz files scripts/compress-client.mjs writes
       // The browser must re-check the service worker on every load, or an update never lands.
       setHeaders: (response, path) => {
         if (basename(path) === 'sw.js') {
           void response.header('Cache-Control', 'no-cache')
+        } else if (dirname(path) === assetsDir) {
+          void response.header('Cache-Control', HASHED_ASSET_CACHE)
         }
       },
     })
