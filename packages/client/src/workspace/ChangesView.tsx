@@ -3,7 +3,6 @@ import {
   ArrowsExpandHorizontal,
   ArrowsRotateRight,
   ChevronsCollapseVertical,
-  LayoutSideContent,
 } from '@gravity-ui/icons'
 import { Button } from '@heroui/react'
 import { useEffect, useMemo, useState } from 'react'
@@ -19,6 +18,8 @@ import { placeOf } from './passage.js'
 import { NoteCount } from './PassageNotes.js'
 import { PaneToolbar } from './paneToolbar.js'
 import { useChangesOnly } from './useChangesOnly.js'
+import { ListToggleButton } from './ListToggleButton.js'
+import { useReportFile } from './useReportFile.js'
 import { useListPane } from './useListPane.js'
 import { buildTree, treeOrder } from './buildTree.js'
 import { DiffView } from './DiffView.js'
@@ -31,6 +32,7 @@ interface ChangesViewProps {
   readonly tabId: string
   readonly session?: string | null // the Claude session of the tab a note on a diff goes to
   readonly chatHidden?: boolean
+  readonly onFile?: ((file: FileRef | null) => void) | undefined // the file shown, for the VS Code button
   readonly onWide?: ((wide: boolean) => void) | undefined // absent where one pane shows at a time
 }
 
@@ -43,6 +45,7 @@ export function ChangesView({
   session = null,
   chatHidden = false,
   onWide,
+  onFile,
 }: ChangesViewProps): React.JSX.Element {
   const { data } = useChanges(tabId)
   const { refresh, refreshing } = useRefreshTabFiles(tabId)
@@ -72,6 +75,7 @@ export function ChangesView({
   )
   // A selection that left the change list falls back to the first file.
   const selected = order.find((ref) => sameRef(chosen, ref)) ?? order[0] ?? null
+  useReportFile(selected, onFile)
   const pane = useListPane(split, selected !== null)
   const wide = chatHidden && split.hidden === 'left'
 
@@ -96,18 +100,7 @@ export function ChangesView({
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
       <PaneToolbar>
-        <Button
-          isIconOnly
-          className="shrink-0"
-          variant="secondary"
-          aria-label={t('workspace.showOrHideTheFileList')}
-          aria-pressed={pane.listShown}
-          onPress={() => {
-            pane.toggleList()
-          }}
-        >
-          <LayoutSideContent />
-        </Button>
+        <ListToggleButton pane={pane} />
         <Tip className="shrink-0" content={t('workspace.refresh')}>
           <Button
             isIconOnly
@@ -124,7 +117,10 @@ export function ChangesView({
         {selected === null ? null : <CopyPath text={selected.path} />}
         {session === null ? null : <NoteCount session={session} />}
         {selected === null ? null : (
-          <Tip className="shrink-0" content={t('workspace.changesOnly')}>
+          <Tip
+            className="shrink-0"
+            content={changesOnly ? t('workspace.wholeFile') : t('workspace.changesOnly')}
+          >
             <Button
               isIconOnly
               variant={changesOnly ? 'primary' : 'secondary'}
@@ -139,7 +135,10 @@ export function ChangesView({
           </Tip>
         )}
         {selected === null || onWide === undefined ? null : (
-          <Tip className="shrink-0" content={t('workspace.wideDiff')}>
+          <Tip
+            className="shrink-0"
+            content={wide ? t('workspace.narrowDiff') : t('workspace.wideDiff')}
+          >
             <Button
               isIconOnly
               variant={wide ? 'primary' : 'secondary'}

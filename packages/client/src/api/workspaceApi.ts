@@ -178,6 +178,15 @@ export function openInVsCode(tabId: string, group?: string, path?: string): Prom
   return expectOk('POST', '/api/workspace/vscode', { tabId, group, path })
 }
 
+// The tab's project, with the file being viewed open in the same window.
+export function openProjectInVsCode(
+  tabId: string,
+  file: { readonly group: string; readonly path: string } | null,
+): Promise<void> {
+  allowEditorForeground()
+  return expectOk('POST', '/api/workspace/vscode', { tabId, ...file, withProject: true })
+}
+
 export async function getChat(session: string): Promise<ChatView> {
   const body = await getJson(
     `/api/workspace/sessions/${encodeURIComponent(session)}/chat`,

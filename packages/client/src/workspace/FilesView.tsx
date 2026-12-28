@@ -1,9 +1,7 @@
-import { ArrowsRotateRight, ArrowUpRightFromSquare, LayoutSideContent } from '@gravity-ui/icons'
+import { ArrowsRotateRight } from '@gravity-ui/icons'
 import { Button } from '@heroui/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useFileContent, useFiles, useRefreshTabFiles } from '../api/useWorkspace.js'
-import { useAccess } from '../api/useMe.js'
-import { openInVsCode } from '../api/workspaceApi.js'
 import { t } from '../i18n.js'
 import { SkeletonRows } from '../ui/Skeleton.js'
 import { CopyPath } from '../ui/CopyPath.js'
@@ -15,6 +13,8 @@ import { linePassage, placeOf } from './passage.js'
 import { NoteCount, PassageNotes } from './PassageNotes.js'
 import { PaneToolbar } from './paneToolbar.js'
 import type { Locate } from './SelectionQuote.js'
+import { ListToggleButton } from './ListToggleButton.js'
+import { useReportFile } from './useReportFile.js'
 import { useListPane } from './useListPane.js'
 import { FileViewer } from './FileViewer.js'
 import { GroupTrees, type FileRef } from './GroupTrees.js'
@@ -24,6 +24,7 @@ interface FilesViewProps {
   readonly tabId: string
   readonly session?: string | null // the Claude session of the tab a note on a file goes to
   readonly request?: OpenFileRequest | null // a file link from the chat: open it, at its line
+  readonly onFile?: ((file: FileRef | null) => void) | undefined // the file shown, for the VS Code button
 }
 
 const LIST_SHARE = 0.3
@@ -102,11 +103,10 @@ export function FilesView({
   tabId,
   session = null,
   request = null,
+  onFile,
 }: FilesViewProps): React.JSX.Element {
   const { data } = useFiles(tabId)
   const { refresh, refreshing } = useRefreshTabFiles(tabId)
-  // VS Code opens on the PC, so a phone gets no button for it.
-  const remote = useAccess().mode === 'remote'
   const [chosen, setChosen] = useState<FileRef | null>(
     request === null ? null : { group: request.group, path: request.path },
   )
@@ -132,24 +132,14 @@ export function FilesView({
         ? { group: firstGroup.id, path: firstFile }
         : null
   const selected = chosen ?? fallback
+  useReportFile(selected, onFile)
   const pane = useListPane(split, selected !== null)
   const known = groups.find((group) => group.id === selected?.group)?.paths ?? []
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
       <PaneToolbar>
-        <Button
-          isIconOnly
-          className="shrink-0"
-          variant="secondary"
-          aria-label={t('workspace.showOrHideTheFileList')}
-          aria-pressed={pane.listShown}
-          onPress={() => {
-            pane.toggleList()
-          }}
-        >
-          <LayoutSideContent />
-        </Button>
+        <ListToggleButton pane={pane} />
         <Tip className="shrink-0" content={t('workspace.refresh')}>
           <Button
             isIconOnly
@@ -165,20 +155,6 @@ export function FilesView({
         </Tip>
         {selected === null ? null : <CopyPath text={selected.path} />}
         {session === null ? null : <NoteCount session={session} />}
-        {selected === null || remote ? null : (
-          <Tip className="shrink-0" content={t('workspace.openInVsCode')}>
-            <Button
-              isIconOnly
-              variant="secondary"
-              aria-label={t('workspace.openInVsCode')}
-              onPress={() => {
-                void openInVsCode(tabId, selected.group, selected.path)
-              }}
-            >
-              <ArrowUpRightFromSquare />
-            </Button>
-          </Tip>
-        )}
       </PaneToolbar>
       <SplitView
         className="flex-1"

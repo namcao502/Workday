@@ -146,3 +146,15 @@ it('Only the changed parts folds the rest, opens a fold on a click, and is remem
   expect(screen.queryByText('line 1')).toBeNull()
   localStorage.removeItem('workday.diff.changesOnly')
 })
+
+it('the file list button says in its tooltip what a press does', async () => {
+  stubFetch(() => jsonResponse([]))
+  renderWithQuery(<ChangesView tabId="MDP-9" />)
+  const hide = await screen.findByRole('button', { name: 'Hide the file list' })
+  fireEvent.pointerMove(document.body, { pointerType: 'mouse' })
+  fireEvent.pointerEnter(hide.parentElement ?? hide, { pointerType: 'mouse' })
+  expect(await screen.findByRole('tooltip')).toHaveTextContent('Hide the file list')
+  fireEvent.click(hide)
+  expect(screen.getByRole('button', { name: 'Show the file list' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Show the file list' }))
+})

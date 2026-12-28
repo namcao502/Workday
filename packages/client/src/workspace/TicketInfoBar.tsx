@@ -3,8 +3,6 @@ import { Button } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import type { BoardRow, StatusFlow } from '@workday/core'
 import { getBoard, queryKeys } from '../api/client.js'
-import { useAccess } from '../api/useMe.js'
-import { openInVsCode } from '../api/workspaceApi.js'
 import { useRepoLabels, useWork } from '../api/useWork.js'
 import { KeyPill } from '../board/KeyPill.js'
 import { dueUrgencyOf, etaUrgencyOf } from '../board/boardView.js'
@@ -67,8 +65,6 @@ export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): Re
   const work = useWork().data
   const repoLabels = useRepoLabels()
   const readyToTest = useReadyToTest()
-  // VS Code opens on the PC, so a phone gets no button for it.
-  const remote = useAccess().mode === 'remote'
   const statusFlow = useStatusFlow()
   const row = board.data?.rows.find((candidate) => candidate.ticket.key === ticketKey)
   const steps = work?.readyToTest[ticketKey]
@@ -115,17 +111,6 @@ export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): Re
             }}
           >
             Ready to Test
-          </Button>
-        )}
-        {remote ? null : (
-          <Button
-            size="sm"
-            variant="secondary"
-            onPress={() => {
-              void openInVsCode(ticketKey)
-            }}
-          >
-            VS Code
           </Button>
         )}
       </span>

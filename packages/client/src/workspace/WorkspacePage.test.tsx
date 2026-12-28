@@ -559,15 +559,17 @@ it('below 1024px the workspace shows one pane at a time, Claude first, with a Fi
   expect(await screen.findByTestId('workspace-left')).toBeInTheDocument()
 })
 
-// A folder tab with one file, opened in the Files pane: the PC offers VS Code twice, a phone not at all.
-async function openFolderFile(render: typeof renderWithQuery): Promise<void> {
+// A folder tab with one file, opened in the Files pane: the PC offers VS Code, a phone does not.
+async function openFolderFile(
+  render: typeof renderWithQuery,
+): Promise<ReturnType<typeof stubFetch>> {
   const folderTab: WorkspaceTab = {
     id: 'claude',
     kind: 'terminal',
     folder: null,
     sessions: ['claude'],
   }
-  stubFetch((url) => {
+  const fetchMock = stubFetch((url) => {
     if (url === '/api/workspace') {
       return jsonResponse(view({ tabs: [folderTab], sessions: [session('claude')] }))
     }
@@ -582,12 +584,19 @@ async function openFolderFile(render: typeof renderWithQuery): Promise<void> {
   fireEvent.click(await screen.findByRole('tab', { name: 'Files' }))
   // The first file opens on its own; its path shows above it.
   expect(await screen.findAllByRole('button', { name: 'README.md' })).toHaveLength(2)
+  return fetchMock
 }
 
-it('the PC offers VS Code for the folder and the open file', async () => {
-  await openFolderFile(renderWithQuery)
-  expect(await screen.findByRole('button', { name: 'Open in VS Code' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'VS Code' })).toBeInTheDocument()
+it('one VS Code button opens the project with the file being viewed', async () => {
+  const fetchMock = await openFolderFile(renderWithQuery)
+  fireEvent.click(screen.getByRole('button', { name: 'VS Code' }))
+  await waitFor(() => {
+    const call = fetchMock.mock.calls.find(([url]) => url === '/api/workspace/vscode')
+    expect(call?.[1]?.body).toBe(
+      JSON.stringify({ tabId: 'claude', group: 'repo', path: 'README.md', withProject: true }),
+    )
+  })
+  expect(screen.getAllByRole('button', { name: /VS Code/ })).toHaveLength(1)
 })
 
 it('the Files buttons sit in the row of the pane tabs, saving a row', async () => {
@@ -595,19 +604,17 @@ it('the Files buttons sit in the row of the pane tabs, saving a row', async () =
   const row = screen.getByRole('tab', { name: 'Files' }).closest('[data-pane-header]')
 
   expect(row?.contains(screen.getByRole('button', { name: 'Refresh' }))).toBe(true)
-  expect(row?.contains(screen.getByRole('button', { name: 'Open in VS Code' }))).toBe(true)
+  expect(row?.contains(screen.getByRole('button', { name: 'VS Code' }))).toBe(true)
   expect(row?.contains(screen.getByRole('button', { name: 'Hide panel' }))).toBe(true)
 })
 
-it('Refresh and Open in VS Code are icons with their names, so the row fits a narrow pane', async () => {
+it('Refresh is an icon with its name, so the row fits a narrow pane', async () => {
   await openFolderFile(renderWithQuery)
   expect(screen.getByRole('button', { name: 'Refresh' })).toHaveTextContent('')
-  expect(screen.getByRole('button', { name: 'Open in VS Code' })).toHaveTextContent('')
 })
 
 it('a phone gets no VS Code button: it would open on the PC', async () => {
   await openFolderFile(renderRemote)
-  expect(screen.queryByRole('button', { name: 'Open in VS Code' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'VS Code' })).not.toBeInTheDocument()
 })
 

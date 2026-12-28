@@ -154,6 +154,33 @@ describe('workspace files routes', () => {
     expect(targets).toEqual([worktree, join(worktree, 'a.txt')])
   })
 
+  it('vscode opens the project with a file of it, a docs file too; a deleted one is left out', async () => {
+    const { testApp, worktree } = await setup()
+    for (const [group, path] of [
+      ['wt0', 'a.txt'],
+      ['docs', 'plan.md'],
+      ['wt0', 'gone.txt'],
+    ]) {
+      const reply = await testApp.app.inject({
+        method: 'POST',
+        url: '/api/workspace/vscode',
+        headers: LOOPBACK_HEADERS,
+        payload: { tabId: 'MDP-1', group, path, withProject: true },
+      })
+      expect(reply.json()).toEqual({ ok: true })
+    }
+    const opened = testApp.editorCommands.map((command) =>
+      process.platform === 'win32'
+        ? [command.env['WORKDAY_VSCODE_TARGET'], command.env['WORKDAY_VSCODE_TARGET_1']]
+        : [command.args[0], command.args[1]],
+    )
+    expect(opened).toEqual([
+      [worktree, join(worktree, 'a.txt')],
+      [worktree, expect.stringMatching(/plan\.md$/) as string],
+      [worktree, undefined],
+    ])
+  })
+
   it('reveal-file shows a worktree file or folder in Explorer; outside or unknown is refused', async () => {
     const { testApp, worktree } = await setup()
     const post = (payload: Record<string, unknown>): Promise<LightMyRequestResponse> =>

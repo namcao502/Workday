@@ -2,7 +2,7 @@ import { cleanup, screen } from '@testing-library/react'
 import type { BoardRow } from '@workday/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { boardOf, boardRow, workView } from '../board/workTestSupport.js'
-import { jsonResponse, renderRemote, renderWithQuery, stubFetch } from '../testSupport.js'
+import { jsonResponse, renderWithQuery, stubFetch } from '../testSupport.js'
 import { TicketInfoBar, ticketFacts } from './TicketInfoBar.js'
 
 afterEach(() => {
@@ -56,14 +56,4 @@ it('the info bar shows the key, summary and facts of the ticket tab', async () =
   expect(screen.getByText('MDP-1')).toBeInTheDocument()
   expect(screen.getByText('In Progress')).toBeInTheDocument()
   expect(await screen.findByRole('button', { name: 'Ready to Test' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'VS Code' })).toBeInTheDocument()
-})
-
-it('a phone gets no VS Code button: it would open on the PC', async () => {
-  stubFetch((url) =>
-    jsonResponse(url === '/api/board' ? boardOf([boardRow('MDP-1', 'Fix the thing')]) : {}),
-  )
-  renderRemote(<TicketInfoBar ticketKey="MDP-1" />)
-  expect(await screen.findByText('Fix the thing')).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'VS Code' })).not.toBeInTheDocument()
 })

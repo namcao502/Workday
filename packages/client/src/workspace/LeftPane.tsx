@@ -1,8 +1,5 @@
 import type { WorkspaceTab } from '@workday/core'
-import { Button } from '@heroui/react'
 import { useEffect, useState } from 'react'
-import { useAccess } from '../api/useMe.js'
-import { openInVsCode } from '../api/workspaceApi.js'
 import { ChangesView } from './ChangesView.js'
 import { FilesView } from './FilesView.js'
 import type { OpenFileRequest } from './fileLinks.js'
@@ -10,6 +7,8 @@ import { PaneTabs, readTab, writeTab, type LeftTab } from './paneTabs.js'
 import { PaneToggleButton } from './PaneToggleButton.js'
 import { PaneToolbarSlot } from './paneToolbar.js'
 import type { PaneToggle } from './paneToggle.js'
+import type { FileRef } from './GroupTrees.js'
+import { VsCodeButton } from './VsCodeButton.js'
 import { TeamsView } from './teams/TeamsView.js'
 
 interface LeftPaneProps {
@@ -37,8 +36,7 @@ export function LeftPane({
 }: LeftPaneProps): React.JSX.Element {
   const tabId = workspaceTab.id
   const isTicket = workspaceTab.kind === 'ticket'
-  // VS Code opens on the PC, so a phone gets no button for it.
-  const remote = useAccess().mode === 'remote'
+  const [shownFile, setShownFile] = useState<FileRef | null>(null)
   const [tab, setShownTab] = useState<LeftTab>(() =>
     teamsConversation !== null && isTicket ? 'teams' : readTab(tabId, isTicket),
   )
@@ -82,16 +80,7 @@ export function LeftPane({
         />
         {/* Right after the tabs, so it stays on their line when the view's buttons wrap below. */}
         {headerEnd}
-        {isTicket || remote ? null : (
-          <Button
-            variant="secondary"
-            onPress={() => {
-              void openInVsCode(tabId)
-            }}
-          >
-            VS Code
-          </Button>
-        )}
+        <VsCodeButton tabId={tabId} file={shownFile} />
         {/* Stays on the tab line while 12rem are left (the conversation select truncates), else takes a line. */}
         <div ref={setToolbarSlot} className="flex min-w-0 flex-[1_1_12rem] items-center gap-1" />
         {onPhoneChat === undefined ? <PaneToggleButton toggle={toggle} /> : null}
@@ -101,10 +90,21 @@ export function LeftPane({
       >
         <PaneToolbarSlot.Provider value={toolbarSlot}>
           {tab === 'changes' ? (
-            <ChangesView tabId={tabId} session={session} chatHidden={chatHidden} onWide={onWide} />
+            <ChangesView
+              tabId={tabId}
+              session={session}
+              chatHidden={chatHidden}
+              onWide={onWide}
+              onFile={setShownFile}
+            />
           ) : null}
           {tab === 'files' ? (
-            <FilesView tabId={tabId} session={session} request={fileRequest} />
+            <FilesView
+              tabId={tabId}
+              session={session}
+              request={fileRequest}
+              onFile={setShownFile}
+            />
           ) : null}
           {tab === 'teams' ? (
             <TeamsView

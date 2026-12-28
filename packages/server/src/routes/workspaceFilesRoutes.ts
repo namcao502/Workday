@@ -203,8 +203,11 @@ export function registerWorkspaceFilesRoutes(
     const tabId = isRecord(body) ? body['tabId'] : undefined
     const groupId = isRecord(body) ? body['group'] : undefined
     const path = isRecord(body) ? body['path'] : undefined
+    const withProject = isRecord(body) && body['withProject'] === true
     if (typeof tabId !== 'string') {
-      return response.code(400).send({ error: 'Body must be { tabId, group?, path? }' })
+      return response
+        .code(400)
+        .send({ error: 'Body must be { tabId, group?, path?, withProject? }' })
     }
     const groups = await workspace.fileGroups(tabId)
     if (groups === null) {
@@ -218,8 +221,15 @@ export function registerWorkspaceFilesRoutes(
       return notFound(response, 'group')
     }
     try {
-      const target = typeof path === 'string' ? await resolveInside(group.root, path) : group.root
-      return { ok: await workspace.openEditor(target) }
+      const file = typeof path === 'string' ? await resolveInside(group.root, path) : null
+      if (!withProject) {
+        return { ok: await workspace.openEditor([file ?? group.root]) }
+      }
+      // A docs file goes with the worktree, not with the docs folder. A deleted file has nothing to open.
+      const project =
+        group.kind === 'worktree' ? group : groups.find((item) => item.kind === 'worktree')
+      const shown = file !== null && (await isKind(file, 'file')) ? [file] : []
+      return { ok: await workspace.openEditor([(project ?? group).root, ...shown]) }
     } catch (error: unknown) {
       if (error instanceof PathOutsideError) {
         return response.code(400).send(PATH_OUTSIDE)

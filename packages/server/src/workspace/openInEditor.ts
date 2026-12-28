@@ -13,10 +13,14 @@ export type SpawnEditor = (command: EditorCommand) => Promise<void>
 
 const TARGET_VARIABLE = 'WORKDAY_VSCODE_TARGET'
 
-// `code` is a batch shim, so Windows goes through cmd.exe; the path rides in a variable
-// because cmd expands %NAME% on its line.
+function targetVariable(index: number): string {
+  return index === 0 ? TARGET_VARIABLE : `${TARGET_VARIABLE}_${String(index)}`
+}
+
+// `code` is a batch shim, so Windows goes through cmd.exe; each path rides in a variable
+// because cmd expands %NAME% on its line. A folder and a file of it open in one window.
 export function vsCodeCommand(
-  target: string,
+  targets: readonly string[],
   isWindows: boolean,
   source: Readonly<Record<string, string | undefined>>,
 ): EditorCommand {
@@ -28,12 +32,15 @@ export function vsCodeCommand(
   if (isWindows) {
     return {
       file: 'cmd.exe',
-      args: ['/c', 'code', `"%${TARGET_VARIABLE}%"`],
-      env: { ...env, [TARGET_VARIABLE]: target },
+      args: ['/c', 'code', ...targets.map((_, index) => `"%${targetVariable(index)}%"`)],
+      env: {
+        ...env,
+        ...Object.fromEntries(targets.map((target, index) => [targetVariable(index), target])),
+      },
       hideWindow: true,
     }
   }
-  return { file: 'code', args: [target], env, hideWindow: true }
+  return { file: 'code', args: [...targets], env, hideWindow: true }
 }
 
 // Explorer with the file selected, or the folder itself. Explorer reads its own line, so the path is quoted
@@ -75,7 +82,7 @@ export const spawnEditor: SpawnEditor = (command) =>
 
 // A failed spawn is logged and reported as false; the caller never sees the error.
 export async function openInVsCode(
-  target: string,
+  targets: readonly string[],
   deps: {
     readonly isWindows: boolean
     readonly environment: Readonly<Record<string, string | undefined>>
@@ -84,7 +91,7 @@ export async function openInVsCode(
   },
 ): Promise<boolean> {
   try {
-    await deps.spawn(vsCodeCommand(target, deps.isWindows, deps.environment))
+    await deps.spawn(vsCodeCommand(targets, deps.isWindows, deps.environment))
     return true
   } catch (error: unknown) {
     deps.logError('Opening VS Code failed', error)

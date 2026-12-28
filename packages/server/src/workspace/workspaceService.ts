@@ -182,8 +182,8 @@ export class WorkspaceService {
   }
 
   // False (logged) when VS Code could not be started.
-  openEditor(target: string): Promise<boolean> {
-    return openInVsCode(target, {
+  openEditor(targets: readonly string[]): Promise<boolean> {
+    return openInVsCode(targets, {
       isWindows: this.platform === 'win32',
       environment: this.environment,
       spawn: this.deps.spawnEditor ?? spawnEditor,
