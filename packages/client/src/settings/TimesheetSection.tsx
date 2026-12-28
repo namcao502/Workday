@@ -6,6 +6,7 @@ import { ApiError, checkHrm, checkTscSession, signInTsc } from '../api/client.js
 import { useSaveSettings } from '../api/useSettings.js'
 import { errorText } from '../errors.js'
 import { t } from '../i18n.js'
+import { DraftNote, useSettingsDraft } from './settingsDraft.js'
 import { Section } from '../ui/Section.js'
 import { TextField } from '../ui/TextField.js'
 import { AdvancedDisclosure } from './AdvancedDisclosure.js'
@@ -47,9 +48,11 @@ export function TimesheetSection({
   readonly settings: SettingsView
 }): React.JSX.Element {
   const save = useSaveSettings()
-  const [form, setForm] = useState<TimesheetForm>(() =>
+  const draft = useSettingsDraft<TimesheetForm>(
+    'timesheet',
     formFromTimesheet(settings.config.timesheet),
   )
+  const { form, change } = draft
   const [hrmKey, setHrmKey] = useState('')
   const [replacing, setReplacing] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -57,10 +60,6 @@ export function TimesheetSection({
   const [saveStatus, setSaveStatus] = useState<StatusLine | null>(null)
   const [hrmStatus, setHrmStatus] = useState<StatusLine | null>(null)
   const [tscStatus, setTscStatus] = useState<StatusLine | null>(null)
-
-  function change(changes: Partial<TimesheetForm>): void {
-    setForm((current) => ({ ...current, ...changes }))
-  }
 
   async function runSave(): Promise<void> {
     setBusy(true)
@@ -70,6 +69,7 @@ export function TimesheetSection({
         timesheet: timesheetFromForm(form),
         ...(key === '' ? {} : { hrmApiKey: key }),
       })
+      draft.discard()
       setHrmKey('')
       setReplacing(false)
       setSaveStatus({ kind: 'ok', text: t('settings.saved') })
@@ -288,6 +288,7 @@ export function TimesheetSection({
         >
           {t('settings.save')}
         </Button>
+        <DraftNote draft={draft} />
       </div>
       <StatusText status={saveStatus} />
     </Section>

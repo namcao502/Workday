@@ -1,3 +1,4 @@
+import { plainText } from '../../textSearch.js'
 import {
   isAmsImageUrl,
   KEPT_IMAGE_ATTRIBUTE,
@@ -26,11 +27,6 @@ export interface MentionTrigger {
   readonly start: number
   readonly end: number
   readonly query: string
-}
-
-// Lower case without accents, so "dinh" finds "Đinh".
-export function plainText(text: string): string {
-  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
 }
 
 export function matchPeople(people: readonly TeamsPerson[], query: string): readonly TeamsPerson[] {

@@ -152,7 +152,9 @@ it('hours cells show a dash when HRM was not read', async () => {
     ),
   )
   renderWithQuery(<InsightsPage />)
-  const cells = within(await screen.findByRole('row', { name: /MDP-1/ })).getAllByRole('cell')
+  const cells = within(await screen.findByRole('row', { name: /Summary of MDP-1/ })).getAllByRole(
+    'cell',
+  )
   expect(cells[3]).toHaveTextContent('–')
   expect(screen.getByText('HRM hours could not be read (see log)')).toBeInTheDocument()
 })
@@ -172,6 +174,10 @@ it('the Claude detail of the first ticket shows from the start, a click hides or
   expect(screen.queryByText('plan-write')).not.toBeInTheDocument()
   fireEvent.click(screen.getByText('Summary of MDP-2'))
   expect(screen.getByRole('heading', { name: 'MDP-2' })).toBeInTheDocument()
+  // Anywhere on the row does it, and the detail sits right under the row.
+  fireEvent.click(screen.getAllByText('In Progress')[0] as HTMLElement)
+  const detail = screen.getByRole('region', { name: 'MDP-1' }).closest('tr')
+  expect(detail?.previousElementSibling).toHaveTextContent('Summary of MDP-1')
 })
 
 it('detail times follow the configured time zone', async () => {

@@ -6,6 +6,7 @@ import { ApiError, checkJira } from '../api/client.js'
 import { useSaveSettings } from '../api/useSettings.js'
 import { errorText } from '../errors.js'
 import { t } from '../i18n.js'
+import { DraftNote, useSettingsDraft } from './settingsDraft.js'
 import { Section } from '../ui/Section.js'
 import { AdvancedDisclosure } from './AdvancedDisclosure.js'
 import { AdvancedFields } from './AdvancedFields.js'
@@ -32,15 +33,12 @@ export function ConnectionsSection({
 }): React.JSX.Element {
   const savedJira = settings.config.jira
   const save = useSaveSettings()
-  const [form, setForm] = useState<JiraForm>(() => formFromConfig(savedJira))
+  const draft = useSettingsDraft<JiraForm>('jira', formFromConfig(savedJira))
+  const { form, change } = draft
   const [token, setToken] = useState('')
   const [replacing, setReplacing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<StatusLine | null>(null)
-
-  function change(changes: Partial<JiraForm>): void {
-    setForm((current) => ({ ...current, ...changes }))
-  }
 
   async function runCheck(): Promise<void> {
     setBusy(true)
@@ -74,6 +72,7 @@ export function ConnectionsSection({
         jira: configFromForm(form, savedJira),
         ...(trimmedToken === '' ? {} : { jiraApiToken: trimmedToken }),
       })
+      draft.discard()
       setToken('')
       setReplacing(false)
       setStatus({ kind: 'ok', text: t('settings.saved') })
@@ -149,6 +148,7 @@ export function ConnectionsSection({
         >
           {t('settings.save')}
         </Button>
+        <DraftNote draft={draft} />
       </div>
       {status === null ? null : (
         <p

@@ -6,7 +6,6 @@ import { t } from '../i18n.js'
 import { EmptyState } from '../ui/EmptyState.js'
 import { DayChart, type DayValue } from './DayChart.js'
 import { EMPTY_CELL, formatHours, formatTokens } from './insightsText.js'
-import { ReportDetail } from './ReportDetail.js'
 import { ReportTable } from './ReportTable.js'
 
 interface ReportBodyProps {
@@ -92,18 +91,6 @@ export function ReportBody({ report, urlFor }: ReportBodyProps): React.JSX.Eleme
           setPickedKey(key === selectedKey ? null : key)
         }}
       />
-      {selected === null ? null : (
-        <Card aria-label={selected.ticketKey}>
-          <Card.Header>
-            <Card.Title className="heading-card" render={(props) => <h2 {...props} />}>
-              {selected.ticketKey}
-            </Card.Title>
-          </Card.Header>
-          <Card.Content>
-            <ReportDetail row={selected} />
-          </Card.Content>
-        </Card>
-      )}
     </div>
   )
 }

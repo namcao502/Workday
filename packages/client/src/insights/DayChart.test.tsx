@@ -44,3 +44,15 @@ it('a single day draws no chart: the totals above already say it', () => {
   const { container } = render(<DayChart days={[{ day: '2026-12-14', hours: 8, tokens: 1000 }]} />)
   expect(container).toBeEmptyDOMElement()
 })
+
+it('past a month each bar stands for a week, under its Monday', () => {
+  const days = Array.from({ length: 35 }, (_, index) => ({
+    day: new Date(Date.UTC(2026, 9, 5 + index)).toISOString().slice(0, 10),
+    hours: 1,
+    tokens: 100,
+  }))
+  render(<DayChart days={days} />)
+  expect(screen.getByText('By week')).toBeInTheDocument()
+  expect(screen.getAllByRole('img')).toHaveLength(5)
+  expect(screen.getByRole('img', { name: 'Week of Oct 5: 7h, 700' })).toBeInTheDocument()
+})

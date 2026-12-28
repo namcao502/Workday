@@ -9,6 +9,7 @@ import { PrPills } from './PrPills.js'
 import { RowMenu, useRowMenuOpen, type RowWorkspace } from './RowMenu.js'
 import { StageBar } from './StageBar.js'
 import { StatusText } from './StatusText.js'
+import { TicketSummary } from './TicketSummary.js'
 import { Tip } from '../ui/Tip.js'
 
 // What /api/work adds to a row: its PR pills and the Ready to Test menu item.
@@ -108,9 +109,13 @@ export function BoardTable({
                 </td>
                 {/* max-w-0 lets the cell shrink, so a long summary cuts to one line instead of growing the row. */}
                 <td className={`${td} w-full max-w-0`}>
-                  <Tip className="block truncate" content={row.ticket.summary} whenTruncated>
-                    {row.ticket.summary}
-                  </Tip>
+                  <TicketSummary
+                    ticketKey={row.ticket.key}
+                    summary={row.ticket.summary}
+                    view={view}
+                    workspace={workspace}
+                    oneLine
+                  />
                 </td>
                 {hasPrs ? (
                   <td className={tdCenter}>

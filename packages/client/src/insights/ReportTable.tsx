@@ -1,15 +1,18 @@
 import { Card } from '@heroui/react'
 import { totalTokens, type TicketReport, type TicketReportRow } from '@workday/core'
+import { ChevronDown, ChevronRight } from '@gravity-ui/icons'
+import { Fragment } from 'react'
 import { KeyPill } from '../board/KeyPill.js'
 import { StatusText } from '../board/StatusText.js'
 import { t } from '../i18n.js'
+import { ReportDetail } from './ReportDetail.js'
 import { EMPTY_CELL, formatClaudeTime, formatHours, formatTokens } from './insightsText.js'
 
 interface ReportTableProps {
   readonly report: TicketReport
   readonly selectedKey: string | null
   readonly urlFor: (key: string) => string | null
-  readonly onSelect: (key: string) => void
+  readonly onSelect: (key: string) => void // a click on the row opens its detail under it, or closes it
 }
 
 // A value with a thin bar scaled to the range's largest, so the big tickets stand out without a chart.
@@ -85,7 +88,7 @@ export function ReportTable({
   const num = `${td} whitespace-nowrap text-right`
   const centered = `${td} text-center`
   return (
-    <Card className="overflow-x-auto p-0">
+    <Card className="@container overflow-x-auto p-0">
       <table className="w-full min-w-[1100px] text-sm">
         <thead>
           <tr>
@@ -105,64 +108,91 @@ export function ReportTable({
         <tbody>
           {report.rows.map((row) => {
             const url = urlFor(row.ticketKey)
+            const open = row.ticketKey === selectedKey
+            const Chevron = open ? ChevronDown : ChevronRight
             return (
-              <tr
-                key={row.ticketKey}
-                data-selected={row.ticketKey === selectedKey}
-                className={row.ticketKey === selectedKey ? 'bg-accent-soft/50' : ''}
-              >
-                <td className={centered}>
-                  {url === null ? row.ticketKey : <KeyPill ticketKey={row.ticketKey} url={url} />}
-                </td>
-                <td className={`${td} min-w-64`}>
-                  <button
-                    type="button"
-                    className="w-full cursor-pointer text-left"
-                    aria-pressed={row.ticketKey === selectedKey}
-                    onClick={() => {
+              <Fragment key={row.ticketKey}>
+                <tr
+                  onClick={(event) => {
+                    // The key's link and the summary's button act for themselves.
+                    if (
+                      event.target instanceof Element &&
+                      event.target.closest('a, button') === null
+                    ) {
                       onSelect(row.ticketKey)
-                    }}
-                  >
-                    {row.facts.summary ?? EMPTY_CELL}
-                  </button>
-                </td>
-                <td className={centered}>
-                  {row.facts.status === null ? (
-                    EMPTY_CELL
-                  ) : (
-                    <StatusText
-                      status={row.facts.status}
-                      statusCategory={row.facts.statusCategory}
-                    />
-                  )}
-                </td>
-                <td className={td}>
-                  {report.hoursRead && row.hours !== null ? (
+                    }
+                  }}
+                  data-selected={open}
+                  className={`cursor-pointer ${open ? 'bg-accent-soft/50' : ''}`}
+                >
+                  <td className={centered}>
+                    {url === null ? row.ticketKey : <KeyPill ticketKey={row.ticketKey} url={url} />}
+                  </td>
+                  <td className={`${td} min-w-64`}>
+                    <button
+                      type="button"
+                      className="flex w-full cursor-pointer items-start gap-1.5 text-left"
+                      aria-expanded={open}
+                      onClick={() => {
+                        onSelect(row.ticketKey)
+                      }}
+                    >
+                      <Chevron className="mt-0.5 size-4 flex-none text-muted" aria-hidden="true" />
+                      <span>{row.facts.summary ?? EMPTY_CELL}</span>
+                    </button>
+                  </td>
+                  <td className={centered}>
+                    {row.facts.status === null ? (
+                      EMPTY_CELL
+                    ) : (
+                      <StatusText
+                        status={row.facts.status}
+                        statusCategory={row.facts.statusCategory}
+                      />
+                    )}
+                  </td>
+                  <td className={td}>
+                    {report.hoursRead && row.hours !== null ? (
+                      <BarCell
+                        text={hoursCell(row, report.hoursRead)}
+                        value={row.hours}
+                        max={maxHours}
+                        fill="bg-info"
+                      />
+                    ) : (
+                      <span className="block w-14 text-right">{EMPTY_CELL}</span>
+                    )}
+                  </td>
+                  <td className={num}>{numberCell(row.sessions)}</td>
+                  <td className={num}>{numberCell(row.turns)}</td>
+                  <td className={num}>{formatClaudeTime(row.claudeSeconds)}</td>
+                  <td className={td}>
                     <BarCell
-                      text={hoursCell(row, report.hoursRead)}
-                      value={row.hours}
-                      max={maxHours}
-                      fill="bg-info"
+                      text={formatTokens(totalTokens(row.tokens))}
+                      value={totalTokens(row.tokens)}
+                      max={maxTokens}
+                      fill="bg-chart-2"
                     />
-                  ) : (
-                    <span className="block w-14 text-right">{EMPTY_CELL}</span>
-                  )}
-                </td>
-                <td className={num}>{numberCell(row.sessions)}</td>
-                <td className={num}>{numberCell(row.turns)}</td>
-                <td className={num}>{formatClaudeTime(row.claudeSeconds)}</td>
-                <td className={td}>
-                  <BarCell
-                    text={formatTokens(totalTokens(row.tokens))}
-                    value={totalTokens(row.tokens)}
-                    max={maxTokens}
-                    fill="bg-chart-2"
-                  />
-                </td>
-                <td className={num}>{numberCell(row.commits?.commits ?? 0)}</td>
-                <td className={num}>{numberCell(row.commits?.files ?? 0)}</td>
-                <td className={num}>{linesCell(row)}</td>
-              </tr>
+                  </td>
+                  <td className={num}>{numberCell(row.commits?.commits ?? 0)}</td>
+                  <td className={num}>{numberCell(row.commits?.files ?? 0)}</td>
+                  <td className={num}>{linesCell(row)}</td>
+                </tr>
+                {open ? (
+                  <tr>
+                    <td colSpan={headers().length} className="p-0">
+                      {/* As wide as the card, not as the table: a phone scrolls the columns, not the detail. */}
+                      <section
+                        className="sticky left-0 flex max-h-[28rem] w-[100cqw] flex-col gap-3 overflow-y-auto px-4 py-3"
+                        aria-label={row.ticketKey}
+                      >
+                        <h2 className="heading-card m-0">{row.ticketKey}</h2>
+                        <ReportDetail row={row} />
+                      </section>
+                    </td>
+                  </tr>
+                ) : null}
+              </Fragment>
             )
           })}
         </tbody>

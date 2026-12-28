@@ -17,6 +17,7 @@ import { TimesheetSection } from './TimesheetSection.js'
 import { ThisDeviceSection } from './ThisDeviceSection.js'
 import { VpnSection } from './VpnSection.js'
 import { WorkspaceSection } from './WorkspaceSection.js'
+import { plainText } from '../textSearch.js'
 import { navigateToSettings, type SettingsEntryId, type SettingsGroupId } from './settingsNav.js'
 
 export { navigateToSettings, type SettingsEntryId, type SettingsGroupId }
@@ -27,7 +28,7 @@ export type EntryStatus = 'on' | 'off'
 export interface SettingsEntry {
   readonly id: SettingsEntryId
   readonly title: string
-  readonly keywords: string // lowercase words the search also matches, beyond the title
+  readonly keywords: string // words the search also matches beyond the title, in both languages
   readonly render: (settings: SettingsView) => React.JSX.Element
   readonly status?: (settings: SettingsView) => EntryStatus
   readonly pcOnly?: boolean // a paired phone may read it but not change it (tokens, access, the workspace)
@@ -56,26 +57,28 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
         {
           id: 'appearance',
           title: t('settings.appearance'),
-          keywords: 'theme dark light language english vietnamese',
+          keywords:
+            'theme dark light language english vietnamese giao diện tối sáng nền ngôn ngữ tiếng việt',
           render: (settings) => <GeneralSection settings={settings} />,
         },
         {
           id: 'notices',
           title: t('settings.notices'),
-          keywords: 'notification toast sound topic bell alert',
+          keywords: 'notification toast sound topic bell alert thông báo chuông âm thanh',
           render: (settings) => <NoticesSection settings={settings} />,
         },
         {
           id: 'noticeRouting',
           title: t('settings.phoneAndPc'),
-          keywords: 'phone away idle teams presence push mobile điện thoại rời',
+          keywords: 'phone away idle teams presence push mobile điện thoại rời thông báo',
           render: (settings) => <NoticeRoutingSection settings={settings} />,
         },
         {
           id: 'backup',
           pcOnly: true,
           title: t('settings.backupMoveToAnotherPc'),
-          keywords: 'backup export import restore move transfer password file machine',
+          keywords:
+            'backup export import restore move transfer password file machine sao lưu khôi phục nhập xuất chuyển máy mật khẩu',
           render: () => <BackupSection />,
         },
       ],
@@ -88,7 +91,8 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
           id: 'jira',
           pcOnly: true,
           title: 'Jira',
-          keywords: 'connections url email api token project key eta dev priority jql poll',
+          keywords:
+            'connections url email api token project key eta dev priority jql poll kết nối ticket tích hợp địa chỉ',
           render: (settings) => <ConnectionsSection settings={settings} />,
           status: (settings) =>
             onOff(settings.config.jira !== null && settings.jiraTokenSource !== null),
@@ -97,7 +101,7 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
           id: 'ado',
           pcOnly: true,
           title: 'Azure DevOps',
-          keywords: 'ado pull request pr pat organization repo',
+          keywords: 'ado pull request pr pat organization repo devops tích hợp',
           render: (settings) => <AzureDevOpsSection settings={settings} />,
           status: (settings) =>
             onOff(settings.config.azureDevOps !== null && settings.adoPatSource !== null),
@@ -106,7 +110,8 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
           id: 'teams',
           pcOnly: true,
           title: 'Teams',
-          keywords: 'microsoft chat channel browser profile sign in',
+          keywords:
+            'microsoft chat channel browser profile sign in nhắn tin kênh đăng nhập tích hợp',
           render: (settings) => <TeamsSection settings={settings} />,
           status: (settings) => onOff(settings.config.teams.watchedChannels.length > 0),
         },
@@ -120,7 +125,8 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
           id: 'timesheet',
           pcOnly: true,
           title: t('settings.timesheet2'),
-          keywords: 'hrm tsc log time hours reminder sign in work log',
+          keywords:
+            'hrm tsc log time hours reminder sign in work log timesheet bảng công chấm công giờ log đăng nhập',
           render: (settings) => <TimesheetSection settings={settings} />,
           status: (settings) =>
             onOff(settings.config.timesheet.hrm !== null || settings.config.timesheet.tsc !== null),
@@ -128,27 +134,29 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
         {
           id: 'holidays',
           title: t('settings.holidays'),
-          keywords: 'holiday day off tet public ngày lễ nghỉ',
+          keywords: 'holiday day off tet public ngày lễ nghỉ ngày lễ nghỉ tết',
           render: (settings) => <HolidaysSection settings={settings} />,
         },
         {
           id: 'workspace',
           pcOnly: true,
           title: t('settings.workspace'),
-          keywords: 'dev repo folder worktree clean up slim claude terminal model',
+          keywords:
+            'dev repo folder worktree clean up slim claude terminal model không gian làm việc thư mục dọn worktree',
           render: (settings) => <WorkspaceSection settings={settings} />,
         },
         {
           id: 'schedules',
           title: t('settings.schedules'),
-          keywords: 'knowledge scan jobs cron run now in-app',
+          keywords: 'knowledge scan jobs cron run now in-app lịch chạy quét công việc nhật ký',
           render: () => <SchedulesSection />,
         },
         {
           id: 'autopilot',
           pcOnly: true,
           title: t('autopilot.title'),
-          keywords: 'agent autopilot pr-refresh branch git behind conflict approve tự động duyệt',
+          keywords:
+            'agent autopilot pr-refresh branch git behind conflict approve tự động duyệt tác vụ',
           render: (settings) => <AutopilotSection settings={settings} />,
           status: (settings) => onOff(settings.config.autopilot.enabled),
         },
@@ -161,14 +169,15 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
         {
           id: 'thisDevice',
           title: t('remote.device'),
-          keywords: 'this device push notifications phone',
+          keywords: 'this device push notifications phone thiết bị này điện thoại',
           render: () => <ThisDeviceSection />,
         },
         {
           id: 'vpn',
           pcOnly: true,
           title: t('settings.vpnAccess'),
-          keywords: 'vpn https certificate firewall ip range iphone device pair phone revoke',
+          keywords:
+            'vpn https certificate firewall ip range iphone device pair phone revoke port cổng mạng điện thoại ghép thiết bị chứng chỉ tường lửa',
           render: (settings) => (
             <>
               <VpnSection settings={settings} />
@@ -181,7 +190,8 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
           id: 'devTunnel',
           pcOnly: true,
           title: t('settings.devTunnelsTitle'),
-          keywords: 'dev tunnels devtunnel microsoft entra tunnel phone device pair revoke',
+          keywords:
+            'dev tunnels devtunnel microsoft entra tunnel phone device pair revoke điện thoại ghép thiết bị đường hầm',
           render: (settings) => (
             <>
               <DevTunnelSection settings={settings} />
@@ -199,7 +209,7 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
         {
           id: 'guide',
           title: t('settings.guide'),
-          keywords: 'help how to token setup',
+          keywords: 'help how to setup hướng dẫn trợ giúp',
           render: () => <GuideSection />,
         },
       ],
@@ -242,22 +252,24 @@ export function settingsLocation(groups: readonly SettingsGroup[], hash: string)
   return { group, entry, picked: named !== undefined }
 }
 
-// Every entry whose title or keywords contain all the words of the query; none for a blank query.
+// Every entry whose title or keywords have a word starting with each word of the query, accents aside; none for a
+// blank query. Whole beginnings only: "port" is the VPN's port, not "export".
 export function searchEntries(
   groups: readonly SettingsGroup[],
   query: string,
 ): readonly SettingsEntry[] {
-  const terms = query
-    .toLowerCase()
-    .split(/\s+/)
-    .filter((term) => term !== '')
+  const wordsOf = (text: string): readonly string[] =>
+    plainText(text)
+      .split(/\s+/)
+      .filter((word) => word !== '')
+  const terms = wordsOf(query)
   if (terms.length === 0) {
     return []
   }
   return groups
     .flatMap((group) => group.entries)
     .filter((entry) => {
-      const haystack = `${entry.title} ${entry.keywords}`.toLowerCase()
-      return terms.every((term) => haystack.includes(term))
+      const words = wordsOf(`${entry.title} ${entry.keywords}`)
+      return terms.every((term) => words.some((word) => word.startsWith(term)))
     })
 }

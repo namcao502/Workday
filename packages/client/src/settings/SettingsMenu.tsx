@@ -2,6 +2,7 @@ import type { SettingsView } from '@workday/core'
 import { ChevronRight } from '@gravity-ui/icons'
 import { buttonVariants } from '@heroui/react'
 import { t } from '../i18n.js'
+import { useHasDraft } from './settingsDraft.js'
 import { Tip } from '../ui/Tip.js'
 import {
   navigateToSettings,
@@ -49,6 +50,13 @@ function StatusDot({
   )
 }
 
+// Edits left in an entry that were not saved yet.
+function DraftMark({ id }: { readonly id: SettingsEntryId }): React.JSX.Element | null {
+  return useHasDraft(id) ? (
+    <span className="flex-none text-xs text-warning">{t('settings.unsavedShort')}</span>
+  ) : null
+}
+
 // Every group as a small heading over its entries; an entry that connects to something shows whether it is on.
 export function SettingsMenu({
   groups,
@@ -89,6 +97,7 @@ export function SettingsMenu({
                 }}
               >
                 <span className="min-w-0 flex-1 truncate text-left">{entry.title}</span>
+                <DraftMark id={entry.id} />
                 {status === undefined ? null : <StatusDot status={status} withWord={asList} />}
                 {asList ? <ChevronRight className="size-4 text-muted" aria-hidden="true" /> : null}
               </button>

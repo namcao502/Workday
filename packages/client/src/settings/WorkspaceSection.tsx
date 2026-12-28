@@ -3,6 +3,7 @@ import { Button, Switch } from '@heroui/react'
 import { useState } from 'react'
 import { useSaveSettings } from '../api/useSettings.js'
 import { t } from '../i18n.js'
+import { DraftNote, useSettingsDraft } from './settingsDraft.js'
 import { Section } from '../ui/Section.js'
 import { TextField } from '../ui/TextField.js'
 import { CleanupDialog } from '../workspace/CleanupDialog.js'
@@ -14,21 +15,20 @@ export function WorkspaceSection({
   readonly settings: SettingsView
 }): React.JSX.Element {
   const save = useSaveSettings()
-  const [form, setForm] = useState<WorkspaceForm>(() =>
+  const draft = useSettingsDraft<WorkspaceForm>(
+    'workspace',
     formFromWorkspace(settings.config.workspace),
   )
+  const { form, change } = draft
   const [busy, setBusy] = useState(false)
   const [cleaning, setCleaning] = useState(false)
   const [status, setStatus] = useState<{ readonly ok: boolean; readonly text: string } | null>(null)
-
-  function change(changes: Partial<WorkspaceForm>): void {
-    setForm((current) => ({ ...current, ...changes }))
-  }
 
   async function runSave(): Promise<void> {
     setBusy(true)
     try {
       await save({ workspace: workspaceFromForm(form) })
+      draft.discard()
       setStatus({ ok: true, text: t('settings.saved') })
     } catch {
       setStatus({
@@ -125,6 +125,7 @@ export function WorkspaceSection({
         >
           {t('settings.save')}
         </Button>
+        <DraftNote draft={draft} />
         <Button
           variant="secondary"
           size="sm"

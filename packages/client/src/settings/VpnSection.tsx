@@ -1,10 +1,11 @@
 import type { SettingsView } from '@workday/core'
 import { Button } from '@heroui/react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { actionErrorText } from '../api/useWork.js'
 import { useRemote } from '../api/useRemote.js'
 import { useSaveSettings } from '../api/useSettings.js'
 import { t } from '../i18n.js'
+import { DraftNote, useSettingsDraft } from './settingsDraft.js'
 import { Section } from '../ui/Section.js'
 import { vpnFormOf, vpnFromForm, type VpnForm } from './vpnForm.js'
 import { VpnSettings } from './VpnSettings.js'
@@ -12,25 +13,20 @@ import { VpnSettings } from './VpnSettings.js'
 function VpnBody({ settings }: { readonly settings: SettingsView }): React.JSX.Element {
   const save = useSaveSettings()
   const remote = useRemote()
-  const [form, setForm] = useState<VpnForm>(() => vpnFormOf(settings.config.vpn, []))
+  // Before VPN was ever saved the PC's first address is filled in, once the status brings it.
+  const draft = useSettingsDraft<VpnForm>(
+    'vpn',
+    vpnFormOf(settings.config.vpn, remote.data?.vpn.addresses ?? []),
+  )
+  const { form } = draft
   const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ readonly ok: boolean; readonly text: string } | null>(
     null,
   )
 
-  // The address list arrives with the status, after the form is built; prefill only an unsaved, blank form.
-  const firstAddress = remote.data?.vpn.addresses[0]
-  useEffect(() => {
-    if (settings.config.vpn === null && firstAddress !== undefined) {
-      setForm((current) =>
-        current.address === '' ? { ...current, address: firstAddress } : current,
-      )
-    }
-  }, [settings.config.vpn, firstAddress])
-
   function change(changes: Partial<VpnForm>): void {
-    setForm((current) => ({ ...current, ...changes }))
+    draft.change(changes)
     setProblem(null)
   }
 
@@ -43,6 +39,7 @@ function VpnBody({ settings }: { readonly settings: SettingsView }): React.JSX.E
     setBusy(true)
     try {
       await save({ vpn: checked.vpn })
+      draft.discard()
       setMessage({ ok: true, text: t('settings.saved') })
     } catch (error: unknown) {
       setMessage({ ok: false, text: actionErrorText(error) })
@@ -71,6 +68,7 @@ function VpnBody({ settings }: { readonly settings: SettingsView }): React.JSX.E
         >
           {t('settings.save')}
         </Button>
+        <DraftNote draft={draft} />
       </div>
       {message === null ? null : (
         <p className={message.ok ? 'text-sm text-success' : 'text-sm text-danger'} role="status">

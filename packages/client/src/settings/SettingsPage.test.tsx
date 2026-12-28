@@ -103,6 +103,42 @@ it('searchEntries needs every word and returns nothing for a blank query', () =>
   expect(searchEntries(groups, 'jira zzzz')).toEqual([])
 })
 
+it('searchEntries takes Vietnamese with or without accents, and whole word beginnings only', () => {
+  const ids = (query: string): readonly string[] =>
+    searchEntries(settingsGroups(), query).map((entry) => entry.id)
+  expect(ids('bảng công')).toContain('timesheet')
+  expect(ids('cham cong')).toContain('timesheet')
+  expect(ids('mật khẩu')).toEqual(['backup'])
+  expect(ids('ngon ngu')).toEqual(['appearance'])
+  expect(ids('port')).toEqual(['vpn'])
+})
+
+it('a search result names its page and opens it', async () => {
+  stubFetch(() => jsonResponse(settingsView()))
+  renderWithQuery(<SettingsPage />)
+  await screen.findByRole('heading', { level: 2, name: 'Appearance' })
+  const box = screen.getByRole('searchbox', { name: 'Search settings' })
+  fireEvent.change(box, { target: { value: 'jql' } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Integrations / Jira' }))
+  expect(box).toHaveValue('')
+  expect(window.location.hash).toBe('#/settings/jira')
+})
+
+it('edits not saved yet survive a look at another entry, are marked, and can be discarded', async () => {
+  window.location.hash = '#/settings/ado'
+  stubFetch(() => jsonResponse(settingsView()))
+  renderWithQuery(<SettingsPage />)
+  fireEvent.change(await screen.findByLabelText('Project'), { target: { value: 'Draft' } })
+  expect(screen.getByText('Not saved yet')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /^Appearance/ }))
+  await screen.findByRole('heading', { level: 2, name: 'Appearance' })
+  fireEvent.click(screen.getByRole('button', { name: /^Azure DevOps.*Unsaved/ }))
+  expect(await screen.findByLabelText('Project')).toHaveValue('Draft')
+  fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }))
+  expect(screen.getByLabelText('Project')).toHaveValue('')
+  expect(screen.queryByText('Not saved yet')).toBeNull()
+})
+
 it('the hash names an entry, or a group for its first entry', () => {
   const groups = settingsGroups()
   const at = (hash: string): [string, boolean] => {

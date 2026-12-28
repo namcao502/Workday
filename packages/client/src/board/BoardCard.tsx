@@ -9,6 +9,7 @@ import { PrPills } from './PrPills.js'
 import { RowMenu, useRowMenuOpen } from './RowMenu.js'
 import { StageBar, stageText } from './StageBar.js'
 import { StatusText } from './StatusText.js'
+import { TicketSummary } from './TicketSummary.js'
 
 export function BoardCards({
   rows,
@@ -48,7 +49,13 @@ export function BoardCards({
                   }}
                 />
               </div>
-              <div className="[overflow-wrap:anywhere]">{row.ticket.summary}</div>
+              <TicketSummary
+                ticketKey={row.ticket.key}
+                summary={row.ticket.summary}
+                view={view}
+                workspace={workspace}
+                oneLine={false}
+              />
               <PrPills
                 prs={prsOf(work, view, row.ticket.key)}
                 repoLabels={work?.repoLabels ?? {}}

@@ -7,6 +7,7 @@ import { getTeamsStatus, teamsSignIn } from '../api/teamsApi.js'
 import { useSaveSettings } from '../api/useSettings.js'
 import { errorText } from '../errors.js'
 import { t } from '../i18n.js'
+import { DraftNote, useSettingsDraft } from './settingsDraft.js'
 import { Section } from '../ui/Section.js'
 import { TextField } from '../ui/TextField.js'
 import { dbReviewIncomplete, formFromTeams, teamsFromForm, type TeamsForm } from './teamsForm.js'
@@ -27,14 +28,11 @@ function statusText(configured: boolean, signedIn: boolean | null): string {
 export function TeamsSection({ settings }: { readonly settings: SettingsView }): React.JSX.Element {
   const save = useSaveSettings()
   const queryClient = useQueryClient()
-  const [form, setForm] = useState<TeamsForm>(() => formFromTeams(settings.config.teams))
+  const draft = useSettingsDraft<TeamsForm>('teams', formFromTeams(settings.config.teams))
+  const { form, change } = draft
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<{ readonly ok: boolean; readonly text: string } | null>(null)
   const teamsStatus = useQuery({ queryKey: STATUS_KEY, queryFn: getTeamsStatus })
-
-  function change(changes: Partial<TeamsForm>): void {
-    setForm((current) => ({ ...current, ...changes }))
-  }
 
   async function runSave(): Promise<void> {
     if (dbReviewIncomplete(form)) {
@@ -47,6 +45,7 @@ export function TeamsSection({ settings }: { readonly settings: SettingsView }):
     setBusy(true)
     try {
       await save({ teams: teamsFromForm(form) })
+      draft.discard()
       setStatus({ ok: true, text: t('settings.saved') })
       await queryClient.invalidateQueries({ queryKey: STATUS_KEY })
     } catch {
@@ -134,6 +133,7 @@ export function TeamsSection({ settings }: { readonly settings: SettingsView }):
         >
           {t('settings.save')}
         </Button>
+        <DraftNote draft={draft} />
         <Button
           variant="secondary"
           size="sm"

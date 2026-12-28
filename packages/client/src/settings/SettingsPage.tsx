@@ -9,10 +9,12 @@ import { useNarrow } from '../shell/useNarrow.js'
 import { Page } from '../ui/Page.js'
 import { FlatSections } from '../ui/Section.js'
 import {
+  navigateToSettings,
   searchEntries,
   settingsGroups,
   settingsLocation,
   type SettingsEntry,
+  type SettingsGroup,
 } from './settingsGroups.js'
 import { SettingsMenu } from './SettingsMenu.js'
 import { SkeletonSections } from '../ui/SkeletonLayouts.js'
@@ -22,6 +24,10 @@ function subscribeToHash(onChange: () => void): () => void {
   return () => {
     window.removeEventListener('hashchange', onChange)
   }
+}
+
+function groupLabelOf(groups: readonly SettingsGroup[], entry: SettingsEntry): string {
+  return groups.find((group) => group.entries.includes(entry))?.label ?? ''
 }
 
 // One entry per page beside a two-level menu. A phone shows the menu first and an entry on its own screen.
@@ -101,6 +107,19 @@ export function SettingsPage(): React.JSX.Element {
                 <div className="flex flex-col divide-y divide-[color:var(--default)] rounded-2xl bg-surface px-5 shadow-surface">
                   {entries.map((entry) => (
                     <Fragment key={entry.id}>
+                      {searching ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="my-2 -ml-3 self-start text-muted"
+                          onPress={() => {
+                            setQuery('')
+                            navigateToSettings(entry.id)
+                          }}
+                        >
+                          {groupLabelOf(groups, entry)} / {entry.title}
+                        </Button>
+                      ) : null}
                       {remote && entry.pcOnly === true ? (
                         <p className="py-3 text-sm text-muted" role="note">
                           {t('settings.pcOnlyNote')}

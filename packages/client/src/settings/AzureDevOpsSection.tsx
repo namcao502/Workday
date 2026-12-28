@@ -7,6 +7,7 @@ import { useSaveSettings } from '../api/useSettings.js'
 import { errorText } from '../errors.js'
 import { t } from '../i18n.js'
 import { adoFromForm, formFromAdo, hasAdoTarget, type AdoForm } from './adoForm.js'
+import { DraftNote, useSettingsDraft } from './settingsDraft.js'
 import { Section } from '../ui/Section.js'
 import { TextField } from '../ui/TextField.js'
 import { TokenField } from './TokenField.js'
@@ -29,15 +30,12 @@ export function AzureDevOpsSection({
   readonly settings: SettingsView
 }): React.JSX.Element {
   const save = useSaveSettings()
-  const [form, setForm] = useState<AdoForm>(() => formFromAdo(settings.config.azureDevOps))
+  const draft = useSettingsDraft<AdoForm>('ado', formFromAdo(settings.config.azureDevOps))
+  const { form, change } = draft
   const [pat, setPat] = useState('')
   const [replacing, setReplacing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<StatusLine | null>(null)
-
-  function change(changes: Partial<AdoForm>): void {
-    setForm((current) => ({ ...current, ...changes }))
-  }
 
   async function runCheck(): Promise<void> {
     setBusy(true)
@@ -71,6 +69,7 @@ export function AzureDevOpsSection({
         azureDevOps: adoFromForm(form),
         ...(trimmed === '' ? {} : { adoPat: trimmed }),
       })
+      draft.discard()
       setPat('')
       setReplacing(false)
       setStatus({ kind: 'ok', text: t('settings.saved') })
@@ -154,6 +153,7 @@ export function AzureDevOpsSection({
         >
           {t('settings.save')}
         </Button>
+        <DraftNote draft={draft} />
       </div>
       {status === null ? null : (
         <p

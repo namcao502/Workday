@@ -350,6 +350,16 @@ it('Start is hidden for a ticket that already has an open tab', async () => {
   expect(screen.queryByRole('menuitem', { name: 'Start' })).not.toBeInTheDocument()
 })
 
+it('a click on the summary opens the ticket, and a ticket with a tab is marked', async () => {
+  const fetchMock = stubWorkspaceBackend({ configured: true, openKeys: ['MDP-1'] })
+  renderWithQuery(<BoardPage />)
+  expect(await screen.findByRole('img', { name: 'Open in the Workspace' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /^Alpha work/ }))
+  await waitFor(() => {
+    expect(fetchMock).toHaveBeenCalledWith('/api/workspace/open/MDP-1', expect.anything())
+  })
+})
+
 it('Open asks before recreating a missing worktree, then sends recreate', async () => {
   const fetchMock = stubWorkspaceBackend({
     configured: true,
