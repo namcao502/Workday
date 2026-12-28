@@ -10,6 +10,7 @@ import {
   type FetchMock,
 } from '../testSupport.js'
 import { openWorkspaceFile } from './fileLinks.js'
+import { boardOf, boardRow } from '../board/workTestSupport.js'
 import { WorkspacePage } from './WorkspacePage.js'
 import { clearUndo } from '../ui/undo.js'
 import { UndoHost } from '../ui/UndoHost.js'
@@ -157,7 +158,7 @@ it('a right click on a tab does not close it', async () => {
 it('the + menu adds a terminal for the dev repo', async () => {
   const fetchMock = stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)
-  fireEvent.click(await screen.findByRole('button', { name: 'New terminal' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Open a ticket or folder' }))
   fireEvent.click(screen.getByRole('menuitem', { name: 'Dev repo' }))
   await waitFor(() => {
     expect(fetchMock).toHaveBeenCalledWith(
@@ -167,10 +168,47 @@ it('the + menu adds a terminal for the dev repo', async () => {
   })
 })
 
+it('the + menu opens a ticket being worked on that has no tab; one without a worktree asks first', async () => {
+  const outcomes: Record<string, unknown> = {
+    'MDP-7': { ok: true, warning: null },
+    'MDP-8': { ok: false, confirmRecreate: true },
+  }
+  const fetchMock = stubFetch((url, init) => {
+    if (url === '/api/workspace') {
+      return jsonResponse(view())
+    }
+    if (url === '/api/board') {
+      return jsonResponse(
+        boardOf([
+          boardRow('MDP-1', 'Has a tab'),
+          boardRow('MDP-7', 'Closed yesterday'),
+          boardRow('MDP-8', 'Never started'),
+          boardRow('MDP-9', 'Finished', 'done'),
+        ]),
+      )
+    }
+    const key = /MDP-\d+$/.exec(url)?.[0] ?? ''
+    return jsonResponse(init?.method === 'POST' ? (outcomes[key] ?? {}) : {})
+  })
+  renderWithQuery(<WorkspacePage />)
+  const plus = await screen.findByRole('button', { name: 'Open a ticket or folder' })
+  fireEvent.click(plus)
+  fireEvent.click(await screen.findByRole('menuitem', { name: /MDP-7\s*Closed yesterday/ }))
+  await waitFor(() => {
+    expect(window.location.hash).toBe('#/workspace/MDP-7')
+  })
+  fireEvent.click(plus)
+  expect(screen.queryByRole('menuitem', { name: /Has a tab/ })).toBeNull()
+  expect(screen.queryByRole('menuitem', { name: /MDP-9/ })).toBeNull()
+  fireEvent.click(screen.getByRole('menuitem', { name: /MDP-8/ }))
+  expect(await screen.findByText(/MDP-8 has no worktree/)).toBeInTheDocument()
+  expect(fetchMock.mock.calls.some(([url]) => url.endsWith('MDP-8'))).toBe(true)
+})
+
 it('the + menu forgets a recent folder without opening it; the dev repo has no remove', async () => {
   const fetchMock = stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)
-  fireEvent.click(await screen.findByRole('button', { name: 'New terminal' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Open a ticket or folder' }))
   expect(screen.queryByRole('button', { name: 'Remove Dev repo from the list' })).toBeNull()
   // The whole press a real pointer makes, so the menu item would see it if the X let it through.
   const remove = screen.getByRole('button', { name: 'Remove Notes from the list' })
@@ -194,7 +232,7 @@ it('the + menu forgets a recent folder without opening it; the dev repo has no r
 it('Delete on a focused recent folder forgets it; on the dev repo it does nothing', async () => {
   const fetchMock = stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)
-  fireEvent.click(await screen.findByRole('button', { name: 'New terminal' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Open a ticket or folder' }))
   fireEvent.keyDown(await screen.findByRole('menuitem', { name: 'Dev repo' }), { key: 'Delete' })
   fireEvent.keyDown(screen.getByRole('menuitem', { name: /^Notes/ }), { key: 'Delete' })
   // Focus moves on before the item goes, or the menu loses it and closes.
@@ -225,7 +263,7 @@ it('a forgotten folder can be put back from the undo toast, at its old place', a
       <UndoHost />
     </>,
   )
-  fireEvent.click(await screen.findByRole('button', { name: 'New terminal' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Open a ticket or folder' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Remove Notes from the list' }))
   expect(await screen.findByText('Notes removed from the list')).toBeInTheDocument()
   // The menu stays open for more removals; outside it is hidden until it closes.

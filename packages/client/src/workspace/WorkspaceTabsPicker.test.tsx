@@ -21,6 +21,8 @@ function renderPhone(onSelect = vi.fn(), onClose = vi.fn()) {
       sessions={[{ name: 'MDP-3', running: true, working: false, wait: 'finished' }]}
       selectedId="MDP-1"
       recentFolders={[]}
+      tickets={[]}
+      onOpenTicket={() => undefined}
       onSelect={onSelect}
       onClose={onClose}
       onCloseOthers={vi.fn()}
@@ -58,6 +60,8 @@ it('closes a tab or every other one from its right-click menu', async () => {
       sessions={[]}
       selectedId="MDP-1"
       recentFolders={[]}
+      tickets={[]}
+      onOpenTicket={() => undefined}
       onSelect={() => undefined}
       onClose={onClose}
       onCloseOthers={onCloseOthers}

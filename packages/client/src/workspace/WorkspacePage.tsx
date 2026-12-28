@@ -1,5 +1,12 @@
 import { PlugConnection, SquareDashed } from '@gravity-ui/icons'
-import { sessionLabel, type SessionView, type WorkspaceTab } from '@workday/core'
+import {
+  sessionLabel,
+  type BoardRow,
+  type SessionView,
+  type WorkspaceTab,
+  type WorkspaceView,
+} from '@workday/core'
+import { useQuery } from '@tanstack/react-query'
 import { Alert, Button } from '@heroui/react'
 import { useEffect, useRef, useState } from 'react'
 import { useStartWarning, useWorkspace, useWorkspaceActions } from '../api/useWorkspace.js'
@@ -31,7 +38,10 @@ import {
 } from './selection.js'
 import { requestNoticePermission } from './useClaudeNotices.js'
 import { useReopenTicketTab } from './useReopenTicketTab.js'
-import { folderName, tabLabel, WorkspaceTabs } from './WorkspaceTabs.js'
+import { folderName, tabLabel, WorkspaceTabs, type MenuTicket } from './WorkspaceTabs.js'
+import { getBoard, queryKeys } from '../api/client.js'
+import { rowsForView } from '../board/boardView.js'
+import { useTicketLauncher } from '../board/useTicketLauncher.js'
 import { offerUndo } from '../ui/undo.js'
 import './workspace.css'
 import { EmptyState } from '../ui/EmptyState.js'
@@ -40,6 +50,14 @@ import { SkeletonPanes } from '../ui/SkeletonLayouts.js'
 
 const DEFAULT_SHARE = 0.5
 const MIN_PANE_PX = 240
+
+// What the + menu offers: the tickets of the board's Working view that have no tab yet, in its order.
+function ticketsToOpen(rows: readonly BoardRow[], view: WorkspaceView): readonly MenuTicket[] {
+  const open = new Set([...view.tabs.map((tab) => tab.id), ...view.starting])
+  return rowsForView(rows, 'working', '')
+    .filter((row) => !open.has(row.ticket.key))
+    .map((row) => ({ key: row.ticket.key, summary: row.ticket.summary }))
+}
 
 function useHashSelection(): WorkspaceSelection {
   const [selection, setSelection] = useState(() => workspaceSelectionFromHash(currentHash()))
@@ -86,6 +104,8 @@ export function WorkspacePage(): React.JSX.Element {
   const actions = useWorkspaceActions()
   const selection = useHashSelection()
   const { warning, setWarning } = useStartWarning()
+  const board = useQuery({ queryKey: queryKeys.board, queryFn: getBoard })
+  const launcher = useTicketLauncher()
   const [closing, setClosing] = useState<WorkspaceTab | null>(null)
   const [keeping, setKeeping] = useState<WorkspaceTab | null>(null) // Close other tabs, waiting for a yes
   const [closingSession, setClosingSession] = useState<{
@@ -269,6 +289,8 @@ export function WorkspacePage(): React.JSX.Element {
               sessions={view.sessions}
               selectedId={tab?.id ?? null}
               recentFolders={view.recentFolders}
+              tickets={ticketsToOpen(board.data?.rows ?? [], view)}
+              onOpenTicket={launcher.open}
               onSelect={(id) => {
                 navigateToWorkspace(id)
               }}
@@ -292,6 +314,11 @@ export function WorkspacePage(): React.JSX.Element {
           </div>
         }
       />
+      {launcher.error === null ? null : (
+        <p role="alert" className="text-sm text-danger">
+          {launcher.error}
+        </p>
+      )}
       {warning === null ? null : (
         <Alert status="warning">
           <Alert.Indicator />
@@ -425,6 +452,14 @@ export function WorkspacePage(): React.JSX.Element {
               />
             )
           })}
+        />
+      )}
+      {launcher.recreateKey === null ? null : (
+        <ConfirmDialog
+          message={t('board.recreateTheWorktree', { recreateKey: launcher.recreateKey })}
+          confirmLabel={t('board.recreate')}
+          onConfirm={launcher.confirmRecreate}
+          onCancel={launcher.cancelRecreate}
         />
       )}
       {closing === null ? null : (

@@ -1,5 +1,5 @@
 import type { SessionView, WorkspaceTab } from '@workday/core'
-import { Button, CloseButton, Dropdown } from '@heroui/react'
+import { Button, CloseButton, Dropdown, Header } from '@heroui/react'
 import { Check, ChevronDown, Plus } from '@gravity-ui/icons'
 import { useEffect, useState } from 'react'
 import { t } from '../i18n.js'
@@ -27,13 +27,26 @@ function stopPropagation(event: React.SyntheticEvent): void {
 
 const RECENT_PREFIX = 'recent:'
 
+export interface MenuTicket {
+  readonly key: string
+  readonly summary: string
+}
+
 interface AddMenuProps {
+  readonly tickets: readonly MenuTicket[] // being worked on, without a tab
+  readonly onOpenTicket: (ticketKey: string) => void
   readonly recentFolders: readonly string[]
   readonly onAdd: (folder: string | null) => void
   readonly onForget: (folder: string) => void
 }
 
-function AddTerminalMenu({ recentFolders, onAdd, onForget }: AddMenuProps): React.JSX.Element {
+function AddMenu({
+  tickets,
+  onOpenTicket,
+  recentFolders,
+  onAdd,
+  onForget,
+}: AddMenuProps): React.JSX.Element {
   const [picking, setPicking] = useState(false)
 
   function pick(folder: string | null): void {
@@ -65,61 +78,89 @@ function AddTerminalMenu({ recentFolders, onAdd, onForget }: AddMenuProps): Reac
   return (
     <div className="flex items-center gap-1" onKeyDownCapture={forgetOnDelete}>
       <Dropdown>
-        <Button isIconOnly variant="secondary" aria-label={t('workspace.newTerminal')}>
-          <Plus />
+        <Button isIconOnly variant="secondary" aria-label={t('workspace.openTicketOrFolder')}>
+          <Tip className="flex" content={t('workspace.openTicketOrFolder')}>
+            <Plus />
+          </Tip>
         </Button>
         <Dropdown.Popover>
-          <Dropdown.Menu>
-            <Dropdown.Item
-              id="dev-repo"
-              textValue={folderName(null)}
-              onAction={() => {
-                pick(null)
-              }}
-            >
-              {folderName(null)}
-            </Dropdown.Item>
-            {recentFolders.map((folder) => (
+          <Dropdown.Menu aria-label={t('workspace.openTicketOrFolder')}>
+            {tickets.length === 0 ? null : (
+              <Dropdown.Section>
+                <Header>{t('workspace.ticketsInProgress')}</Header>
+                {tickets.map((ticket) => (
+                  <Dropdown.Item
+                    key={ticket.key}
+                    className="pointer-coarse:min-h-10"
+                    id={`ticket:${ticket.key}`}
+                    textValue={`${ticket.key} ${ticket.summary}`}
+                    onAction={() => {
+                      onOpenTicket(ticket.key)
+                    }}
+                  >
+                    <span className="flex max-w-96 min-w-0 flex-1 items-baseline gap-2">
+                      <span className="shrink-0 font-medium">{ticket.key}</span>
+                      <span className="truncate text-xs text-muted">{ticket.summary}</span>
+                    </span>
+                  </Dropdown.Item>
+                ))}
+              </Dropdown.Section>
+            )}
+            <Dropdown.Section>
+              <Header>{t('workspace.folders')}</Header>
               <Dropdown.Item
-                key={folder}
-                id={`${RECENT_PREFIX}${folder}`}
-                className="group"
-                textValue={folderName(folder)}
+                id="dev-repo"
+                textValue={folderName(null)}
                 onAction={() => {
-                  pick(folder)
+                  pick(null)
                 }}
               >
-                <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
-                  <span className="truncate">{folderName(folder)}</span>
-                  {/* The menu item would take the X's pointer events as a pick and open the folder, so they stop here. */}
-                  <span
-                    className="contents"
-                    onPointerDown={stopPropagation}
-                    onPointerUp={stopPropagation}
-                    onMouseDown={stopPropagation}
-                    onMouseUp={stopPropagation}
-                    onClick={stopPropagation}
-                  >
-                    <CloseButton
-                      aria-label={t('workspace.removeFolderFromList', { name: folderName(folder) })}
-                      className="size-6 shrink-0 bg-transparent opacity-0 group-hover:opacity-100 group-data-[focused=true]:opacity-100 hover:bg-danger hover:text-danger-foreground focus-visible:opacity-100 pointer-coarse:size-9 pointer-coarse:opacity-100"
-                      onPress={() => {
-                        onForget(folder)
-                      }}
-                    />
-                  </span>
-                </span>
+                {folderName(null)}
               </Dropdown.Item>
-            ))}
-            <Dropdown.Item
-              id="choose"
-              textValue={t('workspace.chooseAnotherFolder')}
-              onAction={() => {
-                setPicking(true)
-              }}
-            >
-              {t('workspace.chooseAnotherFolder')}
-            </Dropdown.Item>
+              {recentFolders.map((folder) => (
+                <Dropdown.Item
+                  key={folder}
+                  id={`${RECENT_PREFIX}${folder}`}
+                  className="group"
+                  textValue={folderName(folder)}
+                  onAction={() => {
+                    pick(folder)
+                  }}
+                >
+                  <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                    <span className="truncate">{folderName(folder)}</span>
+                    {/* The menu item would take the X's pointer events as a pick and open the folder, so they stop here. */}
+                    <span
+                      className="contents"
+                      onPointerDown={stopPropagation}
+                      onPointerUp={stopPropagation}
+                      onMouseDown={stopPropagation}
+                      onMouseUp={stopPropagation}
+                      onClick={stopPropagation}
+                    >
+                      <CloseButton
+                        aria-label={t('workspace.removeFolderFromList', {
+                          name: folderName(folder),
+                        })}
+                        className="size-6 shrink-0 bg-transparent opacity-0 group-hover:opacity-100 group-data-[focused=true]:opacity-100 hover:bg-danger hover:text-danger-foreground focus-visible:opacity-100 pointer-coarse:size-9 pointer-coarse:opacity-100"
+                        onPress={() => {
+                          onForget(folder)
+                        }}
+                      />
+                    </span>
+                  </span>
+                </Dropdown.Item>
+              ))}
+              <Dropdown.Item
+                id="choose"
+                textValue={t('workspace.chooseAnotherFolder')}
+                onAction={() => {
+                  setPicking(true)
+                }}
+              >
+                {t('workspace.chooseAnotherFolder')}
+              </Dropdown.Item>
+            </Dropdown.Section>
           </Dropdown.Menu>
         </Dropdown.Popover>
       </Dropdown>
@@ -137,6 +178,8 @@ function AddTerminalMenu({ recentFolders, onAdd, onForget }: AddMenuProps): Reac
 }
 
 interface WorkspaceTabsProps {
+  readonly tickets: readonly MenuTicket[] // offered by the + menu
+  readonly onOpenTicket: (ticketKey: string) => void
   readonly tabs: readonly WorkspaceTab[]
   readonly sessions: readonly SessionView[]
   readonly selectedId: string | null
@@ -263,7 +306,9 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
     return (
       <div className="flex min-w-0 items-center gap-1">
         <TabPicker {...props} waiting={waiting} />
-        <AddTerminalMenu
+        <AddMenu
+          tickets={props.tickets}
+          onOpenTicket={props.onOpenTicket}
           recentFolders={props.recentFolders}
           onAdd={props.onAddTerminal}
           onForget={props.onForgetFolder}
@@ -366,7 +411,9 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
           )
         })}
       </div>
-      <AddTerminalMenu
+      <AddMenu
+        tickets={props.tickets}
+        onOpenTicket={props.onOpenTicket}
         recentFolders={props.recentFolders}
         onAdd={props.onAddTerminal}
         onForget={props.onForgetFolder}
