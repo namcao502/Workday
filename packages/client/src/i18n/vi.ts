@@ -881,6 +881,7 @@ export const vi: Messages = {
     zoom: 'Phóng to hoặc thu nhỏ',
   },
   teams: {
+    replyReplaced: 'Đã thay câu trả lời bạn đang viết',
     addAnImage: 'Thêm ảnh',
     addLink: 'Thêm liên kết',
     analyze: 'Phân tích',
@@ -1207,6 +1208,7 @@ export const vi: Messages = {
     filterFiles: 'Lọc tệp',
     folderRemoved: 'Đã xóa {name} khỏi danh sách',
     goToTheLatestMessage: 'Tới tin nhắn mới nhất',
+    claudeIsWaitingForYou: 'Claude đang chờ bạn',
     hasARunningSessionCloseThe: '{closing} có phiên đang chạy. Đóng tab và dừng nó?',
     hasLocalOnlyConfigFiles: 'có tệp cấu hình chỉ có trên máy',
     isStillRunningCloseItAnd: '{name} vẫn đang chạy. Đóng và dừng nó?',

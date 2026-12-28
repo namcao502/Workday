@@ -6,6 +6,7 @@ import { TeamsMessageRow } from './TeamsMessageRow.js'
 import { PaneToolbarSlot } from '../paneToolbar.js'
 import { teamsDrafts, teamsEditing } from './teamsDrafts.js'
 import { TeamsView } from './TeamsView.js'
+import { UndoHost } from '../../ui/UndoHost.js'
 
 const AMS = 'https://eu-api.asm.skype.com/v1/objects/0-abc/views/imgo'
 
@@ -216,4 +217,27 @@ it('an edit left half-way is open again with its text; Cancel drops it', async (
   expect(screen.queryByRole('textbox', { name: 'Edit message' })).not.toBeInTheDocument()
   expect(teamsEditing.read('MDP-1')).toBeNull()
   expect(teamsDrafts.read('MDP-1:c1:edit:m1')).toBeNull()
+})
+
+it('a prepared reply that takes the place of typed text can be undone', async () => {
+  const view = thread([message()])
+  const fix = { bugKey: 'MDP-9' }
+  stubFetch(() =>
+    jsonResponse({ ...view, bugReplies: [{ fix, replyHtml: '<p>prepared</p>', mentions: [] }] }),
+  )
+  renderWithQuery(
+    <>
+      <TeamsView ticket="MDP-1" conversation="" firstSession="MDP-1" visible />
+      <UndoHost />
+    </>,
+  )
+  const editor = await screen.findByRole('textbox', { name: /^Post:/ })
+  editor.textContent = 'my own words'
+  fireEvent.input(editor)
+  fireEvent.click(screen.getByRole('button', { name: 'Use reply' }))
+  expect(screen.getByRole('textbox', { name: /^Post:/ })).toHaveTextContent('prepared')
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+  await waitFor(() => {
+    expect(screen.getByRole('textbox', { name: /^Post:/ })).toHaveTextContent('my own words')
+  })
 })

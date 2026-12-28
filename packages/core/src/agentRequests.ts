@@ -26,7 +26,8 @@ export type ChatAnswer =
   | { readonly kind: 'approvePlan' }
   | { readonly kind: 'revisePlan'; readonly feedback: string }
 
-const MAX_DETAIL_LENGTH = 500
+// Far above any real command: what is approved must be readable to its end. A longer one says how much is missing.
+const MAX_DETAIL_LENGTH = 50_000
 const DETAIL_KEYS = ['command', 'file_path', 'url']
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -55,15 +56,36 @@ function parseQuestion(value: unknown): ChatQuestion | null {
   }
 }
 
+function shortened(text: string): string {
+  const hidden = text.length - MAX_DETAIL_LENGTH
+  return hidden <= 0 ? text : `${text.slice(0, MAX_DETAIL_LENGTH)}\n... (+${String(hidden)})`
+}
+
+function marked(text: unknown, mark: '-' | '+'): readonly string[] {
+  return typeof text === 'string' && text !== ''
+    ? text.split('\n').map((line) => `${mark} ${line}`)
+    : []
+}
+
+// What an Edit takes out and puts in, or a Write's text; nothing for other tools.
+function changeLines(input: Readonly<Record<string, unknown>>): readonly string[] {
+  return [
+    ...marked(input['old_string'], '-'),
+    ...marked(input['new_string'], '+'),
+    ...marked(input['content'], '+'),
+  ]
+}
+
 function permissionDetail(input: Readonly<Record<string, unknown>>): string | null {
   for (const key of DETAIL_KEYS) {
     const value = input[key]
     if (typeof value === 'string' && value !== '') {
-      return value.slice(0, MAX_DETAIL_LENGTH)
+      const changes = key === 'file_path' ? changeLines(input) : []
+      return shortened([value, ...changes].join('\n'))
     }
   }
   const json = JSON.stringify(input)
-  return json === '{}' ? null : json.slice(0, MAX_DETAIL_LENGTH)
+  return json === '{}' ? null : shortened(json)
 }
 
 export function toChatRequest(call: AgentToolCall): ChatRequest {

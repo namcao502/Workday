@@ -52,11 +52,13 @@ function offerFor(list: HTMLElement | null, locate: Locate | undefined): Offer |
 // Selecting text in the chat offers Quote, as claude.ai's reply does (it hands the text to the prompt box), Note
 // (a comment kept with the passage until the next message) and Copy.
 export function SelectionQuote({
+  scope,
   list,
   onQuote,
   onNote,
   locate,
 }: {
+  readonly scope: string // the Claude session the notes go to
   readonly list: React.RefObject<HTMLElement | null>
   readonly onQuote?: (text: string) => void // absent (a diff): only Note is offered
   readonly onNote: (note: Omit<ChatNote, 'id'>) => void
@@ -83,6 +85,7 @@ export function SelectionQuote({
   if (noting !== null) {
     return createPortal(
       <NoteBox
+        scope={scope}
         passage={noting.where ?? noting.text}
         top={noting.top}
         left={noting.left}

@@ -18,6 +18,7 @@ import { formatShortDate, getLanguage, t } from '../../i18n.js'
 import { FindablePane } from '../../ui/FindablePane.js'
 import { PaneToolbar } from '../paneToolbar.js'
 import { Tip } from '../../ui/Tip.js'
+import { offerUndo } from '../../ui/undo.js'
 import {
   composeLabel,
   ConversationSelect,
@@ -87,9 +88,21 @@ export function TeamsView({
     setSelected(conversation)
   }, [conversation])
 
-  // It takes the place of the text typed so far, and is kept like typed text.
+  // It takes the place of the text typed so far, and is kept like typed text; Undo brings the typed text back.
   function loadReply(html: string, mentions: LoadedReply['mentions']): void {
     if (replyKey !== null) {
+      const typed = teamsDrafts.read(replyKey)
+      if (typed !== null) {
+        offerUndo(t('teams.replyReplaced'), () => {
+          teamsDrafts.keep(replyKey, typed)
+          setLoadedReply((current) => ({
+            id: (current?.id ?? 0) + 1,
+            html: typed.html,
+            mentions: typed.mentions,
+          }))
+          return Promise.resolve()
+        })
+      }
       teamsDrafts.keep(replyKey, { html, mentions, subject: '', images: [], files: [] })
     }
     setLoadedReply((current) => ({ id: (current?.id ?? 0) + 1, html, mentions }))

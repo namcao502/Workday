@@ -109,6 +109,15 @@ it('breaks the line at a single newline inside a paragraph', () => {
   expect(container.querySelector('.markdown-view p br')).not.toBeNull()
 })
 
+it('joins the lines of a paragraph wrapped at a width, also after inline code', () => {
+  const container = renderViewer({
+    kind: 'markdown',
+    text: `${'word '.repeat(14)}and \`code\`\nthe rest of the sentence`,
+  })
+  expect(container.querySelector('.markdown-view p br')).toBeNull()
+  expect(container.querySelector('.markdown-view p')).toHaveTextContent('code the rest')
+})
+
 it('opens a web link only on Ctrl+click', () => {
   renderViewer({ kind: 'markdown', text: '[site](https://example.com)' })
   const link = screen.getByRole('link', { name: 'site' })

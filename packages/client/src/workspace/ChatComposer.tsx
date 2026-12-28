@@ -13,7 +13,7 @@ import { chatDrafts, type PastedImage } from './chatDrafts.js'
 import { notesOf, setNotes, useChatNotes, withNotes } from './chatNotes.js'
 import { withQuote } from './chatQuote.js'
 import { NoteList } from './NoteList.js'
-import { useNarrow } from '../shell/useNarrow.js'
+import { useNarrow, useTouch } from '../shell/useNarrow.js'
 import { Tip } from '../ui/Tip.js'
 import {
   activeToken,
@@ -108,6 +108,7 @@ export function ChatComposer({
 }: ChatComposerProps): React.JSX.Element {
   const queryClient = useQueryClient()
   const narrow = useNarrow()
+  const touch = useTouch()
   // On a phone the status line above the box already says a turn is running.
   const spinnerInBox = working ? !narrow : inBackground
   const [kept] = useState(() => chatDrafts.read(session))
@@ -360,7 +361,7 @@ export function ChatComposer({
         return
       }
     }
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+    if (event.key === 'Enter' && !event.shiftKey && !touch && !event.nativeEvent.isComposing) {
       event.preventDefault()
       submit()
     } else if (event.key === 'Escape' && working) {

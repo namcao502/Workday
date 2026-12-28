@@ -25,6 +25,13 @@ function useMedia(query: string): boolean {
   return useSyncExternalStore(subscribe, () => mediaList(query)?.matches ?? false)
 }
 
+// A finger on glass, whose keyboard has no Shift+Enter: there Enter adds a line and only the button sends.
+const TOUCH_QUERY = '(pointer: coarse)'
+
+export function useTouch(): boolean {
+  return useMedia(TOUCH_QUERY)
+}
+
 export function useNarrow(): boolean {
   return useMedia(NARROW_QUERY)
 }

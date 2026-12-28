@@ -35,7 +35,13 @@ describe('agentRequests', () => {
     expect(bash).toMatchObject({ kind: 'permission', toolName: 'Bash', detail: 'ls -la' })
     expect(toChatRequest(call('Edit', { file_path: 'a.ts' })).detail).toBe('a.ts')
     expect(toChatRequest(call('WebFetch', { url: 'http://x' })).detail).toBe('http://x')
-    expect(toChatRequest(call('Other', { x: 'y'.repeat(600) })).detail).toHaveLength(500)
+    const long = `echo ${'y'.repeat(3000)} && rm -rf build`
+    expect(toChatRequest(call('Bash', { command: long })).detail).toBe(long)
+    expect(toChatRequest(call('Other', { x: 'y'.repeat(60_000) })).detail).toMatch(/\(\+\d+\)$/)
+    expect(
+      toChatRequest(call('Edit', { file_path: 'a.ts', old_string: 'one', new_string: 'two' }))
+        .detail,
+    ).toBe('a.ts\n- one\n+ two')
   })
 
   it('toChatRequest tolerates a malformed questions input', () => {

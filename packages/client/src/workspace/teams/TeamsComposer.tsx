@@ -9,6 +9,7 @@ import {
 } from '@workday/core'
 import { useEffect, useRef, useState } from 'react'
 import { t } from '../../i18n.js'
+import { useTouch } from '../../shell/useNarrow.js'
 import { fileProblem, readAttached, sizeText, type AttachedFile } from './teamsComposerFiles.js'
 import { imageFiles, imageProblem, pickImage } from './teamsComposerImages.js'
 import { TeamsComposerToolbar } from './TeamsComposerToolbar.js'
@@ -83,6 +84,7 @@ export function TeamsComposer({
   testImages = NO_TEST_IMAGES,
   actions,
 }: TeamsComposerProps): React.JSX.Element {
+  const touch = useTouch()
   const editorRef = useRef<HTMLDivElement>(null)
   const [kept] = useState(() => (draftKey === undefined ? null : teamsDrafts.read(draftKey)))
   const mentionsRef = useRef<readonly TeamsMention[]>(kept?.mentions ?? initialMentions)
@@ -364,7 +366,7 @@ export function TeamsComposer({
       return
     }
     if (event.key === 'Enter') {
-      const sends = mode === 'reply' ? !event.shiftKey : event.ctrlKey || event.metaKey
+      const sends = mode === 'reply' && !touch ? !event.shiftKey : event.ctrlKey || event.metaKey
       if (sends) {
         event.preventDefault()
         void submit()

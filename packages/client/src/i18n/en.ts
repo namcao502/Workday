@@ -881,6 +881,7 @@ export const en = {
     zoom: 'Zoom in or out',
   },
   teams: {
+    replyReplaced: 'Replaced the reply you were writing',
     addAnImage: 'Add an image',
     addLink: 'Add link',
     analyze: 'Analyze',
@@ -1211,6 +1212,7 @@ export const en = {
     filterFiles: 'Filter files',
     folderRemoved: '{name} removed from the list',
     goToTheLatestMessage: 'Go to the latest message',
+    claudeIsWaitingForYou: 'Claude is waiting for you',
     hasARunningSessionCloseThe: '{closing} has a running session. Close the tab and stop it?',
     hasLocalOnlyConfigFiles: 'has local-only config files',
     isStillRunningCloseItAnd: '{name} is still running. Close it and stop it?',

@@ -47,6 +47,7 @@ export function PassageNotes({ session, target, locate }: PassageNotesProps): Re
   return (
     <>
       <SelectionQuote
+        scope={session}
         list={target}
         locate={locate}
         onNote={(note) => {
@@ -58,6 +59,7 @@ export function PassageNotes({ session, target, locate }: PassageNotesProps): Re
         : createPortal(
             <NoteBox
               key={box.where}
+              scope={session}
               passage={box.where}
               top={box.top}
               left={box.left}

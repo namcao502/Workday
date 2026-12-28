@@ -962,3 +962,56 @@ it('while Claude works a message can be sent for the end of the turn', async () 
   expect(box).toHaveValue('')
   expect(screen.queryByText('later')).not.toBeInTheDocument()
 })
+
+it('on a touch screen Enter adds a line, and only the button sends', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('coarse'),
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }))
+  const fetchMock = stubChat()
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  const box = await screen.findByRole('textbox', { name: 'Message to Claude' })
+  fireEvent.change(box, { target: { value: 'hello' } })
+  expect(fireEvent.keyDown(box, { key: 'Enter' })).toBe(true) // the browser adds the line
+  expect(posts(fetchMock)).toEqual([])
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+  await waitFor(() => {
+    expect(posts(fetchMock)).toHaveLength(1)
+  })
+})
+
+it('scrolled up, a waiting request is announced, and sending goes back to the newest', async () => {
+  stubChat({
+    messages: [tool(1)],
+    requests: [
+      {
+        id: 'r1',
+        kind: 'permission',
+        toolName: 'Bash',
+        detail: 'npm test',
+        questions: [],
+        canAlwaysAllow: false,
+      },
+    ],
+  })
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  await screen.findByRole('button', { name: 'Allow' })
+  const list = screen.getByTestId('chat-list')
+  Object.defineProperty(list, 'scrollHeight', { value: 1000, configurable: true })
+  Object.defineProperty(list, 'clientHeight', { value: 300, configurable: true })
+  const scrollUp = (): void => {
+    list.scrollTop = 100
+    fireEvent.scroll(list)
+  }
+  scrollUp()
+  fireEvent.click(await screen.findByRole('button', { name: 'Claude is waiting for you' }))
+  expect(list.scrollTop).toBe(1000)
+
+  scrollUp()
+  const box = screen.getByRole('textbox', { name: 'Message to Claude' })
+  fireEvent.change(box, { target: { value: 'hello' } })
+  fireEvent.keyDown(box, { key: 'Enter' })
+  expect(list.scrollTop).toBe(1000)
+  expect(screen.queryByRole('button', { name: 'Claude is waiting for you' })).toBeNull()
+})

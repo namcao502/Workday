@@ -1,11 +1,13 @@
 import { Button, TextArea } from '@heroui/react'
-import { useState } from 'react'
 import { t } from '../i18n.js'
+import { useTouch } from '../shell/useNarrow.js'
+import { forgetKept, useKeptState } from '../useKeptState.js'
 
 const HALF_WIDTH_PX = 160 // of w-72, with a margin to the screen edge
 const HEIGHT_PX = 170
 
 interface NoteBoxProps {
+  readonly scope: string // the Claude session: half-typed text is kept per session and passage
   readonly passage: string
   readonly top: number
   readonly left: number // the middle of the passage
@@ -14,8 +16,25 @@ interface NoteBoxProps {
 }
 
 // Where the comment on a selected passage is typed, next to it. Enter adds the note, Esc drops it.
-export function NoteBox({ passage, top, left, onAdd, onCancel }: NoteBoxProps): React.JSX.Element {
-  const [comment, setComment] = useState('')
+export function NoteBox({
+  scope,
+  passage,
+  top,
+  left,
+  onAdd,
+  onCancel,
+}: NoteBoxProps): React.JSX.Element {
+  const touch = useTouch()
+  const draftKey = `note:${scope}:${passage}`
+  const [comment, setComment] = useKeptState(draftKey, '')
+  function add(): void {
+    forgetKept(draftKey)
+    onAdd(comment.trim())
+  }
+  function cancel(): void {
+    forgetKept(draftKey)
+    onCancel()
+  }
   const ready = comment.trim() !== ''
   const x = Math.max(HALF_WIDTH_PX, Math.min(left, window.innerWidth - HALF_WIDTH_PX))
   const y = Math.max(8, Math.min(top, window.innerHeight - HEIGHT_PX))
@@ -44,26 +63,25 @@ export function NoteBox({ passage, top, left, onAdd, onCancel }: NoteBoxProps): 
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.stopPropagation()
-            onCancel()
-          } else if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+            cancel()
+          } else if (
+            event.key === 'Enter' &&
+            !event.shiftKey &&
+            !touch &&
+            !event.nativeEvent.isComposing
+          ) {
             event.preventDefault()
             if (ready) {
-              onAdd(comment.trim())
+              add()
             }
           }
         }}
       />
       <div className="flex justify-end gap-2">
-        <Button size="sm" variant="secondary" onPress={onCancel}>
+        <Button size="sm" variant="secondary" onPress={cancel}>
           {t('workspace.cancel')}
         </Button>
-        <Button
-          size="sm"
-          isDisabled={!ready}
-          onPress={() => {
-            onAdd(comment.trim())
-          }}
-        >
+        <Button size="sm" isDisabled={!ready} onPress={add}>
           {t('workspace.addNote')}
         </Button>
       </div>

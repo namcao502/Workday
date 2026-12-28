@@ -132,3 +132,46 @@ it('each option is one clickable row with its circle or box, and shows its descr
   expect(boxRow?.querySelector('.checkbox__control')).not.toBeNull()
   expect(screen.getByText('The team default')).toBeInTheDocument()
 })
+
+it('half an answer is kept while the card waits, and dropped once sent', () => {
+  const request: ChatRequest = {
+    ...BASE,
+    id: 'kept',
+    questions: [
+      {
+        question: 'Which db?',
+        header: 'DB',
+        multiSelect: false,
+        options: [{ label: 'Postgres', description: '' }],
+      },
+    ],
+  }
+  const card = <ChatRequestCard request={request} onAnswer={vi.fn()} busy={false} />
+  const first = render(card)
+  fireEvent.click(screen.getByRole('radio', { name: 'Postgres' }))
+  first.unmount()
+  const second = render(card)
+  expect(screen.getByRole('radio', { name: 'Postgres' })).toBeChecked()
+  fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
+  second.unmount()
+  render(card)
+  expect(screen.getByRole('radio', { name: 'Postgres' })).not.toBeChecked()
+})
+
+it('Deny opens its reason box ready to type, and Enter sends it', () => {
+  const onAnswer = vi.fn()
+  const request: ChatRequest = {
+    ...BASE,
+    id: 'deny',
+    kind: 'permission',
+    toolName: 'Bash',
+    detail: 'ls',
+  }
+  render(<ChatRequestCard request={request} onAnswer={onAnswer} busy={false} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Deny' }))
+  const box = screen.getByRole('textbox')
+  expect(box).toHaveFocus()
+  fireEvent.change(box, { target: { value: 'not now' } })
+  fireEvent.keyDown(box, { key: 'Enter' })
+  expect(onAnswer).toHaveBeenLastCalledWith({ kind: 'deny', message: 'not now' })
+})

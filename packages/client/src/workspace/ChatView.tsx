@@ -201,9 +201,20 @@ export const ChatView = memo(function ChatView({
     }
   }, [shown, messages, queued, session])
 
+  // The list follows again: what is sent, or asked for, belongs on screen.
+  function followNewest(): void {
+    const list = listRef.current
+    atBottom.current = true
+    setAwayFromBottom(false)
+    if (list !== null) {
+      list.scrollTop = list.scrollHeight
+    }
+  }
+
   // Compact and Clear go out as the typed commands would, echoed in the chat like any prompt.
   function sendCommand(command: string): void {
     setCommandError(null)
+    followNewest()
     addEcho(session, command, messages === undefined ? null : newestUserId(messages))
     sendPrompt(session, command).catch((error: unknown) => {
       dropEchoes(session)
@@ -384,23 +395,29 @@ export const ChatView = memo(function ChatView({
             </div>
           </div>
           {awayFromBottom ? (
-            <Button
-              isIconOnly
-              size="sm"
-              variant="secondary"
-              className="absolute bottom-3 right-4 rounded-full shadow-overlay"
-              aria-label={t('workspace.goToTheLatestMessage')}
-              onPress={() => {
-                const list = listRef.current
-                if (list !== null) {
-                  list.scrollTop = list.scrollHeight
-                  atBottom.current = true
-                  setAwayFromBottom(false)
-                }
-              }}
-            >
-              <ArrowDown />
-            </Button>
+            (requests ?? []).length === 0 ? (
+              <Button
+                isIconOnly
+                size="sm"
+                variant="secondary"
+                className="absolute bottom-3 right-4 rounded-full shadow-overlay"
+                aria-label={t('workspace.goToTheLatestMessage')}
+                onPress={followNewest}
+              >
+                <ArrowDown />
+              </Button>
+            ) : (
+              // The card is below what is on screen; an arrow alone would not say that Claude has stopped for it.
+              <Button
+                size="sm"
+                variant="primary"
+                className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full shadow-overlay"
+                onPress={followNewest}
+              >
+                <ArrowDown aria-hidden="true" />
+                {t('workspace.claudeIsWaitingForYou')}
+              </Button>
+            )
           ) : null}
         </div>
         {rewind === null ? null : (
@@ -551,6 +568,7 @@ export const ChatView = memo(function ChatView({
           />
         ) : null}
         <SelectionQuote
+          scope={session}
           list={listRef}
           onQuote={(text) => {
             setQuote((last) => ({ text, id: (last?.id ?? 0) + 1 }))
@@ -569,6 +587,7 @@ export const ChatView = memo(function ChatView({
           history={prompts}
           status={settingsButton}
           onSending={(text) => {
+            followNewest()
             addEcho(session, text, messages === undefined ? null : newestUserId(messages))
           }}
           onSendFailed={() => {

@@ -225,7 +225,7 @@ export function FindablePane({
   return (
     <div ref={outer} tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col outline-none">
       {open ? (
-        <div className="absolute right-4 top-1 z-10 flex items-center gap-1 rounded-2xl bg-surface p-1 shadow-surface">
+        <div className="absolute right-4 top-1 z-20 flex items-center gap-1 rounded-2xl bg-surface p-1 shadow-surface">
           <Input
             ref={input}
             autoFocus

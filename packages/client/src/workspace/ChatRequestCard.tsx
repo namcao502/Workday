@@ -11,8 +11,10 @@ import {
   TextArea,
 } from '@heroui/react'
 import type { ChatAnswer, ChatQuestion, ChatRequest } from '@workday/core'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { t } from '../i18n.js'
+import { useTouch } from '../shell/useNarrow.js'
+import { forgetKept, useKeptState } from '../useKeptState.js'
 import { ChatMarkdown } from './ChatRows.js'
 
 interface ChatRequestCardProps {
@@ -25,6 +27,14 @@ interface Pick {
   readonly labels: readonly string[]
   readonly otherOn: boolean
   readonly otherText: string
+}
+
+// Half an answer is kept while its card waits, so leaving the page to look something up does not lose it.
+function picksKey(id: string): string {
+  return `request:${id}:picks`
+}
+function reasonKey(id: string): string {
+  return `request:${id}:reason`
 }
 
 const EMPTY_PICK: Pick = { labels: [], otherOn: false, otherText: '' }
@@ -50,12 +60,16 @@ function QuestionBlock({
   readonly disabled: boolean
   readonly onChange: (pick: Pick) => void
 }): React.JSX.Element {
+  const otherBox = useRef<HTMLInputElement>(null)
   const selected = pick.otherOn ? [...pick.labels, OTHER] : [...pick.labels]
   const change = (values: readonly string[]): void => {
     const otherOn = values.includes(OTHER)
     const labels = values.filter((value) => value !== OTHER)
     // A single choice drops the typed text when Other is left.
     onChange({ labels, otherOn, otherText: otherOn ? pick.otherText : '' })
+    if (otherOn && !pick.otherOn) {
+      requestAnimationFrame(() => otherBox.current?.focus())
+    }
   }
   const items = [...question.options.map((option) => option.label), OTHER]
   const renderLabel = (value: string): string => (value === OTHER ? t('workspace.other') : value)
@@ -115,6 +129,7 @@ function QuestionBlock({
       )}
       {pick.otherOn ? (
         <Input
+          ref={otherBox}
           variant="secondary"
           aria-label={`${question.question} ${t('workspace.other')}`}
           disabled={disabled}
@@ -129,7 +144,7 @@ function QuestionBlock({
 }
 
 function QuestionCard({ request, onAnswer, busy }: ChatRequestCardProps): React.JSX.Element {
-  const [picks, setPicks] = useState<readonly Pick[]>([])
+  const [picks, setPicks] = useKeptState<readonly Pick[]>(picksKey(request.id), [])
   const pickOf = (index: number): Pick => picks[index] ?? EMPTY_PICK
   const answers = request.questions.map((_question, index) => answerOf(pickOf(index)))
   const complete = request.questions.length !== 0 && answers.every((answer) => answer !== '')
@@ -172,25 +187,30 @@ function QuestionCard({ request, onAnswer, busy }: ChatRequestCardProps): React.
 
 // A button that opens a text box; the second button sends the text with the given answer.
 function ReasonBox({
+  requestId,
   open,
   label,
   sendLabel,
   busy,
   onSend,
 }: {
+  readonly requestId: string
   readonly open: boolean
   readonly label: string
   readonly sendLabel: string
   readonly busy: boolean
   readonly onSend: (text: string) => void
 }): React.JSX.Element | null {
-  const [text, setText] = useState('')
+  const touch = useTouch()
+  const [text, setText] = useKeptState(reasonKey(requestId), '')
   if (!open) {
     return null
   }
   return (
     <div className="flex flex-col gap-2">
       <TextArea
+        // Opened by the button just pressed: the reason can be typed at once.
+        autoFocus
         variant="secondary"
         rows={2}
         aria-label={label}
@@ -198,6 +218,15 @@ function ReasonBox({
         value={text}
         onChange={(event) => {
           setText(event.target.value)
+        }}
+        onKeyDown={(event) => {
+          const sends = event.key === 'Enter' && !event.shiftKey && !touch
+          if (sends && !event.nativeEvent.isComposing) {
+            event.preventDefault()
+            if (!busy) {
+              onSend(text.trim())
+            }
+          }
         }}
       />
       <div className="flex flex-wrap items-center gap-2">
@@ -223,7 +252,7 @@ function PermissionCard({ request, onAnswer, busy }: ChatRequestCardProps): Reac
       {request.detail === null ? null : (
         <pre
           tabIndex={0}
-          className="max-h-40 overflow-auto rounded-lg bg-surface-secondary p-2 font-mono text-xs whitespace-pre-wrap"
+          className="max-h-80 overflow-auto rounded-lg bg-surface-secondary p-2 font-mono text-xs whitespace-pre-wrap"
         >
           {request.detail}
         </pre>
@@ -263,6 +292,7 @@ function PermissionCard({ request, onAnswer, busy }: ChatRequestCardProps): Reac
         </Button>
       </div>
       <ReasonBox
+        requestId={request.id}
         open={denying}
         label={t('workspace.reasonOptional')}
         sendLabel={t('workspace.sendDenial')}
@@ -305,6 +335,7 @@ function PlanCard({ request, onAnswer, busy }: ChatRequestCardProps): React.JSX.
         </Button>
       </div>
       <ReasonBox
+        requestId={request.id}
         open={revising}
         label={t('workspace.feedback')}
         sendLabel={t('workspace.sendFeedback')}
@@ -327,8 +358,20 @@ function titleOf(request: ChatRequest): string {
   return t('workspace.claudeWantsToUse', { toolName: request.toolName })
 }
 
-export function ChatRequestCard(props: ChatRequestCardProps): React.JSX.Element {
-  const { request } = props
+export function ChatRequestCard({
+  request,
+  busy,
+  onAnswer,
+}: ChatRequestCardProps): React.JSX.Element {
+  const props = {
+    request,
+    busy,
+    onAnswer: (answer: ChatAnswer) => {
+      forgetKept(picksKey(request.id))
+      forgetKept(reasonKey(request.id))
+      onAnswer(answer)
+    },
+  }
   return (
     <Card variant="secondary" role="group" aria-label={titleOf(request)}>
       <Card.Content className="flex flex-col gap-2">
