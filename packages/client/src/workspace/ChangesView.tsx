@@ -1,5 +1,10 @@
 import type { ChangeStatus } from '@workday/core'
-import { ArrowsExpandHorizontal, ArrowsRotateRight, LayoutSideContent } from '@gravity-ui/icons'
+import {
+  ArrowsExpandHorizontal,
+  ArrowsRotateRight,
+  ChevronsCollapseVertical,
+  LayoutSideContent,
+} from '@gravity-ui/icons'
 import { Button } from '@heroui/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useChanges, useRefreshTabFiles } from '../api/useWorkspace.js'
@@ -13,6 +18,7 @@ import { Tip } from '../ui/Tip.js'
 import { placeOf } from './passage.js'
 import { NoteCount } from './PassageNotes.js'
 import { PaneToolbar } from './paneToolbar.js'
+import { useChangesOnly } from './useChangesOnly.js'
 import { useListPane } from './useListPane.js'
 import { buildTree, treeOrder } from './buildTree.js'
 import { DiffView } from './DiffView.js'
@@ -43,6 +49,7 @@ export function ChangesView({
   const [chosen, setChosen] = useState<FileRef | null>(null)
   const [overview, setOverview] = useState<readonly OverviewMark[]>([])
   const split = useStoredSplit('changes')
+  const [changesOnly, setChangesOnly] = useChangesOnly()
   const groups = useMemo<readonly TreeGroup[]>(
     () =>
       (data ?? []).map((group) => ({
@@ -116,11 +123,26 @@ export function ChangesView({
         </Tip>
         {selected === null ? null : <CopyPath text={selected.path} />}
         {session === null ? null : <NoteCount session={session} />}
+        {selected === null ? null : (
+          <Tip className="shrink-0" content={t('workspace.changesOnly')}>
+            <Button
+              isIconOnly
+              variant={changesOnly ? 'primary' : 'secondary'}
+              aria-label={t('workspace.changesOnly')}
+              aria-pressed={changesOnly}
+              onPress={() => {
+                setChangesOnly(!changesOnly)
+              }}
+            >
+              <ChevronsCollapseVertical />
+            </Button>
+          </Tip>
+        )}
         {selected === null || onWide === undefined ? null : (
           <Tip className="shrink-0" content={t('workspace.wideDiff')}>
             <Button
               isIconOnly
-              variant="secondary"
+              variant={wide ? 'primary' : 'secondary'}
               aria-label={t('workspace.wideDiff')}
               aria-pressed={wide}
               onPress={() => {
@@ -169,6 +191,7 @@ export function ChangesView({
                   {...selected}
                   place={placeOf(groups, selected)}
                   session={session}
+                  changesOnly={changesOnly}
                   onOverview={setOverview}
                 />
               </div>

@@ -116,3 +116,33 @@ it('Wide diff hides the chat and the file list, and a second press brings both b
   expect(onWide).toHaveBeenLastCalledWith(false)
   expect(pressed).toHaveAttribute('aria-pressed', 'false')
 })
+
+it('Only the changed parts folds the rest, opens a fold on a click, and is remembered', async () => {
+  localStorage.removeItem('workday.diff.changesOnly')
+  const lines = Array.from({ length: 30 }, (_, index) => `line ${String(index + 1)}`)
+  stubFetch((url) =>
+    url.startsWith('/api/workspace/tabs/MDP-8/changes/diff')
+      ? jsonResponse({
+          kind: 'full',
+          original: lines.join('\n'),
+          modified: lines.map((line) => (line === 'line 15' ? 'edited' : line)).join('\n'),
+        })
+      : jsonResponse([
+          { id: 'wt0', label: 'BE', files: [{ path: 'notes.txt', status: 'M' }], error: null },
+        ]),
+  )
+  const { unmount } = renderWithQuery(<ChangesView tabId="MDP-8" />)
+  expect(await screen.findByText('line 1')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Show only the changed parts' }))
+  expect(screen.queryByText('line 1')).toBeNull()
+  expect(screen.getByText('edited')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Show 11 unchanged lines' }))
+  expect(screen.getByText('line 1')).toBeInTheDocument()
+  expect(screen.queryByText('line 30')).toBeNull()
+  unmount()
+
+  renderWithQuery(<ChangesView tabId="MDP-8" />)
+  expect(await screen.findByText('edited')).toBeInTheDocument()
+  expect(screen.queryByText('line 1')).toBeNull()
+  localStorage.removeItem('workday.diff.changesOnly')
+})

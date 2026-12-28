@@ -1383,6 +1383,8 @@ export const en = {
     tokens: 'Tokens',
     truncated: '(truncated)',
     unchangedLines: '{hiddenCount} unchanged lines',
+    showUnchangedLines: 'Show {hiddenCount} unchanged lines',
+    changesOnly: 'Show only the changed parts',
     unpushedCommitS: '{count} unpushed commit(s)',
     up: 'Up',
     usage: 'Usage',

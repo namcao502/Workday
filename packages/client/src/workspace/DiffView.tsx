@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useDiff } from '../api/useWorkspace.js'
 import { t } from '../i18n.js'
 import { SkeletonRows } from '../ui/Skeleton.js'
@@ -10,6 +10,7 @@ import type { OverviewMark } from '../ui/OverviewRuler.js'
 import { diffPassage } from './passage.js'
 import { PassageNotes } from './PassageNotes.js'
 import { diffRows } from './diffRows.js'
+import { allRows, foldUnchanged } from './foldRows.js'
 import type { Locate } from './SelectionQuote.js'
 
 interface DiffViewProps {
@@ -18,6 +19,7 @@ interface DiffViewProps {
   readonly path: string
   readonly place?: string // how a note names the file; the path, with its repo when the tab has several
   readonly session?: string | null // the Claude session a note goes to; without one, no notes
+  readonly changesOnly?: boolean // folds the unchanged lines away from a change
   readonly onOverview?: ((marks: readonly OverviewMark[]) => void) | undefined
 }
 
@@ -29,15 +31,26 @@ export function DiffView({
   path,
   place = path,
   session = null,
+  changesOnly = false,
   onOverview,
 }: DiffViewProps): React.JSX.Element {
   const { data, isError } = useDiff(tabId, group, path)
   const table = useRef<HTMLTableElement>(null)
-  const rows = useMemo(
+  const [opened, setOpened] = useState<ReadonlySet<number>>(new Set())
+  const allDiffRows = useMemo(
     () => (data === undefined || data.kind === 'binary' ? [] : diffRows(data)),
     [data],
   )
-  const highlighted = useMemo(() => highlightRows(rows, languageOf(path)), [rows, path])
+  // Coloured before folding, so a comment that starts in a hidden line keeps its colour.
+  const highlighted = useMemo(
+    () => highlightRows(allDiffRows, languageOf(path)),
+    [allDiffRows, path],
+  )
+  const shown = useMemo(
+    () => (changesOnly ? foldUnchanged(allDiffRows, opened) : allRows(allDiffRows)),
+    [allDiffRows, changesOnly, opened],
+  )
+  const rows = useMemo(() => shown.map((item) => item.row), [shown])
 
   // The lines a selection touches, whole: a note is about lines, however little of them was selected.
   const locate = useCallback<Locate>(
@@ -89,24 +102,36 @@ export function DiffView({
         onCopy={copyNewSide}
       >
         <tbody>
-          {rows.map((row, index) =>
+          {shown.map(({ row, source, isFold }) =>
             row.kind === 'gap' ? (
-              <tr key={index} className="diff-gap">
+              <tr key={source} className="diff-gap">
                 <td colSpan={4}>
-                  {row.text === ''
-                    ? t('workspace.unchangedLines', { hiddenCount: String(row.hiddenCount) })
-                    : row.text}
+                  {isFold ? (
+                    <button
+                      type="button"
+                      className="my-0.5 w-full cursor-pointer rounded bg-surface-secondary px-2 py-0.5 text-left hover:text-foreground"
+                      onClick={() => {
+                        setOpened(new Set([...opened, source]))
+                      }}
+                    >
+                      {t('workspace.showUnchangedLines', { hiddenCount: String(row.hiddenCount) })}
+                    </button>
+                  ) : row.text === '' ? (
+                    t('workspace.unchangedLines', { hiddenCount: String(row.hiddenCount) })
+                  ) : (
+                    row.text
+                  )}
                 </td>
               </tr>
             ) : (
-              <tr key={index} className={`diff-${row.kind}`}>
+              <tr key={source} className={`diff-${row.kind}`}>
                 <td className="diff-number">{row.oldLine ?? ''}</td>
                 <td className="diff-number">{row.newLine ?? ''}</td>
                 <td className="diff-mark">{MARKS[row.kind]}</td>
                 {/* highlightRows escapes the text; the only markup is highlight.js spans. */}
                 <td
                   className="diff-text"
-                  dangerouslySetInnerHTML={{ __html: highlighted[index] ?? '' }}
+                  dangerouslySetInnerHTML={{ __html: highlighted[source] ?? '' }}
                 />
               </tr>
             ),

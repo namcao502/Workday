@@ -1375,6 +1375,8 @@ export const vi: Messages = {
     tokens: 'Token',
     truncated: '(đã cắt bớt)',
     unchangedLines: '{hiddenCount} dòng không đổi',
+    showUnchangedLines: 'Hiện {hiddenCount} dòng không đổi',
+    changesOnly: 'Chỉ hiện chỗ thay đổi',
     unpushedCommitS: '{count} commit chưa push',
     up: 'Lên trên',
     usage: 'Mức dùng',
