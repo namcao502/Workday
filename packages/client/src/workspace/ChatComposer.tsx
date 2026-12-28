@@ -1,4 +1,4 @@
-import { Clock } from '@gravity-ui/icons'
+import { Clock, Picture } from '@gravity-ui/icons'
 import { Button, CloseButton, Spinner, TextArea } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { AgentCommand, AgentImage, AgentImageType, PastChat } from '@workday/core'
@@ -150,6 +150,7 @@ export function ChatComposer({
   }
   const noPastChats = token?.kind === 'resume' && closedAt !== text && pastChats.data?.length === 0
   const current = Math.min(picked, Math.max(suggestions.length - 1, 0))
+  const fileInput = useRef<HTMLInputElement>(null)
   const menuRef = useRef<HTMLUListElement>(null)
   useEffect(() => {
     const option = menuRef.current?.querySelector('[aria-selected="true"]')
@@ -280,6 +281,7 @@ export function ChatComposer({
   }
 
   async function attach(files: readonly File[]): Promise<void> {
+    setFailure(null)
     const room = MAX_IMAGES - images.length
     if (files.length > room || files.some((file) => file.size > MAX_IMAGE_BYTES)) {
       setFailure(t('workspace.atMost5ImagesOf5'))
@@ -307,6 +309,21 @@ export function ChatComposer({
     if (files.length !== 0) {
       event.preventDefault()
       void attach(files)
+    }
+  }
+
+  // A dropped file never falls through to the browser, which would open it in place of the app.
+  function onDrop(event: React.DragEvent<HTMLDivElement>): void {
+    const dropped = [...event.dataTransfer.files]
+    if (dropped.length === 0) {
+      return
+    }
+    event.preventDefault()
+    const pictures = dropped.filter((file) => isImageType(file.type))
+    if (pictures.length === 0) {
+      setFailure(t('workspace.onlyImages'))
+    } else {
+      void attach(pictures)
     }
   }
 
@@ -377,7 +394,15 @@ export function ChatComposer({
   }
 
   return (
-    <div className="relative flex flex-col gap-1 p-2">
+    <div
+      className="relative flex flex-col gap-1 p-2"
+      onDragOver={(event) => {
+        if (event.dataTransfer.types.includes('Files')) {
+          event.preventDefault()
+        }
+      }}
+      onDrop={onDrop}
+    >
       {suggestions.length === 0 ? null : (
         <ul
           ref={menuRef}
@@ -446,7 +471,7 @@ export function ChatComposer({
             fullWidth
             variant="secondary"
             rows={1}
-            className={`block resize-none overflow-y-auto ${narrow && !spinnerInBox ? 'pr-9' : 'pr-14'}`}
+            className={`block resize-none overflow-y-auto placeholder:truncate ${narrow && !spinnerInBox ? 'pr-9' : 'pr-14'}`}
             aria-label={t('workspace.messageToClaude')}
             placeholder={
               narrow ? t('workspace.messageClaude') : t('workspace.enterToSendShiftEnterFor')
@@ -490,6 +515,34 @@ export function ChatComposer({
             ) : null}
           </div>
         </div>
+        <input
+          ref={fileInput}
+          type="file"
+          hidden
+          multiple
+          accept={[...IMAGE_TYPES].join(',')}
+          aria-label={t('workspace.chooseImages')}
+          onChange={(event) => {
+            const chosen = [...(event.target.files ?? [])]
+            event.target.value = ''
+            if (chosen.length !== 0) {
+              void attach(chosen)
+            }
+          }}
+        />
+        <Tip className="flex h-10 shrink-0 items-center" content={t('workspace.attachImages')}>
+          <Button
+            isIconOnly
+            size="sm"
+            variant="secondary"
+            aria-label={t('workspace.attachImages')}
+            onPress={() => {
+              fileInput.current?.click()
+            }}
+          >
+            <Picture width={16} height={16} aria-hidden="true" />
+          </Button>
+        </Tip>
         {status === undefined ? null : (
           <div className="flex h-10 shrink-0 items-center">{status}</div>
         )}

@@ -1,5 +1,6 @@
 import { Button, Header, Label, ListBox, Select } from '@heroui/react'
 import type { TeamsOption, TeamsReadView } from '@workday/core'
+import { useAccess } from '../../api/useMe.js'
 import { t } from '../../i18n.js'
 import { navigateTo } from '../../shell/pages.js'
 
@@ -106,29 +107,40 @@ export function StatePanel({
   readonly writing: boolean
   readonly onSignIn: () => void
 }): React.JSX.Element | null {
+  // Signing in and the settings are the PC's: a phone is told where to go instead of getting a button that fails.
+  const remote = useAccess().mode === 'remote'
+  const onPc = <p className="text-sm text-muted">{t('teams.doThisOnThePc')}</p>
   switch (view.state) {
     case 'signedOut':
       return (
         <div className="flex flex-col items-start gap-2 py-3">
           <p>{t('teams.youAreSignedOutOfTeams')}</p>
-          <Button variant="primary" size="sm" isDisabled={writing} onPress={onSignIn}>
-            {t('teams.signInToTeams')}
-          </Button>
+          {remote ? (
+            onPc
+          ) : (
+            <Button variant="primary" size="sm" isDisabled={writing} onPress={onSignIn}>
+              {t('teams.signInToTeams')}
+            </Button>
+          )}
         </div>
       )
     case 'notConfigured':
       return (
         <div className="flex flex-col items-start gap-2 py-3">
           <p>{t('teams.teamsIsNotSetUp')}</p>
-          <Button
-            variant="primary"
-            size="sm"
-            onPress={() => {
-              navigateTo('settings')
-            }}
-          >
-            {t('teams.openSettingsTeams')}
-          </Button>
+          {remote ? (
+            onPc
+          ) : (
+            <Button
+              variant="primary"
+              size="sm"
+              onPress={() => {
+                navigateTo('settings')
+              }}
+            >
+              {t('teams.openSettingsTeams')}
+            </Button>
+          )}
         </div>
       )
     case 'searching':

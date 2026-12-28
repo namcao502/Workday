@@ -1,8 +1,10 @@
 import { guardHtmlLinks } from '../../ui/ctrlLink.js'
+import { Ellipsis } from '@gravity-ui/icons'
 import { Button, Card } from '@heroui/react'
 import { canReact, isEditable, QUICK_REACTION_KEYS, type TeamsMessage } from '@workday/core'
 import { useMemo, useState } from 'react'
 import { formatShortDate, getLanguage, t } from '../../i18n.js'
+import { useTouch } from '../../shell/useNarrow.js'
 import { ConfirmDialog } from '../../ui/ConfirmDialog.js'
 import { nameColor, renderTeamsHtml } from './teamsContent.js'
 import { TeamsEmoji } from './TeamsEmoji.js'
@@ -33,6 +35,9 @@ export function TeamsMessageRow({
   onDelete,
 }: TeamsMessageRowProps): React.JSX.Element {
   const [confirming, setConfirming] = useState(false)
+  // A finger cannot hover: there a button on the message opens the same actions under it.
+  const touch = useTouch()
+  const [acting, setActing] = useState(false)
   const html = useMemo(
     () => renderTeamsHtml(message.content, message.isPlainText, true),
     [message.content, message.isPlainText],
@@ -41,6 +46,65 @@ export function TeamsMessageRow({
   const sentAt = new Date(message.sentAt)
   const language = getLanguage()
   const time = formatShortDate(sentAt, language, timeZone)
+
+  function act(action: () => void): void {
+    setActing(false)
+    action()
+  }
+  const actions = (
+    <>
+      {QUICK_REACTION_KEYS.map((key) => (
+        <Button
+          key={key}
+          isIconOnly
+          variant="ghost"
+          size="sm"
+          aria-label={t('teams.react', { key })}
+          isDisabled={locked}
+          onPress={() => {
+            act(() => {
+              onReact(key)
+            })
+          }}
+        >
+          <TeamsEmoji reaction={key} />
+        </Button>
+      ))}
+      <Button
+        variant="ghost"
+        size="sm"
+        onPress={() => {
+          act(onAskClaude)
+        }}
+      >
+        {t('teams.askClaude')}
+      </Button>
+      {own && isEditable(message) ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          onPress={() => {
+            act(onEdit)
+          }}
+        >
+          {t('teams.edit')}
+        </Button>
+      ) : null}
+      {own ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          onPress={() => {
+            act(() => {
+              setConfirming(true)
+            })
+          }}
+        >
+          {t('teams.delete')}
+        </Button>
+      ) : null}
+    </>
+  )
 
   return (
     <Card className="group relative flex-row gap-2 p-3" data-message-id={message.id}>
@@ -58,6 +122,21 @@ export function TeamsMessageRow({
           {message.editedAt === null ? null : (
             <span className="text-xs text-muted">{t('teams.edited')}</span>
           )}
+          {touch ? (
+            <Button
+              isIconOnly
+              variant="ghost"
+              size="sm"
+              className="-my-2 ml-auto self-center"
+              aria-label={t('teams.messageActions')}
+              aria-expanded={acting}
+              onPress={() => {
+                setActing(!acting)
+              }}
+            >
+              <Ellipsis />
+            </Button>
+          ) : null}
         </header>
         {message.subject === null || message.subject === '' ? null : (
           <h2 className="heading-sub my-0.5">{message.subject}</h2>
@@ -76,11 +155,12 @@ export function TeamsMessageRow({
                 key={file.url}
                 variant="secondary"
                 size="sm"
+                className="max-w-full min-w-0"
                 onPress={() => {
                   window.open(file.url, '_blank', 'noopener')
                 }}
               >
-                {file.fileName}
+                <span className="truncate">{file.fileName}</span>
               </Button>
             ))}
           </div>
@@ -106,43 +186,17 @@ export function TeamsMessageRow({
             ))}
           </div>
         )}
-      </div>
-      <div className="absolute right-1.5 top-1.5 hidden items-center gap-0.5 rounded-lg bg-overlay shadow-overlay group-focus-within:flex group-hover:flex">
-        {QUICK_REACTION_KEYS.map((key) => (
-          <Button
-            key={key}
-            isIconOnly
-            variant="ghost"
-            size="sm"
-            aria-label={t('teams.react', { key })}
-            isDisabled={locked}
-            onPress={() => {
-              onReact(key)
-            }}
-          >
-            <TeamsEmoji reaction={key} />
-          </Button>
-        ))}
-        <Button variant="ghost" size="sm" onPress={onAskClaude}>
-          {t('teams.askClaude')}
-        </Button>
-        {own && isEditable(message) ? (
-          <Button variant="ghost" size="sm" onPress={onEdit}>
-            {t('teams.edit')}
-          </Button>
-        ) : null}
-        {own ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            onPress={() => {
-              setConfirming(true)
-            }}
-          >
-            {t('teams.delete')}
-          </Button>
+        {touch && acting ? (
+          <div className="mt-2 flex flex-wrap items-center gap-0.5 rounded-lg bg-surface-secondary p-1">
+            {actions}
+          </div>
         ) : null}
       </div>
+      {touch ? null : (
+        <div className="absolute right-1.5 top-1.5 hidden items-center gap-0.5 rounded-lg bg-overlay shadow-overlay group-focus-within:flex group-hover:flex">
+          {actions}
+        </div>
+      )}
       {confirming ? (
         <ConfirmDialog
           message={t('teams.deleteThisMessageFromTeams')}

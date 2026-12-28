@@ -104,3 +104,18 @@ it('a prompt that fails after the view was left waits there as the draft', async
   })
   expect(open('one')).toHaveValue('first')
 })
+
+it('images come in through the file button or a drop; any other dropped file is refused, not opened', async () => {
+  const box = open('one')
+  const image = new File(['x'], 'a.png', { type: 'image/png' })
+  fireEvent.change(screen.getByLabelText('Choose images'), { target: { files: [image] } })
+  expect(await screen.findAllByRole('img', { name: 'Pasted image' })).toHaveLength(1)
+  fireEvent.drop(box, { dataTransfer: { files: [image], types: ['Files'] } })
+  await waitFor(() => {
+    expect(screen.getAllByRole('img', { name: 'Pasted image' })).toHaveLength(2)
+  })
+  const text = new File(['x'], 'a.txt', { type: 'text/plain' })
+  // false: the default (the browser opening the file) was prevented
+  expect(fireEvent.drop(box, { dataTransfer: { files: [text], types: ['Files'] } })).toBe(false)
+  expect(screen.getByRole('alert')).toHaveTextContent('Only images')
+})

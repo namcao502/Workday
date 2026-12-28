@@ -262,7 +262,7 @@ export function TeamsAnalysisPanel({
   if (narrow) {
     // A phone keeps one line here, so the thread and the reply box keep the screen; the rest opens from below.
     return (
-      <div className="flex flex-col gap-1 py-1" data-testid="teams-analysis">
+      <div className="flex shrink-0 flex-col gap-1 py-1" data-testid="teams-analysis">
         <button
           type="button"
           className="press-flat flex w-full cursor-pointer items-center gap-2 rounded-2xl bg-surface-secondary px-3 py-2 text-left"
@@ -295,7 +295,7 @@ export function TeamsAnalysisPanel({
 
   return (
     // Never shorter than its content: squeezed (a phone, the details folded) it drew its lines over the reply box.
-    <div className="flex flex-col gap-2 py-1" data-testid="teams-analysis">
+    <div className="flex shrink-0 flex-col gap-2 py-1" data-testid="teams-analysis">
       {parts.length === 0 ? null : (
         <div className="flex flex-col rounded-2xl bg-surface-secondary p-3">
           {done === null ? (
@@ -331,11 +331,7 @@ export function TeamsAnalysisPanel({
             </p>
           ) : null}
           {details !== null && open ? (
-            // At most a third of the screen: the details scroll here, so the thread does not have to.
-            <div
-              className="max-h-[33vh] min-h-24 overflow-y-auto pr-1"
-              data-testid="teams-analysis-details"
-            >
+            <div className="pr-1" data-testid="teams-analysis-details">
               {details}
             </div>
           ) : null}

@@ -122,6 +122,7 @@ export function LeftPane({
               firstSession={workspaceTab.sessions[0] ?? tabId}
               visible
               onPendingChange={setViewPending}
+              onAsked={onPhoneChat}
             />
           ) : null}
         </PaneToolbarSlot.Provider>

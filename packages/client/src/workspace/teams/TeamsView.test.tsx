@@ -241,3 +241,27 @@ it('a prepared reply that takes the place of typed text can be undone', async ()
     expect(screen.getByRole('textbox', { name: /^Post:/ })).toHaveTextContent('my own words')
   })
 })
+
+it('on a touch screen a button on the message opens its actions', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('coarse'),
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }))
+  const fetchMock = stubFetch(() => jsonResponse(thread([message()])))
+  const onAsked = vi.fn()
+  renderWithQuery(
+    <TeamsView ticket="MDP-1" conversation="" firstSession="MDP-1" visible onAsked={onAsked} />,
+  )
+  const more = await screen.findByRole('button', { name: 'Message actions' })
+  expect(screen.queryByRole('button', { name: 'Ask Claude' })).toBeNull()
+  fetchMock.mockImplementation((_url, init) =>
+    Promise.resolve(jsonResponse(init?.method === 'POST' ? { ok: true } : thread([message()]))),
+  )
+  fireEvent.click(more)
+  fireEvent.click(screen.getByRole('button', { name: 'Ask Claude' }))
+  expect(screen.queryByRole('button', { name: 'Ask Claude' })).toBeNull()
+  await waitFor(() => {
+    expect(onAsked).toHaveBeenCalled()
+  })
+})

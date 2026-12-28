@@ -4,6 +4,8 @@ import { ImageViewer, type ViewerImage } from '../../ui/ImageViewer.js'
 import { fullImageSrc } from './teamsContent.js'
 import { TeamsMessageRow } from './TeamsMessageRow.js'
 
+const END_SLACK_PX = 24
+
 export interface TeamsThreadActions {
   readonly onReact: (message: TeamsMessage, key: string) => void
   readonly onAskClaude: (message: TeamsMessage) => void
@@ -34,6 +36,7 @@ export function TeamsThread({
 }: TeamsThreadProps): React.JSX.Element {
   const endRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const atEnd = useRef(true)
   const [viewer, setViewer] = useState<{
     readonly images: readonly ViewerImage[]
     readonly start: number
@@ -41,6 +44,7 @@ export function TeamsThread({
   const count = thread.messages.length
   // Scroll only when the message count changes, so a reaction does not jump the view.
   useEffect(() => {
+    atEnd.current = true
     endRef.current?.scrollIntoView({ block: 'end' })
   }, [count, thread.conversationId])
 
@@ -70,6 +74,16 @@ export function TeamsThread({
     <div
       ref={listRef}
       className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-2 pr-3"
+      onScroll={(event) => {
+        const { scrollHeight, scrollTop, clientHeight } = event.currentTarget
+        atEnd.current = scrollHeight - scrollTop - clientHeight < END_SLACK_PX
+      }}
+      // A picture that loads late pushes the newest message out of view; follow it while the reader is at the end.
+      onLoadCapture={() => {
+        if (atEnd.current) {
+          endRef.current?.scrollIntoView({ block: 'end' })
+        }
+      }}
       onClick={(event) => {
         openViewer(event.target)
       }}

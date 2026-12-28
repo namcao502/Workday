@@ -1,4 +1,4 @@
-import { At, Paperclip, Picture } from '@gravity-ui/icons'
+import { At, Font, Paperclip, Picture } from '@gravity-ui/icons'
 import { Button, CloseButton, Input } from '@heroui/react'
 import {
   isEmptyHtml,
@@ -110,6 +110,7 @@ export function TeamsComposer({
   } | null>(null)
   const [uncertain, setUncertain] = useState(false)
   const [formats, setFormats] = useState<ReadonlySet<FormatCommand>>(new Set())
+  const [formatting, setFormatting] = useState(false)
   const [linkRequest, setLinkRequest] = useState(0)
   const suggestions = trigger === null ? [] : matchPeople(people, trigger.query)
 
@@ -117,6 +118,9 @@ export function TeamsComposer({
     if (editorRef.current !== null) {
       setEditorHtml(editorRef.current, kept?.html ?? initialHtml)
       restoreImages(editorRef.current, imagesRef.current)
+      if (mode === 'edit') {
+        editorRef.current.focus() // so Escape cancels at once
+      }
     }
     // Loaded once: the caller remounts the composer to load another draft.
   }, [])
@@ -509,10 +513,10 @@ export function TeamsComposer({
           ))}
         </ul>
       )}
-      {/* The tools scroll sideways in one row, so a narrow pane keeps them to one line; Send stays in view. */}
-      <div className="@container flex items-center gap-2">
+      {/* A narrow pane folds the text formats behind one button, so attaching and tagging always show. */}
+      <div className="@container flex items-end gap-2">
         <div
-          className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0"
+          className="flex min-w-0 flex-1 flex-wrap items-center gap-2 [&>*]:shrink-0"
           data-testid="teams-compose-tools"
         >
           <input
@@ -527,14 +531,43 @@ export function TeamsComposer({
               event.target.value = ''
             }}
           />
-          {/* In a narrow pane the attach and tag buttons come first: the formatting is what may scroll out of view. */}
-          <div className="flex items-center @max-lg:order-last">
+          <Button
+            isIconOnly
+            variant={formatting ? 'primary' : 'secondary'}
+            size="sm"
+            className="@2xl:hidden"
+            aria-label={t('teams.textFormats')}
+            aria-expanded={formatting}
+            onMouseDown={(event) => {
+              event.preventDefault()
+            }}
+            onPress={() => {
+              setFormatting(!formatting)
+            }}
+          >
+            <Tip content={t('teams.textFormats')} className="flex">
+              <Font />
+            </Tip>
+          </Button>
+          <div
+            className={`flex max-w-full items-center @max-2xl:order-last @max-2xl:basis-full @max-2xl:shrink ${formatting ? '' : '@max-2xl:hidden'}`}
+          >
             <TeamsComposerToolbar
               disabled={sending}
               active={formats}
               linkRequest={linkRequest}
               onFormat={format}
+              onLinkClose={() => {
+                const range = linkRangeRef.current
+                editorRef.current?.focus()
+                if (range !== null) {
+                  const selection = window.getSelection()
+                  selection?.removeAllRanges()
+                  selection?.addRange(range)
+                }
+              }}
               onLinkOpen={() => {
+                setFormatting(true) // Ctrl+K opens the address box, which sits among the formats
                 const editor = editorRef.current
                 linkRangeRef.current =
                   editor === null ? null : (currentRange(editor)?.cloneRange() ?? null)

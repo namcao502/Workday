@@ -22,6 +22,7 @@ interface TeamsComposerToolbarProps {
   readonly onFormat: (command: FormatCommand) => void
   readonly onLinkOpen: () => void // the editor saves its selection before the prompt takes the focus
   readonly onLink: (url: string) => void
+  readonly onLinkClose: () => void // left without a link: the caret goes back to the text
 }
 
 interface FormatButton {
@@ -83,6 +84,7 @@ export function TeamsComposerToolbar({
   onFormat,
   onLinkOpen,
   onLink,
+  onLinkClose,
 }: TeamsComposerToolbarProps): React.JSX.Element {
   const [linking, setLinking] = useState(false)
   const [url, setUrl] = useState('')
@@ -95,6 +97,12 @@ export function TeamsComposerToolbar({
     }
     // Only a new request opens the row; the handler is not a trigger.
   }, [linkRequest])
+
+  function closeLink(): void {
+    setLinking(false)
+    setInvalid(false)
+    onLinkClose()
+  }
 
   function confirmLink(): void {
     const value = url.trim()
@@ -109,7 +117,7 @@ export function TeamsComposerToolbar({
   }
 
   return (
-    <div className="flex shrink-0 items-center gap-x-3">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
       {formatGroups().map((group) => (
         <div key={group[0]?.command} className="flex items-center gap-0.5">
           {group.map(({ command, label, Icon }) => (
@@ -172,7 +180,7 @@ export function TeamsComposerToolbar({
         </Tip>
       </Button>
       {linking ? (
-        <span className="inline-flex items-center gap-1">
+        <span className="flex min-w-0 flex-wrap items-center gap-1">
           <Input
             variant="secondary"
             aria-label={t('teams.linkAddress')}
@@ -189,22 +197,14 @@ export function TeamsComposerToolbar({
                 confirmLink()
               } else if (event.key === 'Escape') {
                 event.stopPropagation()
-                setLinking(false)
-                setInvalid(false)
+                closeLink()
               }
             }}
           />
           <Button variant="secondary" size="sm" onPress={confirmLink}>
             {t('teams.addLink')}
           </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onPress={() => {
-              setLinking(false)
-              setInvalid(false)
-            }}
-          >
+          <Button variant="secondary" size="sm" onPress={closeLink}>
             {t('teams.cancel')}
           </Button>
           {invalid ? (

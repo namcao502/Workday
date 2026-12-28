@@ -284,11 +284,24 @@ it('Shift+Enter in the middle of the text adds a single break', () => {
   expect(editor.innerHTML).toBe('a<br>b')
 })
 
-it('the tools scroll in one row and Send stays beside them, outside the scroll', () => {
+it('a narrow pane folds only the text formats; attaching, tagging and Send always show', () => {
   renderComposer('reply', vi.fn<TeamsComposerProps['onSend']>())
   const tools = screen.getByTestId('teams-compose-tools')
-  expect(tools).toHaveClass('overflow-x-auto')
-  expect(tools.contains(screen.getByRole('button', { name: /^Bold/ }))).toBe(true)
-  expect(tools.contains(screen.getByRole('button', { name: 'Tag someone' }))).toBe(true)
+  const formats = (): Element | null =>
+    screen.getByRole('button', { name: /^Bold/ }).closest('.basis-full, [class*="basis-full"]')
+  expect(formats()?.className).toContain('max-2xl:hidden')
+  for (const name of ['Attach a file', 'Add an image', 'Tag someone']) {
+    expect(formats()?.contains(screen.getByRole('button', { name }))).toBe(false)
+  }
   expect(tools.contains(screen.getByRole('button', { name: 'Send' }))).toBe(false)
+  fireEvent.click(screen.getByRole('button', { name: 'Text formats' }))
+  expect(formats()?.className).not.toContain('max-2xl:hidden')
+})
+
+it('Escape in the link box goes back to the text', () => {
+  const editor = renderComposer('reply', vi.fn<TeamsComposerProps['onSend']>())
+  fireEvent.keyDown(editor, { key: 'k', ctrlKey: true })
+  fireEvent.keyDown(screen.getByRole('textbox', { name: 'Link address' }), { key: 'Escape' })
+  expect(screen.queryByRole('textbox', { name: 'Link address' })).toBeNull()
+  expect(editor).toHaveFocus()
 })

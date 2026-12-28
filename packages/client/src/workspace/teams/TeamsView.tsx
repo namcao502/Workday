@@ -59,6 +59,7 @@ export interface TeamsViewProps {
   readonly firstSession: string
   readonly visible: boolean
   readonly onPendingChange?: (pending: boolean) => void // the dot of the Teams tab
+  readonly onAsked?: (() => void) | undefined // Claude got a message to look into; a phone goes to the chat
 }
 
 export function TeamsView({
@@ -67,6 +68,7 @@ export function TeamsView({
   firstSession,
   visible,
   onPendingChange,
+  onAsked,
 }: TeamsViewProps): React.JSX.Element {
   const queryClient = useQueryClient()
   const timeZone = useSettings().data?.config.timeZone ?? 'UTC'
@@ -224,9 +226,7 @@ export function TeamsView({
       />
       {view.state === 'thread' ? (
         // Ctrl+F finds in the thread like in a file; the thread scrolls itself to keep the newest in view.
-        // At least 12rem: on a phone the analysis and composer would squeeze the thread to nothing, so the pane
-        // scrolls instead.
-        <div className="flex min-h-48 flex-1 flex-col">
+        <div className="flex min-h-10 flex-1 flex-col">
           <FindablePane scrolls={false}>
             <TeamsThread
               thread={view.thread}
@@ -263,7 +263,9 @@ export function TeamsView({
                 void run(() =>
                   handOffMessage(ticket, view.conversationId, message.id, firstSession),
                 ).then((ok) => {
-                  if (!ok) {
+                  if (ok) {
+                    onAsked?.()
+                  } else {
                     dropEchoes(firstSession)
                   }
                 })
@@ -280,8 +282,11 @@ export function TeamsView({
         </div>
       ) : null}
       {view.state === 'thread' ? (
-        // Keeps its full height: when the pane runs short (a phone), the pane scrolls rather than squeeze the reply box.
-        <div className="flex shrink-0 flex-col gap-2 py-2" data-testid="teams-compose-slot">
+        // The reply box always shows whole. What helps to write it gives way first: it scrolls in at most 40% of the pane.
+        <div
+          className="flex max-h-[40%] min-h-0 flex-col gap-2 overflow-y-auto pt-2 pr-1"
+          data-testid="teams-helpers"
+        >
           <TeamsAnalysisPanel
             ticket={ticket}
             conversationId={view.conversationId}
@@ -313,6 +318,10 @@ export function TeamsView({
             }}
             onProblem={setProblem}
           />
+        </div>
+      ) : null}
+      {view.state === 'thread' ? (
+        <div className="flex shrink-0 flex-col gap-2 py-2" data-testid="teams-compose-slot">
           <TeamsReplyBox
             ticket={ticket}
             conversationId={view.conversationId}
