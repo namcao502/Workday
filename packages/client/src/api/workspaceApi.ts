@@ -4,6 +4,7 @@ import type {
   AgentImage,
   AgentModel,
   AgentRewind,
+  AsideTurn,
   ChangeGroupView,
   ChatAnswer,
   ChatView,
@@ -225,14 +226,18 @@ function withSettings(chat: ChatView): ChatView {
 }
 
 // A refusal names itself in `error.code`; it rides on the ApiError so the composer can show its text.
-async function expectOkWithCode(path: string, payload: unknown): Promise<void> {
+async function postWithCode(path: string, payload: unknown): Promise<unknown> {
   const raw = await send('POST', path, payload)
   if (raw.ok) {
-    return
+    return raw.body
   }
   const error = isRecord(raw.body) ? raw.body['error'] : undefined
   const code = isRecord(error) && isPlainCode(error['code']) ? error['code'] : null
   throw new ApiError(raw.status, path, code)
+}
+
+async function expectOkWithCode(path: string, payload: unknown): Promise<void> {
+  await postWithCode(path, payload)
 }
 
 function sessionPath(session: string, suffix: string): string {
@@ -307,6 +312,20 @@ export async function getPastChats(session: string): Promise<readonly PastChat[]
 // The session's next prompt resumes this chat; a working Claude refuses with claudeWorking.
 export function resumeChat(session: string, sessionId: string): Promise<void> {
   return expectOkWithCode(sessionPath(session, 'resume'), { sessionId })
+}
+
+// Answered from the chat so far; neither the question nor the answer enters it.
+export async function askAside(
+  session: string,
+  question: string,
+  history: readonly AsideTurn[],
+): Promise<string> {
+  const path = sessionPath(session, 'aside')
+  const body = await postWithCode(path, { question, history })
+  if (!isRecord(body) || typeof body['answer'] !== 'string') {
+    throw new Error(`Unexpected response from ${path}`)
+  }
+  return body['answer']
 }
 
 export function setSessionModel(session: string, model: string): Promise<void> {

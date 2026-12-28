@@ -18,6 +18,7 @@ import {
   type AgentUsage,
   type BackgroundTask,
   type AgentToolCall,
+  type AsideTurn,
   type ChatAnswer,
   type ChatRequest,
   type ClaudeAgent,
@@ -191,6 +192,19 @@ export class AgentSession {
       this.waiting = [...this.waiting, { id, text, images, quiet, held: false }]
       this.deps.onChange()
     }
+  }
+
+  // Starts Claude when it is stopped, so a chat of yesterday can be asked too. Null: no answer.
+  async askAside(question: string, history: readonly AsideTurn[]): Promise<string | null> {
+    if (this.disposed) {
+      throw new WorkspaceStartError('sessionNotFound')
+    }
+    if (this.updateRun !== null) {
+      return null // its process is being replaced
+    }
+    const handle = this.handle ?? this.start()
+    this.update({ running: true })
+    return handle.askAside(question, history)
   }
 
   private deliver(id: string, { text, images, quiet }: Prompt): void {

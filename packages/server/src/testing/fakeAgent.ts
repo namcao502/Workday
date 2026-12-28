@@ -10,6 +10,7 @@ import type {
   AgentUsage,
   AgentStartOptions,
   AgentToolCall,
+  AsideTurn,
   ClaudeAgent,
 } from '@workday/core'
 
@@ -42,6 +43,14 @@ export class FakeAgentHandle implements AgentSessionHandle {
     this.sent.push(text)
     this.sentIds.push(id)
     this.sentImages.push(images)
+  }
+
+  readonly asides: { question: string; history: readonly AsideTurn[] }[] = []
+  asideAnswer: string | null = 'Because.'
+
+  askAside(question: string, history: readonly AsideTurn[]): Promise<string | null> {
+    this.asides.push({ question, history })
+    return Promise.resolve(this.asideAnswer)
   }
 
   interrupt(): Promise<void> {

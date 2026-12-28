@@ -122,6 +122,14 @@ export interface AgentRewind {
   readonly deletions: number
 }
 
+export const MAX_ASIDE_TURNS = 20
+
+// A question asked beside the chat, with its answer. Claude keeps neither, so the next one brings them along.
+export interface AsideTurn {
+  readonly question: string
+  readonly response: string
+}
+
 export interface AgentSessionHandle {
   // id: a uuid for the prompt, for takeBack and its promptTaken event.
   send(text: string, images?: readonly AgentImage[], id?: string): void
@@ -132,6 +140,9 @@ export interface AgentSessionHandle {
   setEffort(effort: AgentEffort): Promise<void> // from the next message on
   // Puts the files back to how they were when the user message with this id was sent.
   rewind(messageId: string, dryRun: boolean): Promise<AgentRewind>
+  // Answered from the chat so far, with no tools, also while a turn runs; nothing of it enters the chat.
+  // Null: no answer came.
+  askAside(question: string, history: readonly AsideTurn[]): Promise<string | null>
   interrupt(): Promise<void>
   stopTask(taskId: string): Promise<void> // ends one background task (a subagent, a shell)
   setMode(mode: AgentMode): Promise<void>

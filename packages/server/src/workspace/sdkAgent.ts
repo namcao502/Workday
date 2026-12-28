@@ -18,6 +18,7 @@ import type {
   AgentImage,
   AgentRewind,
   AgentUsage,
+  AsideTurn,
   UsageWindow,
   AgentStartOptions,
   ClaudeAgent,
@@ -186,6 +187,30 @@ async function cancelPrompt(session: object, id: string): Promise<boolean> {
   return (await cancel.call(session, id).catch(() => false)) === true
 }
 
+// Claude Code's /btw. In the SDK but not in its types, so it is checked for and its answer read with care.
+async function askSideQuestion(
+  session: object,
+  question: string,
+  history: readonly AsideTurn[],
+): Promise<string | null> {
+  const { askSideQuestion: ask } = session as {
+    readonly askSideQuestion?: (
+      this: object,
+      question: string,
+      options: { readonly history: readonly AsideTurn[] },
+    ) => Promise<unknown>
+  }
+  if (typeof ask !== 'function') {
+    return null
+  }
+  const answer = await ask.call(session, question, { history })
+  if (typeof answer !== 'object' || answer === null) {
+    return null
+  }
+  const { response } = answer as Readonly<Record<string, unknown>>
+  return typeof response === 'string' && response.trim() !== '' ? response : null
+}
+
 interface RawWindow {
   readonly utilization: number | null
   readonly resets_at: string | null
@@ -292,6 +317,7 @@ function start(deps: SdkAgentDeps, options: AgentStartOptions): AgentSessionHand
       prompts.push(text, images, id)
     },
     takeBack: (id) => cancelPrompt(session, id),
+    askAside: (question, history) => askSideQuestion(session, question, history),
     stopTask: async (taskId) => {
       await session.stopTask(taskId)
     },

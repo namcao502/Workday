@@ -5,6 +5,7 @@ import { setSessionEffort, setSessionModel } from '../api/workspaceApi.js'
 import { t } from '../i18n.js'
 import { Tip } from '../ui/Tip.js'
 import { ChangedLines } from './BranchStatus.js'
+import { toggleAside } from './asideStore.js'
 import { toggleChatDetail, useChatDetail } from './chatDetail.js'
 import { showChanges } from './paneTabs.js'
 import { currentModel } from './sessionCommands.js'
@@ -170,6 +171,18 @@ export function SessionStatus({
         </span>
       )}
       <div className="ml-auto flex items-center gap-x-1">
+        <Tip className="flex" content={t('workspace.asideOpenHint')}>
+          <Button
+            size="sm"
+            variant="ghost"
+            className={CHIP}
+            onPress={() => {
+              toggleAside(session)
+            }}
+          >
+            {t('workspace.aside')}
+          </Button>
+        </Tip>
         <Tip className="flex" content={t('workspace.chatDetailHint')}>
           <Button
             size="sm"

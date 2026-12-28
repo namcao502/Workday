@@ -23,6 +23,8 @@ import { QUOTE_EVENT } from '../ui/contextMenuActions.js'
 import { ChatFileLinks } from './chatFileLinks.js'
 import { CompactDialog, LONG_CHAT_TOKENS } from './CompactDialog.js'
 import { RewindCard, type RewindState } from './RewindCard.js'
+import { AsidePanel } from './AsidePanel.js'
+import { askBeside, isAsideKey, setAsideOpen, toggleAside } from './asideStore.js'
 import { ChatComposer, type ChatQuoteRequest } from './ChatComposer.js'
 import { addNote } from './chatNotes.js'
 import { SelectionQuote } from './SelectionQuote.js'
@@ -94,6 +96,7 @@ export const ChatView = memo(function ChatView({
   const [rewind, setRewind] = useState<RewindState | null>(null)
   const queued = useEchoes(session)
   const listRef = useRef<HTMLDivElement>(null)
+  const boxHolder = useRef<HTMLDivElement>(null)
   const atBottom = useRef(true)
   const [awayFromBottom, setAwayFromBottom] = useState(false)
   const messages = chat.data?.messages
@@ -161,6 +164,22 @@ export const ChatView = memo(function ChatView({
       window.removeEventListener(QUOTE_EVENT, onQuote)
     }
   }, [])
+
+  useEffect(() => {
+    if (!shown) {
+      return undefined
+    }
+    function onKeyDown(event: KeyboardEvent): void {
+      if (isAsideKey(event)) {
+        event.preventDefault()
+        toggleAside(session)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [shown, session])
 
   // Stick to the bottom only while the reader is there.
   useLayoutEffect(() => {
@@ -545,6 +564,10 @@ export const ChatView = memo(function ChatView({
               setInfoOpen(false)
               setConfirmingClear(true)
             }}
+            onAside={() => {
+              setInfoOpen(false)
+              setAsideOpen(session, true)
+            }}
             onCommand={(name) => {
               setInfoOpen(false)
               setQuote((last) => ({ text: `/${name} `, id: (last?.id ?? 0) + 1, command: true }))
@@ -585,23 +608,41 @@ export const ChatView = memo(function ChatView({
             addNote(session, note)
           }}
         />
-        <ChatComposer
-          quote={quote}
+        <AsidePanel
           session={session}
-          tabId={tabId}
-          commands={chat.data?.catalog?.commands ?? []}
-          working={working}
-          inBackground={background.length !== 0}
-          history={prompts}
-          status={settingsButton}
-          onSending={(text) => {
-            followNewest()
-            addEcho(session, text, messages === undefined ? null : newestUserId(messages))
+          onUse={(text) => {
+            setQuote((last) => ({ text, id: (last?.id ?? 0) + 1 }))
           }}
-          onSendFailed={() => {
-            dropEchoes(session)
+          onClosed={() => {
+            boxHolder.current?.querySelector('textarea')?.focus()
           }}
         />
+        <div ref={boxHolder} className="contents">
+          <ChatComposer
+            onAside={(question) => {
+              if (question === '') {
+                setAsideOpen(session, true)
+              } else {
+                void askBeside(session, question)
+              }
+            }}
+            quote={quote}
+            session={session}
+            tabId={tabId}
+            commands={chat.data?.catalog?.commands ?? []}
+            working={working}
+            inBackground={background.length !== 0}
+            history={prompts}
+            status={settingsButton}
+            onSending={(text) => {
+              followNewest()
+              addEcho(session, text, messages === undefined ? null : newestUserId(messages))
+            }}
+            onSendFailed={() => {
+              dropEchoes(session)
+            }}
+          />
+        </div>
         {/* A phone keeps the height for the chat; the settings button has all of it. */}
         {narrow || chat.data === undefined ? null : (
           <SessionStatus

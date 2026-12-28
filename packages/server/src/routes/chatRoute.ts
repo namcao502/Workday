@@ -1,9 +1,11 @@
 import {
   isAgentEffort,
+  MAX_ASIDE_TURNS,
   MAX_SESSION_NAME_LENGTH,
   type AgentImage,
   type AgentImageType,
   type AgentMode,
+  type AsideTurn,
   type ChatAnswer,
 } from '@workday/core'
 import type { FastifyInstance } from 'fastify'
@@ -23,6 +25,20 @@ const AGENT_MODES: ReadonlySet<string> = new Set([
 
 const SESSION_NOT_FOUND = { ok: false, error: { code: 'sessionNotFound' } } as const
 const OK = { ok: true } as const
+
+// The questions asked beside the chat before this one; null when malformed.
+function asideHistory(body: unknown): readonly AsideTurn[] | null {
+  const raw = isRecord(body) ? body['history'] : undefined
+  if (!Array.isArray(raw) || raw.length > MAX_ASIDE_TURNS) {
+    return null
+  }
+  const turns = raw.flatMap((turn: unknown): readonly AsideTurn[] =>
+    isRecord(turn) && typeof turn['question'] === 'string' && typeof turn['response'] === 'string'
+      ? [{ question: turn['question'], response: turn['response'] }]
+      : [],
+  )
+  return turns.length === raw.length ? turns : null
+}
 
 // NFC and \n line breaks; null when empty or too long.
 function promptText(body: unknown): string | null {
@@ -258,6 +274,28 @@ export function registerChatRoutes(app: FastifyInstance, workspace: WorkspaceSer
       }
       const result = await workspace.rewind(request.params.name, messageId, dryRun)
       return result === null ? reply.code(404).send(SESSION_NOT_FOUND) : result
+    },
+  )
+
+  app.post<{ Params: { name: string } }>(
+    '/api/workspace/sessions/:name/aside',
+    async (request, reply) => {
+      const question = promptText(
+        isRecord(request.body) ? { text: request.body['question'] } : null,
+      )
+      const history = asideHistory(request.body)
+      if (question === null || question.trim() === '' || history === null) {
+        return reply
+          .code(400)
+          .send({ error: 'Body must be { question: string, history: AsideTurn[] }' })
+      }
+      const outcome = await workspace.askAside(request.params.name, question, history)
+      if (outcome.ok) {
+        return outcome
+      }
+      return reply
+        .code(outcome.code === 'sessionNotFound' ? 404 : 409)
+        .send({ ok: false, error: { code: outcome.code } })
     },
   )
 

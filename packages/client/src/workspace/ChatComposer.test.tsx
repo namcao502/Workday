@@ -34,7 +34,14 @@ function open(
     vi.stubGlobal('fetch', () => sent)
   }
   renderWithQuery(
-    <ChatComposer session={session} tabId="t" commands={[]} working={false} history={history} />,
+    <ChatComposer
+      session={session}
+      tabId="t"
+      commands={[]}
+      working={false}
+      history={history}
+      onAside={vi.fn()}
+    />,
   )
   return screen.getByRole('textbox', { name: 'Message to Claude' })
 }

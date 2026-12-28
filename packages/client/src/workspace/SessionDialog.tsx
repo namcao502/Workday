@@ -137,6 +137,7 @@ interface SessionDialogProps {
   readonly onClose: () => void
   readonly onCompact: () => void
   readonly onClear: () => void
+  readonly onAside: () => void // opens the questions beside the chat
   readonly onCommand: (name: string) => void // goes to the message box, to be completed and sent there
 }
 
@@ -148,6 +149,7 @@ export function SessionDialog({
   onClose,
   onCompact,
   onClear,
+  onAside,
   onCommand,
 }: SessionDialogProps): React.JSX.Element {
   const { problem, run } = useSessionAction(session)
@@ -261,6 +263,9 @@ export function SessionDialog({
                 <SessionUsage tokens={contextTokens} contextPercent={contextPercent} plan={plan} />
               ) : null}
               <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="secondary" onPress={onAside}>
+                  {t('workspace.aside')}
+                </Button>
                 <Button size="sm" variant="secondary" isDisabled={working} onPress={onCompact}>
                   {t('workspace.compactChat')}
                 </Button>

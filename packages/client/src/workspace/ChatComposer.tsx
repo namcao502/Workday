@@ -5,6 +5,7 @@ import type { AgentCommand, AgentImage, AgentImageType, PastChat } from '@workda
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/client.js'
 import { useSettings } from '../api/useSettings.js'
+import { asideQuestion } from './asideStore.js'
 import { chatKey, useFilePaths, usePastChats } from '../api/useWorkspace.js'
 import { interruptSession, resumeChat, sendPrompt } from '../api/workspaceApi.js'
 import { errorText } from '../errors.js'
@@ -64,6 +65,7 @@ interface ChatComposerProps {
   readonly onSendFailed?: () => void
   readonly history?: readonly string[] // the user's earlier prompts, oldest first; Up recalls them
   readonly quote?: ChatQuoteRequest | null // text picked with Quote in the chat: added to the draft
+  readonly onAside: (question: string) => void // /btw: a question beside the chat; empty just opens it
   readonly status?: React.ReactNode // the model chip (its tooltip holds branch, diff and tokens), in the send row
 }
 
@@ -103,6 +105,7 @@ export function ChatComposer({
   history = [],
   onSending,
   onSendFailed,
+  onAside,
   quote = null,
   status,
 }: ChatComposerProps): React.JSX.Element {
@@ -256,6 +259,12 @@ export function ChatComposer({
       return
     }
     setRecall(null)
+    const aside = images.length === 0 && notes.length === 0 ? asideQuestion(text) : null
+    if (aside !== null) {
+      setText('')
+      onAside(aside)
+      return
+    }
     const attached = images.map(({ mediaType, data }) => ({ mediaType, data }))
     setText('')
     setImages([])

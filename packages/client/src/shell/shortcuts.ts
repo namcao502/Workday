@@ -42,6 +42,7 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
       { keys: ['↑', '↓'], label: 'shortcuts.earlierPrompts' },
       { keys: ['/', '@'], label: 'shortcuts.commandsAndFiles' },
       { keys: ['Esc'], label: 'shortcuts.stopClaude' },
+      { keys: ['Ctrl+;', '/btw'], label: 'shortcuts.aside' },
       { keys: ['Ctrl+O'], label: 'shortcuts.chatDetail' },
     ],
   },

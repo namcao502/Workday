@@ -1016,3 +1016,18 @@ it('scrolled up, a waiting request is announced, and sending goes back to the ne
   expect(list.scrollTop).toBe(1000)
   expect(screen.queryByRole('button', { name: 'Claude is waiting for you' })).toBeNull()
 })
+
+it('/btw in the message box asks beside the chat instead of sending a prompt', async () => {
+  const fetchMock = stubFetch((url, init) =>
+    init?.method === 'POST' && url.endsWith('/aside')
+      ? jsonResponse({ ok: true, answer: 'Forty-two.' })
+      : jsonResponse(chatData({ running: true, working: true })),
+  )
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  const box = await screen.findByRole('textbox', { name: 'Message to Claude' })
+  fireEvent.change(box, { target: { value: '/btw how many?' } })
+  fireEvent.keyDown(box, { key: 'Enter' })
+  expect(await screen.findByText('Forty-two.')).toBeInTheDocument()
+  expect(box).toHaveValue('')
+  expect(posts(fetchMock).map(({ url }) => url.split('/').at(-1))).toEqual(['aside'])
+})

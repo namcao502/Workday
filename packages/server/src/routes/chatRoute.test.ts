@@ -64,6 +64,26 @@ describe('chat routes', () => {
     expect(testApp.services.workspace.chat('claude')?.effort).toBe('high')
   })
 
+  it('answers a question beside the chat without a prompt, with the earlier ones along', async () => {
+    const { testApp } = await setup()
+    const history = [{ question: 'a?', response: 'b' }]
+    expect((await post(testApp, 'aside', { question: ' ', history })).statusCode).toBe(400)
+    expect((await post(testApp, 'aside', { question: 'why?', history: [{}] })).statusCode).toBe(400)
+    expect(
+      (await post(testApp, 'aside', { question: 'why?', history: [] }, 'ghost')).statusCode,
+    ).toBe(404)
+    const reply = await post(testApp, 'aside', { question: 'why?', history })
+    expect(reply.json()).toEqual({ ok: true, answer: 'Because.' })
+    const agent = testApp.agent.last()
+    expect(agent.asides).toEqual([{ question: 'why?', history }])
+    expect(agent.sent).toEqual([])
+    agent.asideAnswer = null
+    const failed = await post(testApp, 'aside', { question: 'why?', history: [] })
+    expect(failed.statusCode).toBe(409)
+    expect(failed.json()).toEqual({ ok: false, error: { code: 'asideFailed' } })
+    expect(testApp.agent.handles).toHaveLength(1)
+  })
+
   it('names a session, takes the name back with an empty one, and refuses a long one', async () => {
     const { testApp } = await setup()
     const shown = () => testApp.services.workspace.view().sessions.find((s) => s.name === 'claude')

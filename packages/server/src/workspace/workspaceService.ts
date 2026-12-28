@@ -15,6 +15,7 @@ import {
   type AgentEffort,
   type AgentImage,
   type AgentRewind,
+  type AsideTurn,
   type ChatCut,
   chatCutPoint,
   type AgentMode,
@@ -90,6 +91,9 @@ export interface WorkspaceServiceDeps {
 // mainSession: the first session of a tab closes only with its tab.
 export type WorkspaceOutcome = 'ok' | 'notFound' | 'mainSession'
 
+export type AsideOutcome =
+  | { readonly ok: true; readonly answer: string }
+  | { readonly ok: false; readonly code: 'asideFailed' | WorkspaceStartCode }
 export type AskAgainOutcome = 'ok' | 'notFound' | 'cannotAskAgain' | 'claudeWorking'
 export type ResumeOutcome = 'ok' | 'notFound' | 'chatNotFound' | 'claudeWorking'
 
@@ -485,6 +489,28 @@ export class WorkspaceService {
         return error.code
       }
       throw error
+    }
+  }
+
+  // A question beside the chat, answered from what the chat holds; the chat itself does not change.
+  async askAside(
+    name: string,
+    question: string,
+    history: readonly AsideTurn[],
+  ): Promise<AsideOutcome> {
+    const session = this.session(name)
+    if (session === null) {
+      return { ok: false, code: 'sessionNotFound' }
+    }
+    try {
+      const answer = await session.askAside(question, history)
+      return answer === null ? { ok: false, code: 'asideFailed' } : { ok: true, answer }
+    } catch (error: unknown) {
+      if (error instanceof WorkspaceStartError) {
+        return { ok: false, code: error.code }
+      }
+      this.logError(`A question beside the chat of ${name} failed`, error)
+      return { ok: false, code: 'asideFailed' }
     }
   }
 

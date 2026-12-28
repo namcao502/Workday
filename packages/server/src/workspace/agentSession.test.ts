@@ -554,3 +554,23 @@ describe('AgentSession: prompts sent while Claude works', () => {
     expect(waitingOf(session)).toEqual([['second', true]])
   })
 })
+
+describe('AgentSession: a question beside the chat', () => {
+  it('starts a stopped Claude with no turn, and the next prompt goes to the same one', async () => {
+    const { session, agent } = build({ resumeId: () => 'saved-id' })
+    expect(await session.askAside('why?', [])).toBe('Because.')
+    expect(agent.last().options.resume).toBe('saved-id')
+    expect(session.state).toMatchObject({ running: true, working: false, finished: false })
+    session.send('go on')
+    expect(agent.handles).toHaveLength(1)
+    expect(agent.last().sent).toEqual(['go on'])
+  })
+
+  it('leaves the turn that runs as it is', async () => {
+    const { session, agent } = build()
+    session.send('work')
+    await session.askAside('why?', [])
+    expect(session.state).toMatchObject({ working: true, waiting: [] })
+    expect(agent.last().sent).toEqual(['work'])
+  })
+})

@@ -123,6 +123,8 @@ export function errorText(error: AppError): string {
       return t('app.cannotAskAgain')
     case 'promptTaken':
       return t('app.promptTaken')
+    case 'asideFailed':
+      return t('app.asideFailed')
     case 'claudeWorking':
       return t('app.stopClaudeBeforeResuming')
   }
