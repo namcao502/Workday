@@ -53,11 +53,12 @@ function statusOf(
 }
 
 it('every page opens from the sidebar', async () => {
-  await expect.poll(() => pageTitle('Tickets').isVisible()).toBe(true)
+  // waitFor, not a 1 s poll: the first load on a cold CI runner takes longer.
+  await pageTitle('Tickets').waitFor()
   const nav = page.getByRole('navigation', { name: 'Pages' })
   for (const name of ['Workspace', 'Timesheet', 'Insights', 'Settings', 'Tickets']) {
     await nav.getByRole('button', { name }).click()
-    await expect.poll(() => pageTitle(name).isVisible()).toBe(true)
+    await pageTitle(name).waitFor()
   }
 })
 
