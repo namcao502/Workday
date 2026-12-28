@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { ChangeGroupView, FileContentView, FilesGroupView } from '@workday/core'
@@ -113,11 +113,24 @@ describe('workspace files routes', () => {
   })
 
   it('a worktree where git fails gets an error group', async () => {
-    const { testApp } = await setup()
+    const { testApp } = await setup() // a repository with no commit yet
     const reply = await get(testApp.app, '/api/workspace/tabs/MDP-1/changes')
     const groups = reply.json<ChangeGroupView[]>()
     expect(groups).toHaveLength(1)
     expect(groups[0]?.error).toEqual({ code: 'gitFailed' })
+  })
+
+  it('a folder without git says so under changes, and still lists its files', async () => {
+    const { testApp, worktree } = await setup()
+    rmSync(join(worktree, '.git'), { recursive: true, force: true })
+    const reply = await get(testApp.app, '/api/workspace/tabs/MDP-1/changes')
+    const groups = reply.json<ChangeGroupView[]>()
+    expect(groups).toHaveLength(1)
+    expect(groups[0]?.error).toEqual({ code: 'notARepository' })
+    const files = await get(testApp.app, '/api/workspace/tabs/MDP-1/files')
+    const listed = files.json<FilesGroupView[]>().find((group) => group.id === 'wt0')
+    expect(listed?.error).toBeNull()
+    expect(listed?.paths).toEqual(['a.txt', 'pic.png'])
   })
 
   it('vscode opens the worktree, or a file inside it; an outside path is 400', async () => {

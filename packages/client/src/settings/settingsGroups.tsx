@@ -11,6 +11,7 @@ import { GuideSection } from './GuideSection.js'
 import { HolidaysSection } from './HolidaysSection.js'
 import { NoticeRoutingSection } from './NoticeRoutingSection.js'
 import { NoticesSection } from './NoticesSection.js'
+import { ReadOnlyArea } from './ReadOnlyArea.js'
 import { RemoteSection } from './RemoteSection.js'
 import { TeamsSection } from './TeamsSection.js'
 import { TimesheetSection } from './TimesheetSection.js'
@@ -79,7 +80,11 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
           title: t('settings.backupMoveToAnotherPc'),
           keywords:
             'backup export import restore move transfer password file machine sao lưu khôi phục nhập xuất chuyển máy mật khẩu',
-          render: () => <BackupSection />,
+          render: () => (
+            <ReadOnlyArea>
+              <BackupSection />
+            </ReadOnlyArea>
+          ),
         },
       ],
     },
@@ -93,7 +98,11 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
           title: 'Jira',
           keywords:
             'connections url email api token project key eta dev priority jql poll kết nối ticket tích hợp địa chỉ',
-          render: (settings) => <ConnectionsSection settings={settings} />,
+          render: (settings) => (
+            <ReadOnlyArea>
+              <ConnectionsSection settings={settings} />
+            </ReadOnlyArea>
+          ),
           status: (settings) =>
             onOff(settings.config.jira !== null && settings.jiraTokenSource !== null),
         },
@@ -102,7 +111,11 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
           pcOnly: true,
           title: 'Azure DevOps',
           keywords: 'ado pull request pr pat organization repo devops tích hợp',
-          render: (settings) => <AzureDevOpsSection settings={settings} />,
+          render: (settings) => (
+            <ReadOnlyArea>
+              <AzureDevOpsSection settings={settings} />
+            </ReadOnlyArea>
+          ),
           status: (settings) =>
             onOff(settings.config.azureDevOps !== null && settings.adoPatSource !== null),
         },
@@ -112,7 +125,11 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
           title: 'Teams',
           keywords:
             'microsoft chat channel browser profile sign in nhắn tin kênh đăng nhập tích hợp',
-          render: (settings) => <TeamsSection settings={settings} />,
+          render: (settings) => (
+            <ReadOnlyArea>
+              <TeamsSection settings={settings} />
+            </ReadOnlyArea>
+          ),
           status: (settings) => onOff(settings.config.teams.watchedChannels.length > 0),
         },
       ],
@@ -127,7 +144,11 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
           title: t('settings.timesheet2'),
           keywords:
             'hrm tsc log time hours reminder sign in work log timesheet bảng công chấm công giờ log đăng nhập',
-          render: (settings) => <TimesheetSection settings={settings} />,
+          render: (settings) => (
+            <ReadOnlyArea>
+              <TimesheetSection settings={settings} />
+            </ReadOnlyArea>
+          ),
           status: (settings) =>
             onOff(settings.config.timesheet.hrm !== null || settings.config.timesheet.tsc !== null),
         },
@@ -180,7 +201,9 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
             'vpn https certificate firewall ip range iphone device pair phone revoke port cổng mạng điện thoại ghép thiết bị chứng chỉ tường lửa',
           render: (settings) => (
             <>
-              <VpnSection settings={settings} />
+              <ReadOnlyArea>
+                <VpnSection settings={settings} />
+              </ReadOnlyArea>
               <RemoteSection settings={settings} via="vpn" />
             </>
           ),
@@ -194,7 +217,9 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
             'dev tunnels devtunnel microsoft entra tunnel phone device pair revoke điện thoại ghép thiết bị đường hầm',
           render: (settings) => (
             <>
-              <DevTunnelSection settings={settings} />
+              <ReadOnlyArea>
+                <DevTunnelSection settings={settings} />
+              </ReadOnlyArea>
               <RemoteSection settings={settings} via="devTunnel" />
             </>
           ),

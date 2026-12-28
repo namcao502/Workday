@@ -201,6 +201,7 @@ const PLAIN_CODES: ReadonlySet<string> = new Set<PlainCode>([
   'sessionNotFound',
   'pathOutside',
   'gitFailed',
+  'notARepository',
   'adoRejected',
   'adoUnreachable',
   'adoNotConfigured',

@@ -1,17 +1,19 @@
 import { Disclosure } from '@heroui/react'
+import { useAccess } from '../api/useMe.js'
 
 interface AdvancedDisclosureProps {
   readonly title: string
   readonly children: React.ReactNode
 }
 
-// Collapsed by default; the trigger is a button named after the title.
+// Collapsed by default, but open where nothing can be pressed (ReadOnlyArea on a phone).
+// The trigger is a button named after the title.
 export function AdvancedDisclosure({
   title,
   children,
 }: AdvancedDisclosureProps): React.JSX.Element {
   return (
-    <Disclosure>
+    <Disclosure defaultExpanded={useAccess().mode === 'remote'}>
       <Disclosure.Heading>
         <Disclosure.Trigger className="press-flat flex w-full items-center justify-between rounded-lg px-2 py-1 text-sm font-medium">
           {title}

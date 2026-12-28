@@ -88,7 +88,7 @@ function HoursInput({ ticketKey, minutes, tooltip, onHours }: HoursInputProps): 
   }
 
   return (
-    <Tip content={tooltip}>
+    <Tip className="ml-auto" content={tooltip}>
       <Input
         variant="secondary"
         className="w-16 text-right"
@@ -129,7 +129,7 @@ export function TicketRows({
         return (
           <li key={row.key}>
             <div
-              className={`flex items-center gap-2 ${row.key === pointed ? POINTED_ROW : ''}`}
+              className={`flex items-center gap-2 ${showSummary ? '' : 'flex-wrap'} ${row.key === pointed ? POINTED_ROW : ''}`}
               data-ticket={row.key}
               data-highlighted={String(row.key === pointed)}
               onMouseEnter={() => onPoint?.(row.key)}
@@ -146,11 +146,11 @@ export function TicketRows({
                 >
                   {summary}
                 </Tip>
-              ) : (
-                <span className="flex-1" />
-              )}
+              ) : null}
               {onHours === undefined ? (
-                <span className="text-sm">{formatMinutes(row.minutes)}</span>
+                <span className="ml-auto whitespace-nowrap text-sm">
+                  {formatMinutes(row.minutes)}
+                </span>
               ) : (
                 <HoursInput
                   ticketKey={row.key}

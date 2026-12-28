@@ -2,8 +2,10 @@ import { Button } from '@heroui/react'
 import type { SchedulesView } from '@workday/core'
 import { useState } from 'react'
 import { ApiError } from '../api/client.js'
+import { useAccess } from '../api/useMe.js'
 import { runScanNow } from '../api/schedulesApi.js'
 import { t } from '../i18n.js'
+import { ReadOnlyArea } from '../settings/ReadOnlyArea.js'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
 import { Section } from '../ui/Section.js'
 import { ScanForm } from './ScanForm.js'
@@ -24,6 +26,7 @@ function startErrorText(error: unknown): string {
 }
 
 export function ScanCard({ scan, timeZone, onRefresh }: ScanCardProps): React.JSX.Element {
+  const remote = useAccess().mode === 'remote'
   const [asking, setAsking] = useState(false)
   const [message, setMessage] = useState('')
   const running = scan.runs.some((run) => run.outcome === 'running')
@@ -68,7 +71,10 @@ export function ScanCard({ scan, timeZone, onRefresh }: ScanCardProps): React.JS
       <div className="text-sm text-muted" aria-live="polite">
         {message === '' ? nextText : message}
       </div>
-      <ScanForm config={scan.config} />
+      {remote ? <p className="text-sm text-muted">{t('settings.pcOnlyNote')}</p> : null}
+      <ReadOnlyArea>
+        <ScanForm config={scan.config} />
+      </ReadOnlyArea>
       <ScanRuns runs={scan.runs} timeZone={timeZone} />
       {asking ? (
         <ConfirmDialog

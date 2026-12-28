@@ -19,6 +19,8 @@ interface LeftPaneProps {
   readonly toggle: PaneToggle // hides this pane, or brings Claude back
   readonly fileRequest?: OpenFileRequest | null // a file link from the chat: show it in Files
   readonly onPhoneChat?: (() => void) | undefined // a phone: the tab row also holds the chat, in place of the toggle
+  readonly chatHidden?: boolean
+  readonly onWide?: ((wide: boolean) => void) | undefined // hides Claude for a diff, or brings it back
   readonly headerEnd?: React.ReactNode // a phone: the ticket bar's button, at the end of the tab row
 }
 
@@ -27,6 +29,8 @@ export function LeftPane({
   session = null,
   teamsConversation,
   toggle,
+  chatHidden = false,
+  onWide,
   fileRequest = null,
   onPhoneChat,
   headerEnd = null,
@@ -96,7 +100,9 @@ export function LeftPane({
         className={`min-h-0 flex-1 ${tab === 'teams' ? 'overflow-auto pr-2 [scrollbar-gutter:stable]' : 'overflow-hidden'}`}
       >
         <PaneToolbarSlot.Provider value={toolbarSlot}>
-          {tab === 'changes' ? <ChangesView tabId={tabId} session={session} /> : null}
+          {tab === 'changes' ? (
+            <ChangesView tabId={tabId} session={session} chatHidden={chatHidden} onWide={onWide} />
+          ) : null}
           {tab === 'files' ? (
             <FilesView tabId={tabId} session={session} request={fileRequest} />
           ) : null}

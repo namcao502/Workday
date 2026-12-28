@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest'
 import {
   imageMimeType,
   listDocs,
+  listFolder,
   listWorktree,
+  MAX_LISTED_FILES,
   PathOutsideError,
   readTicketFile,
   resolveInside,
@@ -53,6 +55,31 @@ describe('listWorktree', () => {
 
   it('is null outside a repository', async () => {
     expect(await listWorktree(temp())).toBeNull()
+  })
+})
+
+describe('listFolder', () => {
+  it('lists a folder without git, minus what builds and installs leave behind', async () => {
+    const root = temp()
+    mkdirSync(join(root, 'src'))
+    mkdirSync(join(root, 'node_modules'))
+    writeFileSync(join(root, 'node_modules', 'x.js'), 'x')
+    writeFileSync(join(root, 'src', 'a.ts'), 'x')
+    writeFileSync(join(root, 'README.md'), 'x')
+    expect(await listFolder(root)).toEqual(['README.md', 'src/a.ts'])
+  })
+
+  it('stops at the limit with the top level first, and is null for a missing folder', async () => {
+    const root = temp()
+    mkdirSync(join(root, 'deep'))
+    writeFileSync(join(root, 'deep', 'below.txt'), 'x')
+    for (let index = 0; index < MAX_LISTED_FILES; index += 1) {
+      writeFileSync(join(root, `f${String(index)}`), '')
+    }
+    const listed = await listFolder(root)
+    expect(listed).toHaveLength(MAX_LISTED_FILES)
+    expect(listed).not.toContain('deep/below.txt')
+    expect(await listFolder(join(root, 'nope'))).toBeNull()
   })
 })
 

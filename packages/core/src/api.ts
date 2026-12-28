@@ -191,6 +191,7 @@ export type AppError =
         | 'sessionNotFound'
         | 'pathOutside'
         | 'gitFailed'
+        | 'notARepository'
         | 'adoRejected'
         | 'adoUnreachable'
         | 'adoNotConfigured'

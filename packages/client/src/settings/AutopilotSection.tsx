@@ -10,6 +10,7 @@ import { useSaveSettings } from '../api/useSettings.js'
 import { openAutopilot } from '../autopilot/AutopilotHost.js'
 import { actionText } from '../autopilot/autopilotText.js'
 import { t } from '../i18n.js'
+import { ReadOnlyArea } from './ReadOnlyArea.js'
 import { Section } from '../ui/Section.js'
 import { Segmented } from '../ui/Segmented.js'
 
@@ -45,102 +46,104 @@ export function AutopilotSection({
   return (
     <Section title={t('autopilot.title')}>
       <p className="text-sm text-muted">{t('autopilot.intro')}</p>
-      <Switch
-        isSelected={config.enabled}
-        onChange={(selected) => {
-          void apply({ enabled: selected })
-        }}
-      >
-        <Switch.Content>
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-          <div className="flex flex-col">
-            <Label>{t('autopilot.enabled')}</Label>
-            <Description>{t('autopilot.enabledHint')}</Description>
-          </div>
-        </Switch.Content>
-      </Switch>
-      {config.enabled ? (
-        <>
-          <Switch
-            isSelected={config.paused}
-            onChange={(selected) => {
-              void apply({ paused: selected })
-            }}
-          >
-            <Switch.Content>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
-              <div className="flex flex-col">
-                <Label>{t('autopilot.askEverything')}</Label>
-                <Description>{t('autopilot.askEverythingHint')}</Description>
+      <ReadOnlyArea>
+        <Switch
+          isSelected={config.enabled}
+          onChange={(selected) => {
+            void apply({ enabled: selected })
+          }}
+        >
+          <Switch.Content>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <div className="flex flex-col">
+              <Label>{t('autopilot.enabled')}</Label>
+              <Description>{t('autopilot.enabledHint')}</Description>
+            </div>
+          </Switch.Content>
+        </Switch>
+        {config.enabled ? (
+          <>
+            <Switch
+              isSelected={config.paused}
+              onChange={(selected) => {
+                void apply({ paused: selected })
+              }}
+            >
+              <Switch.Content>
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+                <div className="flex flex-col">
+                  <Label>{t('autopilot.askEverything')}</Label>
+                  <Description>{t('autopilot.askEverythingHint')}</Description>
+                </div>
+              </Switch.Content>
+            </Switch>
+            {AUTOPILOT_ACTIONS.map((action) => (
+              <div key={action} className="flex flex-wrap items-center gap-3">
+                <span className="min-w-64 text-sm text-muted">{actionText(action)}</span>
+                <Segmented<AutopilotMode>
+                  label={actionText(action)}
+                  value={config.modes[action]}
+                  options={MODE_OPTIONS.map((option) => ({
+                    value: option.value,
+                    label: option.label(),
+                  }))}
+                  onChange={(mode) => {
+                    void apply({ modes: { ...config.modes, [action]: mode } })
+                  }}
+                />
               </div>
-            </Switch.Content>
-          </Switch>
-          {AUTOPILOT_ACTIONS.map((action) => (
-            <div key={action} className="flex flex-wrap items-center gap-3">
-              <span className="min-w-64 text-sm text-muted">{actionText(action)}</span>
-              <Segmented<AutopilotMode>
-                label={actionText(action)}
-                value={config.modes[action]}
-                options={MODE_OPTIONS.map((option) => ({
-                  value: option.value,
-                  label: option.label(),
+            ))}
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="min-w-64 text-sm text-muted">{t('autopilot.maxPerHour')}</span>
+              <Segmented<string>
+                label={t('autopilot.maxPerHour')}
+                value={String(config.maxAutoPerHour)}
+                options={PER_HOUR_CHOICES.map((count) => ({
+                  value: String(count),
+                  label: t('autopilot.perHour', { count }),
                 }))}
-                onChange={(mode) => {
-                  void apply({ modes: { ...config.modes, [action]: mode } })
+                onChange={(next) => {
+                  void apply({ maxAutoPerHour: Number(next) })
                 }}
               />
             </div>
-          ))}
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="min-w-64 text-sm text-muted">{t('autopilot.maxPerHour')}</span>
-            <Segmented<string>
-              label={t('autopilot.maxPerHour')}
-              value={String(config.maxAutoPerHour)}
-              options={PER_HOUR_CHOICES.map((count) => ({
-                value: String(count),
-                label: t('autopilot.perHour', { count }),
-              }))}
-              onChange={(next) => {
-                void apply({ maxAutoPerHour: Number(next) })
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="min-w-64 text-sm text-muted">{t('autopilot.minBehind')}</span>
+              <Segmented<string>
+                label={t('autopilot.minBehind')}
+                value={String(config.minBehind)}
+                options={MIN_BEHIND_CHOICES.map((count) => ({
+                  value: String(count),
+                  label: t('autopilot.commits', { count }),
+                }))}
+                onChange={(next) => {
+                  void apply({ minBehind: Number(next) })
+                }}
+              />
+            </div>
+            <Switch
+              isSelected={config.workHoursOnly}
+              onChange={(selected) => {
+                void apply({ workHoursOnly: selected })
               }}
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="min-w-64 text-sm text-muted">{t('autopilot.minBehind')}</span>
-            <Segmented<string>
-              label={t('autopilot.minBehind')}
-              value={String(config.minBehind)}
-              options={MIN_BEHIND_CHOICES.map((count) => ({
-                value: String(count),
-                label: t('autopilot.commits', { count }),
-              }))}
-              onChange={(next) => {
-                void apply({ minBehind: Number(next) })
-              }}
-            />
-          </div>
-          <Switch
-            isSelected={config.workHoursOnly}
-            onChange={(selected) => {
-              void apply({ workHoursOnly: selected })
-            }}
-          >
-            <Switch.Content>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
-              <div className="flex flex-col">
-                <Label>{t('autopilot.workHoursOnly')}</Label>
-                <Description>{t('autopilot.workHoursOnlyHint')}</Description>
-              </div>
-            </Switch.Content>
-          </Switch>
-        </>
-      ) : null}
+            >
+              <Switch.Content>
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+                <div className="flex flex-col">
+                  <Label>{t('autopilot.workHoursOnly')}</Label>
+                  <Description>{t('autopilot.workHoursOnlyHint')}</Description>
+                </div>
+              </Switch.Content>
+            </Switch>
+          </>
+        ) : null}
+      </ReadOnlyArea>
       <div>
         <Button variant="secondary" onPress={openAutopilot}>
           {t('autopilot.openRequests')}

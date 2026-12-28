@@ -10,6 +10,7 @@ import { RowMenu, useRowMenuOpen, type RowWorkspace } from './RowMenu.js'
 import { StageBar } from './StageBar.js'
 import { StatusText } from './StatusText.js'
 import { TicketSummary } from './TicketSummary.js'
+import { useMedium } from '../shell/useNarrow.js'
 import { Tip } from '../ui/Tip.js'
 
 // What /api/work adds to a row: its PR pills and the Ready to Test menu item.
@@ -67,6 +68,8 @@ export function BoardTable({
   work,
 }: BoardListProps): React.JSX.Element {
   const menu = useRowMenuOpen()
+  // Short of full HD the two dates share a column, so the summary keeps a readable width.
+  const oneDateColumn = useMedium()
   const th = 'px-3 py-2 text-left text-xs font-normal text-muted'
   const td = 'px-3 py-2'
   // Columns holding a pill or a short label are centered; the summary stays left.
@@ -74,6 +77,7 @@ export function BoardTable({
   const tdCenter = `${td} whitespace-nowrap text-center`
   // A column of its own so the PR buttons line up; left out when no row has one.
   const hasPrs = rows.some((row) => prsOf(work, view, row.ticket.key).length !== 0)
+  const hasPriority = rows.some((row) => row.ticket.devPriority !== null)
   return (
     <Card className="animate-fade-in overflow-hidden p-0">
       <table className="w-full text-sm">
@@ -83,11 +87,19 @@ export function BoardTable({
             <th className={th}>{t('board.summary')}</th>
             {hasPrs ? <th className={thCenter}>PR</th> : null}
             <th className={thCenter}>{t('board.status')}</th>
-            <th className={thCenter}>{t('board.due')}</th>
-            <th className={thCenter}>{t('board.eta')}</th>
-            <th className={thCenter}>
-              <Tip content={t('board.devPriority')}>{t('board.priority')}</Tip>
-            </th>
+            {oneDateColumn ? (
+              <th className={thCenter}>{`${t('board.due')} / ${t('board.eta')}`}</th>
+            ) : (
+              <>
+                <th className={thCenter}>{t('board.due')}</th>
+                <th className={thCenter}>{t('board.eta')}</th>
+              </>
+            )}
+            {hasPriority ? (
+              <th className={thCenter}>
+                <Tip content={t('board.devPriority')}>{t('board.priority')}</Tip>
+              </th>
+            ) : null}
             <th className={th}>
               <span className="sr-only">{t('board.actions')}</span>
             </th>
@@ -96,6 +108,20 @@ export function BoardTable({
         <tbody>
           {rows.map((row) => {
             const stage = stageOf(work, view, row.ticket.key)
+            const due =
+              row.ticket.dueDate === null ? null : (
+                <DueDate
+                  urgency={dueUrgencyOf(row)}
+                  text={formatDateOnly(row.ticket.dueDate, language)}
+                />
+              )
+            const eta =
+              row.ticket.eta === null ? null : (
+                <DueDate
+                  urgency={etaUrgencyOf(row)}
+                  text={formatDateOnly(row.ticket.eta, language)}
+                />
+              )
             return (
               <tr
                 key={row.ticket.key}
@@ -140,30 +166,31 @@ export function BoardTable({
                     </span>
                   )}
                 </td>
-                <td className={tdCenter}>
-                  {row.ticket.dueDate === null ? null : (
-                    <DueDate
-                      urgency={dueUrgencyOf(row)}
-                      text={formatDateOnly(row.ticket.dueDate, language)}
-                    />
-                  )}
-                </td>
-                <td className={tdCenter}>
-                  {row.ticket.eta === null ? null : (
-                    <DueDate
-                      urgency={etaUrgencyOf(row)}
-                      text={formatDateOnly(row.ticket.eta, language)}
-                    />
-                  )}
-                </td>
-                <td className={tdCenter}>
-                  {row.ticket.devPriority === null ? null : (
-                    <PriorityText
-                      devPriority={row.ticket.devPriority}
-                      text={`P${String(row.ticket.devPriority)}`}
-                    />
-                  )}
-                </td>
+                {oneDateColumn ? (
+                  <td className={tdCenter}>
+                    {due === null ? null : <div>{due}</div>}
+                    {eta === null ? null : (
+                      <div className="text-xs text-muted">
+                        {t('board.eta')} {eta}
+                      </div>
+                    )}
+                  </td>
+                ) : (
+                  <>
+                    <td className={tdCenter}>{due}</td>
+                    <td className={tdCenter}>{eta}</td>
+                  </>
+                )}
+                {hasPriority ? (
+                  <td className={tdCenter}>
+                    {row.ticket.devPriority === null ? null : (
+                      <PriorityText
+                        devPriority={row.ticket.devPriority}
+                        text={`P${String(row.ticket.devPriority)}`}
+                      />
+                    )}
+                  </td>
+                ) : null}
                 <td className={td}>
                   <RowMenu
                     ticketKey={row.ticket.key}

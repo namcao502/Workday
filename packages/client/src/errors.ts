@@ -79,6 +79,8 @@ export function errorText(error: AppError): string {
       return t('app.theReportCouldNotBeRead')
     case 'gitFailed':
       return t('app.aGitCommandFailed')
+    case 'notARepository':
+      return t('app.notARepository')
     case 'adoRejected':
       return t('app.azureDevopsRejectedTheToken')
     case 'adoUnreachable':

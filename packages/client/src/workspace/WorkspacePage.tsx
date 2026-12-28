@@ -340,6 +340,14 @@ export function WorkspacePage(): React.JSX.Element {
                 teamsConversation={teamsConversation}
                 fileRequest={fileRequest?.tabId === tab.id ? fileRequest : null}
                 headerEnd={infoToggle}
+                chatHidden={hidden === 'right'}
+                onWide={
+                  onePane
+                    ? undefined
+                    : (wide) => {
+                        split.setHidden(wide ? 'right' : 'none')
+                      }
+                }
                 onPhoneChat={
                   onePane
                     ? () => {

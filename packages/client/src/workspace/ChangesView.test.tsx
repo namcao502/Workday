@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, stubFetch } from '../testSupport.js'
 import { ChangesView } from './ChangesView.js'
 import { notesOf } from './chatNotes.js'
@@ -86,4 +86,33 @@ it('a click on a line number, or a selection, notes those lines for the Claude s
     { id: 2, where: '[BE] src/app.ts:2-3', passage: 'three\nfour', comment: 'drop both' },
   ])
   expect(screen.getByText('2 note(s)')).toBeInTheDocument()
+})
+
+it('Wide diff hides the chat and the file list, and a second press brings both back', async () => {
+  stubFetch((url) =>
+    url.startsWith('/api/workspace/tabs/MDP-7/changes/diff')
+      ? jsonResponse({ kind: 'full', original: 'a', modified: 'b' })
+      : jsonResponse([
+          {
+            id: 'wt0',
+            label: 'BE',
+            files: [{ path: 'src/app.ts', status: 'modified' }],
+            error: null,
+          },
+        ]),
+  )
+  const onWide = vi.fn()
+  const { unmount } = renderWithQuery(<ChangesView tabId="MDP-7" onWide={onWide} />)
+  const button = await screen.findByRole('button', { name: /^Wide diff/ })
+  expect(button).toHaveAttribute('aria-pressed', 'false')
+  fireEvent.click(button)
+  expect(onWide).toHaveBeenLastCalledWith(true)
+  unmount()
+
+  renderWithQuery(<ChangesView tabId="MDP-7" chatHidden onWide={onWide} />)
+  const pressed = await screen.findByRole('button', { name: /^Wide diff/ })
+  expect(pressed).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(pressed)
+  expect(onWide).toHaveBeenLastCalledWith(false)
+  expect(pressed).toHaveAttribute('aria-pressed', 'false')
 })

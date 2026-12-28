@@ -228,12 +228,14 @@ it('on a phone, a PC-only entry says so above it; a personal one does not', asyn
   const { unmount } = renderRemote(<SettingsPage />)
   expect(await screen.findByRole('heading', { level: 2, name: 'Jira' })).toBeInTheDocument()
   expect(screen.getByText(/Only on the PC/)).toBeInTheDocument()
+  expect(screen.getByTestId('read-only')).toHaveAttribute('inert')
   unmount()
 
   window.location.hash = '#/settings/appearance'
   renderRemote(<SettingsPage />)
   expect(await screen.findByRole('heading', { level: 2, name: 'Appearance' })).toBeInTheDocument()
   expect(screen.queryByText(/Only on the PC/)).not.toBeInTheDocument()
+  expect(screen.queryByTestId('read-only')).not.toBeInTheDocument()
 })
 
 it('on the PC no entry carries the PC-only note', async () => {

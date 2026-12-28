@@ -15,8 +15,9 @@ import type { FileGroup } from '../workspace/fileGroups.js'
 import { bugSuffix, listChanges, readDiff } from '../workspace/gitChanges.js'
 import {
   imageMimeType,
+  isRepository,
   listDocs,
-  listWorktree,
+  listFiles,
   MAX_IMAGE_BYTES,
   PathOutsideError,
   readTicketFile,
@@ -25,6 +26,7 @@ import {
 import type { WorkspaceService } from '../workspace/workspaceService.js'
 
 const GIT_FAILED: AppError = { code: 'gitFailed' }
+const NOT_A_REPOSITORY: AppError = { code: 'notARepository' }
 const PATH_OUTSIDE = { ok: false, error: { code: 'pathOutside' } } as const
 
 interface FileQuery {
@@ -60,7 +62,12 @@ export function registerWorkspaceFilesRoutes(
         const set = await listChanges(group.root, ticketKey, workspace.localOnlyPaths())
         views.push(
           set === null
-            ? { id: group.id, label: group.label, files: [], error: GIT_FAILED }
+            ? {
+                id: group.id,
+                label: group.label,
+                files: [],
+                error: (await isRepository(group.root)) ? GIT_FAILED : NOT_A_REPOSITORY,
+              }
             : { id: group.id, label: group.label + bugSuffix(set), files: set.files, error: null },
         )
       }
@@ -111,7 +118,7 @@ export function registerWorkspaceFilesRoutes(
       return Promise.all(
         groups.map(async (group): Promise<FilesGroupView> => {
           const paths =
-            group.kind === 'docs' ? await listDocs(group.root) : await listWorktree(group.root)
+            group.kind === 'docs' ? await listDocs(group.root) : await listFiles(group.root)
           return paths === null
             ? { id: group.id, label: group.label, root: group.root, paths: [], error: GIT_FAILED }
             : { id: group.id, label: group.label, root: group.root, paths, error: null }

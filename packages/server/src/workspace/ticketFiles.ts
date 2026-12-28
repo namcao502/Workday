@@ -65,6 +65,66 @@ export async function listWorktree(worktreePath: string): Promise<readonly strin
   return [...new Set(paths)].sort(byNameIgnoringCase)
 }
 
+// Folders a listing without git's ignore rules would drown in.
+const SKIPPED_FOLDERS: ReadonlySet<string> = new Set([
+  '.git',
+  '.venv',
+  '__pycache__',
+  'bin',
+  'build',
+  'dist',
+  'node_modules',
+  'obj',
+  'target',
+])
+export const MAX_LISTED_FILES = 5000
+
+// The files of a folder that is no git repository, level by level so a cut list still has the top ones.
+// Links are not followed. Null when the folder itself cannot be read.
+export async function listFolder(root: string): Promise<readonly string[] | null> {
+  const files: string[] = []
+  let level: readonly string[] = ['']
+  while (level.length !== 0 && files.length < MAX_LISTED_FILES) {
+    const next: string[] = []
+    for (const folder of level) {
+      let entries
+      try {
+        entries = await readdir(join(root, folder), { withFileTypes: true })
+      } catch {
+        if (folder === '') {
+          return null
+        }
+        continue // a subfolder the user may not read
+      }
+      for (const entry of entries) {
+        const path = folder === '' ? entry.name : `${folder}/${entry.name}`
+        if (entry.isFile()) {
+          files.push(path)
+        } else if (entry.isDirectory() && !SKIPPED_FOLDERS.has(entry.name.toLowerCase())) {
+          next.push(path)
+        }
+      }
+      if (files.length >= MAX_LISTED_FILES) {
+        break
+      }
+    }
+    level = next
+  }
+  return files.slice(0, MAX_LISTED_FILES).sort(byNameIgnoringCase)
+}
+
+// Only git's own "fatal" exit says no: a timeout or a missing git tells nothing about the folder.
+export async function isRepository(folder: string): Promise<boolean> {
+  const result = await runGit(folder, ['rev-parse', '--git-dir'], GIT_TIMEOUT_MS)
+  return result.exitCode !== 128
+}
+
+// What the Files view lists: git's view of a repository, the plain folder where there is none.
+export async function listFiles(root: string): Promise<readonly string[] | null> {
+  const listed = await listWorktree(root)
+  return listed !== null || (await isRepository(root)) ? listed : listFolder(root)
+}
+
 export async function readTicketFile(fullPath: string): Promise<FileContentView> {
   const extension = extname(fullPath).toLowerCase()
   const { size } = await stat(fullPath)

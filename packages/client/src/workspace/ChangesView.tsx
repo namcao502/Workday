@@ -1,5 +1,5 @@
 import type { ChangeStatus } from '@workday/core'
-import { ArrowsRotateRight, LayoutSideContent } from '@gravity-ui/icons'
+import { ArrowsExpandHorizontal, ArrowsRotateRight, LayoutSideContent } from '@gravity-ui/icons'
 import { Button } from '@heroui/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useChanges, useRefreshTabFiles } from '../api/useWorkspace.js'
@@ -24,13 +24,20 @@ const LIST_MIN_PX = 200
 interface ChangesViewProps {
   readonly tabId: string
   readonly session?: string | null // the Claude session of the tab a note on a diff goes to
+  readonly chatHidden?: boolean
+  readonly onWide?: ((wide: boolean) => void) | undefined // absent where one pane shows at a time
 }
 
 function sameRef(a: FileRef | null, b: FileRef): boolean {
   return a !== null && a.group === b.group && a.path === b.path
 }
 
-export function ChangesView({ tabId, session = null }: ChangesViewProps): React.JSX.Element {
+export function ChangesView({
+  tabId,
+  session = null,
+  chatHidden = false,
+  onWide,
+}: ChangesViewProps): React.JSX.Element {
   const { data } = useChanges(tabId)
   const { refresh, refreshing } = useRefreshTabFiles(tabId)
   const [chosen, setChosen] = useState<FileRef | null>(null)
@@ -59,6 +66,7 @@ export function ChangesView({ tabId, session = null }: ChangesViewProps): React.
   // A selection that left the change list falls back to the first file.
   const selected = order.find((ref) => sameRef(chosen, ref)) ?? order[0] ?? null
   const pane = useListPane(split, selected !== null)
+  const wide = chatHidden && split.hidden === 'left'
 
   useEffect(() => {
     function handleKey(event: KeyboardEvent): void {
@@ -108,6 +116,23 @@ export function ChangesView({ tabId, session = null }: ChangesViewProps): React.
         </Tip>
         {selected === null ? null : <CopyPath text={selected.path} />}
         {session === null ? null : <NoteCount session={session} />}
+        {selected === null || onWide === undefined ? null : (
+          <Tip className="shrink-0" content={t('workspace.wideDiff')}>
+            <Button
+              isIconOnly
+              variant="secondary"
+              aria-label={t('workspace.wideDiff')}
+              aria-pressed={wide}
+              onPress={() => {
+                // The file list goes with the chat, and comes back with it.
+                split.setHidden(wide ? 'none' : 'left')
+                onWide(!wide)
+              }}
+            >
+              <ArrowsExpandHorizontal />
+            </Button>
+          </Tip>
+        )}
       </PaneToolbar>
       <SplitView
         className="flex-1"
