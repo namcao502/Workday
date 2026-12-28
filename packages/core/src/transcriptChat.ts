@@ -529,7 +529,10 @@ export interface TranscriptUsage {
 }
 
 // The model and prompt size of the last main-thread reply; synthetic (error) replies carry no usage.
+// A compaction after that reply sets the size: the reply still counts the chat as it was before.
 export function transcriptUsage(lines: readonly string[]): TranscriptUsage {
+  let compactedTokens: number | null = null
+  let compacted = false
   for (let index = lines.length - 1; index >= 0; index -= 1) {
     let parsed: unknown
     try {
@@ -537,7 +540,17 @@ export function transcriptUsage(lines: readonly string[]): TranscriptUsage {
     } catch {
       continue
     }
-    if (!isJson(parsed) || str(parsed, 'type') !== 'assistant' || flag(parsed, 'isSidechain')) {
+    if (!isJson(parsed) || flag(parsed, 'isSidechain')) {
+      continue
+    }
+    if (!compacted && str(parsed, 'subtype') === 'compact_boundary') {
+      const meta = parsed['compactMetadata']
+      const after = isJson(meta) ? num(meta, 'postTokens') : 0
+      compacted = true
+      compactedTokens = after === 0 ? null : after
+      continue
+    }
+    if (str(parsed, 'type') !== 'assistant') {
       continue
     }
     const message = parsed['message']
@@ -551,9 +564,10 @@ export function transcriptUsage(lines: readonly string[]): TranscriptUsage {
       num(usage, 'cache_read_input_tokens') +
       num(usage, 'cache_creation_input_tokens') +
       num(usage, 'output_tokens')
-    return { model, contextTokens: tokens === 0 ? null : tokens }
+    const replyTokens = tokens === 0 ? null : tokens
+    return { model, contextTokens: compacted ? compactedTokens : replyTokens }
   }
-  return { model: null, contextTokens: null }
+  return { model: null, contextTokens: compactedTokens }
 }
 
 // True only for an absolute .jsonl path under projectsRoot (separators and case normalized on Windows).
