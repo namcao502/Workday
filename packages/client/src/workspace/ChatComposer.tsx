@@ -108,6 +108,8 @@ export function ChatComposer({
 }: ChatComposerProps): React.JSX.Element {
   const queryClient = useQueryClient()
   const narrow = useNarrow()
+  // On a phone the status line above the box already says a turn is running.
+  const spinnerInBox = working ? !narrow : inBackground
   const [kept] = useState(() => chatDrafts.read(session))
   const [text, setText] = useState(kept?.text ?? '')
   const [failure, setFailure] = useState<string | null>(null)
@@ -427,14 +429,15 @@ export function ChatComposer({
           ))}
         </ul>
       )}
-      <div className="flex items-stretch gap-2">
+      {/* The buttons keep one line's height at the bottom however tall the text grows. */}
+      <div className="flex items-end gap-2">
         <div className="relative min-w-0 flex-1">
           <TextArea
             ref={boxRef}
             fullWidth
             variant="secondary"
             rows={1}
-            className="block resize-none overflow-y-auto pr-14"
+            className={`block resize-none overflow-y-auto ${narrow && !spinnerInBox ? 'pr-9' : 'pr-14'}`}
             aria-label={t('workspace.messageToClaude')}
             placeholder={
               narrow ? t('workspace.messageClaude') : t('workspace.enterToSendShiftEnterFor')
@@ -464,7 +467,7 @@ export function ChatComposer({
                 }}
               />
             )}
-            {working || inBackground ? (
+            {spinnerInBox ? (
               <span className="flex items-center" role="status">
                 <Spinner
                   size="sm"
@@ -476,10 +479,23 @@ export function ChatComposer({
             ) : null}
           </div>
         </div>
-        {status === undefined ? null : <div className="flex shrink-0 items-center">{status}</div>}
+        {status === undefined ? null : (
+          <div className="flex h-10 shrink-0 items-center">{status}</div>
+        )}
         {working ? (
-          <Button variant="danger" size="md" className="h-auto" onPress={stop}>
-            {t('workspace.stop')}
+          <Button
+            variant="danger"
+            size="md"
+            className="h-10 shrink-0"
+            isIconOnly={narrow}
+            aria-label={t('workspace.stop')}
+            onPress={stop}
+          >
+            {narrow ? (
+              <span className="size-3 rounded-xs bg-current" aria-hidden="true" />
+            ) : (
+              t('workspace.stop')
+            )}
           </Button>
         ) : null}
         {/* No room for it on a phone; there the waiting message's own row has the same button. */}
@@ -489,7 +505,7 @@ export function ChatComposer({
               isIconOnly
               variant="secondary"
               size="md"
-              className="h-auto"
+              className="h-10"
               aria-label={t('workspace.sendAfterTurn')}
               onPress={() => {
                 submit(true)
@@ -503,7 +519,7 @@ export function ChatComposer({
           // A disabled primary still reads as clickable; the neutral look says there is nothing to send.
           variant={canSend ? 'primary' : 'secondary'}
           size="md"
-          className="h-auto"
+          className="h-10 shrink-0"
           isDisabled={!canSend}
           onPress={() => {
             submit()

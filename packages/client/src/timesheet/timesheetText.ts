@@ -1,6 +1,6 @@
 import type { EntryOutcome, RunSummary, StepOutcome, WeekReviewItem } from '@workday/core'
 import { errorText } from '../errors.js'
-import { formatDateOnly, t, type Language } from '../i18n.js'
+import { formatClock, formatDateOnly, getLanguage, t, type Language } from '../i18n.js'
 
 const MINUTES_PER_HOUR = 60
 const DONE_MARK = String.fromCodePoint(0x2713)
@@ -61,12 +61,9 @@ export function dateLabel(date: string, language: Language): string {
   }).format(new Date(`${date}T00:00:00Z`))
 }
 
-// "18:00" -> "6:00 PM".
+// "18:00" -> "6:00 PM", or "6:00 CH" in Vietnamese, as every other time on the page.
 export function clockText(hhmm: string): string {
-  const [hours = 0, minutes = 0] = hhmm.split(':').map(Number)
-  const suffix = hours < 12 ? 'AM' : 'PM'
-  const shown = hours % 12 === 0 ? 12 : hours % 12
-  return `${String(shown)}:${String(minutes).padStart(2, '0')} ${suffix}`
+  return formatClock(new Date(`1970-01-01T${hhmm}:00Z`), getLanguage(), 'UTC')
 }
 
 export function queueStatusText(

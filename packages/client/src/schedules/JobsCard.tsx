@@ -2,7 +2,13 @@ import { Chip } from '@heroui/react'
 import type { AppJobName, SchedulesView } from '@workday/core'
 import { t } from '../i18n.js'
 import { Section } from '../ui/Section.js'
-import { formatDuration, formatWhen, jobName, outcomeText } from './scheduleFormat.js'
+import {
+  formatDuration,
+  formatWhen,
+  jobName,
+  jobSummaryText,
+  outcomeText,
+} from './scheduleFormat.js'
 import { Tip } from '../ui/Tip.js'
 
 const JOBS: readonly AppJobName[] = ['jiraPoll', 'prCheck', 'teamsCheck', 'timesheetRun', 'catchUp']
@@ -50,9 +56,13 @@ export function JobsCard({
               : runs
                   .toReversed()
                   .slice(0, SHOWN_RUNS)
-                  .map(
-                    (run) =>
-                      `${formatWhen(run.startedAt, timeZone)} (${formatDuration(Date.parse(run.endedAt) - Date.parse(run.startedAt))}): ${run.summary ?? ''}`,
+                  .map((run) =>
+                    [
+                      `${formatWhen(run.startedAt, timeZone)} (${formatDuration(Date.parse(run.endedAt) - Date.parse(run.startedAt))})`,
+                      jobSummaryText(run.summary),
+                    ]
+                      .filter((part) => part !== '')
+                      .join(': '),
                   )
                   .join('\n')
           return (
@@ -76,7 +86,7 @@ export function JobsCard({
                     )}
                     {last === undefined
                       ? t('schedules.noRunsYet')
-                      : [formatWhen(last.startedAt, timeZone), last.summary ?? '']
+                      : [formatWhen(last.startedAt, timeZone), jobSummaryText(last.summary)]
                           .filter((part) => part !== '')
                           .join(': ')}
                   </span>

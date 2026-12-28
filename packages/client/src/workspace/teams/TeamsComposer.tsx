@@ -508,9 +508,9 @@ export function TeamsComposer({
         </ul>
       )}
       {/* The tools scroll sideways in one row, so a narrow pane keeps them to one line; Send stays in view. */}
-      <div className="flex items-center gap-2">
+      <div className="@container flex items-center gap-2">
         <div
-          className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none]"
+          className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0"
           data-testid="teams-compose-tools"
         >
           <input
@@ -525,28 +525,31 @@ export function TeamsComposer({
               event.target.value = ''
             }}
           />
-          <TeamsComposerToolbar
-            disabled={sending}
-            active={formats}
-            linkRequest={linkRequest}
-            onFormat={format}
-            onLinkOpen={() => {
-              const editor = editorRef.current
-              linkRangeRef.current =
-                editor === null ? null : (currentRange(editor)?.cloneRange() ?? null)
-            }}
-            onLink={(url) => {
-              const range = linkRangeRef.current
-              editorRef.current?.focus()
-              if (range !== null) {
-                const selection = window.getSelection()
-                selection?.removeAllRanges()
-                selection?.addRange(range)
-                applyLink(range, url)
-                changed()
-              }
-            }}
-          />
+          {/* In a narrow pane the attach and tag buttons come first: the formatting is what may scroll out of view. */}
+          <div className="flex items-center @max-lg:order-last">
+            <TeamsComposerToolbar
+              disabled={sending}
+              active={formats}
+              linkRequest={linkRequest}
+              onFormat={format}
+              onLinkOpen={() => {
+                const editor = editorRef.current
+                linkRangeRef.current =
+                  editor === null ? null : (currentRange(editor)?.cloneRange() ?? null)
+              }}
+              onLink={(url) => {
+                const range = linkRangeRef.current
+                editorRef.current?.focus()
+                if (range !== null) {
+                  const selection = window.getSelection()
+                  selection?.removeAllRanges()
+                  selection?.addRange(range)
+                  applyLink(range, url)
+                  changed()
+                }
+              }}
+            />
+          </div>
           {mode === 'edit' ? null : (
             <>
               <input

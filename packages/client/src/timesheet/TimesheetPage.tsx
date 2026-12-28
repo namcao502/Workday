@@ -258,7 +258,10 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
         }
         onRemove={(target, key) => void actions.removeTicket(target, key)}
         onDropTicket={
-          dragged === null || working !== null || keysOn(day.date).has(dragged)
+          dragged === null ||
+          working !== null ||
+          day.state === 'off' ||
+          keysOn(day.date).has(dragged)
             ? undefined
             : () => {
                 setDragged(null)

@@ -360,8 +360,10 @@ it('Open asks before recreating a missing worktree, then sends recreate', async 
   await openRowMenu()
   await screen.findByRole('menuitem', { name: 'Open' })
   fireEvent.click(screen.getByRole('menuitem', { name: 'Open' }))
-  expect(await screen.findByText('Recreate the MDP-1 worktree?')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Recreate' }))
+  expect(
+    await screen.findByText('MDP-1 has no worktree. Create one and open it?'),
+  ).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Create' }))
   await waitFor(() => {
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/workspace/open/MDP-1',

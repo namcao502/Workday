@@ -10,7 +10,8 @@ interface DaySuggestionsProps {
   readonly onAdd: (tickets: readonly string[], minutes: readonly number[] | null) => void
 }
 
-function detailOf(item: DaySuggestion): string {
+// What the day shows of the ticket: "3 commits - Claude".
+function workOf(item: DaySuggestion): string {
   const parts: string[] = []
   if (item.commits !== 0) {
     parts.push(
@@ -22,11 +23,14 @@ function detailOf(item: DaySuggestion): string {
   if (item.claude) {
     parts.push('Claude')
   }
-  // The ticket's share of the 8h day, worded as a proposal: a bare "8h" after "Claude" read as Claude's time.
-  if (item.shareMinutes !== null) {
-    parts.push(t('timesheet.suggestsHours', { hours: formatMinutes(item.shareMinutes) }))
-  }
   return parts.join(' - ')
+}
+
+// The ticket's share of the 8h day, worded as a proposal: a bare "8h" after "Claude" read as Claude's time.
+function shareOf(item: DaySuggestion): string {
+  return item.shareMinutes === null
+    ? ''
+    : t('timesheet.suggestsHours', { hours: formatMinutes(item.shareMinutes) })
 }
 
 // Tickets the day's git log and Claude sessions show work on; one press queues it, so nothing is typed.
@@ -56,16 +60,21 @@ export function DaySuggestions({
           variant="secondary"
           className="h-auto min-w-0 max-w-full flex-wrap justify-start py-1"
           isDisabled={busy}
-          aria-label={`${item.ticketKey} ${detailOf(item)}`}
+          aria-label={`${item.ticketKey} ${[workOf(item), shareOf(item)].filter((part) => part !== '').join(' - ')}`}
           onPress={() => {
             onAdd([item.ticketKey], null)
           }}
         >
           <span className="font-semibold">{item.ticketKey}</span>
-          {/* A day's column can be narrower than the detail: it ends in "...", the label keeps it whole. */}
-          <Chip size="sm" variant="soft" className="min-w-0 max-w-full truncate">
-            {detailOf(item)}
-          </Chip>
+          {/* The hours are what a press adds, so they stay whole; the work seen gives way in a narrow column. */}
+          {shareOf(item) === '' ? null : (
+            <Chip size="sm" variant="soft" className="shrink-0">
+              {shareOf(item)}
+            </Chip>
+          )}
+          {workOf(item) === '' ? null : (
+            <span className="min-w-0 max-w-full truncate text-xs text-muted">{workOf(item)}</span>
+          )}
         </Button>
       ))}
       {suggestions.length > 1 ? (

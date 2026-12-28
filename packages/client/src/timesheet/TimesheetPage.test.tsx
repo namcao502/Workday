@@ -735,3 +735,14 @@ it('the week row has no links while the addresses are not set', async () => {
   const row = within(await screen.findByTestId('week-nav'))
   expect(row.queryByRole('link')).toBeNull()
 })
+
+it('a day on leave does not take a dragged ticket', async () => {
+  backend(timesheetView({ queue: [queued('2026-11-12', ['MDP-9'])] }))
+  renderWithQuery(<TimesheetPage />)
+  const dataTransfer = dragData()
+  fireEvent.dragStart(await weekRow('MDP-9'), { dataTransfer })
+  fireEvent.dragOver(card(/TUE 10/), { dataTransfer })
+  expect(card(/TUE 10/)).toHaveAttribute('data-drop', 'false')
+  fireEvent.dragOver(card(/WED 11/), { dataTransfer })
+  expect(card(/WED 11/)).toHaveAttribute('data-drop', 'true')
+})

@@ -193,7 +193,7 @@ function QueuedBody({ props }: { readonly props: DayCardProps }): React.JSX.Elem
         <Button
           variant="secondary"
           size="sm"
-          className="self-start"
+          className="h-auto min-h-8 max-w-full self-start whitespace-normal py-1 text-left"
           isDisabled={props.working || closed || !props.canLog}
           onPress={() => {
             props.onLogNow(entry.date)

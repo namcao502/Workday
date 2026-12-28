@@ -51,7 +51,7 @@ mục từng dùng (× hoặc **Delete** để xóa khỏi danh sách) hoặc th
 
 ## Bảng công
 
-Ticket trong **hàng đợi** được log tự động lên HRM và TSC lúc 6:00 PM (đổi ở Cài đặt > Công việc > Chấm công).
+Ticket trong **hàng đợi** được log tự động lên HRM và TSC lúc 6:00 CH (đổi ở Cài đặt > Công việc > Bảng công).
 
 - **ĐÃ LÀM**: ticket bạn đã đụng tới trong ngày (commit, Claude) kèm giờ ước tính. Bấm một ticket, hoặc **Thêm tất cả**,
   để đưa vào hàng đợi.
@@ -107,7 +107,7 @@ Menu bên trái chia theo nhóm, ô tìm kiếm trên cùng tìm theo tên hoặ
 - **Chung**: giao diện (theme, ngôn ngữ), thông báo, sao lưu và chuyển máy.
 - **Tích hợp**: Jira, Azure DevOps, Teams. **Kiểm tra** thử thông tin trước khi **Lưu**. Teams bị đăng xuất thì bấm
   **Đăng nhập Teams**.
-- **Công việc**: chấm công (HRM, TSC, giờ auto-log), ngày lễ, không gian làm việc (repo, câu lệnh bắt đầu), lịch chạy.
+- **Công việc**: bảng công (HRM, TSC, giờ auto-log), ngày lễ, không gian làm việc (repo, câu lệnh bắt đầu), lịch chạy.
 - **Truy cập từ xa**: VPN và Dev Tunnels; mỗi mục có thẻ **Thiết bị** để ghép và quản lý điện thoại vào qua đường đó. Dev Tunnels: chạy
   `winget install Microsoft.devtunnel`, bấm **Đăng nhập** rồi nhập mã, bấm **Tạo tunnel**, sau đó đăng nhập Microsoft trên
   điện thoại bằng cùng tài khoản và ghép nối một lần. Điện thoại làm được mọi việc thường ngày, nhưng token, sao lưu,
@@ -119,10 +119,10 @@ Cài trước: **Microsoft Edge**, **Claude Code** (đã đăng nhập), **Git**
 
 1. Máy cũ: **Cài đặt > Chung > Sao lưu & chuyển máy > Xuất file**, đặt mật khẩu (từ 8 ký tự).
 2. Máy mới: cùng chỗ đó, chọn file, gõ mật khẩu, **Nhập file**, rồi **Khởi động lại ngay**.
-3. Đăng nhập lại TSC (**Công việc > Chấm công**) và Teams (**Tích hợp > Teams**). Phiên đăng nhập không đi theo file.
+3. Đăng nhập lại TSC (**Công việc > Bảng công**) và Teams (**Tích hợp > Teams**). Phiên đăng nhập không đi theo file.
 
 Giữ file và mật khẩu ở hai nơi riêng: ai có cả hai đều đọc được token của bạn. Không có bản sao lưu thì chỉ cần điền Jira
-(URL, email, API token) và Chấm công, phần còn lại để mặc định.
+(URL, email, API token) và Bảng công, phần còn lại để mặc định.
 
 ## Dùng cho dự án hoặc công ty khác
 
@@ -130,7 +130,7 @@ Bắt đầu với `%AppData%\Workday` trống. Đừng copy của người khá
 
 - **Jira**: site, email, token, tiền tố mã ticket; tên trạng thái trong **Nâng cao**.
 - **Azure DevOps** và **Teams**: để trống nếu không dùng.
-- **Chấm công**: HRM và TSC là của NOIS; nơi khác thì để trống.
+- **Bảng công**: HRM và TSC là của NOIS; nơi khác thì để trống.
 - **Ngày lễ** và dev repo.
 
 App vẫn giả định: Jira và Azure DevOps, hai PR mỗi ticket (`<KEY>` vào `main`, `<KEY>-dev` vào `development`), ghi chú ở

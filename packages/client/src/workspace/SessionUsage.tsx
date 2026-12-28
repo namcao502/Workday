@@ -1,6 +1,6 @@
 import { Label, Meter } from '@heroui/react'
 import type { UsageWindow } from '@workday/core'
-import { t } from '../i18n.js'
+import { dateFormatter, getLanguage, t } from '../i18n.js'
 
 const TOKENS_PER_K = 1000
 const WARNING_PERCENT = 70
@@ -16,11 +16,12 @@ function formatReset(iso: string | null): string | null {
     return null
   }
   const sameDay = at.toDateString() === new Date().toDateString()
-  return at.toLocaleString('en-US', {
+  return dateFormatter(getLanguage() === 'vi' ? 'vi-VN' : 'en-US', {
     ...(sameDay ? {} : { weekday: 'short', month: 'short', day: 'numeric' }),
     hour: 'numeric',
     minute: '2-digit',
-  })
+    hour12: true,
+  }).format(at)
 }
 
 // 75500 -> "75.5K"; small counts stay whole.

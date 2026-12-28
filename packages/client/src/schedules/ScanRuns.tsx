@@ -54,38 +54,40 @@ export function ScanRuns({ runs, timeZone }: ScanRunsProps): React.JSX.Element {
     return <p className="text-sm text-muted">{t('schedules.noRunsYet')}</p>
   }
   return (
-    <div className="grid grid-cols-[320px_minmax(0,1fr)] gap-4">
-      <ul
-        className="m-0 max-h-[340px] list-none overflow-y-auto p-0"
-        aria-label={t('schedules.recentRuns')}
-      >
-        {shown.map((run) => (
-          <li key={run.id}>
-            <button
-              type="button"
-              className="list-row flex h-8 w-full items-center gap-2 px-2.5 text-sm"
-              aria-current={run.id === selected.id ? 'true' : undefined}
-              onClick={() => {
-                setPickedId(run.id)
-              }}
-            >
-              <span>{formatWhen(run.startedAt, timeZone)}</span>
-              <span className="min-w-14 text-muted">{runDuration(run)}</span>
-              <Chip size="sm" color={outcomeColor(run.outcome)}>
-                {outcomeText(run.outcome)}
-              </Chip>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="text-sm text-muted">{runSummary(selected)}</div>
-        <pre
-          className="m-0 max-h-[340px] min-h-40 overflow-auto whitespace-pre-wrap break-words rounded-2xl bg-surface-secondary px-2.5 py-2 font-mono text-sm"
-          aria-label={t('schedules.runLog')}
+    <div className="@container">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @2xl:grid-cols-[320px_minmax(0,1fr)]">
+        <ul
+          className="m-0 max-h-[340px] list-none overflow-y-auto p-0"
+          aria-label={t('schedules.recentRuns')}
         >
-          {log}
-        </pre>
+          {shown.map((run) => (
+            <li key={run.id}>
+              <button
+                type="button"
+                className="list-row flex h-8 w-full items-center gap-2 px-2.5 text-sm"
+                aria-current={run.id === selected.id ? 'true' : undefined}
+                onClick={() => {
+                  setPickedId(run.id)
+                }}
+              >
+                <span>{formatWhen(run.startedAt, timeZone)}</span>
+                <span className="min-w-14 text-muted">{runDuration(run)}</span>
+                <Chip size="sm" color={outcomeColor(run.outcome)}>
+                  {outcomeText(run.outcome)}
+                </Chip>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="text-sm text-muted">{runSummary(selected)}</div>
+          <pre
+            className="m-0 max-h-[340px] min-h-40 overflow-auto whitespace-pre-wrap break-words rounded-2xl bg-surface-secondary px-2.5 py-2 font-mono text-sm"
+            aria-label={t('schedules.runLog')}
+          >
+            {log}
+          </pre>
+        </div>
       </div>
     </div>
   )
