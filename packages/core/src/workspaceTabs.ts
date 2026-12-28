@@ -14,6 +14,7 @@ export interface WorkspaceTabsState {
 }
 
 export const MAX_RECENT_FOLDERS = 5
+export const MAX_SESSION_NAME_LENGTH = 60
 
 const TERMINAL_NAME = /^claude\d*$/
 const FIRST_TERMINAL = 'claude'
@@ -35,8 +36,11 @@ export function nextTerminalName(usedNames: readonly string[]): string {
   return FIRST_TERMINAL + String(number)
 }
 
-// "MDP-1" / "claude2" -> "Claude"; "MDP-1~3" -> "Claude 3".
-export function sessionLabel(name: string): string {
+// What its chat is called, else "MDP-1" / "claude2" -> "Claude"; "MDP-1~3" -> "Claude 3".
+export function sessionLabel(name: string, title: string | null): string {
+  if (title !== null) {
+    return title
+  }
   const [, number] = name.split('~')
   return number === undefined ? 'Claude' : `Claude ${number}`
 }

@@ -30,6 +30,7 @@ export type TodoItem =
       readonly tab: string
       readonly ticketKey: string | null
       readonly wait: WaitReason
+      readonly title: string | null // what the session is called
     }
   | { readonly kind: 'teamsMessage'; readonly ticketKey: string; readonly item: TeamsAttentionItem }
   | { readonly kind: 'dbReview'; readonly ticketKey: string; readonly approval: DbReviewApproval }
@@ -79,6 +80,7 @@ export interface TodoWait {
   readonly tab: string
   readonly ticketKey: string | null
   readonly wait: WaitReason
+  readonly title: string | null
 }
 
 export interface TodoInput {

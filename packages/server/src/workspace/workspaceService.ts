@@ -45,7 +45,7 @@ import {
   transcriptExists,
 } from './launchEnvironment.js'
 import { explorerCommand, openInVsCode, spawnEditor, type SpawnEditor } from './openInEditor.js'
-import { listPastChats } from './pastChats.js'
+import { createTitleReader, listPastChats } from './pastChats.js'
 import { TicketLauncher, type TicketLauncherDeps } from './ticketLauncher.js'
 import { readTranscriptLineAt, readTranscriptLinesAsync } from './transcriptReader.js'
 import { WorkspaceStartError, type WorkspaceStartCode } from './workspaceStartError.js'
@@ -114,11 +114,11 @@ function withoutSessionIds(
   )
 }
 
-function withoutEfforts(
-  efforts: Readonly<Record<string, AgentEffort>>,
-  names: readonly string[],
-): Readonly<Record<string, AgentEffort>> {
-  return Object.fromEntries(Object.entries(efforts).filter(([name]) => !names.includes(name)))
+function withoutSessions<Value>(
+  bySession: Readonly<Record<string, Value>>,
+  sessions: readonly string[],
+): Readonly<Record<string, Value>> {
+  return Object.fromEntries(Object.entries(bySession).filter(([name]) => !sessions.includes(name)))
 }
 
 function recentWith(recent: readonly string[], folder: string | null): readonly string[] {
@@ -141,6 +141,7 @@ export class WorkspaceService {
   private readonly environment: Readonly<Record<string, string | undefined>>
   private readonly logError: (message: string, error: unknown) => void
   private readonly launcher: TicketLauncher
+  private readonly readTitle = createTitleReader()
 
   constructor(private readonly deps: WorkspaceServiceDeps) {
     this.launcher = new TicketLauncher({
@@ -327,8 +328,9 @@ export class WorkspaceService {
       }
       const { tabs } = closeSession(this.state, tab.id, name)
       const sessionIds = withoutSessionIds(this.state.sessionIds, [name])
-      const efforts = withoutEfforts(this.state.efforts, [name])
-      await this.commit({ ...this.state, tabs, sessionIds, efforts }, true)
+      const efforts = withoutSessions(this.state.efforts, [name])
+      const names = withoutSessions(this.state.names, [name])
+      await this.commit({ ...this.state, tabs, sessionIds, efforts, names }, true)
       this.disposeSessions([name])
       return 'ok'
     })
@@ -346,8 +348,12 @@ export class WorkspaceService {
         tab.kind === 'terminal'
           ? { ...this.state.closedFolderSessions, ...this.folderSessionsOf(tab.id) }
           : this.state.closedFolderSessions
-      const efforts = withoutEfforts(this.state.efforts, tab.sessions)
-      await this.commit({ ...this.state, tabs, sessionIds, closedFolderSessions, efforts }, true)
+      const efforts = withoutSessions(this.state.efforts, tab.sessions)
+      const names = withoutSessions(this.state.names, tab.sessions)
+      await this.commit(
+        { ...this.state, tabs, sessionIds, closedFolderSessions, efforts, names },
+        true,
+      )
       this.disposeSessions(tab.sessions)
       return 'ok'
     })
@@ -581,7 +587,9 @@ export class WorkspaceService {
       }
       this.disposeSessions([name])
       const sessionIds = { ...this.state.sessionIds, [sessionKey(name, cwd)]: id }
-      await this.commit({ ...this.state, sessionIds }, true)
+      // The name was given to the chat that was here.
+      const names = withoutSessions(this.state.names, [name])
+      await this.commit({ ...this.state, sessionIds, names }, true)
       this.deps.events.broadcast({ type: 'chat.changed' })
       return 'ok'
     })
@@ -643,6 +651,30 @@ export class WorkspaceService {
       this.deps.events.broadcast({ type: 'chat.changed' })
       return true
     })
+  }
+
+  // An empty name goes back to what the chat is about. False for an unknown session.
+  setName(name: string, given: string): Promise<boolean> {
+    return this.enqueue(async () => {
+      if (this.tabOf(name) === undefined) {
+        return false
+      }
+      const others = withoutSessions(this.state.names, [name])
+      const names = given === '' ? others : { ...others, [name]: given }
+      await this.commit({ ...this.state, names }, true)
+      return true
+    })
+  }
+
+  // What a session is called: the user's name for it, else its chat's title.
+  titleOf(name: string): string | null {
+    const given = this.state.names[name]
+    if (given !== undefined) {
+      return given
+    }
+    const cwd = this.sessions.get(name)?.state.cwd ?? this.idleDirectory(name)
+    const path = this.transcriptPath(name, cwd)
+    return path === null ? null : this.readTitle(path)
   }
 
   async setMode(name: string, mode: AgentMode): Promise<boolean> {
@@ -746,11 +778,13 @@ export class WorkspaceService {
 
   private sessionView(name: string): SessionView {
     const session = this.sessions.get(name)
+    const title = this.titleOf(name)
+    const named = this.state.names[name] !== undefined
     if (session === undefined) {
-      return { name, running: false, working: false, wait: null }
+      return { name, running: false, working: false, wait: null, title, named }
     }
     const { running, working } = session.state
-    return { name, running, working, wait: this.waitOf(session) }
+    return { name, running, working, wait: this.waitOf(session), title, named }
   }
 
   private projectsRoot(): string {

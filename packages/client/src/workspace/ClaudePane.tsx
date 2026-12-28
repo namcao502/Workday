@@ -1,11 +1,12 @@
 import { Button, CloseButton } from '@heroui/react'
 import { Plus } from '@gravity-ui/icons'
-import { sessionLabel, type WorkspaceTab } from '@workday/core'
+import { sessionLabel, type SessionView, type WorkspaceTab } from '@workday/core'
 import { getLanguage, t } from '../i18n.js'
 import { SEGMENT_GROUP_WRAP, segmentClass } from '../ui/segmentedStyle.js'
 import { Tip } from '../ui/Tip.js'
 import { ChatView } from './ChatView.js'
 import { PaneTabs, type PhonePane } from './paneTabs.js'
+import { markOf, markText, SessionMark } from './SessionMark.js'
 import { PaneToggleButton } from './PaneToggleButton.js'
 import type { PaneToggle } from './paneToggle.js'
 
@@ -13,7 +14,7 @@ interface ClaudePaneProps {
   readonly tab: WorkspaceTab
   readonly active: boolean // false: another ticket tab is open; stay mounted but hidden
   readonly selected: string
-  readonly waiting: ReadonlySet<string> // sessions waiting for the user: a dot, as on the tab
+  readonly sessions: readonly SessionView[] // their names and what each is up to
   readonly toggle: PaneToggle // hides this pane, or brings the other one back
   readonly onSelect: (session: string) => void
   readonly onAdd: () => void
@@ -27,7 +28,7 @@ export function ClaudePane({
   tab,
   active,
   selected,
-  waiting,
+  sessions,
   toggle,
   onSelect,
   onAdd,
@@ -37,6 +38,11 @@ export function ClaudePane({
 }: ClaudePaneProps): React.JSX.Element {
   // A phone with one session: + joins the tab row, and the lone "Claude" segment, which picks nothing, is left out.
   const phoneSingle = onPhonePane !== undefined && tab.sessions.length === 1
+  const viewOf = (name: string): SessionView | undefined =>
+    sessions.find((session) => session.name === name)
+  const labelOf = (name: string): string => sessionLabel(name, viewOf(name)?.title ?? null)
+  const hintOf = (name: string): string =>
+    [labelOf(name), markText(markOf(viewOf(name)))].filter((line) => line !== null).join('\n')
   const addButton = (
     <Tip className="shrink-0" content={t('workspace.newClaudeSession')}>
       <Button
@@ -78,31 +84,28 @@ export function ClaudePane({
           <div className={SEGMENT_GROUP_WRAP}>
             {tab.sessions.map((name, index) => (
               <div key={name} className={segmentClass(name === selected)}>
-                <button
-                  type="button"
-                  className="flex items-center gap-1.5 self-stretch"
-                  aria-current={name === selected ? 'true' : undefined}
-                  onClick={() => {
-                    onSelect(name)
-                  }}
-                >
-                  {sessionLabel(name)}
-                  {waiting.has(name) ? (
-                    <span
-                      className="size-2 flex-none rounded-full bg-danger"
-                      data-testid="session-dot"
-                      aria-hidden="true"
-                    />
-                  ) : null}
-                </button>
+                <Tip className="flex self-stretch" content={hintOf(name)}>
+                  <button
+                    type="button"
+                    className="flex items-center gap-1.5 self-stretch"
+                    aria-current={name === selected ? 'true' : undefined}
+                    aria-description={markText(markOf(viewOf(name))) ?? undefined}
+                    onClick={() => {
+                      onSelect(name)
+                    }}
+                  >
+                    <span className="max-w-56 truncate max-[719px]:max-w-24">{labelOf(name)}</span>
+                    <SessionMark mark={markOf(viewOf(name))} />
+                  </button>
+                </Tip>
                 {index === 0 ? null : (
                   <Tip
                     className="-mr-2 flex"
-                    content={t('workspace.close2', { name: sessionLabel(name) })}
+                    content={t('workspace.close2', { name: labelOf(name) })}
                   >
                     <CloseButton
                       className="size-6 bg-transparent pointer-coarse:size-9 hover:bg-danger hover:text-danger-foreground"
-                      aria-label={t('workspace.close2', { name: sessionLabel(name) })}
+                      aria-label={t('workspace.close2', { name: labelOf(name) })}
                       onPress={() => {
                         onClose(name)
                       }}

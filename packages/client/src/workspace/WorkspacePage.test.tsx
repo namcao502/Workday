@@ -20,7 +20,15 @@ function ticketTab(id: string, extra: readonly string[] = []): WorkspaceTab {
 }
 
 function session(name: string, overrides: Partial<SessionView> = {}): SessionView {
-  return { name, running: true, wait: null, working: false, ...overrides }
+  return {
+    name,
+    running: true,
+    wait: null,
+    working: false,
+    title: null,
+    named: false,
+    ...overrides,
+  }
 }
 
 function view(overrides: Partial<WorkspaceView> = {}): WorkspaceView {
@@ -72,8 +80,8 @@ it('shows both tabs and a dot only on the tab with a waiting session', async () 
   renderWithQuery(<WorkspacePage />)
   const first = await findWorkspaceTab('MDP-1')
   const second = workspaceTab('MDP-2')
-  expect(within(first).getByTestId('tab-dot')).toBeInTheDocument()
-  expect(within(second).queryByTestId('tab-dot')).not.toBeInTheDocument()
+  expect(first.querySelector('[data-mark="finished"]')).not.toBeNull()
+  expect(second.querySelector('[data-mark]')).toBeNull()
 })
 
 it('centers each tab label; only a touch screen gets an X, on the picked tab, a mouse closes with a middle click', async () => {
@@ -100,8 +108,15 @@ it('a dot marks which session of the tab is waiting', async () => {
     view({
       tabs: [tab],
       sessions: [
-        { name: 'MDP-1', running: true, working: false, wait: null },
-        { name: 'MDP-1~2', running: true, working: false, wait: 'finished' },
+        { name: 'MDP-1', running: true, working: false, wait: null, title: null, named: false },
+        {
+          name: 'MDP-1~2',
+          running: true,
+          working: false,
+          wait: 'finished',
+          title: null,
+          named: false,
+        },
       ],
     }),
   )
@@ -110,8 +125,8 @@ it('a dot marks which session of the tab is waiting', async () => {
   const sessions = await screen.findByRole('group', { name: 'Claude sessions' })
   const first = within(sessions).getByRole('button', { name: 'Claude' })
   const second = within(sessions).getByRole('button', { name: 'Claude 2' })
-  expect(within(first).queryByTestId('session-dot')).not.toBeInTheDocument()
-  expect(within(second).getByTestId('session-dot')).toBeInTheDocument()
+  expect(first.querySelector('[data-mark]')).toBeNull()
+  expect(second.querySelector('[data-mark="finished"]')).not.toBeNull()
 })
 
 it('asks before closing a tab with a running session, then deletes it', async () => {

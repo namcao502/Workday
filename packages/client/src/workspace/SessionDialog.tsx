@@ -1,19 +1,19 @@
 import { Button, Chip, Input, Modal } from '@heroui/react'
-import { useQueryClient } from '@tanstack/react-query'
 import { AGENT_EFFORTS, type AgentEffort, type AgentModel, type ChatView } from '@workday/core'
 import { useState } from 'react'
 import { useSettings } from '../api/useSettings.js'
-import { chatKey, usePastChats } from '../api/useWorkspace.js'
-import { actionErrorText } from '../api/useWork.js'
+import { usePastChats } from '../api/useWorkspace.js'
 import { resumeChat, setSessionEffort, setSessionModel } from '../api/workspaceApi.js'
 import { formatShortDate, getLanguage, t } from '../i18n.js'
 import { Segmented } from '../ui/Segmented.js'
 import { Tip } from '../ui/Tip.js'
 import { BranchStatus, ChangedLines } from './BranchStatus.js'
 import { commandGroups, currentModel, type CommandGroupId } from './sessionCommands.js'
+import { SessionName } from './SessionName.js'
 import { SessionUsage } from './SessionUsage.js'
+import { useSessionAction } from './useSessionAction.js'
 
-function effortLabel(effort: AgentEffort): string {
+export function effortLabel(effort: AgentEffort): string {
   switch (effort) {
     case 'low':
       return t('workspace.effortLow')
@@ -143,8 +143,7 @@ export function SessionDialog({
   onClear,
   onCommand,
 }: SessionDialogProps): React.JSX.Element {
-  const queryClient = useQueryClient()
-  const [problem, setProblem] = useState<string | null>(null)
+  const { problem, run } = useSessionAction(session)
   const [picking, setPicking] = useState(false) // the earlier chats are listed
   const [search, setSearch] = useState('')
   const { model, working, branch, added, removed, ahead, behind, contextTokens, usage } = chat
@@ -157,19 +156,6 @@ export function SessionDialog({
   const hasUsage = contextTokens !== null || contextPercent !== null || plan !== null
   // Unknown until Claude ran: offer every level, it runs the nearest one it has.
   const efforts = current === null || models.length === 0 ? AGENT_EFFORTS : current.efforts
-
-  async function run(action: () => Promise<void>): Promise<boolean> {
-    setProblem(null)
-    let done = false
-    try {
-      await action()
-      done = true
-    } catch (error: unknown) {
-      setProblem(actionErrorText(error))
-    }
-    await queryClient.invalidateQueries({ queryKey: chatKey(session) })
-    return done
-  }
 
   return (
     <Modal.Backdrop
@@ -192,6 +178,9 @@ export function SessionDialog({
                 {problem}
               </p>
             )}
+            <Part title={t('workspace.sessionName')}>
+              <SessionName session={session} run={run} />
+            </Part>
             <Part title={t('workspace.model')}>
               {model === null ? null : <span className="text-xs text-muted">{model}</span>}
               {models.length === 0 ? (

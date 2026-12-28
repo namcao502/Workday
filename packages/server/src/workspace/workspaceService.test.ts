@@ -240,6 +240,8 @@ describe('WorkspaceService chat and prompt', () => {
       running: true,
       working: true,
       wait: null,
+      title: null,
+      named: false,
     })
     agent.last().emit({ type: 'message' })
     expect(events.at(-1)).toEqual({ type: 'chat.changed' })
@@ -379,6 +381,29 @@ describe('WorkspaceService chat and prompt', () => {
     await service.closeSession('claude~2')
     expect(saved.at(-1)?.efforts).toEqual({})
     expect(await service.setEffort('ghost', 'low')).toBe(false)
+  })
+
+  it('a session is called by its chat title, or by the name it was given until it closes', async () => {
+    const { service, agent, saved, devRepo, homeDir } = build(terminalState('claude', 'claude~2'))
+    const path = join(transcriptFolder(homeDir, devRepo), `${SESSION_ID}.jsonl`)
+    writeFileSync(path, PROMPT_LINE)
+    const shown = () => service.view().sessions.find((session) => session.name === 'claude~2')
+    expect(shown()).toMatchObject({ title: null, named: false })
+    service.prompt('claude~2', 'hi')
+    agent.last().emit({ type: 'init', sessionId: SESSION_ID, model: 'opus', mode: 'default' })
+    await settle()
+    expect(shown()?.title).toBe('hi')
+    // The file grew by the title Claude gave the chat.
+    writeFileSync(
+      path,
+      `${PROMPT_LINE}\n${JSON.stringify({ type: 'ai-title', aiTitle: 'Hello' })}\n`,
+    )
+    expect(shown()).toMatchObject({ title: 'Hello', named: false })
+    expect(await service.setName('claude~2', 'Mine')).toBe(true)
+    expect(shown()).toMatchObject({ title: 'Mine', named: true })
+    await service.closeSession('claude~2')
+    expect(saved.at(-1)?.names).toEqual({})
+    expect(await service.setName('ghost', 'x')).toBe(false)
   })
 
   it('pastChats lists the folder chats newest first and marks the one shown', async () => {

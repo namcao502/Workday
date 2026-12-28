@@ -145,9 +145,9 @@ it('the settings page is not wrapped in .legacy-page', async () => {
 it('the Workspace item shows how many sessions are waiting', async () => {
   stubMatchMedia(false)
   const sessions = [
-    { name: 'MDP-1', running: true, wait: 'finished', working: false },
-    { name: 'MDP-2', running: true, wait: null, working: true },
-    { name: 'MDP-3', running: true, wait: 'permission', working: false },
+    { name: 'MDP-1', running: true, wait: 'finished', working: false, title: null, named: false },
+    { name: 'MDP-2', running: true, wait: null, working: true, title: null, named: false },
+    { name: 'MDP-3', running: true, wait: 'permission', working: false, title: null, named: false },
   ]
   const workspace = { configured: true, tabs: [], sessions, starting: [], recentFolders: [] }
   stubFetch((url) => jsonResponse(url === '/api/workspace' ? workspace : {}))

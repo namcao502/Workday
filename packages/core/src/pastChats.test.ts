@@ -24,3 +24,14 @@ it('without a title, the first prompt names the chat, on one line and cut', () =
 it('a chat with no prompt and no title has no title; broken lines are skipped', () => {
   expect(pastChatTitle(['{broken', JSON.stringify({ type: 'assistant' })], [])).toBeNull()
 })
+
+it("Claude's own title comes after a rename and before the first prompt", () => {
+  const ai = (aiTitle: string): string => JSON.stringify({ type: 'ai-title', aiTitle })
+  expect(pastChatTitle([prompt('fix the board'), ai('Board')], [ai('Board fix')])).toBe('Board fix')
+  expect(pastChatTitle([title('mine')], [ai('Board fix')])).toBe('mine')
+})
+
+it('the /clear a chat opens with does not name it', () => {
+  expect(pastChatTitle([prompt('/clear'), prompt('check the CI')], [])).toBe('check the CI')
+  expect(pastChatTitle([prompt('/clear')], [])).toBeNull()
+})

@@ -17,6 +17,7 @@ import {
 } from '../api/workspaceApi.js'
 import { Tip } from '../ui/Tip.js'
 import { t } from '../i18n.js'
+import { useNarrow } from '../shell/useNarrow.js'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
 import { QUOTE_EVENT } from '../ui/contextMenuActions.js'
 import { ChatFileLinks } from './chatFileLinks.js'
@@ -26,6 +27,7 @@ import { ChatComposer, type ChatQuoteRequest } from './ChatComposer.js'
 import { addNote } from './chatNotes.js'
 import { SelectionQuote } from './SelectionQuote.js'
 import { SessionDialog } from './SessionDialog.js'
+import { SessionStatus } from './SessionStatus.js'
 import { WaitingList, type WaitingAction } from './WaitingList.js'
 import { WorkStatus } from './WorkStatus.js'
 import { ChatRequestCard } from './ChatRequestCard.js'
@@ -82,6 +84,7 @@ export const ChatView = memo(function ChatView({
   shown = true,
 }: ChatViewProps): React.JSX.Element {
   const chat = useChat(session, shown)
+  const narrow = useNarrow()
   const queryClient = useQueryClient()
   const [answering, setAnswering] = useState(false)
   const [answerError, setAnswerError] = useState<{
@@ -599,6 +602,17 @@ export const ChatView = memo(function ChatView({
             dropEchoes(session)
           }}
         />
+        {/* A phone keeps the height for the chat; the settings button has all of it. */}
+        {narrow || chat.data === undefined ? null : (
+          <SessionStatus
+            session={session}
+            tabId={tabId}
+            chat={chat.data}
+            onDetails={() => {
+              setInfoOpen(true)
+            }}
+          />
+        )}
       </div>
     </ChatFileLinks>
   )

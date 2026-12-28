@@ -7,7 +7,7 @@ const WARNING_PERCENT = 70
 const DANGER_PERCENT = 90
 
 // "Tue Nov 17, 5:00 PM" for a reset after today, "5:00 PM" for one today.
-function formatReset(iso: string | null): string | null {
+export function formatReset(iso: string | null): string | null {
   if (iso === null) {
     return null
   }
@@ -25,21 +25,21 @@ function formatReset(iso: string | null): string | null {
 }
 
 // 75500 -> "75.5K"; small counts stay whole.
-function formatTokens(count: number): string {
+export function formatTokens(count: number): string {
   return count < TOKENS_PER_K ? String(count) : `${(count / TOKENS_PER_K).toFixed(1)}K`
 }
 
 type MeterTone = 'default' | 'warning' | 'danger'
 
 // Plain until it needs a look: yellow from 70%, red from 90%.
-function toneOf(percent: number): MeterTone {
+export function toneOf(percent: number): MeterTone {
   if (percent >= DANGER_PERCENT) {
     return 'danger'
   }
   return percent >= WARNING_PERCENT ? 'warning' : 'default'
 }
 
-const TONE_TEXT: Readonly<Record<MeterTone, string>> = {
+export const TONE_TEXT: Readonly<Record<MeterTone, string>> = {
   default: '',
   warning: 'text-warning',
   danger: 'text-danger',

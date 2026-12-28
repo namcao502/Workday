@@ -18,7 +18,16 @@ function renderPhone(onSelect = vi.fn(), onClose = vi.fn()) {
   render(
     <WorkspaceTabs
       tabs={['MDP-1', 'MDP-2', 'MDP-3'].map(ticket)}
-      sessions={[{ name: 'MDP-3', running: true, working: false, wait: 'finished' }]}
+      sessions={[
+        {
+          name: 'MDP-3',
+          running: true,
+          working: false,
+          wait: 'finished',
+          title: null,
+          named: false,
+        },
+      ]}
       selectedId="MDP-1"
       recentFolders={[]}
       tickets={[]}

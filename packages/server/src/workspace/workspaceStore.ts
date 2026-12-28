@@ -16,6 +16,7 @@ export interface WorkspaceState {
   readonly recentFolders: readonly string[]
   readonly closedFolderSessions: Readonly<Record<string, string>> // cwd -> main chat of a closed folder tab
   readonly efforts: Readonly<Record<string, AgentEffort>> // session -> the effort picked for it
+  readonly names: Readonly<Record<string, string>> // session -> the name the user gave it
 }
 
 export const EMPTY_WORKSPACE: WorkspaceState = {
@@ -24,6 +25,7 @@ export const EMPTY_WORKSPACE: WorkspaceState = {
   recentFolders: [],
   closedFolderSessions: {},
   efforts: {},
+  names: {},
 }
 export { MAX_RECENT_FOLDERS }
 const WORKSPACE_FILE = 'workspace.json'
@@ -91,7 +93,13 @@ export function parseWorkspaceFile(raw: unknown): WorkspaceState | null {
       isAgentEffort(entry[1]),
     ),
   )
-  return { tabs, sessionIds, recentFolders, closedFolderSessions, efforts }
+  const rawNames = isRecord(raw['names']) ? raw['names'] : {}
+  const names = Object.fromEntries(
+    Object.entries(rawNames).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== '',
+    ),
+  )
+  return { tabs, sessionIds, recentFolders, closedFolderSessions, efforts, names }
 }
 
 export function loadWorkspace(dataDir: string): WorkspaceState {

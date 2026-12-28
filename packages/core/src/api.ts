@@ -382,6 +382,8 @@ export interface SessionView {
   readonly running: boolean
   readonly wait: WaitReason | null
   readonly working: boolean
+  readonly title: string | null // the name the user gave it, else what its chat is about; null: nothing sent yet
+  readonly named: boolean // the title is the user's own
 }
 
 export interface WorkspaceView {

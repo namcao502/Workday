@@ -20,6 +20,8 @@ const session = (name: string, wait: SessionView['wait']): SessionView => ({
   running: true,
   working: wait !== 'finished',
   wait,
+  title: null,
+  named: false,
 })
 const PERMISSION: ChatRequest = {
   id: 'r1',

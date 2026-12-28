@@ -4,7 +4,7 @@ import { useKeptState } from '../useKeptState.js'
 import { ChangesView } from './ChangesView.js'
 import { FilesView } from './FilesView.js'
 import type { OpenFileRequest } from './fileLinks.js'
-import { PaneTabs, readTab, writeTab, type LeftTab } from './paneTabs.js'
+import { PaneTabs, readTab, SHOW_CHANGES_EVENT, writeTab, type LeftTab } from './paneTabs.js'
 import { PaneToggleButton } from './PaneToggleButton.js'
 import { PaneToolbarSlot } from './paneToolbar.js'
 import type { PaneToggle } from './paneToggle.js'
@@ -57,6 +57,17 @@ export function LeftPane({
       setTab('teams')
     }
   }, [teamsConversation, isTicket])
+  useEffect(() => {
+    function show(event: Event): void {
+      if (event instanceof CustomEvent && event.detail === tabId) {
+        setShownTab('changes')
+      }
+    }
+    window.addEventListener(SHOW_CHANGES_EVENT, show)
+    return () => {
+      window.removeEventListener(SHOW_CHANGES_EVENT, show)
+    }
+  }, [tabId])
   // The shown view's buttons go into this row, so they take no row of their own.
   const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null)
   const fileRequestId = fileRequest?.id

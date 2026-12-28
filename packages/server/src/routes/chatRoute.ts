@@ -1,5 +1,6 @@
 import {
   isAgentEffort,
+  MAX_SESSION_NAME_LENGTH,
   type AgentImage,
   type AgentImageType,
   type AgentMode,
@@ -329,6 +330,18 @@ export function registerChatRoutes(app: FastifyInstance, workspace: WorkspaceSer
         return reply.code(400).send({ error: 'Body must be { effort: AgentEffort }' })
       }
       const found = await workspace.setEffort(request.params.name, effort)
+      return found ? OK : reply.code(404).send(SESSION_NOT_FOUND)
+    },
+  )
+
+  app.post<{ Params: { name: string } }>(
+    '/api/workspace/sessions/:name/name',
+    async (request, reply) => {
+      const given = isRecord(request.body) ? request.body['name'] : undefined
+      if (typeof given !== 'string' || given.length > MAX_SESSION_NAME_LENGTH) {
+        return reply.code(400).send({ error: 'Body must be { name: string }' })
+      }
+      const found = await workspace.setName(request.params.name, given.replace(/\s+/g, ' ').trim())
       return found ? OK : reply.code(404).send(SESSION_NOT_FOUND)
     },
   )

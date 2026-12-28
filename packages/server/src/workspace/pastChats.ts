@@ -28,6 +28,25 @@ function titleOf(path: string, size: number): string | null {
   }
 }
 
+// Reads a transcript's title again only when the file has grown: the workspace asks at every change.
+export function createTitleReader(): (path: string) => string | null {
+  const known = new Map<string, { readonly size: number; readonly title: string | null }>()
+  return (path) => {
+    try {
+      const { size } = statSync(path)
+      const last = known.get(path)
+      if (last?.size === size) {
+        return last.title
+      }
+      const title = titleOf(path, size)
+      known.set(path, { size, title })
+      return title
+    } catch {
+      return null // no transcript yet
+    }
+  }
+}
+
 // The folder's chats, newest first; an unreadable folder or file is left out.
 export function listPastChats(
   projectsRoot: string,

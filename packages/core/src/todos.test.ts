@@ -152,8 +152,14 @@ describe('buildTodos', () => {
         board,
         tracking,
         waits: [
-          { session: 'MDP-7', tab: 'MDP-7', ticketKey: 'MDP-7', wait: 'finished' },
-          { session: 'claude', tab: 'Terminal x', ticketKey: null, wait: 'permission' },
+          { session: 'MDP-7', tab: 'MDP-7', ticketKey: 'MDP-7', wait: 'finished', title: null },
+          {
+            session: 'claude',
+            tab: 'Terminal x',
+            ticketKey: null,
+            wait: 'permission',
+            title: null,
+          },
         ],
       }),
     )
@@ -325,6 +331,7 @@ describe('groupTodos', () => {
       tab: 'Terminal',
       ticketKey: null,
       wait: 'question',
+      title: null,
     }
     const groups = groupTodos([waiting, waiting])
     expect(groups).toHaveLength(2)
@@ -346,6 +353,7 @@ describe('attentionKeys', () => {
       tab: 'Terminal',
       ticketKey: null,
       wait: 'question',
+      title: null,
     }
     const groups = groupTodos([overdue, readyToTest, waiting, overdue])
     expect(attentionKeys(groups)).toEqual(['MDP-1|overdue', 'claude2|claudeWaiting'])

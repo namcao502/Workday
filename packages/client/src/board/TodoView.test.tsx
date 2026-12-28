@@ -24,6 +24,7 @@ const GROUPS: readonly TodoGroup[] = [
         tab: 'MDP-1',
         ticketKey: 'MDP-1',
         wait: 'permission',
+        title: null,
       },
       { kind: 'overdue', ticketKey: 'MDP-1', section: 'inProgress' },
     ],

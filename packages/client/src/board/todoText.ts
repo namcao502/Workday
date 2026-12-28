@@ -83,7 +83,9 @@ function claudeWaitingSentence(wait: WaitReason): string {
 // A second session of the tab says which one, as its button in the Claude pane does.
 function claudeWaitingText(item: Extract<TodoItem, { kind: 'claudeWaiting' }>): string {
   const sentence = claudeWaitingSentence(item.wait)
-  return item.session.includes('~') ? `${sessionLabel(item.session)}: ${sentence}` : sentence
+  return item.session.includes('~')
+    ? `${sessionLabel(item.session, item.title)}: ${sentence}`
+    : sentence
 }
 
 export function deployTitle(deploy: DevDeploy | null): string {

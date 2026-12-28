@@ -5,7 +5,14 @@ import { todoText } from './todoText.js'
 const context = { ticketOf: () => undefined, repoLabels: {}, language: 'en' as const }
 
 function waiting(session: string): TodoItem {
-  return { kind: 'claudeWaiting', session, tab: 'MDP-1', ticketKey: 'MDP-1', wait: 'finished' }
+  return {
+    kind: 'claudeWaiting',
+    session,
+    tab: 'MDP-1',
+    ticketKey: 'MDP-1',
+    wait: 'finished',
+    title: null,
+  }
 }
 
 it('a waiting Claude names its session when the tab has a second one', () => {

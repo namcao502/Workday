@@ -29,7 +29,7 @@ export function waitingSessions(view: WorkspaceView | undefined): readonly Waiti
     const label =
       tab.sessions[0] === session.name
         ? tabLabel(tab)
-        : `${tabLabel(tab)} - ${sessionLabel(session.name)}`
+        : `${tabLabel(tab)} - ${sessionLabel(session.name, session.title)}`
     return [{ name: session.name, tabId: tab.id, label }]
   })
 }

@@ -70,7 +70,16 @@ describe('buildWorkView', () => {
         ado: { organization: 'o', project: 'p', repoLabels: {}, devPipelineFolder: null },
         adoConnected: true,
         prs: { ...EMPTY_PR_STATE, tracking },
-        sessions: [{ name: 'MDP-1', running: true, wait: 'finished', working: false }],
+        sessions: [
+          {
+            name: 'MDP-1',
+            running: true,
+            wait: 'finished',
+            working: false,
+            title: null,
+            named: false,
+          },
+        ],
         tabs: [{ id: 'MDP-1', kind: 'ticket', folder: null, sessions: ['MDP-1'] }],
       }),
     )

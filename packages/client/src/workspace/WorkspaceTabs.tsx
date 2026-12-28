@@ -7,6 +7,7 @@ import { TAB_MENU_EVENT } from '../ui/contextMenuActions.js'
 import { SEGMENT_GROUP, SEGMENT_SELECTED } from '../ui/segmentedStyle.js'
 import { FolderPickerDialog } from './FolderPickerDialog.js'
 import { Tip } from '../ui/Tip.js'
+import { markOfTab, markText, SessionMark, strongestMark } from './SessionMark.js'
 import { useNarrow } from '../shell/useNarrow.js'
 
 export function folderName(folder: string | null): string {
@@ -202,23 +203,24 @@ function scrollIntoView(element: HTMLElement | null): void {
 
 const CLOSE_ITEM = 'close'
 
-function WaitingDot(): React.JSX.Element {
-  return (
-    <span
-      className="size-2 flex-none rounded-full bg-danger"
-      data-testid="tab-dot"
-      aria-hidden="true"
-    />
-  )
+// The hover hint: the folder or key, what its chats are about, and what they are up to.
+function tabHint(tab: WorkspaceTab, sessions: readonly SessionView[]): string {
+  const titles = sessions
+    .filter((session) => tab.sessions.includes(session.name))
+    .map((session) => session.title)
+  return [tab.folder ?? tabLabel(tab), ...titles, markText(markOfTab(tab, sessions))]
+    .filter((line) => line !== null)
+    .join('\n')
 }
 
 // A phone fits two tabs at most, and a strip that scrolls sideways does not show it can: one list holds them all.
-function TabPicker(
-  props: WorkspaceTabsProps & { readonly waiting: ReadonlySet<string> },
-): React.JSX.Element {
-  const { tabs, selectedId, waiting } = props
+function TabPicker(props: WorkspaceTabsProps): React.JSX.Element {
+  const { tabs, selectedId, sessions } = props
   const picked = tabs.find((tab) => tab.id === selectedId) ?? null
-  const isWaiting = (tab: WorkspaceTab): boolean => tab.sessions.some((name) => waiting.has(name))
+  const isWaiting = (tab: WorkspaceTab): boolean => {
+    const mark = markOfTab(tab, sessions)
+    return mark === 'needsYou' || mark === 'finished'
+  }
   const label = picked === null ? t('workspace.workspaceTabs') : tabLabel(picked)
   return (
     <Dropdown>
@@ -229,7 +231,7 @@ function TabPicker(
         data-waiting={String(tabs.some((tab) => tab.id !== selectedId && isWaiting(tab)))}
       >
         <span className="truncate">{label}</span>
-        {tabs.some(isWaiting) ? <WaitingDot /> : null}
+        <SessionMark mark={strongestMark(tabs.map((tab) => markOfTab(tab, sessions)))} />
         <ChevronDown className="shrink-0" aria-hidden="true" />
       </Button>
       <Dropdown.Popover placement="bottom start">
@@ -250,7 +252,7 @@ function TabPicker(
               <Dropdown.Item key={tab.id} id={tab.id} textValue={tabLabel(tab)}>
                 <span className="flex min-w-0 flex-1 items-center gap-2">
                   <span className="truncate">{tabLabel(tab)}</span>
-                  {isWaiting(tab) ? <WaitingDot /> : null}
+                  <SessionMark mark={markOfTab(tab, sessions)} />
                 </span>
                 {tab.id === selectedId ? <Check aria-hidden="true" /> : null}
               </Dropdown.Item>
@@ -279,9 +281,6 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
   const [dragging, setDragging] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
   const narrow = useNarrow()
-  const waiting = new Set(
-    props.sessions.filter((session) => session.wait !== null).map((session) => session.name),
-  )
   const { tabs, onClose, onCloseOthers } = props
   // Close tab / Close other tabs from a tab's right-click menu (ui/contextMenuActions.ts).
   useEffect(() => {
@@ -305,7 +304,7 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
   if (narrow) {
     return (
       <div className="flex min-w-0 items-center gap-1">
-        <TabPicker {...props} waiting={waiting} />
+        <TabPicker {...props} />
         <AddMenu
           tickets={props.tickets}
           onOpenTicket={props.onOpenTicket}
@@ -327,6 +326,7 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
       >
         {props.tabs.map((tab, index) => {
           const selected = tab.id === props.selectedId
+          const mark = markOfTab(tab, props.sessions)
           return (
             <div
               key={tab.id}
@@ -382,18 +382,19 @@ export function WorkspaceTabs(props: WorkspaceTabsProps): React.JSX.Element {
             >
               <Tip
                 className="flex min-w-0 flex-1 self-stretch"
-                content={tab.folder ?? tabLabel(tab)}
+                content={tabHint(tab, props.sessions)}
               >
                 <button
                   type="button"
                   aria-current={selected ? 'true' : undefined}
+                  aria-description={markText(mark) ?? undefined}
                   className="flex w-full min-w-0 items-center justify-center gap-1.5 self-stretch"
                   onClick={() => {
                     props.onSelect(tab.id)
                   }}
                 >
                   <span className="truncate">{tabLabel(tab)}</span>
-                  {tab.sessions.some((name) => waiting.has(name)) ? <WaitingDot /> : null}
+                  <SessionMark mark={mark} />
                 </button>
               </Tip>
               {/* A mouse closes a tab with a middle click, so a PC shows no X. A touch screen has no middle click: its

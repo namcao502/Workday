@@ -29,7 +29,7 @@ import { chatDrafts } from './chatDrafts.js'
 import { ClaudePane } from './ClaudePane.js'
 import { isOpenFileRequest, OPEN_FILE_EVENT, type OpenFileRequest } from './fileLinks.js'
 import { LeftPane } from './LeftPane.js'
-import { writeTab, type PhonePane } from './paneTabs.js'
+import { SHOW_CHANGES_EVENT, writeTab, type PhonePane } from './paneTabs.js'
 import {
   rememberedSelection,
   rememberSelection,
@@ -176,6 +176,19 @@ export function WorkspacePage(): React.JSX.Element {
     }
   }, [tabId])
 
+  // The changed lines under the chat open Changes, showing the pane if it was hidden.
+  useEffect(() => {
+    function show(event: Event): void {
+      if (event instanceof CustomEvent && event.detail === tabId) {
+        showBoth.current()
+      }
+    }
+    window.addEventListener(SHOW_CHANGES_EVENT, show)
+    return () => {
+      window.removeEventListener(SHOW_CHANGES_EVENT, show)
+    }
+  }, [tabId])
+
   // A Teams notice must be visible even if the left pane was hidden.
   const teamsConversation = teamsConversationFromHash(currentHash())
   useEffect(() => {
@@ -254,6 +267,14 @@ export function WorkspacePage(): React.JSX.Element {
     closeSession(name)
     navigateToWorkspace(paneTab.id)
   }
+
+  const closingLabel =
+    closingSession === null
+      ? ''
+      : sessionLabel(
+          closingSession.name,
+          view.sessions.find(({ name }) => name === closingSession.name)?.title ?? null,
+        )
 
   function confirmCloseOthers(): void {
     if (keeping !== null && view !== undefined) {
@@ -401,11 +422,6 @@ export function WorkspacePage(): React.JSX.Element {
             )
           }
           right={view.tabs.map((paneTab) => {
-            const waitingSessions = new Set(
-              view.sessions
-                .filter((candidate) => candidate.wait !== null)
-                .map((candidate) => candidate.name),
-            )
             const active = paneTab.id === tab.id
             // A hidden pane shows nothing, so any of its sessions will do; every one stays mounted.
             const shown = active ? session : (paneTab.sessions[0] ?? '')
@@ -415,7 +431,7 @@ export function WorkspacePage(): React.JSX.Element {
                 tab={paneTab}
                 active={active}
                 selected={shown}
-                waiting={waitingSessions}
+                sessions={view.sessions}
                 headerEnd={active ? infoToggle : null}
                 toggle={
                   hidden === 'left'
@@ -491,9 +507,9 @@ export function WorkspacePage(): React.JSX.Element {
       {closingSession === null ? null : (
         <ConfirmDialog
           message={t('workspace.isStillRunningCloseItAnd', {
-            name: sessionLabel(closingSession.name),
+            name: closingLabel,
           })}
-          confirmLabel={t('workspace.close2', { name: sessionLabel(closingSession.name) })}
+          confirmLabel={t('workspace.close2', { name: closingLabel })}
           onConfirm={() => {
             closeSession(closingSession.name)
             navigateToWorkspace(closingSession.tabId)

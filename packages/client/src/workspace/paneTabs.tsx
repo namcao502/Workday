@@ -27,6 +27,14 @@ export function writeTab(tabId: string, tab: LeftTab): void {
   }
 }
 
+export const SHOW_CHANGES_EVENT = 'workday:show-changes'
+
+// Opens the tab's Changes. Stored first: a hidden pane is not mounted, and reads it as it comes back.
+export function showChanges(tabId: string): void {
+  writeTab(tabId, 'changes')
+  window.dispatchEvent(new CustomEvent<string>(SHOW_CHANGES_EVENT, { detail: tabId }))
+}
+
 export function TeamsTabButton({
   ticket,
   viewPending,

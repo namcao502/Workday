@@ -70,6 +70,7 @@ function waitsOf(
         tab: tab.id,
         ticketKey: tab.kind === 'ticket' ? tab.id : null,
         wait: session.wait,
+        title: session.title,
       })
     }
   }

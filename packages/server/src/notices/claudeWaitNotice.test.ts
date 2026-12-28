@@ -32,6 +32,11 @@ describe('claudeWaitNotice', () => {
     expect(subjectOf('claude~3', terminalTab)).toBe('Terminal pj-draft - Claude 3')
   })
 
+  it('calls a second session by its name, as its button does', () => {
+    const { event } = claudeWaitNotice('MDP-1~2', ticketTab, 'finished', null, 'Review the SQL')
+    expect(event).toMatchObject({ subject: 'MDP-1 - Review the SQL' })
+  })
+
   it('keeps one notice per session', () => {
     const first = claudeWaitNotice('MDP-1', ticketTab, 'finished')
     const second = claudeWaitNotice('MDP-1~2', ticketTab, 'finished')

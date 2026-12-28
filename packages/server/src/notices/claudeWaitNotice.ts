@@ -15,10 +15,11 @@ export function claudeWaitNotice(
   tab: WorkspaceTab,
   wait: WaitReason,
   request: WaitRequest | null = null,
+  title: string | null = null, // what the session is called
 ): NoticeInput {
   const place = tab.kind === 'ticket' ? tab.id : `Terminal ${folderName(tab.folder)}`
   // A second session of the tab says which one, as its button in the Claude pane does.
-  const subject = session.includes('~') ? `${place} - ${sessionLabel(session)}` : place
+  const subject = session.includes('~') ? `${place} - ${sessionLabel(session, title)}` : place
   return {
     topic: 'claude',
     tone: 'info',

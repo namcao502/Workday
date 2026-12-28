@@ -40,9 +40,9 @@ const WORKSPACE: WorkspaceView = {
     { id: 'MDP-2', kind: 'ticket', folder: null, sessions: ['MDP-2', 'MDP-2~2'] },
   ],
   sessions: [
-    { name: 'MDP-1', running: true, wait: 'permission', working: false },
-    { name: 'MDP-2', running: true, wait: null, working: true },
-    { name: 'MDP-2~2', running: true, wait: 'question', working: false },
+    { name: 'MDP-1', running: true, wait: 'permission', working: false, title: null, named: false },
+    { name: 'MDP-2', running: true, wait: null, working: true, title: null, named: false },
+    { name: 'MDP-2~2', running: true, wait: 'question', working: false, title: null, named: false },
   ],
   starting: [],
   recentFolders: [],

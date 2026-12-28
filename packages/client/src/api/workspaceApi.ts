@@ -313,6 +313,11 @@ export function setSessionModel(session: string, model: string): Promise<void> {
   return expectOk('POST', sessionPath(session, 'model'), { model })
 }
 
+// An empty name goes back to what the chat is about.
+export function setSessionName(session: string, name: string): Promise<void> {
+  return expectOk('POST', sessionPath(session, 'name'), { name })
+}
+
 export function setSessionEffort(session: string, effort: AgentEffort): Promise<void> {
   return expectOk('POST', sessionPath(session, 'effort'), { effort })
 }

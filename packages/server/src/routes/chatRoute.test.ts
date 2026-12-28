@@ -64,6 +64,18 @@ describe('chat routes', () => {
     expect(testApp.services.workspace.chat('claude')?.effort).toBe('high')
   })
 
+  it('names a session, takes the name back with an empty one, and refuses a long one', async () => {
+    const { testApp } = await setup()
+    const shown = () => testApp.services.workspace.view().sessions.find((s) => s.name === 'claude')
+    expect((await post(testApp, 'name', { name: 'x'.repeat(61) })).statusCode).toBe(400)
+    expect((await post(testApp, 'name', {})).statusCode).toBe(400)
+    expect((await post(testApp, 'name', { name: 'a' }, 'ghost')).statusCode).toBe(404)
+    expect((await post(testApp, 'name', { name: ' Fix\n login ' })).json()).toEqual({ ok: true })
+    expect(shown()).toMatchObject({ title: 'Fix login', named: true })
+    await post(testApp, 'name', { name: ' ' })
+    expect(shown()).toMatchObject({ title: null, named: false })
+  })
+
   it('rejects an empty prompt with 400 and normalizes a sent one', async () => {
     const { testApp } = await setup()
     const empty = await post(testApp, 'prompt', { text: '  ' })

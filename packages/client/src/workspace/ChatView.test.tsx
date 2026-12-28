@@ -257,7 +257,7 @@ async function openSessionInfo(): Promise<HTMLElement> {
   return screen.findByRole('dialog')
 }
 
-it('folds the model into an icon whose popup holds the model, branch, changed lines and tokens', async () => {
+it('names the model under the message box; the settings hold it with the branch, changed lines and tokens', async () => {
   stubChat({
     model: 'claude-sonnet-5-5',
     branch: 'MDP-1',
@@ -266,8 +266,9 @@ it('folds the model into an icon whose popup holds the model, branch, changed li
     contextTokens: 75500,
   })
   renderWithQuery(<ChatView session="MDP-1" tabId="MDP-1" />)
-  await screen.findByRole('button', { name: 'Session settings' })
-  expect(screen.queryByText('claude-sonnet-5-5')).toBeNull()
+  expect(
+    await screen.findByRole('button', { name: 'Model: claude-sonnet-5-5' }),
+  ).toBeInTheDocument()
   const tip = await openSessionInfo()
   expect(tip).toHaveTextContent('claude-sonnet-5-5')
   expect(tip).toHaveTextContent('MDP-1')

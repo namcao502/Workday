@@ -303,7 +303,8 @@ export function createServices(options: ServicesOptions): Services {
       if (quiet) {
         return
       }
-      notices.add(claudeWaitNotice(session, tab, wait, request)).catch((error: unknown) => {
+      const title = workspace.titleOf(session)
+      notices.add(claudeWaitNotice(session, tab, wait, request, title)).catch((error: unknown) => {
         reportError('Adding a Claude notice failed', error)
       })
     },
