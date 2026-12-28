@@ -12,6 +12,7 @@ import { statusColor, useStatusFlow } from '../board/StatusText.js'
 import { useReadyToTest } from '../board/useReadyToTest.js'
 import { formatDateOnly, getLanguage, t } from '../i18n.js'
 import { Tip } from '../ui/Tip.js'
+import { TicketDelivery } from './TicketDelivery.js'
 
 const SECONDS_PER_HOUR = 3600
 
@@ -68,6 +69,7 @@ export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): Re
   const statusFlow = useStatusFlow()
   const row = board.data?.rows.find((candidate) => candidate.ticket.key === ticketKey)
   const steps = work?.readyToTest[ticketKey]
+  const prs = work?.prs[ticketKey] ?? []
   const facts = row === undefined ? [] : ticketFacts(row, statusFlow)
   return (
     <div
@@ -100,7 +102,8 @@ export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): Re
           ))}
         </span>
       )}
-      <PrPills prs={work?.prs[ticketKey] ?? []} repoLabels={repoLabels} />
+      <PrPills prs={prs} repoLabels={repoLabels} />
+      <TicketDelivery prs={prs} deploy={work?.deploys[ticketKey]} />
       <span className="ml-auto flex items-center gap-1">
         {steps === undefined ? null : (
           <Button

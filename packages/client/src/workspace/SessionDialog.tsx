@@ -9,6 +9,7 @@ import { Segmented } from '../ui/Segmented.js'
 import { Tip } from '../ui/Tip.js'
 import { BranchStatus, ChangedLines } from './BranchStatus.js'
 import { commandGroups, currentModel, type CommandGroupId } from './sessionCommands.js'
+import { setChatDetail, useChatDetail, type ChatDetail } from './chatDetail.js'
 import { SessionName } from './SessionName.js'
 import { SessionUsage } from './SessionUsage.js'
 import { useSessionAction } from './useSessionAction.js'
@@ -27,6 +28,12 @@ export function effortLabel(effort: AgentEffort): string {
       return t('workspace.effortMax')
   }
 }
+
+export function chatDetailLabel(detail: ChatDetail): string {
+  return detail === 'full' ? t('workspace.chatDetailFull') : t('workspace.chatDetailShort')
+}
+
+const CHAT_DETAILS: readonly ChatDetail[] = ['short', 'full']
 
 function groupLabel(id: CommandGroupId): string {
   switch (id) {
@@ -144,6 +151,7 @@ export function SessionDialog({
   onCommand,
 }: SessionDialogProps): React.JSX.Element {
   const { problem, run } = useSessionAction(session)
+  const detail = useChatDetail()
   const [picking, setPicking] = useState(false) // the earlier chats are listed
   const [search, setSearch] = useState('')
   const { model, working, branch, added, removed, ahead, behind, contextTokens, usage } = chat
@@ -216,6 +224,15 @@ export function SessionDialog({
                 </p>
               </Part>
             )}
+            <Part title={t('workspace.chatDetail')}>
+              <Segmented
+                label={t('workspace.chatDetail')}
+                value={detail}
+                options={CHAT_DETAILS.map((value) => ({ value, label: chatDetailLabel(value) }))}
+                onChange={setChatDetail}
+              />
+              <p className="m-0 text-xs text-muted">{t('workspace.chatDetailExplained')}</p>
+            </Part>
             <Part title={t('workspace.thisChat')}>
               <div className="flex flex-wrap items-center gap-2">
                 {branch !== null ? (

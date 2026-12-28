@@ -17,6 +17,7 @@ export function workView(overrides: Partial<WorkView> = {}): WorkView {
     prs: {},
     readyToTest: {},
     stages: {},
+    deploys: {},
     suggestions: null,
     ...overrides,
   }

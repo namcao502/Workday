@@ -14,6 +14,7 @@ import {
   type ChangedFile,
   type ChatTask,
 } from './taskModel.js'
+import { useChatDetail, type ChatDetail } from './chatDetail.js'
 import { formatDuration } from '../schedules/scheduleFormat.js'
 
 // "11:42" today, with the date before it on an earlier day.
@@ -96,7 +97,10 @@ interface WorkLineProps {
 
 // What it took, in one line; a click opens the steps, each on its own row.
 function WorkLine({ task, work, files, live }: WorkLineProps): React.JSX.Element {
-  const [open, setOpen] = useState(false)
+  const detail = useChatDetail()
+  // What the reader clicked holds only for the detail it was clicked under: a switch opens or folds every line.
+  const [picked, setPicked] = useState<{ detail: ChatDetail; open: boolean } | null>(null)
+  const open = picked?.detail === detail ? picked.open : detail === 'full'
   const outcome = taskOutcome(task.replies)
   const ms = live ? null : taskMs(task)
   const span = ms === null ? null : formatDuration(ms)
@@ -109,7 +113,7 @@ function WorkLine({ task, work, files, live }: WorkLineProps): React.JSX.Element
         aria-expanded={open}
         className="flex w-full flex-wrap items-center gap-x-3 gap-y-0.5 rounded-lg bg-surface-secondary px-2.5 py-1.5 text-left text-xs pointer-coarse:min-h-10"
         onClick={() => {
-          setOpen(!open)
+          setPicked({ detail, open: !open })
         }}
       >
         {live ? (
@@ -141,7 +145,9 @@ function WorkLine({ task, work, files, live }: WorkLineProps): React.JSX.Element
         />
       </button>
       {open ? (
-        <div className="flex max-h-[32rem] flex-col gap-1 overflow-auto py-1 pl-2">
+        <div
+          className={`flex flex-col gap-1 py-1 pl-2 ${detail === 'full' ? '' : 'max-h-[32rem] overflow-auto'}`}
+        >
           <RowList rows={rows} />
         </div>
       ) : null}

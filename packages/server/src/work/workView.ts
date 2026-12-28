@@ -142,6 +142,7 @@ export function buildWorkView(input: WorkViewInput): WorkView {
     prs: ticketPrs,
     readyToTest,
     stages,
+    deploys: prs.deploys,
     suggestions: configured ? input.suggestions : null,
   }
 }

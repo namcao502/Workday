@@ -1,7 +1,7 @@
 import { cleanup, screen } from '@testing-library/react'
 import type { BoardRow } from '@workday/core'
 import { afterEach, expect, it, vi } from 'vitest'
-import { boardOf, boardRow, workView } from '../board/workTestSupport.js'
+import { boardOf, boardRow, ticketPr, workView } from '../board/workTestSupport.js'
 import { jsonResponse, renderWithQuery, stubFetch } from '../testSupport.js'
 import { TicketInfoBar, ticketFacts } from './TicketInfoBar.js'
 
@@ -56,4 +56,48 @@ it('the info bar shows the key, summary and facts of the ticket tab', async () =
   expect(screen.getByText('MDP-1')).toBeInTheDocument()
   expect(screen.getByText('In Progress')).toBeInTheDocument()
   expect(await screen.findByRole('button', { name: 'Ready to Test' })).toBeInTheDocument()
+})
+
+function showDelivery(work: Parameters<typeof workView>[0]) {
+  stubFetch((url) =>
+    jsonResponse(
+      url === '/api/board'
+        ? boardOf([boardRow('MDP-1', 'Fix the thing')])
+        : url === '/api/work'
+          ? workView(work)
+          : {},
+    ),
+  )
+  renderWithQuery(<TicketInfoBar ticketKey="MDP-1" />)
+}
+
+it('tells a build still running, and nothing of one that ended', async () => {
+  showDelivery({ prs: { 'MDP-1': [ticketPr('main', { build: 'running' })] } })
+  expect(await screen.findByText('Build running')).toBeInTheDocument()
+  cleanup()
+  showDelivery({ prs: { 'MDP-1': [ticketPr('main', { build: 'succeeded' })] } })
+  expect(await screen.findByText('PR 1')).toBeInTheDocument()
+  expect(screen.queryByText('Build running')).toBeNull()
+})
+
+it('tells how far the dev deploy got; a failed one links to its build', async () => {
+  const mergedAt = '2026-12-28T01:00:00Z'
+  showDelivery({ deploys: { 'MDP-1': { state: 'deployed', mergedAt, failedBuild: null } } })
+  expect(await screen.findByText('On dev')).toBeInTheDocument()
+  cleanup()
+  const failedBuild = {
+    buildId: 7,
+    pipelineName: 'api-dev',
+    repository: 'api',
+    sourceVersion: 'abc',
+    queuedAt: mergedAt,
+    completed: true,
+    succeeded: false,
+    url: 'https://ado.example/build/7',
+  }
+  showDelivery({ deploys: { 'MDP-1': { state: 'failed', mergedAt, failedBuild } } })
+  expect(await screen.findByRole('link', { name: 'Dev deploy failed' })).toHaveAttribute(
+    'href',
+    failedBuild.url,
+  )
 })

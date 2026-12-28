@@ -1,6 +1,7 @@
 import type { AutopilotConfig } from './autopilot.js'
 import type { StatusFlow } from './statusFlow.js'
 import type { BoardSection } from './board.js'
+import type { DevDeploy } from './devDeploys.js'
 import type { WaitReason } from './claudeAttention.js'
 import type { DueUrgency, Ticket } from './ticket/ticket.js'
 import type { WorkspaceTab } from './workspaceTabs.js'
@@ -526,6 +527,7 @@ export interface WorkView {
   readonly prs: Readonly<Record<string, readonly TicketPr[]>> // per board ticket
   readonly readyToTest: Readonly<Record<string, readonly string[]>> // keys with steps left
   readonly stages: Readonly<Record<string, TicketStage>> // per ticket In progress
+  readonly deploys: Readonly<Record<string, DevDeploy>> // per ticket whose dev PRs merged lately
   readonly suggestions: {
     readonly epicKey: string | null
     readonly items: readonly Suggestion[]

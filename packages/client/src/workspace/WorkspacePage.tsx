@@ -36,6 +36,7 @@ import {
   resolveSelection,
   withRemembered,
 } from './selection.js'
+import { isChatDetailKey, toggleChatDetail } from './chatDetail.js'
 import { requestNoticePermission } from './useClaudeNotices.js'
 import { useReopenTicketTab } from './useReopenTicketTab.js'
 import { folderName, tabLabel, WorkspaceTabs, type MenuTicket } from './WorkspaceTabs.js'
@@ -199,6 +200,19 @@ export function WorkspacePage(): React.JSX.Element {
 
   useEffect(() => {
     requestNoticePermission()
+  }, [])
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent): void {
+      if (isChatDetailKey(event)) {
+        event.preventDefault()
+        toggleChatDetail()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+    }
   }, [])
 
   if (view === undefined) {

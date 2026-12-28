@@ -91,6 +91,13 @@ describe('buildWorkView', () => {
     expect(view.groups[0]?.ticketKey).toBe('MDP-1')
   })
 
+  it('hands over how far each dev deploy got', () => {
+    const deploys = {
+      'MDP-1': { state: 'deploying', mergedAt: '2026-12-28T01:00:00Z', failedBuild: null },
+    } as const
+    expect(buildWorkView(input({ prs: { ...EMPTY_PR_STATE, deploys } })).deploys).toEqual(deploys)
+  })
+
   it('has null suggestions when they are not configured', () => {
     const items = { epicKey: 'MDP-1', items: [] }
     const off = buildWorkView(input({ suggestions: items }))

@@ -5,9 +5,10 @@ import { setSessionEffort, setSessionModel } from '../api/workspaceApi.js'
 import { t } from '../i18n.js'
 import { Tip } from '../ui/Tip.js'
 import { ChangedLines } from './BranchStatus.js'
+import { toggleChatDetail, useChatDetail } from './chatDetail.js'
 import { showChanges } from './paneTabs.js'
 import { currentModel } from './sessionCommands.js'
-import { effortLabel } from './SessionDialog.js'
+import { chatDetailLabel, effortLabel } from './SessionDialog.js'
 import { formatReset, formatTokens, TONE_TEXT, toneOf } from './SessionUsage.js'
 import { useSessionAction } from './useSessionAction.js'
 
@@ -106,6 +107,7 @@ export function SessionStatus({
   onDetails,
 }: SessionStatusProps): React.JSX.Element | null {
   const { problem, run } = useSessionAction(session)
+  const detail = useChatDetail()
   const { branch, added, removed, ahead, behind, model, effort, contextTokens } = chat
   const models = chat.catalog?.models ?? []
   const current = currentModel(models, model)
@@ -168,6 +170,17 @@ export function SessionStatus({
         </span>
       )}
       <div className="ml-auto flex items-center gap-x-1">
+        <Tip className="flex" content={t('workspace.chatDetailHint')}>
+          <Button
+            size="sm"
+            variant="ghost"
+            className={CHIP}
+            aria-label={`${t('workspace.chatDetail')}: ${chatDetailLabel(detail)}`}
+            onPress={toggleChatDetail}
+          >
+            {chatDetailLabel(detail)}
+          </Button>
+        </Tip>
         {model === null ? null : (
           <Picker
             label={t('workspace.model')}

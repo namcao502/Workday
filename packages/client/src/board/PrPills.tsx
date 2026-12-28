@@ -41,6 +41,21 @@ function prState(pr: TicketPr['pr']): PrState {
   return { word: t('board.waiting'), tone: 'muted', mark: MARK_DOT }
 }
 
+// Whether a PR's checks still run or passed; a failed build is its state already.
+function buildWord(pr: TicketPr['pr']): string | null {
+  if (pr.status !== 'active') {
+    return null
+  }
+  switch (pr.build) {
+    case 'running':
+      return t('board.buildRunning')
+    case 'succeeded':
+      return t('board.buildPassed')
+    default:
+      return null
+  }
+}
+
 // Unresolved review threads; a merged or abandoned PR's leftovers wait on nobody.
 function openComments(pr: TicketPr['pr']): number {
   return pr.status === 'active' ? (pr.openThreadCount ?? 0) : 0
@@ -165,6 +180,9 @@ export function PrPills({
                       />
                       <span className="min-w-0 flex-1 truncate">{`${repo} ${ticketPr.branch}`}</span>
                       <span className="shrink-0 text-muted">{`${state.mark} ${state.word}`}</span>
+                      {buildWord(ticketPr.pr) === null ? null : (
+                        <span className="shrink-0 text-muted">{buildWord(ticketPr.pr)}</span>
+                      )}
                       {openComments(ticketPr.pr) === 0 ? null : (
                         <span className="shrink-0 text-warning">
                           {openCommentsText(openComments(ticketPr.pr))}
