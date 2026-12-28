@@ -8,6 +8,7 @@ import { CopyBlock } from '../ui/CopyBlock.js'
 import { CopyButton } from '../ui/CopyButton.js'
 import { copyWithListMarkers } from '../ui/copyListMarkers.js'
 import { ctrlLinkHint, openLinkOnCtrl } from '../ui/ctrlLink.js'
+import { useKeptState } from '../useKeptState.js'
 import { remarkBreaks } from '../ui/remarkBreaks.js'
 import { COPY_BLOCKS } from '../ui/markdownBlocks.js'
 import { highlightLines, languageOf } from '../ui/highlight.js'
@@ -119,7 +120,10 @@ function MarkdownView(props: FileViewerProps & { readonly text: string }): React
 }
 
 function MarkdownWithSource(props: FileViewerProps & { readonly text: string }): React.JSX.Element {
-  const [source, setSource] = useState(false)
+  const [source, setSource] = useKeptState(
+    `source:${props.tabId}:${props.group}:${props.path}`,
+    false,
+  )
   return (
     <>
       {/* Stays at the top while the file scrolls, so Copy and the mode switch are always at hand. */}

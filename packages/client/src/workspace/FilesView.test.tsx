@@ -45,3 +45,23 @@ it('notes a line of the source, and words of the rendered page, for the Claude s
     { id: 2, where: 'plan/plan.md:3', passage: 'Push at the end', comment: 'which branch?' },
   ])
 })
+
+it('comes back to the file, the filter and the view mode it was left with', async () => {
+  stubFetch((url) =>
+    url.includes('/files/content')
+      ? jsonResponse({ kind: 'markdown', text: '# Notes' })
+      : jsonResponse([
+          { id: 'docs', label: 'Docs', root: 'C:/d', paths: ['a.md', 'b.md'], error: null },
+        ]),
+  )
+  const { unmount } = renderWithQuery(<FilesView tabId="MDP-1" />)
+  fireEvent.click(await screen.findByRole('button', { name: 'b.md' }))
+  fireEvent.click(await screen.findByRole('radio', { name: 'Source' }))
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'b' } })
+  unmount()
+
+  renderWithQuery(<FilesView tabId="MDP-1" />)
+  expect(await screen.findByRole('radio', { name: 'Source' })).toBeChecked()
+  expect(screen.getByRole('searchbox')).toHaveValue('b')
+  expect(screen.queryByRole('button', { name: 'a.md' })).toBeNull()
+})

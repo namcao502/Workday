@@ -6,7 +6,13 @@ const PATHS = ['README.md', 'src/app/main.ts', 'src/app/util/a.ts', 'docs/Guide.
 
 function renderTree(defaultOpen: boolean, onSelect = vi.fn()): void {
   render(
-    <FileTree paths={PATHS} selectedPath={null} onSelect={onSelect} defaultOpen={defaultOpen} />,
+    <FileTree
+      stateKey="t"
+      paths={PATHS}
+      selectedPath={null}
+      onSelect={onSelect}
+      defaultOpen={defaultOpen}
+    />,
   )
 }
 
@@ -31,6 +37,7 @@ it('filters to a flat case-insensitive list and selects', async () => {
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'GUIDE' } })
   const item = await waitFor(() => screen.getByRole('button', { name: 'docs/Guide.md' }))
   expect(screen.queryByText('README.md')).toBeNull()
+  expect(item).toHaveTextContent('Guide.mddocs') // the name first, its folder after
   fireEvent.click(item)
   expect(onSelect).toHaveBeenCalledWith('docs/Guide.md')
 })

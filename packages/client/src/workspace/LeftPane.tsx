@@ -1,5 +1,6 @@
 import type { WorkspaceTab } from '@workday/core'
 import { useEffect, useState } from 'react'
+import { useKeptState } from '../useKeptState.js'
 import { ChangesView } from './ChangesView.js'
 import { FilesView } from './FilesView.js'
 import type { OpenFileRequest } from './fileLinks.js'
@@ -10,6 +11,12 @@ import type { PaneToggle } from './paneToggle.js'
 import type { FileRef } from './GroupTrees.js'
 import { VsCodeButton } from './VsCodeButton.js'
 import { TeamsView } from './teams/TeamsView.js'
+
+const SLOT_ROOM: Record<LeftTab, string> = {
+  files: 'flex-[1_1_12rem]',
+  teams: 'flex-[1_1_18rem]',
+  changes: 'flex-[1_1_23rem]',
+}
 
 interface LeftPaneProps {
   readonly tab: WorkspaceTab
@@ -53,11 +60,13 @@ export function LeftPane({
   // The shown view's buttons go into this row, so they take no row of their own.
   const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null)
   const fileRequestId = fileRequest?.id
+  const [handled, setHandled] = useKeptState<number | null>(`left:${tabId}:request`, null)
   useEffect(() => {
-    if (fileRequestId !== undefined) {
+    if (fileRequestId !== undefined && fileRequestId !== handled) {
       setTab('files')
+      setHandled(fileRequestId)
     }
-  }, [fileRequestId])
+  }, [fileRequestId, handled])
   return (
     <div
       className="flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl bg-surface p-3 shadow-surface max-[719px]:p-2"
@@ -81,8 +90,8 @@ export function LeftPane({
         {/* Right after the tabs, so it stays on their line when the view's buttons wrap below. */}
         {headerEnd}
         <VsCodeButton tabId={tabId} file={shownFile} />
-        {/* Stays on the tab line while 12rem are left (the conversation select truncates), else takes a line. */}
-        <div ref={setToolbarSlot} className="flex min-w-0 flex-[1_1_12rem] items-center gap-1" />
+        {/* Stays on the tab line while its view's buttons and name fit there, else takes a line of its own. */}
+        <div ref={setToolbarSlot} className={`flex min-w-0 items-center gap-1 ${SLOT_ROOM[tab]}`} />
         {onPhoneChat === undefined ? <PaneToggleButton toggle={toggle} /> : null}
       </div>
       <div

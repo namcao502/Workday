@@ -2,12 +2,16 @@ import type { ChangeStatus } from '@workday/core'
 import {
   ArrowsExpandHorizontal,
   ArrowsRotateRight,
+  ChevronDown,
   ChevronsCollapseVertical,
+  ChevronUp,
 } from '@gravity-ui/icons'
 import { Button } from '@heroui/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useChanges, useRefreshTabFiles } from '../api/useWorkspace.js'
 import { t } from '../i18n.js'
+import { hasKeptScroll } from '../ui/useKeptScroll.js'
+import { useKeptState } from '../useKeptState.js'
 import { CopyPath } from '../ui/CopyPath.js'
 import { FindablePane } from '../ui/FindablePane.js'
 import type { OverviewMark } from '../ui/OverviewRuler.js'
@@ -40,6 +44,37 @@ function sameRef(a: FileRef | null, b: FileRef): boolean {
   return a !== null && a.group === b.group && a.path === b.path
 }
 
+function StepButton({
+  label,
+  icon,
+  target,
+  onGo,
+}: {
+  readonly label: string
+  readonly icon: React.ReactNode
+  readonly target: FileRef | undefined // absent at the end of the list
+  readonly onGo: (ref: FileRef) => void
+}): React.JSX.Element {
+  return (
+    <Tip className="shrink-0" content={label}>
+      <Button
+        isIconOnly
+        size="sm"
+        variant="ghost"
+        aria-label={label}
+        isDisabled={target === undefined}
+        onPress={() => {
+          if (target !== undefined) {
+            onGo(target)
+          }
+        }}
+      >
+        {icon}
+      </Button>
+    </Tip>
+  )
+}
+
 export function ChangesView({
   tabId,
   session = null,
@@ -49,7 +84,7 @@ export function ChangesView({
 }: ChangesViewProps): React.JSX.Element {
   const { data } = useChanges(tabId)
   const { refresh, refreshing } = useRefreshTabFiles(tabId)
-  const [chosen, setChosen] = useState<FileRef | null>(null)
+  const [chosen, setChosen] = useKeptState<FileRef | null>(`changes:${tabId}:chosen`, null)
   const [overview, setOverview] = useState<readonly OverviewMark[]>([])
   const split = useStoredSplit('changes')
   const [changesOnly, setChangesOnly] = useChangesOnly()
@@ -77,6 +112,9 @@ export function ChangesView({
   const selected = order.find((ref) => sameRef(chosen, ref)) ?? order[0] ?? null
   useReportFile(selected, onFile)
   const pane = useListPane(split, selected !== null)
+  const scrollKey =
+    selected === null ? undefined : `changes:${tabId}:${selected.group}:${selected.path}`
+  const at = order.findIndex((ref) => sameRef(selected, ref))
   const wide = chatHidden && split.hidden === 'left'
 
   useEffect(() => {
@@ -84,8 +122,7 @@ export function ChangesView({
       if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) {
         return
       }
-      const current = order.findIndex((ref) => sameRef(selected, ref))
-      const next = order[current + (event.key === 'ArrowUp' ? -1 : 1)]
+      const next = order[at + (event.key === 'ArrowUp' ? -1 : 1)]
       if (next !== undefined) {
         event.preventDefault()
         setChosen(next)
@@ -95,7 +132,7 @@ export function ChangesView({
     return () => {
       window.removeEventListener('keydown', handleKey)
     }
-  }, [order, selected])
+  }, [order, at])
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
@@ -115,6 +152,25 @@ export function ChangesView({
           </Button>
         </Tip>
         {selected === null ? null : <CopyPath text={selected.path} />}
+        {order.length < 2 ? null : (
+          <span className="flex shrink-0 items-center">
+            <StepButton
+              label={t('workspace.previousFile')}
+              icon={<ChevronUp />}
+              target={order[at - 1]}
+              onGo={setChosen}
+            />
+            <span className="min-w-8 text-center text-xs text-muted tabular-nums">
+              {`${String(at + 1)}/${String(order.length)}`}
+            </span>
+            <StepButton
+              label={t('workspace.nextFile')}
+              icon={<ChevronDown />}
+              target={order[at + 1]}
+              onGo={setChosen}
+            />
+          </span>
+        )}
         {session === null ? null : <NoteCount session={session} />}
         {selected === null ? null : (
           <Tip
@@ -164,6 +220,7 @@ export function ChangesView({
         left={
           <div className="min-h-0 flex-1 overflow-auto pr-2 [scrollbar-gutter:stable]">
             <GroupTrees
+              view="changes"
               tabId={tabId}
               groups={groups}
               selected={selected}
@@ -182,7 +239,7 @@ export function ChangesView({
           </div>
         }
         right={
-          <FindablePane overview={overview}>
+          <FindablePane overview={overview} scrollKey={scrollKey}>
             {selected === null ? null : (
               <div key={`${selected.group}:${selected.path}`} className="animate-fade-in">
                 <DiffView
@@ -191,6 +248,7 @@ export function ChangesView({
                   place={placeOf(groups, selected)}
                   session={session}
                   changesOnly={changesOnly}
+                  jumpToChange={scrollKey !== undefined && !hasKeptScroll(scrollKey)}
                   onOverview={setOverview}
                 />
               </div>

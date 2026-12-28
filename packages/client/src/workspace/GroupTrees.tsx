@@ -1,7 +1,8 @@
 import type { AppError, ChangeStatus } from '@workday/core'
 import { ChevronDown, ChevronRight } from '@gravity-ui/icons'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { errorText } from '../errors.js'
+import { useKeptState } from '../useKeptState.js'
 import { FileTree } from './FileTree.js'
 import { Tip } from '../ui/Tip.js'
 
@@ -19,6 +20,7 @@ export interface FileRef {
 }
 
 interface GroupTreesProps {
+  readonly view: 'files' | 'changes' // the two views fold and filter on their own
   readonly tabId: string // with the group and a row's path, what its right-click menu acts on
   readonly groups: readonly TreeGroup[]
   readonly selected: FileRef | null
@@ -27,12 +29,14 @@ interface GroupTreesProps {
 }
 
 function GroupSection({
+  view,
   tabId,
   group,
   selected,
   onSelect,
   defaultOpen,
 }: Omit<GroupTreesProps, 'groups'> & { readonly group: TreeGroup }): React.JSX.Element {
+  const stateKey = `${view}:${tabId}:${group.id}`
   const selectedPath = selected?.group === group.id ? selected.path : null
   const select = useMemo(
     () => (path: string) => {
@@ -40,7 +44,7 @@ function GroupSection({
     },
     [group.id, onSelect],
   )
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useKeptState(`${stateKey}:collapsed`, false)
   const Chevron = collapsed ? ChevronRight : ChevronDown
   return (
     <section data-file-tab={tabId} data-file-group={group.id}>
@@ -65,6 +69,7 @@ function GroupSection({
             <p className="text-sm text-danger">{errorText(group.error)}</p>
           )}
           <FileTree
+            stateKey={stateKey}
             paths={group.paths}
             selectedPath={selectedPath}
             onSelect={select}

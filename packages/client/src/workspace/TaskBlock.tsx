@@ -171,6 +171,8 @@ export function TaskBlock({ task, live, startsOpen, onRewind }: TaskBlockProps):
   const canRewind = uuid !== null && onRewind !== undefined
   const at = formatAt(task.prompt[0]?.at ?? null)
   const result = open ? null : answerLine(task.replies)
+  // Open, the notice itself says it.
+  const ending = open || live ? null : taskOutcome(task.replies)
   const { work, shown } = taskParts(task.replies)
   const files = changedFiles(task.replies)
 
@@ -220,6 +222,11 @@ export function TaskBlock({ task, live, startsOpen, onRewind }: TaskBlockProps):
               ))}
             </div>
           ) : null}
+          {ending === 'failed' ? (
+            <span className="text-xs text-danger">{t('workspace.taskFailed')}</span>
+          ) : ending === 'stopped' ? (
+            <span className="text-xs text-muted">{t('workspace.taskStopped')}</span>
+          ) : null}
           {result === null ? null : (
             <span className="truncate text-xs text-muted" data-testid="task-result">
               {result}
@@ -247,22 +254,27 @@ export function TaskBlock({ task, live, startsOpen, onRewind }: TaskBlockProps):
           </Tip>
         ) : null}
         {foldable ? (
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-label={t('workspace.taskToggle')}
-            className="grid size-6 shrink-0 place-items-center rounded text-muted hover:text-foreground pointer-coarse:size-10"
-            onClick={() => {
-              setPicked(!open)
-            }}
+          <Tip
+            className="flex shrink-0"
+            content={open ? t('workspace.taskFold') : t('workspace.taskOpen')}
           >
-            <ChevronRight
-              width={14}
-              height={14}
-              aria-hidden="true"
-              className={`transition-transform motion-reduce:transition-none ${open ? 'rotate-90' : ''}`}
-            />
-          </button>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-label={t('workspace.taskToggle')}
+              className="grid size-6 shrink-0 place-items-center rounded text-muted hover:text-foreground pointer-coarse:size-10"
+              onClick={() => {
+                setPicked(!open)
+              }}
+            >
+              <ChevronRight
+                width={14}
+                height={14}
+                aria-hidden="true"
+                className={`transition-transform motion-reduce:transition-none ${open ? 'rotate-90' : ''}`}
+              />
+            </button>
+          </Tip>
         ) : null}
       </div>
       {open && foldable ? (

@@ -3,6 +3,7 @@ import { Plus } from '@gravity-ui/icons'
 import { sessionLabel, type WorkspaceTab } from '@workday/core'
 import { getLanguage, t } from '../i18n.js'
 import { SEGMENT_GROUP_WRAP, segmentClass } from '../ui/segmentedStyle.js'
+import { Tip } from '../ui/Tip.js'
 import { ChatView } from './ChatView.js'
 import { PaneTabs, type PhonePane } from './paneTabs.js'
 import { PaneToggleButton } from './PaneToggleButton.js'
@@ -37,14 +38,16 @@ export function ClaudePane({
   // A phone with one session: + joins the tab row, and the lone "Claude" segment, which picks nothing, is left out.
   const phoneSingle = onPhonePane !== undefined && tab.sessions.length === 1
   const addButton = (
-    <Button
-      isIconOnly
-      variant="secondary"
-      aria-label={t('workspace.newClaudeSession')}
-      onPress={onAdd}
-    >
-      <Plus />
-    </Button>
+    <Tip className="shrink-0" content={t('workspace.newClaudeSession')}>
+      <Button
+        isIconOnly
+        variant="secondary"
+        aria-label={t('workspace.newClaudeSession')}
+        onPress={onAdd}
+      >
+        <Plus />
+      </Button>
+    </Tip>
   )
   return (
     <div
@@ -93,13 +96,18 @@ export function ClaudePane({
                   ) : null}
                 </button>
                 {index === 0 ? null : (
-                  <CloseButton
-                    className="-mr-2 size-6 bg-transparent pointer-coarse:size-9 hover:bg-danger hover:text-danger-foreground"
-                    aria-label={t('workspace.close2', { name: sessionLabel(name) })}
-                    onPress={() => {
-                      onClose(name)
-                    }}
-                  />
+                  <Tip
+                    className="-mr-2 flex"
+                    content={t('workspace.close2', { name: sessionLabel(name) })}
+                  >
+                    <CloseButton
+                      className="size-6 bg-transparent pointer-coarse:size-9 hover:bg-danger hover:text-danger-foreground"
+                      aria-label={t('workspace.close2', { name: sessionLabel(name) })}
+                      onPress={() => {
+                        onClose(name)
+                      }}
+                    />
+                  </Tip>
                 )}
               </div>
             ))}

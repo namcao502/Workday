@@ -15,6 +15,7 @@ import {
   stopBackground,
   takeWaiting,
 } from '../api/workspaceApi.js'
+import { Tip } from '../ui/Tip.js'
 import { t } from '../i18n.js'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
 import { QUOTE_EVENT } from '../ui/contextMenuActions.js'
@@ -123,17 +124,19 @@ export const ChatView = memo(function ChatView({
   // An icon, not the model name, so the composer keeps its width; the dialog holds the rest.
   const settingsButton =
     chat.data === undefined ? null : (
-      <Button
-        isIconOnly
-        size="sm"
-        variant="secondary"
-        aria-label={t('workspace.sessionSettings')}
-        onPress={() => {
-          setInfoOpen(true)
-        }}
-      >
-        <Sliders width={16} height={16} aria-hidden="true" />
-      </Button>
+      <Tip className="flex" content={t('workspace.sessionSettings')}>
+        <Button
+          isIconOnly
+          size="sm"
+          variant="secondary"
+          aria-label={t('workspace.sessionSettings')}
+          onPress={() => {
+            setInfoOpen(true)
+          }}
+        >
+          <Sliders width={16} height={16} aria-hidden="true" />
+        </Button>
+      </Tip>
     )
 
   // The right-click menu's Quote in reply on one of this chat's messages.
@@ -513,12 +516,14 @@ export const ChatView = memo(function ChatView({
             >
               {t('workspace.compactNow')}
             </Button>
-            <CloseButton
-              aria-label={t('workspace.hideLongChat')}
-              onPress={() => {
-                setLongChatHidden(true)
-              }}
-            />
+            <Tip className="flex" content={t('workspace.hideLongChat')}>
+              <CloseButton
+                aria-label={t('workspace.hideLongChat')}
+                onPress={() => {
+                  setLongChatHidden(true)
+                }}
+              />
+            </Tip>
           </div>
         )}
         {infoOpen && chat.data !== undefined ? (

@@ -16,6 +16,11 @@ export function useKeptState<T>(key: string, initial: T): readonly [T, (next: T)
   ]
 }
 
+// Between tests, which share the page.
+export function forgetAllKept(): void {
+  kept.clear()
+}
+
 export function forgetKept(key: string): void {
   kept.delete(key)
 }

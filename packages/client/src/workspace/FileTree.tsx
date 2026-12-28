@@ -3,11 +3,14 @@ import { SearchField } from '@heroui/react'
 import { ChevronDown, ChevronRight } from '@gravity-ui/icons'
 import { useEffect, useMemo, useState } from 'react'
 import { t } from '../i18n.js'
+import { useKeptState } from '../useKeptState.js'
+import { splitPath } from '../ui/splitPath.js'
 import { buildTree, type TreeFolder } from './buildTree.js'
 import { Tip } from '../ui/Tip.js'
 
 const FILTER_DELAY_MS = 150
 const FILTER_LIMIT = 500
+const NONE: ReadonlySet<string> = new Set()
 const ROW_CLASS =
   'list-row press-flat flex min-h-8 w-full items-center gap-1.5 px-2 py-1.5 text-sm leading-snug'
 const STATUS_COLOR: Record<ChangeStatus, string> = {
@@ -17,6 +20,7 @@ const STATUS_COLOR: Record<ChangeStatus, string> = {
 }
 
 interface FileTreeProps {
+  readonly stateKey: string // what is typed and unfolded is kept under this while the view is away
   readonly paths: readonly string[]
   readonly selectedPath: string | null
   readonly onSelect: (path: string) => void
@@ -39,7 +43,7 @@ function useDebounced(value: string): string {
 
 interface FileButtonProps {
   readonly path: string
-  readonly label: string
+  readonly flat?: boolean // a filter result: the folder shows after the name, which is what gets cut
   readonly selected: boolean
   readonly status: ChangeStatus | undefined
   readonly onSelect: (path: string) => void
@@ -47,17 +51,19 @@ interface FileButtonProps {
 
 function FileButton({
   path,
-  label,
+  flat = false,
   selected,
   status,
   onSelect,
 }: FileButtonProps): React.JSX.Element {
+  const { name, folder } = splitPath(path)
   return (
     <button
       type="button"
       className={ROW_CLASS}
       data-selected={selected}
       data-file-path={path}
+      aria-label={flat ? path : undefined}
       onClick={() => {
         onSelect(path)
       }}
@@ -68,7 +74,8 @@ function FileButton({
         </span>
       )}
       <Tip className="min-w-0 truncate" content={path} whenTruncated>
-        {label}
+        {name}
+        {flat && folder !== '' ? <span className="ml-1.5 text-xs text-muted">{folder}</span> : null}
       </Tip>
     </button>
   )
@@ -109,7 +116,6 @@ function FolderNode(props: FolderNodeProps): React.JSX.Element {
             <li key={file.path}>
               <FileButton
                 path={file.path}
-                label={file.name}
                 selected={file.path === selectedPath}
                 status={statuses?.get(file.path)}
                 onSelect={onSelect}
@@ -123,9 +129,9 @@ function FolderNode(props: FolderNodeProps): React.JSX.Element {
 }
 
 export function FileTree(props: FileTreeProps): React.JSX.Element {
-  const { paths, selectedPath, onSelect, statuses } = props
-  const [filter, setFilter] = useState('')
-  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
+  const { stateKey, paths, selectedPath, onSelect, statuses } = props
+  const [filter, setFilter] = useKeptState(`${stateKey}:filter`, '')
+  const [toggled, setToggled] = useKeptState<ReadonlySet<string>>(`${stateKey}:toggled`, NONE)
   const needle = useDebounced(filter.trim().toLowerCase())
   const tree = useMemo(() => buildTree(paths), [paths])
   const matches = useMemo(
@@ -151,6 +157,12 @@ export function FileTree(props: FileTreeProps): React.JSX.Element {
         aria-label={t('workspace.filterFiles')}
         value={filter}
         onChange={setFilter}
+        onSubmit={() => {
+          const [first] = matches
+          if (first !== undefined) {
+            onSelect(first)
+          }
+        }}
       >
         <SearchField.Group>
           <SearchField.SearchIcon />
@@ -173,7 +185,6 @@ export function FileTree(props: FileTreeProps): React.JSX.Element {
             <li key={file.path}>
               <FileButton
                 path={file.path}
-                label={file.name}
                 selected={file.path === selectedPath}
                 status={statuses?.get(file.path)}
                 onSelect={onSelect}
@@ -187,7 +198,7 @@ export function FileTree(props: FileTreeProps): React.JSX.Element {
             <li key={path}>
               <FileButton
                 path={path}
-                label={path}
+                flat
                 selected={path === selectedPath}
                 status={statuses?.get(path)}
                 onSelect={onSelect}

@@ -187,3 +187,26 @@ describe('the work log', () => {
     expect(screen.getAllByText(/^Done/)).toHaveLength(1)
   })
 })
+
+it('a folded request that ended in an error, or was stopped, says so', () => {
+  render(
+    <ChatTasks
+      session="claude"
+      messages={[
+        message('user', 'first', false, 1),
+        message('notice', 'API Error: 529 overloaded', true, 2),
+        message('user', 'second', false, 3),
+        message('notice', '[Request interrupted by user]', false, 4),
+        message('user', 'third', false, 5),
+        message('assistant', 'fine', false, 6),
+      ]}
+    />,
+  )
+  for (const button of screen.getAllByRole('button', { name: 'Show or fold this request' })) {
+    if (button.getAttribute('aria-expanded') === 'true') {
+      fireEvent.click(button)
+    }
+  }
+  expect(screen.getAllByText('Ended with an error')).toHaveLength(1)
+  expect(screen.getAllByText('Stopped')).toHaveLength(1)
+})

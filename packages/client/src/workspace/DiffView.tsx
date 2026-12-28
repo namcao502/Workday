@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useDiff } from '../api/useWorkspace.js'
 import { t } from '../i18n.js'
 import { SkeletonRows } from '../ui/Skeleton.js'
@@ -20,6 +20,7 @@ interface DiffViewProps {
   readonly place?: string // how a note names the file; the path, with its repo when the tab has several
   readonly session?: string | null // the Claude session a note goes to; without one, no notes
   readonly changesOnly?: boolean // folds the unchanged lines away from a change
+  readonly jumpToChange?: boolean // opens at the first change; not when the reader's own place is restored
   readonly onOverview?: ((marks: readonly OverviewMark[]) => void) | undefined
 }
 
@@ -32,6 +33,7 @@ export function DiffView({
   place = path,
   session = null,
   changesOnly = false,
+  jumpToChange = false,
   onOverview,
 }: DiffViewProps): React.JSX.Element {
   const { data, isError } = useDiff(tabId, group, path)
@@ -51,6 +53,18 @@ export function DiffView({
     [allDiffRows, changesOnly, opened],
   )
   const rows = useMemo(() => shown.map((item) => item.row), [shown])
+  const opening = useRef(true)
+  useEffect(() => {
+    if (!opening.current || rows.length === 0) {
+      return
+    }
+    opening.current = false
+    const first = changeRuns(rows)[0]
+    const line = first === undefined ? undefined : table.current?.rows[first.start]
+    if (jumpToChange && line !== undefined && typeof line.scrollIntoView === 'function') {
+      line.scrollIntoView({ block: 'center' })
+    }
+  }, [rows, jumpToChange])
 
   // The lines a selection touches, whole: a note is about lines, however little of them was selected.
   const locate = useCallback<Locate>(

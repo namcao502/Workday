@@ -158,3 +158,35 @@ it('the file list button says in its tooltip what a press does', async () => {
   expect(screen.getByRole('button', { name: 'Show the file list' })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Show the file list' }))
 })
+
+it('steps through the changed files, opens each at its first change, and is where it was left', async () => {
+  const jumped = vi.fn()
+  Element.prototype.scrollIntoView = jumped // jsdom has none
+  stubFetch((url) =>
+    url.startsWith('/api/workspace/tabs/MDP-5/changes/diff')
+      ? jsonResponse({ kind: 'full', original: 'one\ntwo', modified: 'one\nthree' })
+      : jsonResponse([
+          {
+            id: 'wt0',
+            label: 'BE',
+            files: [
+              { path: 'src/a.ts', status: 'M' },
+              { path: 'src/b.ts', status: 'M' },
+            ],
+            error: null,
+          },
+        ]),
+  )
+  const { unmount } = renderWithQuery(<ChangesView tabId="MDP-5" />)
+  expect(await screen.findByText('1/2')).toBeInTheDocument()
+  await waitFor(() => {
+    expect(jumped).toHaveBeenCalledTimes(1)
+  })
+  expect(screen.getByRole('button', { name: /^Previous file/ })).toBeDisabled()
+  fireEvent.click(screen.getByRole('button', { name: /^Next file/ }))
+  expect(screen.getByText('2/2')).toBeInTheDocument()
+  unmount()
+
+  renderWithQuery(<ChangesView tabId="MDP-5" />)
+  expect(await screen.findByText('2/2')).toBeInTheDocument()
+})

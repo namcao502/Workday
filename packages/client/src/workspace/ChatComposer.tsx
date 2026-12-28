@@ -150,6 +150,13 @@ export function ChatComposer({
   }
   const noPastChats = token?.kind === 'resume' && closedAt !== text && pastChats.data?.length === 0
   const current = Math.min(picked, Math.max(suggestions.length - 1, 0))
+  const menuRef = useRef<HTMLUListElement>(null)
+  useEffect(() => {
+    const option = menuRef.current?.querySelector('[aria-selected="true"]')
+    if (typeof option?.scrollIntoView === 'function') {
+      option.scrollIntoView({ block: 'nearest' })
+    }
+  }, [current])
   const notes = useChatNotes(session)
   const canSend = text.trim() !== '' || images.length !== 0 || notes.length !== 0
 
@@ -373,6 +380,7 @@ export function ChatComposer({
     <div className="relative flex flex-col gap-1 p-2">
       {suggestions.length === 0 ? null : (
         <ul
+          ref={menuRef}
           role="listbox"
           aria-label={t('workspace.suggestions')}
           className="absolute inset-x-2 bottom-full z-10 mb-1 flex max-h-64 flex-col gap-0.5 overflow-auto rounded-2xl bg-surface p-1 shadow-surface"
@@ -389,7 +397,7 @@ export function ChatComposer({
                   choose(suggestion)
                 }}
               >
-                <span className="font-mono">{suggestion.label}</span>
+                <span className="max-w-[70%] shrink-0 truncate font-mono">{suggestion.label}</span>
                 <span className="truncate text-xs text-muted">{suggestion.note}</span>
               </button>
             </li>
@@ -458,15 +466,17 @@ export function ChatComposer({
           />
           <div className="absolute right-2 top-0 flex h-10 items-center gap-1">
             {text === '' ? null : (
-              <CloseButton
-                className="size-6"
-                aria-label={t('workspace.clearText')}
-                onPress={() => {
-                  setText('')
-                  setRecall(null)
-                  boxRef.current?.focus()
-                }}
-              />
+              <Tip className="flex" content={t('workspace.clearText')}>
+                <CloseButton
+                  className="size-6"
+                  aria-label={t('workspace.clearText')}
+                  onPress={() => {
+                    setText('')
+                    setRecall(null)
+                    boxRef.current?.focus()
+                  }}
+                />
+              </Tip>
             )}
             {spinnerInBox ? (
               <span className="flex items-center" role="status">

@@ -3,6 +3,7 @@ import { Button } from '@heroui/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useFileContent, useFiles, useRefreshTabFiles } from '../api/useWorkspace.js'
 import { t } from '../i18n.js'
+import { useKeptState } from '../useKeptState.js'
 import { SkeletonRows } from '../ui/Skeleton.js'
 import { CopyPath } from '../ui/CopyPath.js'
 import { FindablePane } from '../ui/FindablePane.js'
@@ -107,14 +108,18 @@ export function FilesView({
 }: FilesViewProps): React.JSX.Element {
   const { data } = useFiles(tabId)
   const { refresh, refreshing } = useRefreshTabFiles(tabId)
-  const [chosen, setChosen] = useState<FileRef | null>(
-    request === null ? null : { group: request.group, path: request.path },
-  )
+  const [picked, setChosen] = useKeptState<FileRef | null>(`files:${tabId}:chosen`, null)
+  // A link is followed once: coming back to this view later keeps the file picked since.
+  const [handled, setHandled] = useKeptState<number | null>(`files:${tabId}:request`, null)
+  const [handledBefore] = useState(handled)
+  const fresh = request !== null && request.id !== handled
+  const chosen = fresh ? { group: request.group, path: request.path } : picked
   useEffect(() => {
-    if (request !== null) {
+    if (request !== null && request.id !== handled) {
       setChosen({ group: request.group, path: request.path })
+      setHandled(request.id)
     }
-  }, [request])
+  }, [request, handled])
   const split = useStoredSplit('files')
   const groups = data ?? []
   const docs = groups.find((group) => group.id === DOCS_GROUP)
@@ -165,6 +170,7 @@ export function FilesView({
         left={
           <div className="min-h-0 flex-1 overflow-auto pr-2 [scrollbar-gutter:stable]">
             <GroupTrees
+              view="files"
               tabId={tabId}
               groups={groups}
               selected={selected}
@@ -180,7 +186,11 @@ export function FilesView({
           </div>
         }
         right={
-          <FindablePane>
+          <FindablePane
+            scrollKey={
+              selected === null ? undefined : `files:${tabId}:${selected.group}:${selected.path}`
+            }
+          >
             {selected === null ? null : (
               <div key={`${selected.group}:${selected.path}`} className="animate-fade-in">
                 <OpenFile
@@ -192,6 +202,7 @@ export function FilesView({
                   session={session}
                   line={
                     request !== null &&
+                    request.id !== handledBefore &&
                     request.group === selected.group &&
                     request.path === selected.path
                       ? request.line

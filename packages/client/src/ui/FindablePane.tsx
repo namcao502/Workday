@@ -2,6 +2,7 @@ import { ChevronDown, ChevronUp, Xmark } from '@gravity-ui/icons'
 import { Button, Input } from '@heroui/react'
 import { useEffect, useRef, useState } from 'react'
 import { t } from '../i18n.js'
+import { useKeptScroll } from './useKeptScroll.js'
 import { OverviewRuler, type OverviewMark } from './OverviewRuler.js'
 
 // Line numbers and diff marks are not part of the text a search or a select-all means.
@@ -102,6 +103,7 @@ function selectedIn(root: HTMLElement | null): Picked | null {
 interface FindablePaneProps {
   readonly children: React.ReactNode
   readonly overview?: readonly OverviewMark[] | undefined
+  readonly scrollKey?: string | undefined // what is shown: its scroll place is kept under this
   readonly scrolls?: boolean // false when the content scrolls itself (the Teams thread keeps its newest message in view)
 }
 
@@ -111,10 +113,12 @@ export function FindablePane({
   children,
   overview = [],
   scrolls = true,
+  scrollKey,
 }: FindablePaneProps): React.JSX.Element {
   const outer = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
+  useKeptScroll(content, scrolls ? scrollKey : undefined)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [current, setCurrent] = useState(0)
