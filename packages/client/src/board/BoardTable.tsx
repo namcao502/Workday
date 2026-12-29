@@ -1,14 +1,21 @@
 import { Card } from '@heroui/react'
 import type { BoardAction, BoardRow, TicketPr, TicketStage } from '@workmate/core'
 import { formatDateOnly, t, type Language } from '../i18n.js'
-import { dueUrgencyOf, etaUrgencyOf, type RowViewId } from './boardView.js'
+import {
+  dueUrgencyOf,
+  etaUrgencyOf,
+  groupRows,
+  type RowGroup,
+  type RowViewId,
+} from './boardView.js'
 import { DueDate } from './DueDate.js'
+import { GroupHeading } from './GroupHeading.js'
 import { KeyPill } from './KeyPill.js'
 import { PriorityText } from './PriorityText.js'
 import { PrPills } from './PrPills.js'
 import { RowMenu, useRowMenuOpen, type RowWorkspace } from './RowMenu.js'
-import { StageBar } from './StageBar.js'
 import { StatusText } from './StatusText.js'
+import { WaitedDays } from './ticketStageText.js'
 import { TicketSummary } from './TicketSummary.js'
 import { useMedium } from '../shell/useNarrow.js'
 import { Tip } from '../ui/Tip.js'
@@ -50,13 +57,13 @@ export function prsOf(
   return view === 'dismissed' ? [] : (work?.prs[key] ?? [])
 }
 
-// The bar is for work on its way: Done and dismissed rows, and Available ones, have none.
-export function stageOf(
+// Working tickets by who they wait for; every other view is one list.
+export function groupsOf(
   work: RowWork | undefined,
   view: RowViewId,
-  key: string,
-): TicketStage | undefined {
-  return view === 'dismissed' ? undefined : work?.stages[key]
+  rows: readonly BoardRow[],
+): readonly RowGroup[] | null {
+  return view === 'working' ? groupRows(rows, work?.stages) : null
 }
 
 export function BoardTable({
@@ -77,7 +84,110 @@ export function BoardTable({
   const tdCenter = `${td} whitespace-nowrap text-center`
   // A column of its own so the PR buttons line up; left out when no row has one.
   const hasPrs = rows.some((row) => prsOf(work, view, row.ticket.key).length !== 0)
-  const hasPriority = rows.some((row) => row.ticket.devPriority !== null)
+  const groups = groupsOf(work, view, rows)
+  // A status a whole group shares is on its heading, so the column shows only when some group has several.
+  const hasStatus = groups === null || groups.some((group) => group.status === null)
+  const hasDays =
+    groups !== null && rows.some((row) => typeof work?.stages[row.ticket.key]?.days === 'number')
+  const columns =
+    3 + (hasPrs ? 1 : 0) + (hasStatus ? 1 : 0) + (hasDays ? 1 : 0) + (oneDateColumn ? 1 : 2)
+  function renderRow(row: BoardRow, sharedStatus: boolean): React.JSX.Element {
+    const stage = work?.stages[row.ticket.key]
+    const due =
+      row.ticket.dueDate === null ? null : (
+        <DueDate urgency={dueUrgencyOf(row)} text={formatDateOnly(row.ticket.dueDate, language)} />
+      )
+    const eta =
+      row.ticket.eta === null ? null : (
+        <DueDate urgency={etaUrgencyOf(row)} text={formatDateOnly(row.ticket.eta, language)} />
+      )
+    return (
+      <tr
+        key={row.ticket.key}
+        data-ticket-key={row.ticket.key}
+        onContextMenu={(event) => {
+          menu.onContextMenu(row.ticket.key, event)
+        }}
+      >
+        <td className={tdCenter}>
+          <KeyPill ticketKey={row.ticket.key} url={row.url} />
+        </td>
+        {/* max-w-0 lets the cell shrink, so a long summary cuts to one line instead of growing the row. */}
+        <td className={`${td} w-full max-w-0`}>
+          <div className="flex items-center gap-2">
+            {row.ticket.devPriority === null ? null : (
+              <Tip className="shrink-0" content={t('board.devPriority')}>
+                <PriorityText
+                  devPriority={row.ticket.devPriority}
+                  text={`P${String(row.ticket.devPriority)}`}
+                />
+              </Tip>
+            )}
+            <div className="min-w-0 flex-1">
+              <TicketSummary
+                ticketKey={row.ticket.key}
+                summary={row.ticket.summary}
+                view={view}
+                workspace={workspace}
+                oneLine
+              />
+            </div>
+          </div>
+        </td>
+        {hasPrs ? (
+          <td className={tdCenter}>
+            <PrPills
+              prs={prsOf(work, view, row.ticket.key)}
+              repoLabels={work?.repoLabels ?? {}}
+              className=""
+              showState
+            />
+          </td>
+        ) : null}
+        {hasStatus ? (
+          <td className={tdCenter}>
+            {row.ticket.status === null || sharedStatus ? null : (
+              <StatusText status={row.ticket.status} statusCategory={row.ticket.statusCategory} />
+            )}
+          </td>
+        ) : null}
+        {hasDays ? (
+          <td className={tdCenter}>{stage === undefined ? null : <WaitedDays stage={stage} />}</td>
+        ) : null}
+        {oneDateColumn ? (
+          <td className={tdCenter}>
+            {due === null ? null : <div>{due}</div>}
+            {eta === null ? null : (
+              <div className="text-xs text-muted">
+                {t('board.eta')} {eta}
+              </div>
+            )}
+          </td>
+        ) : (
+          <>
+            <td className={tdCenter}>{due}</td>
+            <td className={tdCenter}>{eta}</td>
+          </>
+        )}
+        <td className={td}>
+          <RowMenu
+            ticketKey={row.ticket.key}
+            view={view}
+            workspace={workspace}
+            onReadyToTest={readyToTestFor(work, row.ticket.key)}
+            open={menu.isOpen(row.ticket.key)}
+            onOpenChange={(open) => {
+              menu.setOpen(row.ticket.key, open)
+            }}
+            onAction={(action) => {
+              onAction(row.ticket.key, action)
+            }}
+          />
+        </td>
+      </tr>
+    )
+  }
+
   return (
     <Card className="animate-fade-in overflow-hidden p-0">
       <table className="w-full text-sm">
@@ -86,7 +196,8 @@ export function BoardTable({
             <th className={thCenter}>{t('board.key')}</th>
             <th className={th}>{t('board.summary')}</th>
             {hasPrs ? <th className={thCenter}>PR</th> : null}
-            <th className={thCenter}>{t('board.status')}</th>
+            {hasStatus ? <th className={thCenter}>{t('board.status')}</th> : null}
+            {hasDays ? <th className={thCenter}>{t('board.waited')}</th> : null}
             {oneDateColumn ? (
               <th className={thCenter}>{`${t('board.due')} / ${t('board.eta')}`}</th>
             ) : (
@@ -95,121 +206,25 @@ export function BoardTable({
                 <th className={thCenter}>{t('board.eta')}</th>
               </>
             )}
-            {hasPriority ? (
-              <th className={thCenter}>
-                <Tip content={t('board.devPriority')}>{t('board.priority')}</Tip>
-              </th>
-            ) : null}
             <th className={th}>
               <span className="sr-only">{t('board.actions')}</span>
             </th>
           </tr>
         </thead>
-        <tbody>
-          {rows.map((row) => {
-            const stage = stageOf(work, view, row.ticket.key)
-            const due =
-              row.ticket.dueDate === null ? null : (
-                <DueDate
-                  urgency={dueUrgencyOf(row)}
-                  text={formatDateOnly(row.ticket.dueDate, language)}
-                />
-              )
-            const eta =
-              row.ticket.eta === null ? null : (
-                <DueDate
-                  urgency={etaUrgencyOf(row)}
-                  text={formatDateOnly(row.ticket.eta, language)}
-                />
-              )
-            return (
-              <tr
-                key={row.ticket.key}
-                data-ticket-key={row.ticket.key}
-                onContextMenu={(event) => {
-                  menu.onContextMenu(row.ticket.key, event)
-                }}
-              >
-                <td className={tdCenter}>
-                  <KeyPill ticketKey={row.ticket.key} url={row.url} />
-                </td>
-                {/* max-w-0 lets the cell shrink, so a long summary cuts to one line instead of growing the row. */}
-                <td className={`${td} w-full max-w-0`}>
-                  <TicketSummary
-                    ticketKey={row.ticket.key}
-                    summary={row.ticket.summary}
-                    view={view}
-                    workspace={workspace}
-                    oneLine
-                  />
-                </td>
-                {hasPrs ? (
-                  <td className={tdCenter}>
-                    <PrPills
-                      prs={prsOf(work, view, row.ticket.key)}
-                      repoLabels={work?.repoLabels ?? {}}
-                      className=""
-                      showState
-                    />
-                  </td>
-                ) : null}
-                <td className={tdCenter}>
-                  {row.ticket.status === null ? null : (
-                    <StatusText
-                      status={row.ticket.status}
-                      statusCategory={row.ticket.statusCategory}
-                    />
-                  )}
-                  {stage === undefined ? null : (
-                    <span className="flex justify-center">
-                      <StageBar stage={stage} showDays />
-                    </span>
-                  )}
-                </td>
-                {oneDateColumn ? (
-                  <td className={tdCenter}>
-                    {due === null ? null : <div>{due}</div>}
-                    {eta === null ? null : (
-                      <div className="text-xs text-muted">
-                        {t('board.eta')} {eta}
-                      </div>
-                    )}
-                  </td>
-                ) : (
-                  <>
-                    <td className={tdCenter}>{due}</td>
-                    <td className={tdCenter}>{eta}</td>
-                  </>
-                )}
-                {hasPriority ? (
-                  <td className={tdCenter}>
-                    {row.ticket.devPriority === null ? null : (
-                      <PriorityText
-                        devPriority={row.ticket.devPriority}
-                        text={`P${String(row.ticket.devPriority)}`}
-                      />
-                    )}
-                  </td>
-                ) : null}
-                <td className={td}>
-                  <RowMenu
-                    ticketKey={row.ticket.key}
-                    view={view}
-                    workspace={workspace}
-                    onReadyToTest={readyToTestFor(work, row.ticket.key)}
-                    open={menu.isOpen(row.ticket.key)}
-                    onOpenChange={(open) => {
-                      menu.setOpen(row.ticket.key, open)
-                    }}
-                    onAction={(action) => {
-                      onAction(row.ticket.key, action)
-                    }}
-                  />
-                </td>
+        {groups === null ? (
+          <tbody>{rows.map((row) => renderRow(row, false))}</tbody>
+        ) : (
+          groups.map((group) => (
+            <tbody key={group.id}>
+              <tr>
+                <th colSpan={columns} scope="colgroup" className="px-3 pt-4 pb-1 text-left">
+                  <GroupHeading group={group} />
+                </th>
               </tr>
-            )
-          })}
-        </tbody>
+              {group.rows.map((row) => renderRow(row, group.status !== null))}
+            </tbody>
+          ))
+        )}
       </table>
     </Card>
   )

@@ -1,4 +1,10 @@
-import { matchesTicket, type BoardRow, type Suggestion, type TodoGroup } from '@workmate/core'
+import {
+  matchesTicket,
+  type BoardRow,
+  type Suggestion,
+  type TicketStage,
+  type TodoGroup,
+} from '@workmate/core'
 
 // The views that list board rows; 'available' lists the epic's suggestions. To do is its own section on every view.
 export type RowViewId = 'working' | 'done' | 'dismissed'
@@ -91,6 +97,50 @@ export function rowsForView(
 ): readonly BoardRow[] {
   const inView = filterRows(rows, search).filter((row) => viewOfRow(row) === view)
   return [...inView].sort(view === 'working' ? compareWorking : compareRecent)
+}
+
+// Who a Working ticket waits for, the user's own first.
+export type RowGroupId = 'you' | 'notStarted' | 'reviewer' | 'deploy' | 'qc' | 'finished'
+
+const GROUP_IDS: readonly RowGroupId[] = [
+  'you',
+  'notStarted',
+  'reviewer',
+  'deploy',
+  'qc',
+  'finished',
+]
+
+export interface RowGroup {
+  readonly id: RowGroupId
+  readonly rows: readonly BoardRow[]
+  readonly status: BoardRow['ticket'] | null // a ticket with the status they all share, said once on the heading
+}
+
+function groupOf(row: BoardRow, stage: TicketStage | undefined): RowGroupId {
+  if (row.section === 'new' || stage === undefined) {
+    return 'notStarted'
+  }
+  return stage.waitsFor ?? 'finished'
+}
+
+// Null when nothing is known of their stages (another view, or no work data yet): the rows then stay one list.
+export function groupRows(
+  rows: readonly BoardRow[],
+  stages: Readonly<Record<string, TicketStage>> | undefined,
+): readonly RowGroup[] | null {
+  if (stages === undefined || rows.every((row) => stages[row.ticket.key] === undefined)) {
+    return null
+  }
+  return GROUP_IDS.flatMap((id) => {
+    const members = rows.filter((row) => groupOf(row, stages[row.ticket.key]) === id)
+    const [first] = members
+    if (first === undefined) {
+      return []
+    }
+    const isShared = members.every((row) => row.ticket.status === first.ticket.status)
+    return [{ id, rows: members, status: isShared ? first.ticket : null }]
+  })
 }
 
 // The current view when it has hits, else the first view that does.

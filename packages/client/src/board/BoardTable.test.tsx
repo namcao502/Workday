@@ -74,14 +74,16 @@ it('label columns are centered while the summary stays left', () => {
   )
   const headers = screen.getAllByRole('columnheader')
   const cells = within(screen.getAllByRole('row')[1] as HTMLElement).getAllByRole('cell')
-  for (const index of [0, 2, 3, 4, 5]) {
+  for (const index of [0, 2, 3, 4]) {
     expect(headers[index]).toHaveClass('text-center')
-    // A short label ("Priority", "Ưu tiên") stays on one line instead of breaking in two.
+    // A short label ("Status", "Trạng thái") stays on one line instead of breaking in two.
     expect(headers[index]).toHaveClass('whitespace-nowrap')
     expect(cells[index]).toHaveClass('text-center')
   }
   expect(headers[1]).not.toHaveClass('text-center')
   expect(cells[1]).not.toHaveClass('text-center')
+  // The priority leads the summary; few tickets have one, so it takes no column.
+  expect(cells[1]).toHaveTextContent('P2A summary')
 })
 
 it('a right click on a row opens its action menu, not the page menu', async () => {
@@ -100,7 +102,7 @@ it('a right click on a row opens its action menu, not the page menu', async () =
   expect(await screen.findByRole('menuitem', { name: 'Done' })).toBeInTheDocument()
 })
 
-it('no priority anywhere leaves that column out, and a smaller screen puts both dates in one', () => {
+it('a smaller screen puts both dates in one column', () => {
   screenMatches((query) => query.includes('1279'))
   renderWithQuery(
     <BoardTable
@@ -112,4 +114,68 @@ it('no priority anywhere leaves that column out, and a smaller screen puts both 
   )
   const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
   expect(headers).toEqual(['Key', 'Summary', 'Status', 'Due / ETA', 'Actions'])
+})
+
+it('groups Working tickets by who they wait for, a shared status said once on the heading', () => {
+  screenMatches(() => false)
+  const rows = [
+    boardRow('MDP-1', 'Review one', 'inProgress', 'Code Review'),
+    boardRow('MDP-2', 'Mine', 'inProgress', 'In Progress'),
+    boardRow('MDP-3', 'Review two', 'inProgress', 'Code Review'),
+    boardRow('MDP-4', 'Fresh', 'new', 'To Do'),
+  ]
+  const review = { stage: 'review', waitsFor: 'reviewer', days: 40 } as const
+  const props = {
+    language: 'en' as const,
+    onAction: vi.fn(),
+    work: {
+      ...work({}),
+      stages: {
+        'MDP-1': review,
+        'MDP-2': { stage: 'code', waitsFor: 'you', days: null } as const,
+        'MDP-3': review,
+      },
+    },
+  }
+  const { unmount } = renderWithQuery(<BoardTable rows={rows} view="working" {...props} />)
+  const lines = screen.getAllByRole('row').map((row) => row.textContent)
+  expect(lines.map((line) => /^(Waiting|Not started|MDP-\d)/.exec(line)?.[0] ?? 'head')).toEqual([
+    'head',
+    'Waiting', // for you
+    'MDP-2',
+    'Not started',
+    'MDP-4',
+    'Waiting', // for a review
+    'MDP-1',
+    'MDP-3',
+  ])
+  expect(screen.getByText('Waiting for a review (2)')).toBeInTheDocument()
+  expect(screen.getAllByText('Code Review')).toHaveLength(1)
+  expect(screen.getAllByText('40d')).toHaveLength(2)
+  expect(screen.queryByRole('columnheader', { name: 'Status' })).toBeNull()
+  unmount()
+
+  renderWithQuery(<BoardTable rows={rows} view="done" {...props} />)
+  expect(screen.queryByText('Waiting for a review (2)')).toBeNull()
+  expect(screen.getAllByText('Code Review')).toHaveLength(2)
+})
+
+it('tickets of one group with different statuses each keep their own', () => {
+  const review = { stage: 'review', waitsFor: 'reviewer', days: null } as const
+  renderWithQuery(
+    <BoardTable
+      rows={[
+        boardRow('MDP-1', 'a', 'inProgress', 'Code Review'),
+        boardRow('MDP-2', 'b', 'inProgress', 'Merging'),
+      ]}
+      view="working"
+      language="en"
+      onAction={vi.fn()}
+      work={{ ...work({}), stages: { 'MDP-1': review, 'MDP-2': review } }}
+    />,
+  )
+  expect(screen.getByRole('columnheader', { name: 'Status' })).toBeInTheDocument()
+  expect(screen.getByText('Code Review')).toBeInTheDocument()
+  expect(screen.getByText('Merging')).toBeInTheDocument()
+  expect(screen.queryByRole('columnheader', { name: 'Waited' })).toBeNull()
 })
