@@ -37,3 +37,17 @@ it('reads the branch state, a dirty tree, and whether the work is pushed', async
   writeFileSync(join(mine, 'a.txt'), 'changed')
   expect(await isClean(mine)).toBe(false)
 }, 30_000)
+
+it('a new ticket branch that follows origin/main has nothing to pull or push', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'workday-wt-'))
+  const origin = join(root, 'origin.git')
+  const mine = join(root, 'mine')
+  await git(root, 'init', '--bare', '-b', 'main', origin)
+  await git(root, 'clone', origin, mine)
+  await git(mine, 'commit', '--allow-empty', '-m', 'one')
+  await git(mine, 'push', '-u', 'origin', 'HEAD:main')
+  await git(mine, 'switch', '-c', 'MDP-1', '--track', 'origin/main')
+  await git(mine, 'commit', '--allow-empty', '-m', 'two')
+  expect(await readWorktree(mine)).toMatchObject({ ahead: null, behind: null })
+  expect(await isSettled(mine)).toBe(false)
+}, 30_000)

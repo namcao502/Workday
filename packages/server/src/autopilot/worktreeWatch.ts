@@ -4,7 +4,7 @@ import type { AutopilotAction, AutopilotProposal } from '@workday/core'
 
 export interface WorktreeState {
   readonly head: string | null
-  readonly ahead: number | null // null: no upstream
+  readonly ahead: number | null // null: the branch is not on the remote
   readonly behind: number | null
   readonly lastCommitAt: number | null // epoch ms of HEAD's commit
 }

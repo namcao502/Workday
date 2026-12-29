@@ -66,4 +66,16 @@ it('counts the commits to push, and the ones to pull after a fetch', async () =>
     ahead: null,
     behind: null,
   })
+
+  // As a ticket worktree starts: git makes origin/main the upstream, which is nothing to pull into the ticket.
+  await git(mine, 'branch', 'MDP-1', 'origin/main')
+  await git(theirs, 'commit', '--allow-empty', '-m', 'more')
+  await git(theirs, 'push')
+  await git(mine, 'switch', 'MDP-1')
+  await fetchUpstream(mine)
+  expect(await readGitStatus(mine)).toMatchObject({ branch: 'MDP-1', ahead: null, behind: null })
+  // Pushed without -u: counted against its own branch on the remote.
+  await git(mine, 'push', 'origin', 'MDP-1')
+  await git(mine, 'commit', '--allow-empty', '-m', 'ticket')
+  expect(await readGitStatus(mine)).toMatchObject({ ahead: 1, behind: 0 })
 }, 30_000)

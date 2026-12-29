@@ -36,7 +36,8 @@ class Harness {
       },
       git: (cwd, args) => {
         this.gitCalls.push({ cwd, args })
-        return Promise.resolve({ ...OK_GIT, ok: this.gitOk })
+        const stdout = args[0] === 'branch' ? 'MDP-1\n' : ''
+        return Promise.resolve({ ...OK_GIT, ok: this.gitOk, stdout })
       },
       canTouch: () => Promise.resolve(this.canTouch),
       settled: () => Promise.resolve(this.settled),
@@ -90,8 +91,10 @@ describe('AutopilotRunner', () => {
     )
 
     expect(h.gitCalls).toEqual([
-      { cwd: 'C:/wt', args: ['pull', '--ff-only', '--quiet'] },
-      { cwd: 'C:/wt', args: ['push', '--quiet'] },
+      { cwd: 'C:/wt', args: ['branch', '--show-current'] },
+      { cwd: 'C:/wt', args: ['pull', '--ff-only', '--quiet', 'origin', 'MDP-1'] },
+      { cwd: 'C:/wt', args: ['branch', '--show-current'] },
+      { cwd: 'C:/wt', args: ['push', '--quiet', 'origin', 'MDP-1'] },
     ])
   })
 

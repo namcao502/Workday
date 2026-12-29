@@ -1,7 +1,7 @@
 // The git reads the autopilot needs on a ticket worktree. Every read passes --no-optional-locks so it never
 // holds the index while Claude works there.
 import { runGit } from '../workspace/git.js'
-import { parseAheadBehind } from '../workspace/gitStatus.js'
+import { parseAheadBehind, syncRange } from '../workspace/gitStatus.js'
 import type { WorktreeState } from './worktreeWatch.js'
 
 const READ_TIMEOUT_MS = 10_000
@@ -14,7 +14,8 @@ async function read(cwd: string, ...args: string[]): Promise<string | null> {
 
 export async function readWorktree(cwd: string): Promise<WorktreeState> {
   const head = await read(cwd, 'rev-parse', 'HEAD')
-  const sync = await read(cwd, 'rev-list', '--left-right', '--count', 'HEAD...@{upstream}')
+  const branch = (await read(cwd, 'branch', '--show-current')) ?? ''
+  const sync = await read(cwd, 'rev-list', '--left-right', '--count', syncRange(branch))
   const committed = await read(cwd, 'log', '-1', '--format=%ct')
   const seconds = committed === null ? Number.NaN : Number(committed)
   return {

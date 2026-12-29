@@ -106,8 +106,16 @@ export class AutopilotRunner {
     if (cwd === undefined || !(await this.deps.canTouch(cwd, proposal.ticketKey))) {
       return 'failed'
     }
+    const current = await this.deps.git(cwd, ['branch', '--show-current'], GIT_TIMEOUT_MS)
+    const branch = current.stdout.trim()
+    if (!current.ok || branch === '') {
+      return 'failed'
+    }
+    // Named, since the branch may still follow origin/main.
     const args =
-      proposal.action === 'pullBranch' ? ['pull', '--ff-only', '--quiet'] : ['push', '--quiet']
+      proposal.action === 'pullBranch'
+        ? ['pull', '--ff-only', '--quiet', 'origin', branch]
+        : ['push', '--quiet', 'origin', branch]
     return outcomeOf((await this.deps.git(cwd, args, GIT_TIMEOUT_MS)).ok)
   }
 }
