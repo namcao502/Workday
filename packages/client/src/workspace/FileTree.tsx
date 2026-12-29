@@ -1,4 +1,4 @@
-import type { ChangeStatus } from '@workday/core'
+import type { ChangeStatus } from '@workmate/core'
 import { SearchField } from '@heroui/react'
 import { ChevronDown, ChevronRight } from '@gravity-ui/icons'
 import { useEffect, useMemo, useState } from 'react'

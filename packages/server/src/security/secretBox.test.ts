@@ -16,8 +16,8 @@ import {
 let directory = ''
 
 beforeEach(() => {
-  directory = mkdtempSync(join(tmpdir(), 'workday-secretbox-'))
-  vi.stubEnv('WORKDAY_MASTER_KEY', '')
+  directory = mkdtempSync(join(tmpdir(), 'workmate-secretbox-'))
+  vi.stubEnv('WORKMATE_MASTER_KEY', '')
 })
 
 afterEach(() => {
@@ -58,12 +58,12 @@ it('the master key is created once and reused', () => {
   expect(readFileSync(join(directory, 'master.key')).length).toBe(32)
 })
 
-it('WORKDAY_MASTER_KEY wins over the file and must be 32 bytes of base64', () => {
+it('WORKMATE_MASTER_KEY wins over the file and must be 32 bytes of base64', () => {
   const key = randomBytes(32)
-  vi.stubEnv('WORKDAY_MASTER_KEY', key.toString('base64'))
+  vi.stubEnv('WORKMATE_MASTER_KEY', key.toString('base64'))
   expect(loadMasterKey(directory).equals(key)).toBe(true)
-  vi.stubEnv('WORKDAY_MASTER_KEY', randomBytes(16).toString('base64'))
-  expect(() => loadMasterKey(directory)).toThrow(/WORKDAY_MASTER_KEY/)
+  vi.stubEnv('WORKMATE_MASTER_KEY', randomBytes(16).toString('base64'))
+  expect(() => loadMasterKey(directory)).toThrow(/WORKMATE_MASTER_KEY/)
 })
 
 it('with a protector the key file is written wrapped, never as the raw key, and reads back the same', () => {

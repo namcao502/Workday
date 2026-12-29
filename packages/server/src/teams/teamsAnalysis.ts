@@ -8,7 +8,7 @@ import {
   type TeamsIssue,
   type TeamsIssueStatus,
   type TeamsThread,
-} from '@workday/core'
+} from '@workmate/core'
 import { isRecord, writeJsonAtomic } from '../jsonFile.js'
 
 export const REPLY_COUNT = 3

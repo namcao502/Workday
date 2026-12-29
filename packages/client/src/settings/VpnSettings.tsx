@@ -1,4 +1,4 @@
-import type { VpnConfig, VpnStatusView } from '@workday/core'
+import type { VpnConfig, VpnStatusView } from '@workmate/core'
 import { Button, ComboBox, Input, Label, ListBox, Switch } from '@heroui/react'
 import { useState } from 'react'
 import { actionErrorText } from '../api/useWork.js'

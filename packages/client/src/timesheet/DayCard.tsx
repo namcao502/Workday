@@ -9,7 +9,7 @@ import {
   type LogDayView,
   type WeekReviewItem,
   type ZonedClock,
-} from '@workday/core'
+} from '@workmate/core'
 import { useState } from 'react'
 import { useAccess } from '../api/useMe.js'
 import { t, type Language } from '../i18n.js'

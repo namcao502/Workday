@@ -1,6 +1,6 @@
 import { ChartColumn } from '@gravity-ui/icons'
 import { Card } from '@heroui/react'
-import { totalTokens, type TicketReport } from '@workday/core'
+import { totalTokens, type TicketReport } from '@workmate/core'
 import { useState } from 'react'
 import { t } from '../i18n.js'
 import { EmptyState } from '../ui/EmptyState.js'

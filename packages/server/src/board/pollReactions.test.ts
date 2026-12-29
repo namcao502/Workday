@@ -1,4 +1,4 @@
-import type { AppError, BoardState, PollChanges, Ticket } from '@workday/core'
+import type { AppError, BoardState, PollChanges, Ticket } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import type { NoticeInput } from '../notices/noticeService.js'
 import { boardWith, deferred, makeTicket } from '../testing/fakes.js'

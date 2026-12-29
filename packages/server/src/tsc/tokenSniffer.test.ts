@@ -1,4 +1,4 @@
-import type { TscConfig } from '@workday/core'
+import type { TscConfig } from '@workmate/core'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

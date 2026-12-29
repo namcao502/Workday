@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { runGit } from './git.js'
 
 function tempDir(): string {
-  return mkdtempSync(join(tmpdir(), 'workday-git-'))
+  return mkdtempSync(join(tmpdir(), 'workmate-git-'))
 }
 
 describe('runGit', () => {

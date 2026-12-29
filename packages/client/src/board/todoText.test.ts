@@ -1,4 +1,4 @@
-import type { Ticket, TodoItem } from '@workday/core'
+import type { Ticket, TodoItem } from '@workmate/core'
 import { expect, it } from 'vitest'
 import { todoText } from './todoText.js'
 

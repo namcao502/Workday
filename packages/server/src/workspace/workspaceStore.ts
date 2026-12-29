@@ -6,7 +6,7 @@ import {
   MAX_RECENT_FOLDERS,
   type AgentEffort,
   type WorkspaceTab,
-} from '@workday/core'
+} from '@workmate/core'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
 import { isGuid } from './launchEnvironment.js'
 

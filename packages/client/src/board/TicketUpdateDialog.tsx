@@ -1,5 +1,5 @@
 import { Button, buttonVariants, Modal } from '@heroui/react'
-import type { TicketField } from '@workday/core'
+import type { TicketField } from '@workmate/core'
 import { useState } from 'react'
 import { useSettings } from '../api/useSettings.js'
 import { useTicketUpdate, type TicketUpdateView } from '../api/ticketUpdateApi.js'

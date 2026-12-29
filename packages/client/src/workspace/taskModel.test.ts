@@ -1,4 +1,4 @@
-import type { ChatMessage } from '@workday/core'
+import type { ChatMessage } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import {
   answerLine,

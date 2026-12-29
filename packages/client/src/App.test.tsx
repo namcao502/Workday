@@ -32,7 +32,7 @@ it('sets the theme and shows the default page once the settings load', async () 
 })
 
 it('remembers the theme so index.html can apply it before the settings load', async () => {
-  localStorage.removeItem('workday.theme')
+  localStorage.removeItem('workmate.theme')
   stubMatchMedia(false)
   stubFetch((url) =>
     url === '/api/me'
@@ -45,7 +45,7 @@ it('remembers the theme so index.html can apply it before the settings load', as
     />,
   )
   expect(await screen.findByRole('heading', { name: 'Tickets' })).toBeInTheDocument()
-  expect(localStorage.getItem('workday.theme')).toBe('light')
+  expect(localStorage.getItem('workmate.theme')).toBe('light')
 })
 
 const noSocket = () => ({ onopen: null, onmessage: null, onclose: null, close: vi.fn() })

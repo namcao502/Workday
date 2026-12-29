@@ -1,5 +1,5 @@
 import { Button } from '@heroui/react'
-import type { AgentRewind } from '@workday/core'
+import type { AgentRewind } from '@workmate/core'
 import { t } from '../i18n.js'
 
 export interface RewindState {

@@ -1,4 +1,4 @@
-import { rangeFor, todayIn, type ReportRange, type ReportRangeKind } from '@workday/core'
+import { rangeFor, todayIn, type ReportRange, type ReportRangeKind } from '@workmate/core'
 import type { FastifyInstance } from 'fastify'
 import type { ReportReader } from '../insights/reportReader.js'
 

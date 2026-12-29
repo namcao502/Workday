@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
-import type { TeamsReadView } from '@workday/core'
+import type { TeamsReadView } from '@workmate/core'
 import { useEffect } from 'react'
 import { useWork } from '../../api/useWork.js'
 import { getTeams, markTeamsSeen, teamsKey } from '../../api/teamsApi.js'

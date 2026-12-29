@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import type { ChatRequest, SessionView, WorkspaceTab } from '@workday/core'
+import type { ChatRequest, SessionView, WorkspaceTab } from '@workmate/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, stubFetch, type FetchMock } from '../testSupport.js'
 import { InboxButton } from './InboxButton.js'

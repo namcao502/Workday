@@ -7,7 +7,7 @@ import type {
   FilesGroupView,
   PastChat,
   WorkspaceView,
-} from '@workday/core'
+} from '@workmate/core'
 import { useEffect, useMemo, useRef } from 'react'
 import { queryKeys } from './client.js'
 import {

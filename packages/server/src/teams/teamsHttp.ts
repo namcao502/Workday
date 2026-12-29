@@ -1,4 +1,4 @@
-import { TeamsBusy, TeamsSignedOut } from '@workday/core'
+import { TeamsBusy, TeamsSignedOut } from '@workmate/core'
 import type { TeamsSession, TeamsSignInResult, TeamsSniffer } from './teamsSession.js'
 import type { TeamsSessionStore } from './teamsSessionStore.js'
 

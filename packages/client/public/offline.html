@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Workday</title>
+    <title>Workmate</title>
     <style>
       html,
       body {
@@ -35,12 +35,13 @@
   <body>
     <main>
       <img src="/icons/icon-192.png" alt="" />
-      <p id="message">Workday server is not running, retrying...</p>
+      <p id="message">Workmate server is not running, retrying...</p>
     </main>
     <script>
       if (navigator.language.toLowerCase().startsWith('vi')) {
         document.documentElement.lang = 'vi'
-        document.getElementById('message').textContent = 'Server Workday chưa chạy, đang thử lại...'
+        document.getElementById('message').textContent =
+          'Server Workmate chưa chạy, đang thử lại...'
       }
       setInterval(function () {
         fetch('/api/health', { cache: 'no-store' })

@@ -1,5 +1,5 @@
 import { Card } from '@heroui/react'
-import { mondayOf } from '@workday/core'
+import { mondayOf } from '@workmate/core'
 import { useLayoutEffect, useRef } from 'react'
 import { t } from '../i18n.js'
 import { Tip } from '../ui/Tip.js'

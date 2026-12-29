@@ -1,4 +1,4 @@
-import { isIpv4Cidr, parseIpv4, type VpnConfig } from '@workday/core'
+import { isIpv4Cidr, parseIpv4, type VpnConfig } from '@workmate/core'
 import { t } from '../i18n.js'
 
 export interface VpnForm {

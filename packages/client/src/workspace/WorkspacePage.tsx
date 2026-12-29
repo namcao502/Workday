@@ -5,7 +5,7 @@ import {
   type SessionView,
   type WorkspaceTab,
   type WorkspaceView,
-} from '@workday/core'
+} from '@workmate/core'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Button } from '@heroui/react'
 import { useEffect, useRef, useState } from 'react'

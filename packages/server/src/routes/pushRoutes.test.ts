@@ -1,4 +1,4 @@
-import { DEFAULT_AUTOPILOT_CONFIG } from '@workday/core'
+import { DEFAULT_AUTOPILOT_CONFIG } from '@workmate/core'
 import type { FastifyInstance } from 'fastify'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_WORKSPACE, NO_SECRETS, saveConfig, saveSecrets } from '../config.js'
@@ -14,7 +14,7 @@ const openApps: FastifyInstance[] = []
 const SUBSCRIPTION = { endpoint: 'https://push.example/abc', keys: { p256dh: 'p', auth: 'a' } }
 
 beforeEach(() => {
-  vi.stubEnv('WORKDAY_HRM_API_KEY', '')
+  vi.stubEnv('WORKMATE_HRM_API_KEY', '')
 })
 
 afterEach(async () => {
@@ -283,7 +283,7 @@ describe('timesheet run push', () => {
 
     expect(testApp.pushes[0]?.endpoint).toBe(SUBSCRIPTION.endpoint)
     expect(JSON.parse(testApp.pushes[0]?.payload ?? '')).toEqual({
-      title: 'Workday',
+      title: 'Workmate',
       body: 'Hôm nay chưa có gì trong hàng đợi - hãy log công việc trước khi ra về.',
       url: '/#/timesheet',
       tag: 'log-reminder-2026-11-11',

@@ -13,7 +13,7 @@ function show(health: unknown): void {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
-  delete window.__workdayDesktop
+  delete window.__workmateDesktop
   delete window.chrome
 })
 
@@ -36,7 +36,7 @@ it.each([{ outdated: true }, {}])('says the server is the old one: %j', async (e
 
 it('restarts the outdated server from the desktop shell', async () => {
   const postMessage = vi.fn()
-  window.__workdayDesktop = true
+  window.__workmateDesktop = true
   window.chrome = {
     webview: { postMessage, addEventListener: vi.fn(), removeEventListener: vi.fn() },
   }

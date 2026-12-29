@@ -1,4 +1,4 @@
-import type { OpenOutcome } from '@workday/core'
+import type { OpenOutcome } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import type { PromptOutcome } from '../teams/teamsHandOff.js'
 import { boardWith, makeTicket } from '../testing/fakes.js'

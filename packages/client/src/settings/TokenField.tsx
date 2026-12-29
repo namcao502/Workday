@@ -25,7 +25,7 @@ export function TokenField({
   onReplace,
   id = 'jira-api-token',
   label = t('settings.jiraApiToken'),
-  envText = t('settings.takenFromWorkdayJiraApiToken'),
+  envText = t('settings.takenFromWorkmateJiraApiToken'),
   helpText = t('settings.createOneAtIdAtlassianCom'),
 }: TokenFieldProps): React.JSX.Element {
   if (source === 'env') {

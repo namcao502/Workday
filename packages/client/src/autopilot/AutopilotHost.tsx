@@ -3,7 +3,7 @@ import { currentHash, replaceHash } from '../shell/appHash.js'
 import { autopilotFromHash } from '../shell/pages.js'
 import { AutopilotDialog } from './AutopilotDialog.js'
 
-const OPEN_EVENT = 'workday:autopilot'
+const OPEN_EVENT = 'workmate:autopilot'
 
 // Opens the agent's requests and log over the current page.
 export function openAutopilot(): void {

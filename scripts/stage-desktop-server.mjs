@@ -55,7 +55,7 @@ function writeRootPackageJson() {
 function productionPackages() {
   const run = spawnSync(
     'npm',
-    ['ls', '--omit=dev', '--all', '--parseable', '-w', '@workday/server'],
+    ['ls', '--omit=dev', '--all', '--parseable', '-w', '@workmate/server'],
     { cwd: root, encoding: 'utf8', shell: true },
   )
   if (run.status !== 0) {
@@ -66,7 +66,7 @@ function productionPackages() {
     .map((line) => line.trim())
     .filter((line) => line.startsWith(rootModules + sep))
     .map((line) => relative(rootModules, line).split(sep).join('/'))
-    .filter((path) => !path.startsWith('@workday/') && !path.startsWith(SKIPPED_PREFIX))
+    .filter((path) => !path.startsWith('@workmate/') && !path.startsWith(SKIPPED_PREFIX))
   const unique = [...new Set(relatives)].sort()
   // Sorted, so a parent precedes anything nested in it.
   return unique.filter(
@@ -83,7 +83,7 @@ function copyNodeModules() {
     })
   }
   copyPackageFiles('core', ['package.json', 'dist'])
-  cpSync(join(appDir, 'packages', 'core'), join(appDir, 'node_modules', '@workday', 'core'), {
+  cpSync(join(appDir, 'packages', 'core'), join(appDir, 'node_modules', '@workmate', 'core'), {
     recursive: true,
   })
   return packages.length + 1
@@ -172,11 +172,11 @@ async function waitForHealth(port, child, output) {
 
 async function verifyServer() {
   const port = await freePort()
-  const dataDir = mkdtempSync(join(tmpdir(), 'workday-verify-'))
+  const dataDir = mkdtempSync(join(tmpdir(), 'workmate-verify-'))
   writeFileSync(join(dataDir, 'config.json'), JSON.stringify({ port }))
   const child = spawn(nodeExe, [join(serverDir, 'dist', 'main.js')], {
     cwd: serverDir,
-    env: { ...process.env, WORKDAY_DATA_DIR: dataDir, WORKDAY_PORT: String(port) },
+    env: { ...process.env, WORKMATE_DATA_DIR: dataDir, WORKMATE_PORT: String(port) },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   const output = []

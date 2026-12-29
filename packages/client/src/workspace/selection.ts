@@ -1,4 +1,4 @@
-import type { WorkspaceTab } from '@workday/core'
+import type { WorkspaceTab } from '@workmate/core'
 import type { WorkspaceSelection } from '../shell/pages.js'
 
 export interface ResolvedSelection {
@@ -22,7 +22,7 @@ export function resolveSelection(
   return { tab, session }
 }
 
-const REMEMBERED_KEY = 'workday.workspace.selection'
+const REMEMBERED_KEY = 'workmate.workspace.selection'
 
 export function rememberSelection(selection: WorkspaceSelection): void {
   try {

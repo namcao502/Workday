@@ -27,7 +27,7 @@ import {
   type WeekStepId,
   type ZonedClock,
   type WeekReviewItem,
-} from '@workday/core'
+} from '@workmate/core'
 import type { EventSink } from '../events.js'
 import type { RecordJob } from '../schedules/jobRuns.js'
 import { loggableKeys } from '../workspace/bugFixes.js'

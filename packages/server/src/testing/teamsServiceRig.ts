@@ -1,7 +1,7 @@
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { TeamsPostIndex } from '@workday/core'
+import type { TeamsPostIndex } from '@workmate/core'
 import { TeamsService } from '../teams/teamsService.js'
 import { EMPTY_TEAMS_STATE, type TeamsState } from '../teams/teamsStore.js'
 import { FakeTeams, NOON } from './fakeTeams.js'

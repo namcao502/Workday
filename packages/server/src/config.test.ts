@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_AUTOPILOT_CONFIG, DEFAULT_HOLIDAYS } from '@workday/core'
+import { DEFAULT_AUTOPILOT_CONFIG, DEFAULT_HOLIDAYS } from '@workmate/core'
 import {
   parseAutopilot,
   parseHolidays,
@@ -25,8 +25,8 @@ import {
 let directory = ''
 
 beforeEach(() => {
-  directory = mkdtempSync(join(tmpdir(), 'workday-config-'))
-  vi.stubEnv('WORKDAY_MASTER_KEY', '')
+  directory = mkdtempSync(join(tmpdir(), 'workmate-config-'))
+  vi.stubEnv('WORKMATE_MASTER_KEY', '')
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 })
 
@@ -146,9 +146,9 @@ describe('loadConfig', () => {
 
 describe('secrets', () => {
   it('has no token by default', () => {
-    vi.stubEnv('WORKDAY_JIRA_API_TOKEN', '')
-    vi.stubEnv('WORKDAY_HRM_API_KEY', '')
-    vi.stubEnv('WORKDAY_ADO_PAT', '')
+    vi.stubEnv('WORKMATE_JIRA_API_TOKEN', '')
+    vi.stubEnv('WORKMATE_HRM_API_KEY', '')
+    vi.stubEnv('WORKMATE_ADO_PAT', '')
     expect(loadSecrets(directory)).toEqual({
       jiraApiToken: null,
       hrmApiKey: null,
@@ -158,14 +158,14 @@ describe('secrets', () => {
   })
 
   it('reads the token saved in secrets.json', async () => {
-    vi.stubEnv('WORKDAY_JIRA_API_TOKEN', '')
+    vi.stubEnv('WORKMATE_JIRA_API_TOKEN', '')
     await saveSecrets(directory, { ...NO_SECRETS, jiraApiToken: 'from-file' })
     expect(loadSecrets(directory).jiraApiToken).toBe('from-file')
   })
 
   it('the token from the environment wins over secrets.json', () => {
     writeFileSync(join(directory, 'secrets.json'), JSON.stringify({ jiraApiToken: 'from-file' }))
-    vi.stubEnv('WORKDAY_JIRA_API_TOKEN', 'from-env')
+    vi.stubEnv('WORKMATE_JIRA_API_TOKEN', 'from-env')
     expect(loadSecrets(directory).jiraApiToken).toBe('from-env')
   })
 
@@ -201,7 +201,7 @@ describe('secrets', () => {
 
 describe('a config from before Cloudflare was dropped', () => {
   it('loads without its remote block and saves without it', async () => {
-    const remote = { enabled: true, publicHost: 'workday.example.com', accessAud: 'aud123' }
+    const remote = { enabled: true, publicHost: 'workmate.example.com', accessAud: 'aud123' }
     writeConfig({ remote, port: 4999 })
     const loaded = loadConfig(directory)
     expect(loaded.port).toBe(4999)
@@ -285,7 +285,7 @@ describe('parseDevTunnel', () => {
 
   it('drops a host outside .devtunnels.ms or with a scheme, path or port', () => {
     for (const publicHost of [
-      'workday.example.com',
+      'workmate.example.com',
       'https://abc-4870.asse.devtunnels.ms',
       'abc-4870.asse.devtunnels.ms/x',
       'abc-4870.asse.devtunnels.ms:443',
@@ -392,33 +392,33 @@ describe('timesheet config', () => {
 describe('HRM key', () => {
   it('the HRM key from the environment wins over secrets.json', () => {
     writeFileSync(join(directory, 'secrets.json'), JSON.stringify({ hrmApiKey: 'from-file' }))
-    vi.stubEnv('WORKDAY_HRM_API_KEY', '')
+    vi.stubEnv('WORKMATE_HRM_API_KEY', '')
     expect(loadHrmKey(directory)).toEqual({ key: 'from-file', source: 'file' })
-    vi.stubEnv('WORKDAY_HRM_API_KEY', 'from-env')
+    vi.stubEnv('WORKMATE_HRM_API_KEY', 'from-env')
     expect(loadHrmKey(directory)).toEqual({ key: 'from-env', source: 'env' })
   })
 
   it('has no key by default', () => {
-    vi.stubEnv('WORKDAY_HRM_API_KEY', '')
+    vi.stubEnv('WORKMATE_HRM_API_KEY', '')
     expect(loadHrmKey(directory)).toEqual({ key: null, source: null })
   })
 })
 
 describe('Graph token override', () => {
-  it('comes only from WORKDAY_MS_GRAPH_TOKEN', () => {
-    vi.stubEnv('WORKDAY_MS_GRAPH_TOKEN', '')
+  it('comes only from WORKMATE_MS_GRAPH_TOKEN', () => {
+    vi.stubEnv('WORKMATE_MS_GRAPH_TOKEN', '')
     expect(loadGraphTokenOverride()).toBeNull()
-    vi.stubEnv('WORKDAY_MS_GRAPH_TOKEN', 'graph')
+    vi.stubEnv('WORKMATE_MS_GRAPH_TOKEN', 'graph')
     expect(loadGraphTokenOverride()).toBe('graph')
   })
 })
 
 describe('Azure DevOps PAT', () => {
-  it('loadAdoPat prefers WORKDAY_ADO_PAT', () => {
+  it('loadAdoPat prefers WORKMATE_ADO_PAT', () => {
     writeFileSync(join(directory, 'secrets.json'), JSON.stringify({ adoPat: 'from-file' }))
-    vi.stubEnv('WORKDAY_ADO_PAT', '')
+    vi.stubEnv('WORKMATE_ADO_PAT', '')
     expect(loadAdoPat(directory)).toEqual({ pat: 'from-file', source: 'file' })
-    vi.stubEnv('WORKDAY_ADO_PAT', 'from-env')
+    vi.stubEnv('WORKMATE_ADO_PAT', 'from-env')
     expect(loadAdoPat(directory)).toEqual({ pat: 'from-env', source: 'env' })
   })
 })

@@ -1,5 +1,5 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
-import type { MeView } from '@workday/core'
+import type { MeView } from '@workmate/core'
 import { createContext, useContext } from 'react'
 import { queryKeys } from './client.js'
 import { getMe } from './remoteApi.js'

@@ -1,4 +1,4 @@
-import type { AppJobName, ScanDay, ScanOutcome } from '@workday/core'
+import type { AppJobName, ScanDay, ScanOutcome } from '@workmate/core'
 import { formatShortDate, getLanguage, t } from '../i18n.js'
 
 const MS_PER_SECOND = 1000

@@ -1,6 +1,6 @@
 import { closeSync, openSync, readdirSync, readSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { pastChatTitle, type PastChat } from '@workday/core'
+import { pastChatTitle, type PastChat } from '@workmate/core'
 import { isGuid, projectFolder } from './launchEnvironment.js'
 
 const MAX_CHATS = 30

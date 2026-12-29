@@ -1,4 +1,4 @@
-import type { RemoteStatusView } from '@workday/core'
+import type { RemoteStatusView } from '@workmate/core'
 import { isRecord } from '../json.js'
 import { ApiError, isPlainCode, send, type PlainCode } from './client.js'
 

@@ -1,4 +1,4 @@
-import { sessionLabel, type WaitReason, type WaitRequest, type WorkspaceTab } from '@workday/core'
+import { sessionLabel, type WaitReason, type WaitRequest, type WorkspaceTab } from '@workmate/core'
 import type { NoticeInput } from './noticeService.js'
 
 function folderName(folder: string | null): string {

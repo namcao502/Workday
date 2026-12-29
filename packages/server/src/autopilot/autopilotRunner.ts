@@ -1,6 +1,6 @@
 // Carries out what the autopilot decided. Git and Start run here and end at once; pr-refresh and a build fix go to
 // the ticket's Claude, and how they ended is read from the worktree once the turn that got the line is over.
-import type { AutopilotProposal } from '@workday/core'
+import type { AutopilotProposal } from '@workmate/core'
 import type { GitResult } from '../workspace/git.js'
 import type { AutopilotRunResult } from './autopilotService.js'
 

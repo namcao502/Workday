@@ -1,6 +1,6 @@
 // Looks at the worktrees of the tickets being worked: a branch the remote moved on (and this one did not) can be
 // pulled; commits left unpushed for a while can be pushed. Proposed to the autopilot, once per state of the branch.
-import type { AutopilotAction, AutopilotProposal } from '@workday/core'
+import type { AutopilotAction, AutopilotProposal } from '@workmate/core'
 
 export interface WorktreeState {
   readonly head: string | null

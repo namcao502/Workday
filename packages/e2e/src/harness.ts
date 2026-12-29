@@ -57,12 +57,12 @@ async function waitForHealth(baseUrl: string, server: ChildProcess): Promise<voi
 // The built server on a free port with an empty data dir: no Jira, Teams, HRM or TSC, so nothing real is touched.
 export async function startApp(): Promise<RunningApp> {
   const port = await freePort()
-  const dataDir = mkdtempSync(join(tmpdir(), 'workday-e2e-'))
+  const dataDir = mkdtempSync(join(tmpdir(), 'workmate-e2e-'))
   writeFileSync(join(dataDir, 'config.json'), JSON.stringify({ port }))
   const output: string[] = []
   const server = spawn(process.execPath, [SERVER_MAIN], {
     cwd: REPO_ROOT,
-    env: { ...process.env, WORKDAY_DATA_DIR: dataDir, WORKDAY_PORT: String(port) },
+    env: { ...process.env, WORKMATE_DATA_DIR: dataDir, WORKMATE_PORT: String(port) },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   server.stdout.on('data', (chunk: Buffer) => output.push(chunk.toString()))

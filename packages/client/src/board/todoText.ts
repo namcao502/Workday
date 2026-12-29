@@ -8,7 +8,7 @@ import {
   type TicketPr,
   type TodoItem,
   type WaitReason,
-} from '@workday/core'
+} from '@workmate/core'
 import { formatClock, formatDateOnly, t, type Language } from '../i18n.js'
 
 export type TodoTone = 'accent' | 'success' | 'danger' | 'warning' | 'muted' | 'orange' | 'ready'

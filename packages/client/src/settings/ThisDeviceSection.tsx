@@ -1,6 +1,6 @@
 import { Button } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { RemoteDevice } from '@workday/core'
+import type { RemoteDevice } from '@workmate/core'
 import { useState } from 'react'
 import { queryKeys } from '../api/client.js'
 import { useMe } from '../api/useMe.js'
@@ -34,7 +34,7 @@ function PushSection({ device }: { readonly device: RemoteDevice }): React.JSX.E
   }
 
   if (!pushSupported()) {
-    return <p className="text-sm text-muted">{t('remote.addWorkdayToTheHomeScreen')}</p>
+    return <p className="text-sm text-muted">{t('remote.addWorkmateToTheHomeScreen')}</p>
   }
   const subscribed = device.hasPushSubscription
   return (

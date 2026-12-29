@@ -1,4 +1,4 @@
-import type { BoardRow, Ticket } from '@workday/core'
+import type { BoardRow, Ticket } from '@workmate/core'
 import { expect, it } from 'vitest'
 import { countViews, isPollLate, pickViewWithHits, rowsForView } from './boardView.js'
 

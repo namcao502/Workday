@@ -1,6 +1,6 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
-import { addCommits, parseNumstat, type TicketCommitStats } from '@workday/core'
+import { addCommits, parseNumstat, type TicketCommitStats } from '@workmate/core'
 import { runGit, type GitResult } from '../workspace/git.js'
 import { matchesGlob } from '../workspace/ticketWorktrees.js'
 

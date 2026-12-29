@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { TeamsConversationView } from '@workday/core'
+import type { TeamsConversationView } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import { ME, NOON, pageOf, teamsMessage, threadOf } from '../testing/fakeTeams.js'
 import { EMPTY_TEAMS_STATE } from './teamsStore.js'

@@ -1,5 +1,5 @@
 import type { IncomingHttpHeaders } from 'node:http'
-import { isInRanges, type AppError, type RemoteVia } from '@workday/core'
+import { isInRanges, type AppError, type RemoteVia } from '@workmate/core'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { StoredDevice } from './deviceStore.js'
 import type { RemoteService } from './remoteService.js'

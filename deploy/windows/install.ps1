@@ -1,9 +1,9 @@
-# Workday installer. Run in PowerShell:
-#   irm https://github.com/namcao502/Workday/releases/latest/download/install.ps1 | iex
+# Workmate installer. Run in PowerShell:
+#   irm https://github.com/namcao502/Workmate/releases/latest/download/install.ps1 | iex
 # Downloads the latest release's setup, checks it against the SHA-256 digest GitHub reports, installs it per user
-# (no admin) into %LOCALAPPDATA%\Workday and starts it. Updating is the same command.
+# (no admin) into %LOCALAPPDATA%\Workmate and starts it. Updating is the same command.
 # To also clone the source and run the server from it (needs git and Node 22, installed with winget if missing):
-#   & ([scriptblock]::Create((irm https://github.com/namcao502/Workday/releases/latest/download/install.ps1))) -Source "$HOME\Workday"
+#   & ([scriptblock]::Create((irm https://github.com/namcao502/Workmate/releases/latest/download/install.ps1))) -Source "$HOME\Workmate"
 # Running that again pulls and rebuilds the source.
 # ASCII only: text piped through "irm | iex" may be decoded with the wrong code page.
 # Errors are thrown, never "exit": exit would close the terminal the user pasted this into.
@@ -16,13 +16,13 @@ param([string]$Source = '')
     $ProgressPreference = 'SilentlyContinue'
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-    $api = 'https://api.github.com/repos/namcao502/Workday/releases/latest'
-    $downloadPrefix = 'https://github.com/namcao502/Workday/releases/download/'
-    $cloneUrl = 'https://github.com/namcao502/Workday.git'
-    $installDir = Join-Path $env:LOCALAPPDATA 'Workday'
-    $exe = Join-Path $installDir 'Workday.exe'
-    $shortcutPath = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Workday.lnk'
-    $dataDir = if ($env:WORKDAY_DATA_DIR) { $env:WORKDAY_DATA_DIR } else { Join-Path $env:APPDATA 'Workday' }
+    $api = 'https://api.github.com/repos/namcao502/Workmate/releases/latest'
+    $downloadPrefix = 'https://github.com/namcao502/Workmate/releases/download/'
+    $cloneUrl = 'https://github.com/namcao502/Workmate.git'
+    $installDir = Join-Path $env:LOCALAPPDATA 'Workmate'
+    $exe = Join-Path $installDir 'Workmate.exe'
+    $shortcutPath = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Workmate.lnk'
+    $dataDir = if ($env:WORKMATE_DATA_DIR) { $env:WORKMATE_DATA_DIR } else { Join-Path $env:APPDATA 'Workmate' }
 
     function Update-PathFromRegistry {
         $machine = [Environment]::GetEnvironmentVariable('Path', 'Machine')
@@ -58,7 +58,7 @@ param([string]$Source = '')
         Assert-Tool 'node' 'OpenJS.NodeJS.LTS'
         $major = [int]((node --version).TrimStart('v').Split('.')[0])
         if ($major -lt 22) {
-            throw "Workday needs Node 22 or newer; found $(node --version). Update Node and run this again."
+            throw "Workmate needs Node 22 or newer; found $(node --version). Update Node and run this again."
         }
         if (Test-Path (Join-Path $dir '.git')) {
             Write-Host "Pulling $dir..."
@@ -93,11 +93,11 @@ param([string]$Source = '')
         Write-Host "Set serverDir to $dir in $path."
     }
 
-    Write-Host 'Looking up the latest Workday release...'
-    $release = Invoke-RestMethod -Uri $api -Headers @{ 'User-Agent' = 'workday-install'; 'Accept' = 'application/vnd.github+json' }
-    $asset = @($release.assets | Where-Object { $_.name -match '^Workday_.+_x64-setup\.exe$' }) | Select-Object -First 1
+    Write-Host 'Looking up the latest Workmate release...'
+    $release = Invoke-RestMethod -Uri $api -Headers @{ 'User-Agent' = 'workmate-install'; 'Accept' = 'application/vnd.github+json' }
+    $asset = @($release.assets | Where-Object { $_.name -match '^Workmate_.+_x64-setup\.exe$' }) | Select-Object -First 1
     if (-not $asset) {
-        throw "The latest release $($release.tag_name) has no Workday_<version>_x64-setup.exe asset."
+        throw "The latest release $($release.tag_name) has no Workmate_<version>_x64-setup.exe asset."
     }
     if (-not $asset.digest -or $asset.digest -notmatch '^sha256:([0-9a-fA-F]{64})$') {
         throw "GitHub reports no SHA-256 digest for $($asset.name); refusing to install it."
@@ -107,7 +107,7 @@ param([string]$Source = '')
         throw "Unexpected download URL $($asset.browser_download_url); refusing to install it."
     }
 
-    $temp = Join-Path ([IO.Path]::GetTempPath()) ('workday-install-' + [Guid]::NewGuid().ToString('N'))
+    $temp = Join-Path ([IO.Path]::GetTempPath()) ('workmate-install-' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Force $temp | Out-Null
     try {
         $setup = Join-Path $temp $asset.name
@@ -119,10 +119,10 @@ param([string]$Source = '')
         }
 
         # The running app and its bundled server lock their files.
-        $running = @(Get-Process -Name 'Workday', 'node' -ErrorAction SilentlyContinue |
+        $running = @(Get-Process -Name 'Workmate', 'node' -ErrorAction SilentlyContinue |
             Where-Object { $_.Path -and $_.Path.StartsWith("$installDir\", [StringComparison]::OrdinalIgnoreCase) })
         if ($running.Count -ne 0) {
-            Write-Host 'Stopping the running Workday...'
+            Write-Host 'Stopping the running Workmate...'
             $running | Stop-Process -Force -ErrorAction SilentlyContinue
             $running | Wait-Process -Timeout 15 -ErrorAction SilentlyContinue
         }
@@ -156,7 +156,7 @@ param([string]$Source = '')
         }
 
         Start-Process -FilePath $exe
-        Write-Host "Workday $($release.tag_name) installed to $installDir and started. Look for it in the tray."
+        Write-Host "Workmate $($release.tag_name) installed to $installDir and started. Look for it in the tray."
     }
     finally {
         Remove-Item -Recurse -Force $temp -ErrorAction SilentlyContinue

@@ -53,5 +53,5 @@ fn main() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running the Workday shell");
+        .expect("error while running the Workmate shell");
 }

@@ -1,6 +1,6 @@
 import { ArrowUp, Clock, Pencil, TrashBin } from '@gravity-ui/icons'
 import { Button } from '@heroui/react'
-import type { WaitingPrompt } from '@workday/core'
+import type { WaitingPrompt } from '@workmate/core'
 import { t } from '../i18n.js'
 import { Tip } from '../ui/Tip.js'
 

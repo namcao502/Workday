@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { RemoteStatusView, VpnConfig } from '@workday/core'
+import type { RemoteStatusView, VpnConfig } from '@workmate/core'
 import type { FastifyInstance } from 'fastify'
 import type { DevTunnelCli } from '../remote/devTunnelCli.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'

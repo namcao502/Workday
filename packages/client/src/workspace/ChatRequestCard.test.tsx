@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import type { ChatRequest } from '@workday/core'
+import type { ChatRequest } from '@workmate/core'
 import { expect, it, vi } from 'vitest'
 import { ChatRequestCard } from './ChatRequestCard.js'
 

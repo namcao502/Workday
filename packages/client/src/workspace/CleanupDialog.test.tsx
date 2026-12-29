@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import type { CleanupRow, CleanupView } from '@workday/core'
+import type { CleanupRow, CleanupView } from '@workmate/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, stubFetch, type FetchMock } from '../testSupport.js'
 import { CleanupDialog } from './CleanupDialog.js'

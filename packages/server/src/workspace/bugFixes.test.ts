@@ -10,7 +10,7 @@ const NOW = new Date('2026-11-16T05:00:00.000Z')
 const DRAFT = 'Fix title\nFixed the thing.\n\n[BE]\nmain: https://dev.example/pr/1\n'
 
 function repo(): string {
-  return mkdtempSync(join(tmpdir(), 'workday-bugfix-'))
+  return mkdtempSync(join(tmpdir(), 'workmate-bugfix-'))
 }
 
 function writeDraft(

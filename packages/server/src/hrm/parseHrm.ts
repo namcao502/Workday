@@ -1,4 +1,4 @@
-import { isTicketKey, type HrmTask, type LeaveDay, type TimeSlot } from '@workday/core'
+import { isTicketKey, type HrmTask, type LeaveDay, type TimeSlot } from '@workmate/core'
 import { isRecord } from '../jsonFile.js'
 
 export interface ToolEnvelope {

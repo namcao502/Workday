@@ -1,6 +1,6 @@
 import { Button, Modal } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
-import { buildReviewNudge, resolvePostLead, toPlainText, type ReviewWait } from '@workday/core'
+import { buildReviewNudge, resolvePostLead, toPlainText, type ReviewWait } from '@workmate/core'
 import { useState } from 'react'
 import { useSettings } from '../api/useSettings.js'
 import { actionErrorText, useRepoLabels, useWorkActions } from '../api/useWork.js'

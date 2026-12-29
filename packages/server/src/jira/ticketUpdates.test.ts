@@ -4,7 +4,7 @@ import type {
   TicketContent,
   TicketFieldIds,
   TicketUpdate,
-} from '@workday/core'
+} from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import type { NoticeInput } from '../notices/noticeService.js'
 import { boardWith, deferred, FakeTracker, makeTicket } from '../testing/fakes.js'

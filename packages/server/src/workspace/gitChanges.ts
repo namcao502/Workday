@@ -7,7 +7,7 @@ import {
   parseNameStatus,
   type DiffView,
   type FileChange,
-} from '@workday/core'
+} from '@workmate/core'
 import { runGit, type GitResult } from './git.js'
 import { resolveInside } from './ticketFiles.js'
 

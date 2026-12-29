@@ -1,12 +1,12 @@
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { tallyTranscript } from '@workday/core'
+import { tallyTranscript } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import { AgentStatsStore } from './agentStatsStore.js'
 
 function newDir(): string {
-  return mkdtempSync(join(tmpdir(), 'workday-stats-'))
+  return mkdtempSync(join(tmpdir(), 'workmate-stats-'))
 }
 
 const LINE = JSON.stringify({

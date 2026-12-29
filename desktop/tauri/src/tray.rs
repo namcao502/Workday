@@ -49,7 +49,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         None::<&str>,
     )?;
     let mut menu_builder = MenuBuilder::new(app)
-        .text(ID_OPEN, &text.open_workday)
+        .text(ID_OPEN, &text.open_workmate)
         .item(&autostart_item);
     if let Some(item) = &build_item {
         menu_builder = menu_builder.item(item);
@@ -74,7 +74,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     };
     let refresh_on_menu = refresh.clone();
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
-        .tooltip("Workday")
+        .tooltip("Workmate")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, event| {

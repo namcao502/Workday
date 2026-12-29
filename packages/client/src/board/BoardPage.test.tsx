@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
-import type { AppError, BoardRow, BoardView, SettingsView, WorkView } from '@workday/core'
+import type { AppError, BoardRow, BoardView, SettingsView, WorkView } from '@workmate/core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { BoardPage } from './BoardPage.js'
 import { navigateToBoard } from '../shell/pages.js'
@@ -237,7 +237,7 @@ it('a failed board read shows the error and retries', async () => {
   renderWithQuery(<BoardPage />)
   expect(
     await screen.findByText(
-      /^Could not load this page: The Workday server hit an error \(500\)\..*server\.log/,
+      /^Could not load this page: The Workmate server hit an error \(500\)\..*server\.log/,
     ),
   ).toBeInTheDocument()
   boardOk = true

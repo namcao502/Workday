@@ -6,7 +6,7 @@ import {
   type AgentStats,
   type AgentSubagent,
   type AgentToolUsage,
-} from '@workday/core'
+} from '@workmate/core'
 import { isRecord } from '../jsonFile.js'
 import { readTranscriptLinesAsync } from '../workspace/transcriptReader.js'
 import type { AgentStatsStore, SavedSessions } from './agentStatsStore.js'

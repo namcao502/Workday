@@ -1,7 +1,7 @@
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { VpnConfig } from '@workday/core'
+import type { VpnConfig } from '@workmate/core'
 import type { FastifyInstance } from 'fastify'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LanServer } from './lanServer.js'
@@ -31,7 +31,7 @@ function setup(listenError: Error | null = null) {
   const changes = { count: 0 }
   const clock = { now: new Date('2026-01-01T00:00:00Z') }
   const lan = new LanServer({
-    dataDir: mkdtempSync(join(tmpdir(), 'workday-lan-')),
+    dataDir: mkdtempSync(join(tmpdir(), 'workmate-lan-')),
     now: () => clock.now,
     language: () => 'en',
     onChange: () => {

@@ -41,12 +41,12 @@ describe('allowedHosts', () => {
   })
 
   it('allows the public host only once remote access is configured', () => {
-    const allowed = remoteHostHeaders('workday.example.com')
-    expect(isAllowedHost('workday.example.com', allowed)).toBe(true)
-    expect(isAllowedHost('Workday.Example.com:443', allowed)).toBe(true)
-    expect(isAllowedHost('workday.example.com:8080', allowed)).toBe(false)
-    expect(isAllowedHost('workday.example.com', remoteHostHeaders(null))).toBe(false)
-    expect(remoteOrigin('workday.example.com')).toBe('https://workday.example.com')
+    const allowed = remoteHostHeaders('workmate.example.com')
+    expect(isAllowedHost('workmate.example.com', allowed)).toBe(true)
+    expect(isAllowedHost('Workmate.Example.com:443', allowed)).toBe(true)
+    expect(isAllowedHost('workmate.example.com:8080', allowed)).toBe(false)
+    expect(isAllowedHost('workmate.example.com', remoteHostHeaders(null))).toBe(false)
+    expect(remoteOrigin('workmate.example.com')).toBe('https://workmate.example.com')
   })
 })
 

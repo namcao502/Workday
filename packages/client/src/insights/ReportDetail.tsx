@@ -1,4 +1,4 @@
-import { DEFAULT_REPORT_TIME_ZONE, type AgentStats, type TicketReportRow } from '@workday/core'
+import { DEFAULT_REPORT_TIME_ZONE, type AgentStats, type TicketReportRow } from '@workmate/core'
 import { useSettings } from '../api/useSettings.js'
 import { formatShortDate, getLanguage, t } from '../i18n.js'
 import { EMPTY_CELL, formatTokens } from './insightsText.js'

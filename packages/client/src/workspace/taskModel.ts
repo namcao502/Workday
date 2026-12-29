@@ -1,4 +1,4 @@
-import type { ChatMessage, ChatTodo, ToolEdit } from '@workday/core'
+import type { ChatMessage, ChatTodo, ToolEdit } from '@workmate/core'
 import { INTERRUPT_MARKER, isAnalysisPrompt, isCompactSummary } from './chatMarkers.js'
 
 // One request of the user and everything Claude did for it, up to the next request.

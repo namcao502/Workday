@@ -1,5 +1,5 @@
 import { Chip } from '@heroui/react'
-import type { ScanOutcome, ScanRun } from '@workday/core'
+import type { ScanOutcome, ScanRun } from '@workmate/core'
 import { useState } from 'react'
 import { t } from '../i18n.js'
 import { formatDuration, formatWhen, outcomeText } from './scheduleFormat.js'

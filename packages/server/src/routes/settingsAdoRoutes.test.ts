@@ -16,9 +16,9 @@ const PAT = 'ado-secret-pat'
 const openApps: FastifyInstance[] = []
 
 beforeEach(() => {
-  vi.stubEnv('WORKDAY_JIRA_API_TOKEN', '')
-  vi.stubEnv('WORKDAY_HRM_API_KEY', '')
-  vi.stubEnv('WORKDAY_ADO_PAT', '')
+  vi.stubEnv('WORKMATE_JIRA_API_TOKEN', '')
+  vi.stubEnv('WORKMATE_HRM_API_KEY', '')
+  vi.stubEnv('WORKMATE_ADO_PAT', '')
 })
 
 afterEach(async () => {

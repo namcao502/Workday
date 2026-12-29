@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   auto-merge:
-    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'namcao502/Workday'
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'namcao502/Workmate'
     runs-on: ubuntu-latest
     steps:
       - name: Read the update

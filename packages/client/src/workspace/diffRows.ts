@@ -1,4 +1,4 @@
-import type { DiffView } from '@workday/core'
+import type { DiffView } from '@workmate/core'
 import { diffLines } from 'diff'
 import { t } from '../i18n.js'
 

@@ -7,7 +7,7 @@ import { join } from 'node:path'
 const TEMP_VARIABLES = ['TEMP', 'TMP', 'TMPDIR'] as const
 
 export function setup(): () => void {
-  const runDir = mkdtempSync(join(tmpdir(), 'workday-test-run-'))
+  const runDir = mkdtempSync(join(tmpdir(), 'workmate-test-run-'))
   const previous = TEMP_VARIABLES.map((name) => [name, process.env[name]] as const)
   // The workers start after this and inherit the environment, so os.tmpdir() points here in every test.
   for (const name of TEMP_VARIABLES) {

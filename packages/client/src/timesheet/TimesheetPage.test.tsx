@@ -1,4 +1,4 @@
-import type { TimesheetConfig } from '@workday/core'
+import type { TimesheetConfig } from '@workmate/core'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import {
@@ -524,7 +524,7 @@ it('a failed timesheet read shows the error instead of the skeleton', async () =
   renderWithQuery(<TimesheetPage />)
   expect(
     await screen.findByText(
-      /^Could not load this page: The Workday server hit an error \(500\)\..*server\.log/,
+      /^Could not load this page: The Workmate server hit an error \(500\)\..*server\.log/,
     ),
   ).toBeInTheDocument()
 })
@@ -540,7 +540,7 @@ it('a failed add says why, not just that the request failed', async () => {
   await typeTickets('MDP-1')
   fireEvent.click(screen.getByRole('button', { name: 'Add to queue' }))
   expect(
-    await screen.findByText(/^The Workday server hit an error \(500\)\..*server\.log/),
+    await screen.findByText(/^The Workmate server hit an error \(500\)\..*server\.log/),
   ).toBeInTheDocument()
 })
 

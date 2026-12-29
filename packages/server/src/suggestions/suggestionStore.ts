@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { EpicTicket, Suggestion } from '@workday/core'
+import type { EpicTicket, Suggestion } from '@workmate/core'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
 import type { SuggestionState } from './suggestionService.js'
 

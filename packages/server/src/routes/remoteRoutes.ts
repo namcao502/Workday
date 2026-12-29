@@ -1,4 +1,4 @@
-import type { MeView } from '@workday/core'
+import type { MeView } from '@workmate/core'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { isRecord } from '../jsonFile.js'
 import { firewallCommand, openFirewall, type FirewallResult } from '../remote/firewall.js'

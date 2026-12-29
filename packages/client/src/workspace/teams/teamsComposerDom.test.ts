@@ -1,4 +1,4 @@
-import type { TeamsMessage } from '@workday/core'
+import type { TeamsMessage } from '@workmate/core'
 import { expect, it } from 'vitest'
 import {
   draftFromEditor,

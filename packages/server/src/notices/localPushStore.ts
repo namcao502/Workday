@@ -1,4 +1,4 @@
-import type { PushSubscriptionJson } from '@workday/core'
+import type { PushSubscriptionJson } from '@workmate/core'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
 
 export const LOCAL_PUSH_LIMIT = 5

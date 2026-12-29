@@ -1,4 +1,4 @@
-import type { NoticesView } from '@workday/core'
+import type { NoticesView } from '@workmate/core'
 import { isRecord } from '../json.js'
 import { ApiError, send } from './client.js'
 

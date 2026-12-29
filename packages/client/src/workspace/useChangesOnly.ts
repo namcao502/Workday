@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-const STORAGE_KEY = 'workday.diff.changesOnly'
+const STORAGE_KEY = 'workmate.diff.changesOnly'
 
 // Whether a diff shows the whole file or only its changes: one choice for every file, kept on this device.
 export function useChangesOnly(): readonly [boolean, (changesOnly: boolean) => void] {

@@ -84,7 +84,7 @@ it('the button at the top of the sidebar folds it to icons and remembers it', ()
   ).toBeNull()
   fireEvent.click(within(sidebar).getByRole('button', { name: 'Collapse or expand the menu' }))
   expect(within(sidebar).getByRole('button', { name: 'Timesheet' }).textContent).toBe('')
-  expect(localStorage.getItem('workday.sidebarCollapsed')).toBe('1')
+  expect(localStorage.getItem('workmate.sidebarCollapsed')).toBe('1')
   fireEvent.click(screen.getByRole('button', { name: 'Collapse or expand the menu' }))
   expect(within(sidebar).getByRole('button', { name: 'Timesheet' }).textContent).toBe('Timesheet')
   localStorage.clear()
@@ -211,7 +211,7 @@ it('from 720 to 1023px the sidebar starts as icons, and the menu button opens it
   expect(within(sidebar).getByRole('button', { name: 'Timesheet' }).textContent).toBe('')
   fireEvent.click(screen.getByRole('button', { name: 'Collapse or expand the menu' }))
   expect(within(sidebar).getByRole('button', { name: 'Timesheet' }).textContent).toBe('Timesheet')
-  expect(localStorage.getItem('workday.sidebarCollapsed')).toBeNull()
+  expect(localStorage.getItem('workmate.sidebarCollapsed')).toBeNull()
 })
 
 it('from 1024 to 1279px the sidebar also starts as icons, so the pages keep the width', () => {

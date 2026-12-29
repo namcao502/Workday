@@ -20,7 +20,7 @@ import {
   type NoticeTarget,
   type NoticeTone,
   type NoticeTopic,
-} from '@workday/core'
+} from '@workmate/core'
 import type { EventSink } from '../events.js'
 import type { PushAction, PushMessage } from '../remote/pushService.js'
 
@@ -231,7 +231,7 @@ export class NoticeService {
       return
     }
     const message: PushMessage = {
-      title: 'Workday',
+      title: 'Workmate',
       body: noticeText(notice.event, language),
       url: pushUrl(notice.target),
       tag: noticeTag(notice),
@@ -277,7 +277,7 @@ export class NoticeService {
       return
     }
     const message: PushMessage = {
-      title: 'Workday',
+      title: 'Workmate',
       body: noticeText(notice.event, language),
       url: localUrl(notice.target),
       tag: noticeTag(notice),

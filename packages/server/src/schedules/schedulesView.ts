@@ -1,4 +1,4 @@
-import { nextRunAt, type KnowledgeScanConfig, type SchedulesView } from '@workday/core'
+import { nextRunAt, type KnowledgeScanConfig, type SchedulesView } from '@workmate/core'
 import type { JobRuns } from './jobRuns.js'
 import type { ScanRunner } from './scanRunner.js'
 

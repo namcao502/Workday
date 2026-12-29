@@ -1,6 +1,6 @@
 import { Button } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { TeamsReadView } from '@workday/core'
+import type { TeamsReadView } from '@workmate/core'
 import { useMemo, useState } from 'react'
 import { getTeamsDraft, postToChannel } from '../../api/teamsApi.js'
 import { t } from '../../i18n.js'

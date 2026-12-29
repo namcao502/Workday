@@ -8,7 +8,7 @@ let dataDir = ''
 let queuePath = ''
 
 beforeEach(() => {
-  dataDir = mkdtempSync(join(tmpdir(), 'workday-queue-'))
+  dataDir = mkdtempSync(join(tmpdir(), 'workmate-queue-'))
   queuePath = join(dataDir, 'queue.json')
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 })

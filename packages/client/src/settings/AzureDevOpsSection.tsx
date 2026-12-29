@@ -1,4 +1,4 @@
-import type { SettingsView } from '@workday/core'
+import type { SettingsView } from '@workmate/core'
 import { Button } from '@heroui/react'
 import { useState } from 'react'
 import { actionErrorText } from '../api/useWork.js'
@@ -122,7 +122,7 @@ export function AzureDevOpsSection({
       <TokenField
         id="ado-pat"
         label={t('settings.azureDevopsPat')}
-        envText={t('settings.takenFromWorkdayAdoPatIn')}
+        envText={t('settings.takenFromWorkmateAdoPatIn')}
         helpText={t('settings.aPersonalAccessTokenWithCode')}
         source={settings.adoPatSource}
         replacing={replacing}

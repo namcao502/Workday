@@ -13,7 +13,7 @@ async function git(cwd: string, ...args: string[]): Promise<void> {
 }
 
 it('reads the branch state, a dirty tree, and whether the work is pushed', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'workday-wt-'))
+  const root = mkdtempSync(join(tmpdir(), 'workmate-wt-'))
   const origin = join(root, 'origin.git')
   const mine = join(root, 'mine')
   await git(root, 'init', '--bare', '-b', 'main', origin)
@@ -39,7 +39,7 @@ it('reads the branch state, a dirty tree, and whether the work is pushed', async
 }, 30_000)
 
 it('a new ticket branch that follows origin/main has nothing to pull or push', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'workday-wt-'))
+  const root = mkdtempSync(join(tmpdir(), 'workmate-wt-'))
   const origin = join(root, 'origin.git')
   const mine = join(root, 'mine')
   await git(root, 'init', '--bare', '-b', 'main', origin)

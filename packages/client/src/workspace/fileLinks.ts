@@ -1,4 +1,4 @@
-import type { FilesGroupView } from '@workday/core'
+import type { FilesGroupView } from '@workmate/core'
 
 export interface FileLink {
   readonly path: string // forward slashes; full (C:/..., /...) or relative to a worktree
@@ -120,7 +120,7 @@ export function resolveFileLink(
   return target === null ? null : { ...target, line: link.line }
 }
 
-export const OPEN_FILE_EVENT = 'workday:open-file'
+export const OPEN_FILE_EVENT = 'workmate:open-file'
 
 export interface OpenFileRequest extends FileLinkTarget {
   readonly tabId: string

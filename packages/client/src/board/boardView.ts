@@ -1,4 +1,4 @@
-import { matchesTicket, type BoardRow, type Suggestion, type TodoGroup } from '@workday/core'
+import { matchesTicket, type BoardRow, type Suggestion, type TodoGroup } from '@workmate/core'
 
 // The views that list board rows; 'available' lists the epic's suggestions. To do is its own section on every view.
 export type RowViewId = 'working' | 'done' | 'dismissed'

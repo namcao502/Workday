@@ -1,14 +1,14 @@
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { BoardState, Ticket } from '@workday/core'
+import type { BoardState, Ticket } from '@workmate/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadBoard, saveBoard } from './boardStore.js'
 
 let directory = ''
 
 beforeEach(() => {
-  directory = mkdtempSync(join(tmpdir(), 'workday-board-'))
+  directory = mkdtempSync(join(tmpdir(), 'workmate-board-'))
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 })
 

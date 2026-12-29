@@ -52,7 +52,7 @@ it('a half-written prompt is back after the view was left, for its own session o
   expect(open('two')).toHaveValue('')
   cleanup()
   expect(open('one')).toHaveValue('fix the\nreport')
-  expect(localStorage.getItem('workday.chatDraft.one')).toBe('"fix the\\nreport"')
+  expect(localStorage.getItem('workmate.chatDraft.one')).toBe('"fix the\\nreport"')
 })
 
 it('a pasted image is back with the prompt', async () => {
@@ -73,7 +73,7 @@ it('a sent prompt does not come back', async () => {
   })
   cleanup()
   expect(open('one')).toHaveValue('')
-  expect(localStorage.getItem('workday.chatDraft.one')).toBeNull()
+  expect(localStorage.getItem('workmate.chatDraft.one')).toBeNull()
 })
 
 it('looking at an earlier prompt keeps the typed one as the draft', () => {

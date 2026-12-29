@@ -1,4 +1,4 @@
-import type { ChatMessage } from '@workday/core'
+import type { ChatMessage } from '@workmate/core'
 
 // The prompt Claude Code sends itself after a compaction: the summary of the earlier conversation.
 const COMPACT_SUMMARY_START = 'This session is being continued from a previous conversation'

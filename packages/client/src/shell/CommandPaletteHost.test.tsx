@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import type { BoardView, WorkspaceView } from '@workday/core'
+import type { BoardView, WorkspaceView } from '@workmate/core'
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
 import { jsonResponse, renderWithQuery, stubFetch } from '../testSupport.js'
 import { CommandPaletteHost } from './CommandPaletteHost.js'

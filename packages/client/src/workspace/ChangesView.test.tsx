@@ -118,7 +118,7 @@ it('Wide diff hides the chat and the file list, and a second press brings both b
 })
 
 it('Only the changed parts folds the rest, opens a fold on a click, and is remembered', async () => {
-  localStorage.removeItem('workday.diff.changesOnly')
+  localStorage.removeItem('workmate.diff.changesOnly')
   const lines = Array.from({ length: 30 }, (_, index) => `line ${String(index + 1)}`)
   stubFetch((url) =>
     url.startsWith('/api/workspace/tabs/MDP-8/changes/diff')
@@ -144,7 +144,7 @@ it('Only the changed parts folds the rest, opens a fold on a click, and is remem
   renderWithQuery(<ChangesView tabId="MDP-8" />)
   expect(await screen.findByText('edited')).toBeInTheDocument()
   expect(screen.queryByText('line 1')).toBeNull()
-  localStorage.removeItem('workday.diff.changesOnly')
+  localStorage.removeItem('workmate.diff.changesOnly')
 })
 
 it('the file list button says in its tooltip what a press does', async () => {

@@ -9,7 +9,7 @@ import {
   type TeamsMention,
   type TeamsMessage,
   type TeamsPerson,
-} from '@workday/core'
+} from '@workmate/core'
 import DOMPurify from 'dompurify'
 import { teamsImageSrc } from '../../api/teamsApi.js'
 

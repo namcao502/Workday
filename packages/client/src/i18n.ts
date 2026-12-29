@@ -1,9 +1,9 @@
-import type { WorkdayConfig } from '@workday/core'
+import type { WorkmateConfig } from '@workmate/core'
 import { en } from './i18n/en.js'
 import type { MessageKey, MessageParams, Messages } from './i18n/messages.js'
 import { vi } from './i18n/vi.js'
 
-export type Language = WorkdayConfig['language']
+export type Language = WorkmateConfig['language']
 
 let currentLanguage: Language = 'en'
 

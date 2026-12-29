@@ -6,9 +6,9 @@ use std::time::Duration;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-const LATEST_RELEASE_URL: &str = "https://api.github.com/repos/namcao502/Workday/releases/latest";
-const DOWNLOAD_PREFIX: &str = "https://github.com/namcao502/Workday/releases/download/";
-const USER_AGENT: &str = "Workday-desktop";
+const LATEST_RELEASE_URL: &str = "https://api.github.com/repos/namcao502/Workmate/releases/latest";
+const DOWNLOAD_PREFIX: &str = "https://github.com/namcao502/Workmate/releases/download/";
+const USER_AGENT: &str = "Workmate-desktop";
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const API_READ_TIMEOUT: Duration = Duration::from_secs(30);
 const DOWNLOAD_READ_TIMEOUT: Duration = Duration::from_secs(120);
@@ -72,7 +72,7 @@ pub fn pick_setup_asset(json: &Value) -> Option<SetupAsset> {
         .strip_prefix('v')?
         .to_string();
     parse_version(&version)?;
-    let name = format!("Workday_{version}_x64-setup.exe");
+    let name = format!("Workmate_{version}_x64-setup.exe");
     let asset = json
         .get("assets")?
         .as_array()?
@@ -191,8 +191,8 @@ pub enum DownloadError {
 pub fn download_setup(asset: &SetupAsset, tmp_dir: &Path) -> Result<PathBuf, DownloadError> {
     let failed = |error: &dyn ToString| DownloadError::Failed(error.to_string());
     fs::create_dir_all(tmp_dir).map_err(|error| failed(&error))?;
-    let part = tmp_dir.join("Workday-setup.exe.part");
-    let target = tmp_dir.join("Workday-setup.exe");
+    let part = tmp_dir.join("Workmate-setup.exe.part");
+    let target = tmp_dir.join("Workmate-setup.exe");
     let response = agent(DOWNLOAD_READ_TIMEOUT)
         .get(&asset.url)
         .set("User-Agent", USER_AGENT)
@@ -275,12 +275,12 @@ mod tests {
 
     const HASH: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     const URL: &str =
-        "https://github.com/namcao502/Workday/releases/download/v0.2.0/Workday_0.2.0_x64-setup.exe";
+        "https://github.com/namcao502/Workmate/releases/download/v0.2.0/Workmate_0.2.0_x64-setup.exe";
 
     fn good_release() -> Value {
         release(
             "v0.2.0",
-            "Workday_0.2.0_x64-setup.exe",
+            "Workmate_0.2.0_x64-setup.exe",
             URL,
             &format!("sha256:{HASH}"),
         )
@@ -314,12 +314,12 @@ mod tests {
 
     #[test]
     fn pick_setup_asset_rejects_anything_off() {
-        let name = "Workday_0.2.0_x64-setup.exe";
+        let name = "Workmate_0.2.0_x64-setup.exe";
         let digest = format!("sha256:{HASH}");
-        let foreign = "https://evil.example/Workday_0.2.0_x64-setup.exe";
+        let foreign = "https://evil.example/Workmate_0.2.0_x64-setup.exe";
         assert!(pick_setup_asset(&release(
             "v0.2.0",
-            "Workday_0.3.0_x64-setup.exe",
+            "Workmate_0.3.0_x64-setup.exe",
             URL,
             &digest
         ))
@@ -360,9 +360,9 @@ mod tests {
     fn bundled_update_arguments_pass_pid_setup_exe_and_log() {
         let arguments = bundled_update_arguments(
             Path::new(r"C:\data\tmp\update-bundled.ps1"),
-            Path::new(r"C:\data\tmp\Workday-setup.exe"),
+            Path::new(r"C:\data\tmp\Workmate-setup.exe"),
             42,
-            Path::new(r"C:\Apps\Workday\workday-desktop.exe"),
+            Path::new(r"C:\Apps\Workmate\workmate-desktop.exe"),
             Path::new(r"C:\data\update.log"),
         );
         assert_eq!(
@@ -376,9 +376,9 @@ mod tests {
                 "-WaitPid",
                 "42",
                 "-Setup",
-                r"C:\data\tmp\Workday-setup.exe",
+                r"C:\data\tmp\Workmate-setup.exe",
                 "-Exe",
-                r"C:\Apps\Workday\workday-desktop.exe",
+                r"C:\Apps\Workmate\workmate-desktop.exe",
                 "-LogPath",
                 r"C:\data\update.log",
             ]

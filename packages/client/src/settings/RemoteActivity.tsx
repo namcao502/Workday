@@ -1,4 +1,4 @@
-import type { ActivityEntry } from '@workday/core'
+import type { ActivityEntry } from '@workmate/core'
 import { formatShortDate, t, type Language } from '../i18n.js'
 import { useNarrow } from '../shell/useNarrow.js'
 

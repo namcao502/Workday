@@ -1,9 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Workday",
-  "mainBinaryName": "Workday",
+  "productName": "Workmate",
+  "mainBinaryName": "Workmate",
   "version": "../../package.json",
-  "identifier": "com.workday.desktop",
+  "identifier": "com.workmate.desktop",
   "build": {
     "frontendDist": "static"
   },

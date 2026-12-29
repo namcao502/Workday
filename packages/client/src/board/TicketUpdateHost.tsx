@@ -4,7 +4,7 @@ import { currentHash, replaceHash } from '../shell/appHash.js'
 import { ticketUpdateFromHash } from '../shell/pages.js'
 import { TicketUpdateDialog } from './TicketUpdateDialog.js'
 
-const OPEN_EVENT = 'workday:ticket-update'
+const OPEN_EVENT = 'workmate:ticket-update'
 
 // Opens a ticket's Jira comparison over the current page, as the C# app does from its notice.
 export function openTicketUpdate(key: string): void {

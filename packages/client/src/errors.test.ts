@@ -1,4 +1,4 @@
-import type { AppError } from '@workday/core'
+import type { AppError } from '@workmate/core'
 import { afterEach, expect, it } from 'vitest'
 import { errorText } from './errors.js'
 import { setLanguage } from './i18n.js'

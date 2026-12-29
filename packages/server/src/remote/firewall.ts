@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
-import { isIpv4Cidr, type AppError } from '@workday/core'
+import { isIpv4Cidr, type AppError } from '@workmate/core'
 
-export const FIREWALL_RULE_NAME = 'Workday Remote'
+export const FIREWALL_RULE_NAME = 'Workmate Remote'
 const MAX_PORT = 65_535
 const CANCELLED_MARKER = 'canceled by the user'
 

@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { FastifyInstance } from 'fastify'
-import type { DevTunnelConfig, VpnConfig } from '@workday/core'
+import type { DevTunnelConfig, VpnConfig } from '@workmate/core'
 import { beforeAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { LOOPBACK_HEADERS, newDataDir, type TestApp } from '../testing/testApp.js'
 import {
@@ -108,7 +108,7 @@ describe('remote gate', () => {
   })
 
   it('the SPA shell loads remotely without a device', async () => {
-    const clientDist = mkdtempSync(join(tmpdir(), 'workday-client-'))
+    const clientDist = mkdtempSync(join(tmpdir(), 'workmate-client-'))
     writeFileSync(join(clientDist, 'index.html'), '<!doctype html>')
     const { app } = await remoteApp({ clientDist })
 
@@ -448,7 +448,7 @@ describe('vpn surface', () => {
   }
 
   it('a vpn request from outside the allowed ranges gets 403 even for the app shell', async () => {
-    const clientDist = mkdtempSync(join(tmpdir(), 'workday-client-'))
+    const clientDist = mkdtempSync(join(tmpdir(), 'workmate-client-'))
     writeFileSync(join(clientDist, 'index.html'), '<!doctype html>')
     const { app } = await vpnApp(VPN, clientDist)
 

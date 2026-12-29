@@ -1,6 +1,6 @@
 import { readFile, readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { activeMinutes, claudeProjectDirName, type DayTicketActivity } from '@workday/core'
+import { activeMinutes, claudeProjectDirName, type DayTicketActivity } from '@workmate/core'
 import { nextDay, offsetOf, repositoriesOf, type RunGit } from '../insights/commitReader.js'
 import { runGit } from '../workspace/git.js'
 import { findWorktrees } from '../workspace/ticketWorktrees.js'

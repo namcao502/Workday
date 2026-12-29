@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { EMPTY_WORKSPACE, loadWorkspace, saveWorkspace } from './workspaceStore.js'
 
 function dataDirWith(content: string): string {
-  const dataDir = mkdtempSync(join(tmpdir(), 'workday-ws-'))
+  const dataDir = mkdtempSync(join(tmpdir(), 'workmate-ws-'))
   writeFileSync(join(dataDir, 'workspace.json'), content)
   return dataDir
 }
@@ -52,7 +52,7 @@ describe('workspaceStore', () => {
   })
 
   it('saves and loads back', async () => {
-    const dataDir = mkdtempSync(join(tmpdir(), 'workday-ws-'))
+    const dataDir = mkdtempSync(join(tmpdir(), 'workmate-ws-'))
     const state = {
       tabs: [
         { id: 'claude', kind: 'terminal' as const, folder: null, sessions: ['claude', 'claude~3'] },

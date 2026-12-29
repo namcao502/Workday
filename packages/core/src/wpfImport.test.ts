@@ -44,7 +44,7 @@ describe('parseWpfJson', () => {
 
 describe('mergeQueue', () => {
   const existing: QueueEntry[] = [{ date: '2026-01-02', tickets: ['AB-1'], minutes: null }]
-  it('adds days Workday lacks and drops malformed entries', () => {
+  it('adds days Workmate lacks and drops malformed entries', () => {
     const raw = {
       entries: [
         { date: '2026-01-03', tickets: ['AB-2'] },
@@ -60,7 +60,7 @@ describe('mergeQueue', () => {
     ])
     expect(merged.count).toEqual({ added: 1, kept: 0 })
   })
-  it('keeps the Workday entry of a day both have', () => {
+  it('keeps the Workmate entry of a day both have', () => {
     const merged = mergeQueue(existing, { entries: [{ date: '2026-01-02', tickets: ['AB-9'] }] })
     expect(merged.value).toEqual(existing)
     expect(merged.count).toEqual({ added: 0, kept: 1 })
@@ -70,13 +70,13 @@ describe('mergeQueue', () => {
 describe('mergePostIndex', () => {
   const mine = { rootId: 'r1', sentAt: '2026-01-01T00:00:00.000Z', mine: true }
   const wpfPost = { rootId: 'r2', sentAt: '2026-01-02T00:00:00.000Z', mine: false }
-  it('takes a channel Workday lacks whole', () => {
+  it('takes a channel Workmate lacks whole', () => {
     const raw = { c1: channel({ 'AB-1': wpfPost }, '2026-01-02T00:00:00.000Z') }
     const merged = mergePostIndex({}, raw)
     expect(merged.value).toEqual(raw)
     expect(merged.count).toEqual({ added: 1, kept: 0 })
   })
-  it('unions posts of a shared channel and Workday wins on a key', () => {
+  it('unions posts of a shared channel and Workmate wins on a key', () => {
     const existing = { c1: channel({ 'AB-1': mine }) }
     const raw = { c1: channel({ 'AB-1': wpfPost, 'AB-2': wpfPost }) }
     const merged = mergePostIndex(existing, raw)
@@ -111,13 +111,13 @@ describe('mergeTeamsState', () => {
       'AB-1': '2026-01-01T00:00:00.000Z',
     })
   })
-  it('postedAt keeps the Workday value of a key', () => {
+  it('postedAt keeps the Workmate value of a key', () => {
     const existing = { ...EMPTY_TEAMS, postedAt: { 'AB-1': '2025-01-01T00:00:00.000Z' } }
     const merged = mergeTeamsState(existing, { teamsPostedAt: { 'AB-1': '2026-01-01T00:00:00Z' } })
     expect(merged.value.postedAt).toEqual(existing.postedAt)
     expect(merged.counts.postedAt).toEqual({ added: 0, kept: 1 })
   })
-  it('people: Workday first, no duplicate mri, cut at MAX_PEOPLE', () => {
+  it('people: Workmate first, no duplicate mri, cut at MAX_PEOPLE', () => {
     const own = { mri: 'm1', displayName: 'Own' }
     const merged = mergeTeamsState(
       { ...EMPTY_TEAMS, people: [own] },
@@ -180,7 +180,7 @@ describe('mergeWorkspace', () => {
     expect(kept.value.tabs).toEqual([own])
     expect(kept.counts.tabs).toEqual({ added: 0, kept: 2 })
   })
-  it('sessionIds union with Workday winning', () => {
+  it('sessionIds union with Workmate winning', () => {
     const existing = { ...EMPTY_WORKSPACE, sessionIds: { 'a|c': GUID } }
     const other = '223e4567-e89b-12d3-a456-426614174000'
     const merged = mergeWorkspace(existing, {
@@ -189,7 +189,7 @@ describe('mergeWorkspace', () => {
     expect(merged.value.sessionIds).toEqual({ 'a|c': GUID, 'b|c': other })
     expect(merged.counts.sessionIds).toEqual({ added: 1, kept: 1 })
   })
-  it('recent folders: Workday first, deduped, cut at the maximum', () => {
+  it('recent folders: Workmate first, deduped, cut at the maximum', () => {
     const wpf = Array.from({ length: MAX_RECENT_FOLDERS + 2 }, (_, i) => `f${String(i)}`)
     const merged = mergeWorkspace(
       { ...EMPTY_WORKSPACE, recentFolders: ['f1'] },
@@ -238,7 +238,7 @@ describe('mergeBoard', () => {
     expect(merged.value.seenKeys).toEqual(['AB-1', 'AB-2'])
     expect(merged.counts.new).toEqual({ added: 1, kept: 0 })
   })
-  it('keeps a ticket already on the Workday board and its seen keys', () => {
+  it('keeps a ticket already on the Workmate board and its seen keys', () => {
     const ticket = mergeBoard(EMPTY_BOARD, files).value.new['AB-1']
     if (ticket === undefined) {
       throw new Error('fixture ticket missing')

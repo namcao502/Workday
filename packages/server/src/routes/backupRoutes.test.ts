@@ -23,9 +23,9 @@ describe('backup routes', () => {
     expect(reply.statusCode).toBe(200)
     expect(reply.headers['content-type']).toContain('application/octet-stream')
     expect(reply.headers['content-disposition']).toMatch(
-      /^attachment; filename="workday-backup-\d{8}\.wdbackup"$/,
+      /^attachment; filename="workmate-backup-\d{8}\.wdbackup"$/,
     )
-    expect(reply.json<{ format: string }>().format).toBe('workday-backup')
+    expect(reply.json<{ format: string }>().format).toBe('workmate-backup')
   })
 
   it('short password is refused', async () => {

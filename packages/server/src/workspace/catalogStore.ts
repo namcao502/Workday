@@ -1,5 +1,10 @@
 import { join } from 'node:path'
-import { isAgentEffort, type AgentCatalog, type AgentCommand, type AgentModel } from '@workday/core'
+import {
+  isAgentEffort,
+  type AgentCatalog,
+  type AgentCommand,
+  type AgentModel,
+} from '@workmate/core'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
 
 // The models and commands Claude last offered: only a running session can tell them, and the session settings

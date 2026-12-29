@@ -1,7 +1,7 @@
 // "Ask Claude": a task file holding the Teams conversation, and one line typed into a running Claude session.
 import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { toPlainText, type AppError, type TeamsThread } from '@workday/core'
+import { toPlainText, type AppError, type TeamsThread } from '@workmate/core'
 
 export const TASK_CONTEXT_MESSAGES = 3
 export const KEPT_TASK_FILES = 20

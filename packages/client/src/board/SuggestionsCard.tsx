@@ -1,5 +1,5 @@
 import { Button, Card, Chip } from '@heroui/react'
-import type { DueUrgency, Suggestion, WorkView } from '@workday/core'
+import type { DueUrgency, Suggestion, WorkView } from '@workmate/core'
 import { useState } from 'react'
 import { useAccess } from '../api/useMe.js'
 import { useSettings } from '../api/useSettings.js'

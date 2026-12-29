@@ -1,4 +1,4 @@
-import type { SessionView, WorkspaceTab } from '@workday/core'
+import type { SessionView, WorkspaceTab } from '@workmate/core'
 import { Button, CloseButton, Dropdown, Header } from '@heroui/react'
 import { Check, ChevronDown, Plus } from '@gravity-ui/icons'
 import { useEffect, useState } from 'react'

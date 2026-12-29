@@ -18,7 +18,7 @@ import {
   type TeamsPerson,
   type TeamsPostIndex,
   type TeamsThread,
-} from '@workday/core'
+} from '@workmate/core'
 import type { TeamsGateway } from './teamsChatClient.js'
 import { TeamsHttpError } from './teamsHttp.js'
 import { TeamsPostSync } from './teamsPosts.js'

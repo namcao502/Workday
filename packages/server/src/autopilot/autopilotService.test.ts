@@ -5,7 +5,7 @@ import {
   type AutopilotProposal,
   type AutopilotState,
   type ServerEvent,
-} from '@workday/core'
+} from '@workmate/core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NoticeInput } from '../notices/noticeService.js'
 import { AutopilotService, type AutopilotRunResult } from './autopilotService.js'

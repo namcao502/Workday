@@ -1,4 +1,4 @@
-import { isTicketKey, todayIn } from '@workday/core'
+import { isTicketKey, todayIn } from '@workmate/core'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import type { BoardService } from '../board/boardService.js'
 import type { TicketUpdateService } from '../jira/ticketUpdates.js'

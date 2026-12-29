@@ -1,4 +1,4 @@
-import type { CleanupError, CleanupReason, CleanupRow, CleanupVerdict } from '@workday/core'
+import type { CleanupError, CleanupReason, CleanupRow, CleanupVerdict } from '@workmate/core'
 import { t } from '../i18n.js'
 import type { ChipColor } from '../board/todoText.js'
 

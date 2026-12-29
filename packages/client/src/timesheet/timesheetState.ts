@@ -1,4 +1,4 @@
-import { queueDayState, todayIn, type TimesheetView, type ZonedClock } from '@workday/core'
+import { queueDayState, todayIn, type TimesheetView, type ZonedClock } from '@workmate/core'
 
 const MINUTES_PER_HOUR = 60
 

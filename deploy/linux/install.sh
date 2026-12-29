@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build Workday and install it as a systemd user service.
+# Build Workmate and install it as a systemd user service.
 # Usage: deploy/linux/install.sh [repo-dir]   (default: the parent of deploy/)
 set -eu
 
@@ -18,15 +18,15 @@ npm run build
 
 unit_dir="$HOME/.config/systemd/user"
 mkdir -p "$unit_dir"
-sed "s|^WorkingDirectory=.*|WorkingDirectory=$repo|" "$script_dir/workday.service" > "$unit_dir/workday.service"
+sed "s|^WorkingDirectory=.*|WorkingDirectory=$repo|" "$script_dir/workmate.service" > "$unit_dir/workmate.service"
 
 systemctl --user daemon-reload
-systemctl --user enable --now workday
+systemctl --user enable --now workmate
 
-echo "Workday is running at http://127.0.0.1:4870"
+echo "Workmate is running at http://127.0.0.1:4870"
 echo
 echo "Next steps:"
 echo "  loginctl enable-linger \$USER        # keep the service running when you are logged out"
 echo "  systemctl --user import-environment DISPLAY WAYLAND_DISPLAY"
 echo "                                       # TSC / Teams sign-in opens a visible Chrome"
-echo "  journalctl --user -u workday -f      # follow the log"
+echo "  journalctl --user -u workmate -f      # follow the log"

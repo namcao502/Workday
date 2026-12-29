@@ -1,7 +1,7 @@
 // Runs one analysis at a time per conversation: the prompt goes to the ticket's Claude session as a task file, and the
 // answer is looked for in that session's replies (matched by request id) whenever the page asks for the status.
 import { randomBytes } from 'node:crypto'
-import type { AppError, TeamsAnalysisView, TeamsThread } from '@workday/core'
+import type { AppError, TeamsAnalysisView, TeamsThread } from '@workmate/core'
 import {
   analysisFromReply,
   analysisLine,

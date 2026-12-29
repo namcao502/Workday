@@ -1,4 +1,4 @@
-import type { AutopilotProposal } from '@workday/core'
+import type { AutopilotProposal } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import type { GitResult } from '../workspace/git.js'
 import { AutopilotRunner, fixBuildLine, type AutopilotRunnerDeps } from './autopilotRunner.js'

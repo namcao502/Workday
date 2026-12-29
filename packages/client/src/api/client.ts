@@ -17,7 +17,7 @@ import type {
   TimesheetView,
   TscSessionResult,
   TscSignInResult,
-} from '@workday/core'
+} from '@workmate/core'
 import { isRecord } from '../json.js'
 import { clientKind } from '../shell/desktopHost.js'
 import { setSession } from '../shell/session.js'
@@ -71,7 +71,7 @@ export function send(method: string, path: string, payload?: unknown): Promise<R
 }
 
 export function clientHeaders(): Record<string, string> {
-  return { 'X-Workday-Client': clientKind() }
+  return { 'X-Workmate-Client': clientKind() }
 }
 
 // The desktop app holds the PC's one screen: this tab shows the overlay instead of the error.

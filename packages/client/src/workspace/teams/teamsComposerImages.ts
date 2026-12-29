@@ -1,4 +1,4 @@
-import { MAX_IMAGE_BYTES, MAX_IMAGES } from '@workday/core'
+import { MAX_IMAGE_BYTES, MAX_IMAGES } from '@workmate/core'
 import { t } from '../../i18n.js'
 import type { PickedImage } from './teamsComposerDom.js'
 

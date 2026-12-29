@@ -1,5 +1,5 @@
 import { Chip } from '@heroui/react'
-import type { AppJobName, SchedulesView } from '@workday/core'
+import type { AppJobName, SchedulesView } from '@workmate/core'
 import { t } from '../i18n.js'
 import { Section } from '../ui/Section.js'
 import {

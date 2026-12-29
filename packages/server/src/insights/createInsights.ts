@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { BoardState, HrmTask } from '@workday/core'
+import type { BoardState, HrmTask } from '@workmate/core'
 import { findWorktrees } from '../workspace/ticketWorktrees.js'
 import { AgentStatsReader } from './agentStatsReader.js'
 import { AgentStatsStore } from './agentStatsStore.js'

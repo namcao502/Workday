@@ -1,6 +1,6 @@
-// A scratch server (screenshots, a quick check) sets WORKDAY_EXIT_AFTER_IDLE_MINUTES so it ends by itself when
+// A scratch server (screenshots, a quick check) sets WORKMATE_EXIT_AFTER_IDLE_MINUTES so it ends by itself when
 // the command that started it is cut off before its kill. The app and npm run dev leave it unset.
-export const IDLE_EXIT_VARIABLE = 'WORKDAY_EXIT_AFTER_IDLE_MINUTES'
+export const IDLE_EXIT_VARIABLE = 'WORKMATE_EXIT_AFTER_IDLE_MINUTES'
 
 const MILLISECONDS_PER_MINUTE = 60_000
 const CHECK_EVERY_MS = 30_000

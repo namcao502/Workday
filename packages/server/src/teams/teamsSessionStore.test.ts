@@ -22,7 +22,7 @@ function session(): TeamsSession {
 }
 
 it('a saved session comes back from a new store, is encrypted on disk, and clear removes it', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'workday-teams-'))
+  const dir = mkdtempSync(join(tmpdir(), 'workmate-teams-'))
   const stored = session()
   fileTeamsSessionStore(dir).save(stored)
 
@@ -36,5 +36,5 @@ it('a saved session comes back from a new store, is encrypted on disk, and clear
 })
 
 it('a missing or unreadable file loads as no session', () => {
-  expect(fileTeamsSessionStore(mkdtempSync(join(tmpdir(), 'workday-teams-'))).load()).toBeNull()
+  expect(fileTeamsSessionStore(mkdtempSync(join(tmpdir(), 'workmate-teams-'))).load()).toBeNull()
 })

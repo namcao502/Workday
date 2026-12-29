@@ -1,4 +1,4 @@
-import type { SettingsView } from '@workday/core'
+import type { SettingsView } from '@workmate/core'
 import { useSaveSettings } from '../api/useSettings.js'
 import { t, type Language } from '../i18n.js'
 import { Section } from '../ui/Section.js'

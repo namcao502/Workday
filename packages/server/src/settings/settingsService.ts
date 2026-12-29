@@ -21,9 +21,9 @@ import type {
   TscSessionResult,
   TscSignInResult,
   VpnConfig,
-  WorkdayConfig,
+  WorkmateConfig,
   WorkspaceConfig,
-} from '@workday/core'
+} from '@workmate/core'
 import type { BoardService } from '../board/boardService.js'
 import type { PrSettings } from '../prs/prService.js'
 import {
@@ -54,7 +54,7 @@ export interface Scheduler {
 
 export interface SettingsServiceDeps {
   readonly dataDir: string
-  readonly config: WorkdayConfig
+  readonly config: WorkmateConfig
   readonly board: BoardService
   readonly scheduler: Scheduler
   readonly events: EventSink
@@ -88,7 +88,7 @@ export type HrmCheckResult =
   { readonly ok: true } | { readonly ok: false; readonly error: AppError }
 
 interface AppliedState {
-  readonly config: WorkdayConfig
+  readonly config: WorkmateConfig
   readonly token: string | null
   readonly hrmKey: string | null
   readonly adoPat: string | null
@@ -121,7 +121,7 @@ const CHECK_ONLY_JIRA: Omit<JiraConfig, 'baseUrl' | 'email'> = {
 }
 
 export class SettingsService {
-  private config: WorkdayConfig
+  private config: WorkmateConfig
   private jiraToken: JiraToken
   private hrmKey: HrmKey
   private adoPat: AdoPat
@@ -138,15 +138,15 @@ export class SettingsService {
     this.adoPat = loadAdoPat(deps.dataDir)
   }
 
-  get language(): WorkdayConfig['language'] {
+  get language(): WorkmateConfig['language'] {
     return this.config.language
   }
 
-  get notices(): WorkdayConfig['notices'] {
+  get notices(): WorkmateConfig['notices'] {
     return this.config.notices
   }
 
-  get noticeRouting(): WorkdayConfig['noticeRouting'] {
+  get noticeRouting(): WorkmateConfig['noticeRouting'] {
     return this.config.noticeRouting
   }
 
@@ -360,7 +360,7 @@ export class SettingsService {
       readonly hrmApiKey: string | undefined
       readonly adoPat: string | undefined
     },
-    previousConfig: WorkdayConfig,
+    previousConfig: WorkmateConfig,
   ): Promise<void> {
     try {
       // The unchanged secret keeps the file's value, never an env override's.

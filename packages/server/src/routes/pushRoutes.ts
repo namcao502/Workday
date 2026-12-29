@@ -1,4 +1,4 @@
-import type { PushSubscriptionJson } from '@workday/core'
+import type { PushSubscriptionJson } from '@workmate/core'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { isRecord } from '../jsonFile.js'
 import { parsePushSubscription } from '../notices/localPushStore.js'

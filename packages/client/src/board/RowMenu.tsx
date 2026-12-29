@@ -1,4 +1,4 @@
-import type { BoardAction } from '@workday/core'
+import type { BoardAction } from '@workmate/core'
 import { Button, Dropdown } from '@heroui/react'
 import { EllipsisVertical } from '@gravity-ui/icons'
 import { useState } from 'react'

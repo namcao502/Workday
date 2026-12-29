@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import type { BugReply, TeamsMessage, TeamsReadView } from '@workday/core'
+import type { BugReply, TeamsMessage, TeamsReadView } from '@workmate/core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, settingsView, stubFetch } from '../../testSupport.js'
 import { ticketPr, workView } from '../../board/workTestSupport.js'

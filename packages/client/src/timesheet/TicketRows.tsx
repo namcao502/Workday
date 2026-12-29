@@ -1,4 +1,4 @@
-import { describeSlots, slotsFor, type TicketCheck } from '@workday/core'
+import { describeSlots, slotsFor, type TicketCheck } from '@workmate/core'
 import { Button, Input } from '@heroui/react'
 import { Xmark } from '@gravity-ui/icons'
 import { useState } from 'react'

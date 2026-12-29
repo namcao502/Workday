@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { JobRun } from '@workday/core'
+import type { JobRun } from '@workmate/core'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { JobRuns, MAX_RUNS_PER_JOB } from './jobRuns.js'
 
@@ -9,7 +9,7 @@ let dataDir = ''
 const errors: string[] = []
 
 beforeEach(() => {
-  dataDir = mkdtempSync(join(tmpdir(), 'workday-jobs-'))
+  dataDir = mkdtempSync(join(tmpdir(), 'workmate-jobs-'))
   errors.length = 0
 })
 afterEach(() => {

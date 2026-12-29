@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { claudeProjectDirName } from '@workday/core'
+import { claudeProjectDirName } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import type { GitResult } from '../workspace/git.js'
 import { worktreePathOf } from '../workspace/ticketWorktrees.js'
@@ -13,7 +13,7 @@ function result(stdout: string): GitResult {
 
 describe('readDayActivity', () => {
   it('counts the own commits and Claude work of each ticket on the day', async () => {
-    const base = mkdtempSync(join(tmpdir(), 'workday-day-'))
+    const base = mkdtempSync(join(tmpdir(), 'workmate-day-'))
     const dev = join(base, 'Backend')
     mkdirSync(join(dev, '.git'), { recursive: true })
     const worktree = worktreePathOf(dev, 'MDP-2')

@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import type { JiraConfig, SettingsView } from '@workday/core'
+import type { JiraConfig, SettingsView } from '@workmate/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ConnectionsSection } from './ConnectionsSection.js'
 import { jsonResponse, renderWithQuery, sentJson, settingsView, stubFetch } from '../testSupport.js'
@@ -95,7 +95,7 @@ it('an env token locks the token box', () => {
   renderWithQuery(<ConnectionsSection settings={connectedSettings('env')} />)
   expect(screen.getByLabelText('Jira API token')).toBeDisabled()
   expect(
-    screen.getByText('Taken from WORKDAY_JIRA_API_TOKEN in .env - nothing to enter'),
+    screen.getByText('Taken from WORKMATE_JIRA_API_TOKEN in .env - nothing to enter'),
   ).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Replace' })).not.toBeInTheDocument()
 })

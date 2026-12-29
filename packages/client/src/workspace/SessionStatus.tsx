@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, CodeFork } from '@gravity-ui/icons'
 import { Button, Dropdown } from '@heroui/react'
-import { AGENT_EFFORTS, isAgentEffort, type ChatView } from '@workday/core'
+import { AGENT_EFFORTS, isAgentEffort, type ChatView } from '@workmate/core'
 import { setSessionEffort, setSessionModel } from '../api/workspaceApi.js'
 import { t } from '../i18n.js'
 import { Tip } from '../ui/Tip.js'

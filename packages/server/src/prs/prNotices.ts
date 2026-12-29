@@ -5,7 +5,7 @@ import {
   type DevDeploy,
   type PrChange,
   type PrReviewRequest,
-} from '@workday/core'
+} from '@workmate/core'
 import type { NoticeInput } from '../notices/noticeService.js'
 
 const BOARD_PLACE = 'board'

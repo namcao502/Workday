@@ -1,4 +1,4 @@
-import type { BoardState, JiraConfig, PollChanges, ServerEvent, Ticket } from '@workday/core'
+import type { BoardState, JiraConfig, PollChanges, ServerEvent, Ticket } from '@workmate/core'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { EventSink } from '../events.js'
 import { boardWith, deferred, FakeTracker, makeTicket } from '../testing/fakes.js'

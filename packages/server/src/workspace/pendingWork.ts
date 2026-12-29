@@ -1,7 +1,7 @@
 // Work handed out but not started yet, kept across a restart: lines waiting for a ticket's Claude (AutoLineRunner)
 // and tickets whose Start has not sent its prompt (TicketLauncher).
 import { join } from 'node:path'
-import type { AutoLines } from '@workday/core'
+import type { AutoLines } from '@workmate/core'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
 
 const PENDING_FILE = 'pending-work.json'

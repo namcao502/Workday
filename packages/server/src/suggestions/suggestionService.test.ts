@@ -1,4 +1,4 @@
-import type { BoardState, EpicTicket, SuggestionsConfig } from '@workday/core'
+import type { BoardState, EpicTicket, SuggestionsConfig } from '@workmate/core'
 import { describe, expect, it, vi } from 'vitest'
 import type { NoticeInput } from '../notices/noticeService.js'
 import { boardWith, FakeTracker, makeTicket } from '../testing/fakes.js'

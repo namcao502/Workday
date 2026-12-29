@@ -1,4 +1,4 @@
-import type { DeployBuild, PrLookup, PrReviewRequest } from '@workday/core'
+import type { DeployBuild, PrLookup, PrReviewRequest } from '@workmate/core'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { boardWith, deferred, FakePullRequests, makeTicket } from '../testing/fakes.js'
 import { FLOW, inProgress, NOW, pr, PrHarness, tracked } from '../testing/prHarness.js'

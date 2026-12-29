@@ -1,4 +1,4 @@
-import { devPriorityLevel, type DevPriorityLevel } from '@workday/core'
+import { devPriorityLevel, type DevPriorityLevel } from '@workmate/core'
 
 interface PriorityTextProps {
   readonly devPriority: number

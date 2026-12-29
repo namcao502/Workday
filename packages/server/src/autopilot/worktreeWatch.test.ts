@@ -1,4 +1,4 @@
-import type { AutopilotProposal } from '@workday/core'
+import type { AutopilotProposal } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import {
   PUSH_AFTER_MS,

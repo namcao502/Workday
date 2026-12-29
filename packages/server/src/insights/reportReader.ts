@@ -8,11 +8,11 @@ import {
   type ReportRange,
   type TicketCommitStats,
   type TicketReportFacts,
-  type WorkdayConfig,
-} from '@workday/core'
+  type WorkmateConfig,
+} from '@workmate/core'
 import type { AgentStatsReader } from './agentStatsReader.js'
 
-export type AppConfig = Omit<WorkdayConfig, 'host'>
+export type AppConfig = Omit<WorkmateConfig, 'host'>
 
 export interface ReportReaderDeps {
   readonly board: () => BoardState

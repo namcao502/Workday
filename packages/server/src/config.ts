@@ -33,9 +33,9 @@ import {
   type TimesheetConfig,
   type TscConfig,
   type VpnConfig,
-  type WorkdayConfig,
+  type WorkmateConfig,
   type WorkspaceConfig,
-} from '@workday/core'
+} from '@workmate/core'
 import { isRecord, readJson, writeJsonAtomic } from './jsonFile.js'
 import {
   findMasterKey,
@@ -78,10 +78,10 @@ export interface HrmKey {
   readonly source: 'env' | 'file' | null
 }
 
-export const TOKEN_ENVIRONMENT_VARIABLE = 'WORKDAY_JIRA_API_TOKEN'
-export const HRM_KEY_ENVIRONMENT_VARIABLE = 'WORKDAY_HRM_API_KEY'
-export const ADO_PAT_ENVIRONMENT_VARIABLE = 'WORKDAY_ADO_PAT'
-const GRAPH_TOKEN_ENVIRONMENT_VARIABLE = 'WORKDAY_MS_GRAPH_TOKEN'
+export const TOKEN_ENVIRONMENT_VARIABLE = 'WORKMATE_JIRA_API_TOKEN'
+export const HRM_KEY_ENVIRONMENT_VARIABLE = 'WORKMATE_HRM_API_KEY'
+export const ADO_PAT_ENVIRONMENT_VARIABLE = 'WORKMATE_ADO_PAT'
+const GRAPH_TOKEN_ENVIRONMENT_VARIABLE = 'WORKMATE_MS_GRAPH_TOKEN'
 const DEFAULT_POLL_MINUTES = 5
 const MIN_POLL_MINUTES = 1
 const MAX_POLL_MINUTES = 60
@@ -412,7 +412,7 @@ function parsePollMinutes(value: unknown): number {
   return isInRange ? value : DEFAULT_POLL_MINUTES
 }
 
-export function parseConfig(raw: unknown): WorkdayConfig | null {
+export function parseConfig(raw: unknown): WorkmateConfig | null {
   if (!isRecord(raw)) {
     return null
   }
@@ -584,7 +584,7 @@ export const DEFAULT_WORKSPACE: WorkspaceConfig = {
   localOnlyPaths: [],
 }
 
-const DEFAULT_CONFIG: WorkdayConfig = {
+const DEFAULT_CONFIG: WorkmateConfig = {
   host: '127.0.0.1',
   port: 4870,
   timeZone: 'Asia/Ho_Chi_Minh',
@@ -605,22 +605,22 @@ const DEFAULT_CONFIG: WorkdayConfig = {
   autopilot: DEFAULT_AUTOPILOT_CONFIG,
 }
 
-export function loadConfig(dataDir: string): WorkdayConfig {
+export function loadConfig(dataDir: string): WorkmateConfig {
   return readJson(join(dataDir, CONFIG_FILE), parseConfig, DEFAULT_CONFIG)
 }
 
-// WORKDAY_PORT (dev only) overrides the port in config.json.
+// WORKMATE_PORT (dev only) overrides the port in config.json.
 export function readPort(configPort: number, environment: NodeJS.ProcessEnv = process.env): number {
-  const raw = environment['WORKDAY_PORT']
+  const raw = environment['WORKMATE_PORT']
   if (raw === undefined || raw === '') return configPort
   const port = Number(raw)
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error(`WORKDAY_PORT must be a port number, got "${raw}"`)
+    throw new Error(`WORKMATE_PORT must be a port number, got "${raw}"`)
   }
   return port
 }
 
-export async function saveConfig(dataDir: string, config: WorkdayConfig): Promise<void> {
+export async function saveConfig(dataDir: string, config: WorkmateConfig): Promise<void> {
   await writeJsonAtomic(join(dataDir, CONFIG_FILE), config)
 }
 

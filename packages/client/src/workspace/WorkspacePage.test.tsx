@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import type { SessionView, WorkspaceTab, WorkspaceView } from '@workday/core'
+import type { SessionView, WorkspaceTab, WorkspaceView } from '@workmate/core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import {
   jsonResponse,
@@ -63,7 +63,7 @@ beforeEach(() => {
 
 afterEach(() => {
   // A test that picks a tab must not hand it to the next as the remembered one.
-  localStorage.removeItem('workday.workspace.selection')
+  localStorage.removeItem('workmate.workspace.selection')
   clearUndo()
   vi.unstubAllGlobals()
 })
@@ -410,7 +410,7 @@ it('dropping a tab onto another moves it to that place', async () => {
 
 it('opens on the tab the user left when the hash names none', async () => {
   localStorage.setItem(
-    'workday.workspace.selection',
+    'workmate.workspace.selection',
     JSON.stringify({ tab: 'MDP-2', session: 'MDP-2' }),
   )
   stubWorkspace(view())
@@ -575,7 +575,7 @@ it('a failed workspace read shows the error and retries', async () => {
   renderWithQuery(<WorkspacePage />)
   expect(
     await screen.findByText(
-      /^Could not load this page: The Workday server hit an error \(500\)\..*server\.log/,
+      /^Could not load this page: The Workmate server hit an error \(500\)\..*server\.log/,
     ),
   ).toBeInTheDocument()
   ok = true

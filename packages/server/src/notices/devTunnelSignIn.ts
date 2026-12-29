@@ -1,4 +1,4 @@
-import { noticeText, type NoticeEvent } from '@workday/core'
+import { noticeText, type NoticeEvent } from '@workmate/core'
 import type { DeviceCode } from '../remote/devTunnelCli.js'
 import type { PushMessage } from '../remote/pushService.js'
 import type { NoticeInput } from './noticeService.js'
@@ -22,7 +22,7 @@ export function devTunnelSignInNotice(code: DeviceCode): NoticeInput {
 // A tap opens the sign-in page, since the app is out of reach; a later code replaces it by the tag.
 export function devTunnelSignInPush(code: DeviceCode, language: 'en' | 'vi'): PushMessage {
   return {
-    title: 'Workday',
+    title: 'Workmate',
     body: noticeText(eventOf(code), language),
     url: code.url,
     tag: 'devtunnel-signin',

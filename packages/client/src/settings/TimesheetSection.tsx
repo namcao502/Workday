@@ -1,4 +1,4 @@
-import type { SettingsView } from '@workday/core'
+import type { SettingsView } from '@workmate/core'
 import { Button, Spinner } from '@heroui/react'
 import { useState } from 'react'
 import { actionErrorText } from '../api/useWork.js'
@@ -187,7 +187,7 @@ export function TimesheetSection({
       <TokenField
         id="hrm-api-key"
         label={t('settings.hrmApiKey')}
-        envText={t('settings.setByWorkdayHrmApiKey')}
+        envText={t('settings.setByWorkmateHrmApiKey')}
         helpText={t('settings.sentOnlyToTheMcpUrl')}
         source={settings.hrmKeySource}
         replacing={replacing}

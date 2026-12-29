@@ -1,4 +1,4 @@
-import { zonedClock } from '@workday/core'
+import { zonedClock } from '@workmate/core'
 
 const CHECK_INTERVAL_MILLISECONDS = 60_000
 const MINUTES_PER_HOUR = 60

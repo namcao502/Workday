@@ -15,7 +15,7 @@ import {
 } from './ticketFiles.js'
 
 function temp(): string {
-  return mkdtempSync(join(tmpdir(), 'workday-files-'))
+  return mkdtempSync(join(tmpdir(), 'workmate-files-'))
 }
 
 function git(cwd: string, ...args: string[]): void {

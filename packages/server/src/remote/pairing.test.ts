@@ -13,7 +13,7 @@ function minutesLater(minutes: number): Date {
 }
 
 function newStore(): DeviceStore {
-  return new DeviceStore(join(mkdtempSync(join(tmpdir(), 'workday-pairing-')), 'devices.json'))
+  return new DeviceStore(join(mkdtempSync(join(tmpdir(), 'workmate-pairing-')), 'devices.json'))
 }
 
 function requestOf(result: ReturnType<Pairing['submit']>): PairingRequest {

@@ -1,6 +1,6 @@
 import { cpSync, lstatSync, mkdirSync, rmSync, statSync, unlinkSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
-import { isCleanupKey, type CleanupError } from '@workday/core'
+import { isCleanupKey, type CleanupError } from '@workmate/core'
 import { GIT_TIMEOUT_MS, gitText, isRegistered, repoOf, type LogLine } from './cleanupGit.js'
 import { entriesOf, listFiles } from './slimTargets.js'
 import { runGit } from './git.js'

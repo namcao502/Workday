@@ -1,4 +1,4 @@
-import type { NoticeTarget } from '@workday/core'
+import type { NoticeTarget } from '@workmate/core'
 import { openTicketUpdate } from '../board/TicketUpdateHost.js'
 import { openAutopilot } from '../autopilot/AutopilotHost.js'
 import { navigateTo, navigateToBoard, navigateToWorkspace } from '../shell/pages.js'

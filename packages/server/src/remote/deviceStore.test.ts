@@ -7,7 +7,7 @@ import { DeviceStore, NAME_MAX_LENGTH } from './deviceStore.js'
 const NOW = new Date('2026-11-10T08:00:00.000Z')
 
 function devicesPath(): string {
-  return join(mkdtempSync(join(tmpdir(), 'workday-devices-')), 'devices.json')
+  return join(mkdtempSync(join(tmpdir(), 'workmate-devices-')), 'devices.json')
 }
 
 function storedDevicesJson(): string {

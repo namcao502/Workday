@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { BoardSection, BoardState, DismissedTicket, Ticket } from '@workday/core'
+import type { BoardSection, BoardState, DismissedTicket, Ticket } from '@workmate/core'
 import { isRecord, readJson, writeJsonAtomic } from './jsonFile.js'
 
 const BOARD_FILE = 'board.json'

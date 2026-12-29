@@ -6,7 +6,7 @@ import {
   type TeamsDraft,
   type TeamsMention,
   type TeamsPerson,
-} from '@workday/core'
+} from '@workmate/core'
 import { useEffect, useRef, useState } from 'react'
 import { t } from '../../i18n.js'
 import { useTouch } from '../../shell/useNarrow.js'
@@ -415,7 +415,7 @@ export function TeamsComposer({
           changed()
         }}
         onClick={(event) => {
-          // Editable text never follows a link; Ctrl+click opens it, as everywhere else in Workday.
+          // Editable text never follows a link; Ctrl+click opens it, as everywhere else in Workmate.
           const link = event.target instanceof Element ? event.target.closest('a[href]') : null
           if (link !== null && (event.ctrlKey || event.metaKey)) {
             event.preventDefault()

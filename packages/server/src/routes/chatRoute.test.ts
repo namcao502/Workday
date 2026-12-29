@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { claudeProjectDirName, type ChatView, type PastChat } from '@workday/core'
+import { claudeProjectDirName, type ChatView, type PastChat } from '@workmate/core'
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify'
 import { afterEach, describe, expect, it } from 'vitest'
 import { buildTestApp, LOOPBACK_HEADERS, type TestApp } from '../testing/testApp.js'
@@ -23,7 +23,7 @@ interface Setup {
 async function setup(): Promise<Setup> {
   const testApp = await buildTestApp()
   openApps.push(testApp.app)
-  const devRepoPath = mkdtempSync(join(tmpdir(), 'workday-repo-'))
+  const devRepoPath = mkdtempSync(join(tmpdir(), 'workmate-repo-'))
   await testApp.app.inject({
     method: 'PUT',
     url: '/api/settings',

@@ -12,7 +12,7 @@ import type {
   AgentToolCall,
   AsideTurn,
   ClaudeAgent,
-} from '@workday/core'
+} from '@workmate/core'
 
 export interface FakeToolCall {
   readonly decision: Promise<AgentDecision>

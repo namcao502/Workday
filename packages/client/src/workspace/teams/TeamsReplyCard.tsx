@@ -14,7 +14,7 @@ interface TeamsReplyCardProps {
   readonly onDone?: { readonly label: string; readonly run: () => void }
 }
 
-// A message Workday prepared (a fixed QC bug, a review reminder): loaded into the composer on demand, never sent here.
+// A message Workmate prepared (a fixed QC bug, a review reminder): loaded into the composer on demand, never sent here.
 // Folded to its first line, so the thread keeps the height; the title opens it.
 export function TeamsReplyCard({
   title,

@@ -1,4 +1,4 @@
-import type { BoardRow } from '@workday/core'
+import type { BoardRow } from '@workmate/core'
 import { useEffect, useState } from 'react'
 import { currentHash, replaceHash } from '../shell/appHash.js'
 import { boardTargetFromHash, type BoardTarget } from '../shell/pages.js'

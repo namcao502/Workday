@@ -1,4 +1,4 @@
-import type { DevTunnelConfig, DevTunnelStatusView, SettingsView } from '@workday/core'
+import type { DevTunnelConfig, DevTunnelStatusView, SettingsView } from '@workmate/core'
 import { Button, Switch } from '@heroui/react'
 import { useState } from 'react'
 import { actionErrorText } from '../api/useWork.js'

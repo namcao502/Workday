@@ -1,4 +1,4 @@
-import { dayTargetHours, hrmWeekTotal, type DayCoverage, type LogDayView } from '@workday/core'
+import { dayTargetHours, hrmWeekTotal, type DayCoverage, type LogDayView } from '@workmate/core'
 import { t } from '../i18n.js'
 import { holidayName } from './holidayName.js'
 import { formatMinutes } from './timesheetText.js'

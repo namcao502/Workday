@@ -1,4 +1,4 @@
-import type { SettingsView } from '@workday/core'
+import type { SettingsView } from '@workmate/core'
 import { t } from '../i18n.js'
 import { SchedulesSection } from '../schedules/SchedulesSection.js'
 import { AutopilotSection } from './AutopilotSection.js'

@@ -5,7 +5,7 @@ import { expect, it } from 'vitest'
 import { loadNotices } from './noticeStore.js'
 
 it('a restart keeps Teams, mention, auto-log and agent notices, not only the older topics', () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'workday-notices-'))
+  const dataDir = mkdtempSync(join(tmpdir(), 'workmate-notices-'))
   const notice = (id: number, topic: string, target: unknown): unknown => ({
     id,
     at: '2026-11-18T11:00:20.000Z',

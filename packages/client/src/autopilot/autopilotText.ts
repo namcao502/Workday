@@ -1,4 +1,4 @@
-import type { AutopilotAction, AutopilotDecision, AutopilotProposal } from '@workday/core'
+import type { AutopilotAction, AutopilotDecision, AutopilotProposal } from '@workmate/core'
 import { t } from '../i18n.js'
 
 export function actionText(action: AutopilotAction): string {

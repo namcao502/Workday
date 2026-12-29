@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { docsPath, findWorktrees, worktreePathOf } from './ticketWorktrees.js'
 
 function projects(): string {
-  return mkdtempSync(join(tmpdir(), 'workday-tw-'))
+  return mkdtempSync(join(tmpdir(), 'workmate-tw-'))
 }
 
 function worktree(repo: string, key: string): string {

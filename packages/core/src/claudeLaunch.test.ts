@@ -3,7 +3,7 @@ import { claudeProjectDirName, isClaudeSessionVariable } from './claudeLaunch.js
 
 describe('claudeProjectDirName', () => {
   it.each([
-    ['C:\\Project\\Workday\\', 'C--Project-Workday'],
+    ['C:\\Project\\Workmate\\', 'C--Project-Workmate'],
     [
       'C:\\Project\\Backend-DotNet\\.claude\\worktrees\\MDP-8961',
       'C--Project-Backend-DotNet--claude-worktrees-MDP-8961',

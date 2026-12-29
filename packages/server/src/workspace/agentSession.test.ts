@@ -1,7 +1,7 @@
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { AgentMode } from '@workday/core'
+import type { AgentMode } from '@workmate/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FakeClaudeAgent } from '../testing/fakeAgent.js'
 import {

@@ -4,7 +4,7 @@ import {
   type DevDeploy,
   type ReadyToTestOutcome,
   type TicketTracker,
-} from '@workday/core'
+} from '@workmate/core'
 import type { NoticeInput } from '../notices/noticeService.js'
 
 export interface WalkSettings {

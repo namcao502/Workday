@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { NetworkFailure, type AzureDevOpsConfig } from '@workday/core'
+import { NetworkFailure, type AzureDevOpsConfig } from '@workmate/core'
 import { describe, expect, it, vi } from 'vitest'
 import { AzureDevOpsClient } from './adoClient.js'
 

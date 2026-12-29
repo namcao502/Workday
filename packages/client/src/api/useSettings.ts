@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
-import type { SettingsUpdate, SettingsView } from '@workday/core'
+import type { SettingsUpdate, SettingsView } from '@workmate/core'
 import { getSettings, queryKeys, saveSettings } from './client.js'
 
 export function useSettings(): UseQueryResult<SettingsView> {

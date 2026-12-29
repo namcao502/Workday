@@ -6,7 +6,7 @@ import {
   type HrmConfig,
   type HrmTask,
   type LeaveDay,
-} from '@workday/core'
+} from '@workmate/core'
 import { retryTransient } from '../retry.js'
 import {
   buildLogArgs,

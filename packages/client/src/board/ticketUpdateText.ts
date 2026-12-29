@@ -1,4 +1,4 @@
-import type { TicketContent, TicketField } from '@workday/core'
+import type { TicketContent, TicketField } from '@workmate/core'
 import { diffWords } from 'diff'
 import { t } from '../i18n.js'
 

@@ -1,5 +1,5 @@
 import { isAbsolute } from 'node:path'
-import type { OpenOutcome, StartOutcome } from '@workday/core'
+import type { OpenOutcome, StartOutcome } from '@workmate/core'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { isRecord } from '../jsonFile.js'
 import { isDirectory } from '../workspace/agentSession.js'

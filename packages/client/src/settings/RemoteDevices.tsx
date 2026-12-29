@@ -1,4 +1,4 @@
-import type { RemoteDevice } from '@workday/core'
+import type { RemoteDevice } from '@workmate/core'
 import { Button, Input, Switch } from '@heroui/react'
 import { useState } from 'react'
 import type { RemoteActions } from '../api/useRemote.js'

@@ -32,7 +32,7 @@ import {
   type PastChat,
   transcriptImage,
   type TranscriptImage,
-} from '@workday/core'
+} from '@workmate/core'
 import type { EventSink } from '../events.js'
 import type { PromptOutcome } from '../teams/teamsHandOff.js'
 import { AgentSession, isDirectory, type SessionDirectory } from './agentSession.js'

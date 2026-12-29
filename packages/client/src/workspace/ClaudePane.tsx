@@ -1,6 +1,6 @@
 import { Button, CloseButton } from '@heroui/react'
 import { Plus } from '@gravity-ui/icons'
-import { sessionLabel, type SessionView, type WorkspaceTab } from '@workday/core'
+import { sessionLabel, type SessionView, type WorkspaceTab } from '@workmate/core'
 import { getLanguage, t } from '../i18n.js'
 import { SEGMENT_GROUP_WRAP, segmentClass } from '../ui/segmentedStyle.js'
 import { Tip } from '../ui/Tip.js'

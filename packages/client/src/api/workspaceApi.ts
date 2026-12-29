@@ -17,7 +17,7 @@ import type {
   SessionView,
   StartOutcome,
   WorkspaceView,
-} from '@workday/core'
+} from '@workmate/core'
 import { isRecord } from '../json.js'
 import { allowEditorForeground, allowExplorerForeground } from '../shell/desktopHost.js'
 import { ApiError, hasOkFlag, isPlainCode, readError, send, type RawResponse } from './client.js'

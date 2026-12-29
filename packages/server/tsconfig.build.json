@@ -4,7 +4,7 @@
     "composite": true,
     "rootDir": "src",
     "noEmit": true,
-    "tsBuildInfoFile": "../../node_modules/.cache/workday/server.tsbuildinfo",
+    "tsBuildInfoFile": "../../node_modules/.cache/workmate/server.tsbuildinfo",
     "types": ["node"]
   },
   "include": ["src"],

@@ -1,4 +1,4 @@
-import type { ChatMessage } from '@workday/core'
+import type { ChatMessage } from '@workmate/core'
 import { useEffect, useState } from 'react'
 import { t } from '../i18n.js'
 import { TodoList } from './ChatRows.js'

@@ -1,5 +1,5 @@
 import { Button } from '@heroui/react'
-import type { SchedulesView } from '@workday/core'
+import type { SchedulesView } from '@workmate/core'
 import { useState } from 'react'
 import { ApiError } from '../api/client.js'
 import { useAccess } from '../api/useMe.js'

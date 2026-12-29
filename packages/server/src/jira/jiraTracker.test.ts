@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import type { JiraConfig } from '@workday/core'
+import type { JiraConfig } from '@workmate/core'
 import { describe, expect, it, vi } from 'vitest'
 import { JiraTracker } from './jiraTracker.js'
 

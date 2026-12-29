@@ -1,5 +1,5 @@
-import { DEFAULT_AUTOPILOT_CONFIG } from '@workday/core'
-import type { DevTunnelConfig, VpnConfig, WorkdayConfig } from '@workday/core'
+import { DEFAULT_AUTOPILOT_CONFIG } from '@workmate/core'
+import type { DevTunnelConfig, VpnConfig, WorkmateConfig } from '@workmate/core'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect } from 'vitest'
@@ -44,7 +44,7 @@ export async function buildRemoteApp(
   } = {},
 ): Promise<TestApp> {
   const dataDir = newDataDir()
-  const config: WorkdayConfig = {
+  const config: WorkmateConfig = {
     host: '127.0.0.1',
     port: TEST_PORT,
     timeZone: 'Asia/Ho_Chi_Minh',

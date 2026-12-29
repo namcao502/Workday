@@ -1,4 +1,4 @@
-import type { NoticeRouting, SettingsView } from '@workday/core'
+import type { NoticeRouting, SettingsView } from '@workmate/core'
 import { Description, Label, Switch } from '@heroui/react'
 import { useState } from 'react'
 import { useSaveSettings } from '../api/useSettings.js'

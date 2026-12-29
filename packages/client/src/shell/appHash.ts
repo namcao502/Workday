@@ -1,6 +1,6 @@
 // In the installed Edge app window every URL change (pushState, even F5) brought another Edge window to the
 // front, so there the page lives in memory (and sessionStorage, for F5). A browser tab keeps the URL hash.
-const STORAGE_KEY = 'workday.hash'
+const STORAGE_KEY = 'workmate.hash'
 
 let memoryHash: string | null = null
 let listening = false

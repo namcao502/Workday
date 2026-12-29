@@ -7,7 +7,7 @@ import {
   removeAutoLine,
   type AutoLines,
   type BoardState,
-} from '@workday/core'
+} from '@workmate/core'
 import type { AutoLineRequest } from '../prs/prService.js'
 import type { PromptOutcome } from '../teams/teamsHandOff.js'
 import { qcBugsOf } from './bugFixes.js'

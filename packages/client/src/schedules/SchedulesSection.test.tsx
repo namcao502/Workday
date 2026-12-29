@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import type { JobRun, KnowledgeScanConfig, ScanRun, SchedulesView } from '@workday/core'
+import type { JobRun, KnowledgeScanConfig, ScanRun, SchedulesView } from '@workmate/core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { hoverTip, jsonResponse, renderWithQuery, settingsView, stubFetch } from '../testSupport.js'
 import { SchedulesSection } from './SchedulesSection.js'

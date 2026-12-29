@@ -1,4 +1,4 @@
-import type { FilesGroupView } from '@workday/core'
+import type { FilesGroupView } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import { parseFileLink, pcPathOf, resolveFileLink } from './fileLinks.js'
 

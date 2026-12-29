@@ -14,7 +14,7 @@ import { applyPendingImport, stageImport } from './pendingImport.js'
 const NOW = new Date('2026-11-20T10:05:09Z')
 
 function newDir(): string {
-  return mkdtempSync(join(tmpdir(), 'workday-import-'))
+  return mkdtempSync(join(tmpdir(), 'workmate-import-'))
 }
 
 describe('pending import', () => {

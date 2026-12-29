@@ -8,16 +8,16 @@ import { useEvents, type EventSocket } from './useEvents.js'
 
 afterEach(() => {
   vi.unstubAllGlobals()
-  delete window.__workdayDesktop
+  delete window.__workmateDesktop
 })
 
 it('fetch sends the client header', async () => {
   const fetchMock = stubFetch(() => jsonResponse({ connected: true, rows: [] }))
   await getBoard()
-  expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get('X-Workday-Client')).toBe('web')
-  window.__workdayDesktop = true
+  expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get('X-Workmate-Client')).toBe('web')
+  window.__workmateDesktop = true
   await getBoard()
-  expect(new Headers(fetchMock.mock.calls[1]?.[1]?.headers).get('X-Workday-Client')).toBe('app')
+  expect(new Headers(fetchMock.mock.calls[1]?.[1]?.headers).get('X-Workmate-Client')).toBe('app')
 })
 
 it('socket url carries the client kind', () => {
@@ -35,7 +35,7 @@ it('socket url carries the client kind', () => {
     },
     { wrapper },
   ).unmount()
-  window.__workdayDesktop = true
+  window.__workmateDesktop = true
   renderHook(
     () => {
       useEvents(factory)

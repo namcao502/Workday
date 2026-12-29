@@ -1,4 +1,4 @@
-import { emojiUrl } from '@workday/core'
+import { emojiUrl } from '@workmate/core'
 import { useState } from 'react'
 
 // The CDN image of a reaction; when it cannot load, the key stands in.

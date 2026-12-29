@@ -1,4 +1,4 @@
-import { EMPTY_AUTOPILOT_STATE } from '@workday/core'
+import { EMPTY_AUTOPILOT_STATE } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import { parseAutopilotState } from './autopilotStore.js'
 

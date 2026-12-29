@@ -1,4 +1,4 @@
-import type { LogDayView } from '@workday/core'
+import type { LogDayView } from '@workmate/core'
 import { expect, it } from 'vitest'
 import { coverage, queued } from './timesheetTestSupport.js'
 import { hrmCell, missingDays, todayNeeds, tscCell } from './weekCells.js'

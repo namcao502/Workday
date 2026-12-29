@@ -5,7 +5,7 @@ import {
   type DaySuggestion,
   type DayTicketActivity,
   type TimesheetView,
-} from '@workday/core'
+} from '@workmate/core'
 import type { DayActivityOptions } from './dayActivity.js'
 
 export type DaySuggestionsSource = (date: string) => Promise<readonly DaySuggestion[]>

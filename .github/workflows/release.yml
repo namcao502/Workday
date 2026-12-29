@@ -99,16 +99,16 @@ jobs:
       - name: Check the exe's version resource
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $info = (Get-Item desktop/tauri/target/release/Workday.exe).VersionInfo
-          if ($info.ProductName -ne 'Workday' -or $info.FileDescription -ne 'Workday' -or $info.ProductVersion -ne $version) {
-            throw "Workday.exe has no Workday version resource: '$($info.ProductName)' '$($info.FileDescription)' '$($info.ProductVersion)', expected $version."
+          $info = (Get-Item desktop/tauri/target/release/Workmate.exe).VersionInfo
+          if ($info.ProductName -ne 'Workmate' -or $info.FileDescription -ne 'Workmate' -or $info.ProductVersion -ne $version) {
+            throw "Workmate.exe has no Workmate version resource: '$($info.ProductName)' '$($info.FileDescription)' '$($info.ProductVersion)', expected $version."
           }
 
       - name: Install the setup, run the bundled server, uninstall
         run: |
-          $setup = (Get-ChildItem desktop/tauri/target/release/bundle/nsis -Filter 'Workday_*_x64-setup.exe' | Select-Object -First 1).FullName
+          $setup = (Get-ChildItem desktop/tauri/target/release/bundle/nsis -Filter 'Workmate_*_x64-setup.exe' | Select-Object -First 1).FullName
           if (-not $setup) {
-            throw 'No Workday_*_x64-setup.exe was built.'
+            throw 'No Workmate_*_x64-setup.exe was built.'
           }
           ./deploy/windows/check-installed-bundle.ps1 -Setup $setup
 
@@ -116,8 +116,8 @@ jobs:
         env:
           TAG: v${{ needs.plan.outputs.version }}
         run: |
-          $setup = (Get-ChildItem desktop/tauri/target/release/bundle/nsis -Filter 'Workday_*_x64-setup.exe' | Select-Object -First 1).FullName
-          gh release create $env:TAG $setup deploy/windows/install.ps1 --title "Workday $env:TAG" --target $env:GITHUB_SHA --generate-notes
+          $setup = (Get-ChildItem desktop/tauri/target/release/bundle/nsis -Filter 'Workmate_*_x64-setup.exe' | Select-Object -First 1).FullName
+          gh release create $env:TAG $setup deploy/windows/install.ps1 --title "Workmate $env:TAG" --target $env:GITHUB_SHA --generate-notes
           if ($LASTEXITCODE -ne 0) {
             throw "gh release create failed with exit code $LASTEXITCODE."
           }

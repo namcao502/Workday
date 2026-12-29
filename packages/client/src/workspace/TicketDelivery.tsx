@@ -1,4 +1,4 @@
-import type { DevDeploy, TicketPr } from '@workday/core'
+import type { DevDeploy, TicketPr } from '@workmate/core'
 import { t } from '../i18n.js'
 import { Tip } from '../ui/Tip.js'
 

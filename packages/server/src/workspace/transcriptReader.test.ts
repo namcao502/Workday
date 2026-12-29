@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { MAX_WHOLE_FILE_BYTES, readTranscriptLines, TAIL_BYTES } from './transcriptReader.js'
 
 function tempFile(content: string): string {
-  const path = join(mkdtempSync(join(tmpdir(), 'workday-transcript-')), 's.jsonl')
+  const path = join(mkdtempSync(join(tmpdir(), 'workmate-transcript-')), 's.jsonl')
   writeFileSync(path, content)
   return path
 }

@@ -8,7 +8,7 @@ const FAST_N = 16384
 const NOW = new Date('2026-11-20T10:00:00Z')
 
 function newDir(): string {
-  return mkdtempSync(join(tmpdir(), 'workday-backup-'))
+  return mkdtempSync(join(tmpdir(), 'workmate-backup-'))
 }
 
 function sample(): string {
@@ -37,6 +37,15 @@ describe('backup file', () => {
     expect([...files.keys()].sort()).toEqual(['config.json', 'master.key', 'secrets.json'])
     expect(files.get('config.json')?.toString()).toBe('{"a":1}')
     expect(files.get('master.key')).toEqual(Buffer.alloc(32, 7))
+  })
+
+  it('opens a backup made while the app was called Workday', async () => {
+    const text = await createBackup(sample(), 'password-1', NOW, FAST_N)
+    const old = JSON.stringify({
+      ...(JSON.parse(text) as Record<string, unknown>),
+      format: 'workday-backup',
+    })
+    expect((await openBackup(old, 'password-1')).get('config.json')?.toString()).toBe('{"a":1}')
   })
 
   it('wrong password is backupWrongPassword', async () => {

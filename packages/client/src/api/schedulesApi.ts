@@ -1,4 +1,4 @@
-import type { SchedulesView } from '@workday/core'
+import type { SchedulesView } from '@workmate/core'
 import { isRecord } from '../json.js'
 import { ApiError, send } from './client.js'
 

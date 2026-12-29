@@ -68,7 +68,7 @@ async function main(): Promise<void> {
   // One lock for every rebuilt sheet adapter: the browser profile allows a single browser.
   const browserLock = new BrowserLock()
   const browserProfileDir = join(dataDir, TSC_BROWSER_FOLDER)
-  const dev = process.env['WORKDAY_DEV'] === '1'
+  const dev = process.env['WORKMATE_DEV'] === '1'
   const services = createServices({
     dataDir,
     config,

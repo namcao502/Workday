@@ -1,4 +1,4 @@
-import type { AgentCommand, PastChat } from '@workday/core'
+import type { AgentCommand, PastChat } from '@workmate/core'
 
 const MAX_SUGGESTIONS = 8
 const RESUME = 'resume' // handled by the app: the SDK has no /resume

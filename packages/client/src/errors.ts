@@ -1,4 +1,4 @@
-import type { AppError } from '@workday/core'
+import type { AppError } from '@workmate/core'
 import { t } from './i18n.js'
 
 export function errorText(error: AppError): string {
@@ -106,7 +106,7 @@ export function errorText(error: AppError): string {
     case 'busy':
       return t('app.thatIsAlreadyRunning')
     case 'sessionInApp':
-      return t('app.workdayIsOpenInTheDesktopApp')
+      return t('app.workmateIsOpenInTheDesktopApp')
     case 'backupWrongPassword':
       return t('app.wrongPasswordForTheBackupFile')
     case 'backupInvalid':

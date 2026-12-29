@@ -1,4 +1,4 @@
-import type { SessionView, WorkspaceTab } from '@workday/core'
+import type { SessionView, WorkspaceTab } from '@workmate/core'
 import { expect, it } from 'vitest'
 import { markOf, markOfTab } from './SessionMark.js'
 

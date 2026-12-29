@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { claudeProjectDirName, isClaudeSessionVariable } from '@workday/core'
+import { claudeProjectDirName, isClaudeSessionVariable } from '@workmate/core'
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

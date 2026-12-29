@@ -74,7 +74,7 @@ pub fn configure_builder<'a>(
             NewWindowResponse::Deny
         })
         .on_document_title_changed(|window, title| {
-            let title = if title.is_empty() { "Workday" } else { &title };
+            let title = if title.is_empty() { "Workmate" } else { &title };
             let _ = window.set_title(title);
         })
         .on_page_load(|window, payload| {

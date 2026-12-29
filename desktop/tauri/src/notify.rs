@@ -10,7 +10,7 @@ use windows::core::PWSTR;
 
 use crate::window::show_window;
 
-const TOAST_TITLE: &str = "Workday";
+const TOAST_TITLE: &str = "Workmate";
 
 static NEXT_TOAST_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -150,7 +150,7 @@ mod tests {
     fn toast_falls_back_to_the_app_name_without_a_title() {
         assert_eq!(
             toast_lines("  ", "Server restarted"),
-            ("Workday".to_string(), "Server restarted".to_string())
+            ("Workmate".to_string(), "Server restarted".to_string())
         );
     }
 }

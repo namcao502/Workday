@@ -8,7 +8,7 @@ import {
   type BoardState,
   type BugFix,
   type Ticket,
-} from '@workday/core'
+} from '@workmate/core'
 import { worktreePathOf } from './ticketWorktrees.js'
 
 export interface QcBug {

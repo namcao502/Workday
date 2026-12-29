@@ -7,7 +7,7 @@ import {
   type AgentMode,
   type AsideTurn,
   type ChatAnswer,
-} from '@workday/core'
+} from '@workmate/core'
 import type { FastifyInstance } from 'fastify'
 import { isRecord } from '../jsonFile.js'
 import { fetchUpstream, readGitStatusCached } from '../workspace/gitStatus.js'

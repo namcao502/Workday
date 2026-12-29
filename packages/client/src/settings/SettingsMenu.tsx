@@ -1,4 +1,4 @@
-import type { SettingsView } from '@workday/core'
+import type { SettingsView } from '@workmate/core'
 import { ChevronRight } from '@gravity-ui/icons'
 import { buttonVariants } from '@heroui/react'
 import { t } from '../i18n.js'

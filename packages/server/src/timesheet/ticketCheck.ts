@@ -1,4 +1,4 @@
-import { typoNeighbors, type Ticket, type TicketCheck, type TicketTracker } from '@workday/core'
+import { typoNeighbors, type Ticket, type TicketCheck, type TicketTracker } from '@workmate/core'
 
 export interface BoardKeys {
   knownKeys(): ReadonlySet<string>

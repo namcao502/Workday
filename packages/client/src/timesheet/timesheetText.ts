@@ -1,4 +1,4 @@
-import type { EntryOutcome, RunSummary, StepOutcome, WeekReviewItem } from '@workday/core'
+import type { EntryOutcome, RunSummary, StepOutcome, WeekReviewItem } from '@workmate/core'
 import { errorText } from '../errors.js'
 import { formatClock, formatDateOnly, getLanguage, t, type Language } from '../i18n.js'
 

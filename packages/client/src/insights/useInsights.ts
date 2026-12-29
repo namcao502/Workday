@@ -4,13 +4,13 @@ import {
   todayIn,
   type InsightsView,
   type ReportRangeKind,
-} from '@workday/core'
+} from '@workmate/core'
 import { useEffect, useState } from 'react'
 import { getInsights, queryKeys, type InsightsRequest } from '../api/client.js'
 import { useSettings } from '../api/useSettings.js'
 import { isRecord } from '../json.js'
 
-export const RANGE_STORAGE_KEY = 'workday.insights.range'
+export const RANGE_STORAGE_KEY = 'workmate.insights.range'
 const FIVE_MINUTES_MS = 5 * 60_000
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 

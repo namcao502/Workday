@@ -1,4 +1,4 @@
-import type { HrmConfig } from '@workday/core'
+import type { HrmConfig } from '@workmate/core'
 import { describe, expect, it, vi } from 'vitest'
 import { HrmHoursLog } from './hrmHoursLog.js'
 import type { McpSession } from './mcpSession.js'

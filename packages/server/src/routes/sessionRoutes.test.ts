@@ -20,7 +20,7 @@ async function appConnected(): Promise<TestApp> {
 
 function get(testApp: TestApp, client: string | null) {
   const headers =
-    client === null ? LOOPBACK_HEADERS : { ...LOOPBACK_HEADERS, 'x-workday-client': client }
+    client === null ? LOOPBACK_HEADERS : { ...LOOPBACK_HEADERS, 'x-workmate-client': client }
   return testApp.app.inject({ url: '/api/board', headers })
 }
 

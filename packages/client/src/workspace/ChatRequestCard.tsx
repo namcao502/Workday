@@ -10,7 +10,7 @@ import {
   RadioGroup,
   TextArea,
 } from '@heroui/react'
-import type { ChatAnswer, ChatQuestion, ChatRequest } from '@workday/core'
+import type { ChatAnswer, ChatQuestion, ChatRequest } from '@workmate/core'
 import { useRef, useState } from 'react'
 import { t } from '../i18n.js'
 import { useTouch } from '../shell/useNarrow.js'

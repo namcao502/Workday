@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSyn
 import { join } from 'node:path'
 
 const MASTER_KEY_FILE = 'master.key'
-const MASTER_KEY_ENVIRONMENT_VARIABLE = 'WORKDAY_MASTER_KEY'
+const MASTER_KEY_ENVIRONMENT_VARIABLE = 'WORKMATE_MASTER_KEY'
 const KEY_BYTES = 32
 const IV_BYTES = 12
 const TAG_BYTES = 16
@@ -78,7 +78,7 @@ function writeKeyFile(dataDir: string, key: Buffer): void {
   renameSync(temporary, path)
 }
 
-// WORKDAY_MASTER_KEY (base64) wins over the file; null when neither exists. Never writes. Throws for a wrapped
+// WORKMATE_MASTER_KEY (base64) wins over the file; null when neither exists. Never writes. Throws for a wrapped
 // file this account cannot open, so the caller never mistakes it for a missing key and replaces it.
 export function findMasterKey(
   dataDir: string,

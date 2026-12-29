@@ -9,7 +9,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import type { PrTracking, TrackedPr, WorkspaceConfig } from '@workday/core'
+import type { PrTracking, TrackedPr, WorkspaceConfig } from '@workmate/core'
 import { describe, expect, it, vi } from 'vitest'
 import { removeWorktrees } from './cleanupRemove.js'
 import { slimTargets } from './slimTargets.js'
@@ -32,7 +32,7 @@ function write(path: string, text = 'x'): void {
 
 // A dev repo with an origin, the way a clone of the real one looks.
 function devRepo(): string {
-  const root = mkdtempSync(join(tmpdir(), 'workday-clean-'))
+  const root = mkdtempSync(join(tmpdir(), 'workmate-clean-'))
   const origin = join(root, 'origin.git')
   const path = join(root, 'Backend')
   git(root, 'init', '--bare', '-b', 'main', origin)
@@ -119,7 +119,7 @@ describe('WorktreeCleanupService.remove', () => {
   })
 
   it('remove_keeps_the_folder_when_git_cannot_list_worktrees', async () => {
-    const notARepo = mkdtempSync(join(tmpdir(), 'workday-norepo-'))
+    const notARepo = mkdtempSync(join(tmpdir(), 'workmate-norepo-'))
     const folder = join(notARepo, '.claude', 'worktrees', KEY)
     write(join(folder, 'precious.txt'))
     const worktrees = [{ repository: 'Backend', path: folder }]
@@ -132,7 +132,7 @@ describe('WorktreeCleanupService.remove', () => {
     const repo = devRepo()
     write(join(repo, '.git', 'info', 'exclude'), 'node_modules\n')
     const worktree = addWorktree(repo, KEY)
-    const real = mkdtempSync(join(tmpdir(), 'workday-nm-'))
+    const real = mkdtempSync(join(tmpdir(), 'workmate-nm-'))
     write(join(real, 'pkg', 'index.js'))
     symlinkSync(real, join(worktree, 'node_modules'), 'junction')
     expect(await service(repo).remove(KEY, 0)).toEqual({ ok: true })
@@ -212,7 +212,7 @@ describe('slim', () => {
   })
 
   it('slimTargets lists nothing for a missing folder', () => {
-    expect(slimTargets(join(tmpdir(), 'workday-missing-docs'))).toEqual([])
+    expect(slimTargets(join(tmpdir(), 'workmate-missing-docs'))).toEqual([])
   })
 
   it('slim refuses while the ticket still has a worktree', async () => {

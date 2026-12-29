@@ -1,5 +1,5 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
-import type { AutopilotView } from '@workday/core'
+import type { AutopilotView } from '@workmate/core'
 import { isRecord } from '../json.js'
 import { ApiError, queryKeys, send } from './client.js'
 

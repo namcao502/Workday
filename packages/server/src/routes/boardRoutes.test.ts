@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import type { JiraConfig } from '@workday/core'
+import type { JiraConfig } from '@workmate/core'
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify'
 import { join } from 'node:path'
 import { saveBoard } from '../boardStore.js'

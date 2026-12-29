@@ -1,4 +1,4 @@
-import type { RemoteDevice, RemoteVia, SettingsView } from '@workday/core'
+import type { RemoteDevice, RemoteVia, SettingsView } from '@workmate/core'
 import { useState } from 'react'
 import { useRemote, useRemoteActions } from '../api/useRemote.js'
 import { t } from '../i18n.js'
@@ -38,7 +38,7 @@ function RemoteBody({ settings, via }: RemoteSectionProps): React.JSX.Element {
     <Section title={t('settings.devices')}>
       {failed ? (
         <p className="text-sm text-danger" role="status">
-          {t('settings.couldNotReachTheWorkdayServer2')}
+          {t('settings.couldNotReachTheWorkmateServer2')}
         </p>
       ) : null}
       {remote.data === undefined ? (

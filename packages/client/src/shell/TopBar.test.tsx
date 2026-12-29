@@ -46,13 +46,13 @@ it('keeps clear of the iPhone status bar, where a tap does not reach the page', 
 })
 
 it('has no window buttons, even in the desktop shell: the window lives full screen', () => {
-  window.__workdayDesktop = true
+  window.__workmateDesktop = true
   try {
     renderSlot()
     for (const name of ['Minimize', 'Maximize', 'Restore', 'Close']) {
       expect(document.querySelector(`header button[aria-label="${name}"]`)).toBeNull()
     }
   } finally {
-    delete window.__workdayDesktop
+    delete window.__workmateDesktop
   }
 })

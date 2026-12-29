@@ -13,7 +13,7 @@ import {
   SCAN_LIMIT_HOURS,
   startTimeChoices,
   type KnowledgeScanConfig,
-} from '@workday/core'
+} from '@workmate/core'
 import { useState } from 'react'
 import { queryKeys } from '../api/client.js'
 import { useSaveSettings } from '../api/useSettings.js'

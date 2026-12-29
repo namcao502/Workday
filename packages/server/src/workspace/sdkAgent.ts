@@ -8,7 +8,7 @@ import {
   type SDKMessage,
   type SDKUserMessage,
 } from '@anthropic-ai/claude-agent-sdk'
-import { isAgentEffort, requiredClaudeVersion } from '@workday/core'
+import { isAgentEffort, requiredClaudeVersion } from '@workmate/core'
 import type {
   AgentDecision,
   AgentEvent,
@@ -22,7 +22,7 @@ import type {
   UsageWindow,
   AgentStartOptions,
   ClaudeAgent,
-} from '@workday/core'
+} from '@workmate/core'
 
 export interface SdkAgentDeps {
   readonly executable: () => string // pathToClaudeCodeExecutable, read at each start

@@ -1,7 +1,7 @@
 import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { KnowledgeScanConfig, ServerEvent } from '@workday/core'
+import type { KnowledgeScanConfig, ServerEvent } from '@workmate/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NoticeInput } from '../notices/noticeService.js'
 import { FakeScanProcess } from '../testing/fakeScan.js'
@@ -55,7 +55,7 @@ function newRunner(
 }
 
 beforeEach(() => {
-  dataDir = mkdtempSync(join(tmpdir(), 'workday-scan-'))
+  dataDir = mkdtempSync(join(tmpdir(), 'workmate-scan-'))
   processes = []
   spawned = []
   notices = []
@@ -132,7 +132,7 @@ describe('ScanRunner', () => {
     expect(env['PATH']).toBe('p')
     expect(env['CLAUDE_CODE_SSE_PORT']).toBeUndefined()
     expect(env['ANTHROPIC_API_KEY']).toBeUndefined()
-    expect(env['WORKDAY_SCAN']).toBe('1')
+    expect(env['WORKMATE_SCAN']).toBe('1')
     processes[0]?.end(0)
     await runner.idle()
   })

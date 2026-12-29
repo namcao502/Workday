@@ -1,5 +1,5 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
-import type { TicketContent, TicketField, TicketUpdate } from '@workday/core'
+import type { TicketContent, TicketField, TicketUpdate } from '@workmate/core'
 import { isRecord } from '../json.js'
 import { ApiError, send } from './client.js'
 

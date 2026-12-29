@@ -1,4 +1,4 @@
-import { fullSizeImageUrl, isAmsImageUrl, safeHtml } from '@workday/core'
+import { fullSizeImageUrl, isAmsImageUrl, safeHtml } from '@workmate/core'
 import DOMPurify from 'dompurify'
 import { teamsImageSrc } from '../../api/teamsApi.js'
 import { ctrlLinkHint } from '../../ui/ctrlLink.js'

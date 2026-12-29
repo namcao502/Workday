@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react'
-import type { StatusFlow } from '@workday/core'
+import type { StatusFlow } from '@workmate/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, expect, it } from 'vitest'
 import { StatusText, statusColor } from './StatusText.js'

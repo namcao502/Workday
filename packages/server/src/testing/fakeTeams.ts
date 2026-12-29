@@ -9,7 +9,7 @@ import {
   type TeamsMessageBody,
   type TeamsMessagePage,
   type TeamsThread,
-} from '@workday/core'
+} from '@workmate/core'
 import type { TeamsGateway } from '../teams/teamsChatClient.js'
 import { TeamsHttpError } from '../teams/teamsHttp.js'
 

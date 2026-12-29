@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import type { JiraConfig, WorkView } from '@workday/core'
+import type { JiraConfig, WorkView } from '@workmate/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, settingsView, stubFetch } from '../testSupport.js'
 import { SuggestionsCard, suggestionDueUrgency } from './SuggestionsCard.js'

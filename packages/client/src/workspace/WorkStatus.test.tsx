@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import type { ChatMessage } from '@workday/core'
+import type { ChatMessage } from '@workmate/core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { WorkStatus } from './WorkStatus.js'
 

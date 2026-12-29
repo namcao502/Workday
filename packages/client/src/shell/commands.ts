@@ -1,4 +1,4 @@
-import type { BoardRow, WorkspaceTab } from '@workday/core'
+import type { BoardRow, WorkspaceTab } from '@workmate/core'
 import { t } from '../i18n.js'
 import type { SettingsEntryId } from '../settings/settingsNav.js'
 import { tabLabel } from '../workspace/WorkspaceTabs.js'

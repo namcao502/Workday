@@ -1,4 +1,4 @@
-import type { DayCoverage, LogDayView } from '@workday/core'
+import type { DayCoverage, LogDayView } from '@workmate/core'
 import { t, type Language } from '../i18n.js'
 import { clockText, dayHeader } from './timesheetText.js'
 import { hrmTotal, missingDays, todayNeeds, tscTotal } from './weekCells.js'

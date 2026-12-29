@@ -1,5 +1,5 @@
 import { Button, Header, Label, ListBox, Select } from '@heroui/react'
-import type { TeamsOption, TeamsReadView } from '@workday/core'
+import type { TeamsOption, TeamsReadView } from '@workmate/core'
 import { useAccess } from '../../api/useMe.js'
 import { t } from '../../i18n.js'
 import { navigateTo } from '../../shell/pages.js'

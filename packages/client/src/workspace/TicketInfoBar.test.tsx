@@ -1,5 +1,5 @@
 import { cleanup, screen } from '@testing-library/react'
-import type { BoardRow } from '@workday/core'
+import type { BoardRow } from '@workmate/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { boardOf, boardRow, ticketPr, workView } from '../board/workTestSupport.js'
 import { jsonResponse, renderWithQuery, stubFetch } from '../testSupport.js'

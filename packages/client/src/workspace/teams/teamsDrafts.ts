@@ -1,4 +1,4 @@
-import type { TeamsMention } from '@workday/core'
+import type { TeamsMention } from '@workmate/core'
 import { createDraftStore } from '../../draftStore.js'
 import { isRecord } from '../../json.js'
 import type { PickedImage } from './teamsComposerDom.js'
@@ -49,13 +49,13 @@ function readDraft(value: unknown): KeptTeamsDraft | null {
 
 // The message of mine being edited, by ticket, so its box is open again with the draft.
 export const teamsEditing = createDraftStore<string>({
-  prefix: 'workday.teamsEditing.',
+  prefix: 'workmate.teamsEditing.',
   toStored: (messageId) => messageId,
   fromStored: (value) => (typeof value === 'string' ? value : null),
 })
 
 export const teamsDrafts = createDraftStore<KeptTeamsDraft>({
-  prefix: 'workday.teamsDraft.',
+  prefix: 'workmate.teamsDraft.',
   toStored: ({ html, mentions, subject }) => ({ html, mentions, subject }),
   fromStored: readDraft,
 })

@@ -1,4 +1,4 @@
-import { noticeText, type Notice } from '@workday/core'
+import { noticeText, type Notice } from '@workmate/core'
 import { Badge, Button, Popover, Spinner } from '@heroui/react'
 import { Bell } from '@gravity-ui/icons'
 import { useState } from 'react'

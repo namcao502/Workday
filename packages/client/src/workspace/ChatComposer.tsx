@@ -1,7 +1,7 @@
 import { Clock, Picture } from '@gravity-ui/icons'
 import { Button, CloseButton, Spinner, TextArea } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { AgentCommand, AgentImage, AgentImageType, PastChat } from '@workday/core'
+import type { AgentCommand, AgentImage, AgentImageType, PastChat } from '@workmate/core'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/client.js'
 import { useSettings } from '../api/useSettings.js'

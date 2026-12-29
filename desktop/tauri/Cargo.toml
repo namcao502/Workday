@@ -1,8 +1,8 @@
 [package]
-name = "workday-desktop"
+name = "workmate-desktop"
 version = "0.1.0"
 edition = "2021"
-description = "Workday desktop shell"
+description = "Workmate desktop shell"
 publish = false
 
 [build-dependencies]

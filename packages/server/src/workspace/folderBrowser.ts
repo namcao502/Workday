@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, parse } from 'node:path'
-import type { FolderListing } from '@workday/core'
+import type { FolderListing } from '@workmate/core'
 
 const FIRST_LETTER = 65 // 'A'
 const LETTER_COUNT = 26

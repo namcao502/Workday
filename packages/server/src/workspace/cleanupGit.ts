@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import { basename, dirname, join, relative, resolve } from 'node:path'
-import { mergedTickets } from '@workday/core'
+import { mergedTickets } from '@workmate/core'
 import { runGit } from './git.js'
 import { matchesGlob, type TicketWorktree } from './ticketWorktrees.js'
 

@@ -5,7 +5,7 @@ import {
   type ChatMessage,
   type ChatView,
   type TranscriptUsage,
-} from '@workday/core'
+} from '@workmate/core'
 import { readTranscriptLines } from './transcriptReader.js'
 
 export const CHAT_PAGE_SIZE = 150

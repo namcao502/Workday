@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { claudeProjectDirName } from '@workday/core'
+import { claudeProjectDirName } from '@workmate/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { latestTranscriptId, sessionEnvironment } from './launchEnvironment.js'
 

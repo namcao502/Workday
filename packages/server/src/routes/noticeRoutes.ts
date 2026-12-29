@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { isRecord } from '../jsonFile.js'
-import type { Notice } from '@workday/core'
+import type { Notice } from '@workmate/core'
 import type { NoticeService } from '../notices/noticeService.js'
 import type { TeamsWatcher } from '../teams/teamsWatcher.js'
 

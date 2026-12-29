@@ -9,7 +9,7 @@ import {
   type SheetRead,
   type SheetWrite,
   type TscConfig,
-} from '@workday/core'
+} from '@workmate/core'
 import { GraphError, GraphWorkbook } from './graphWorkbook.js'
 import type { GraphTokenStore } from './graphTokenStore.js'
 import { jwtExpiry } from './jwt.js'

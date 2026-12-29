@@ -10,7 +10,7 @@ import {
   type TicketFieldIds,
   type TicketTracker,
   type TicketUpdate,
-} from '@workday/core'
+} from '@workmate/core'
 import type { EventSink } from '../events.js'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
 import type { NoticeInput } from '../notices/noticeService.js'

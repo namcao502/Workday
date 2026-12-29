@@ -1,5 +1,5 @@
 // Web Push (payload: { title, body, url, tag, actions? }) and an offline page for navigations; nothing else is cached.
-const CACHE_NAME = 'workday-offline-v2' // bump when a precached file changes
+const CACHE_NAME = 'workmate-offline-v2' // bump when a precached file changes
 const PRECACHE = ['/offline.html', '/icons/icon-192.png']
 // 5xx from the tunnel or a proxy when the local server is down.
 const DOWN_STATUSES = new Set([502, 503, 504, 530])
@@ -51,7 +51,7 @@ function readPayload(event) {
 self.addEventListener('push', (event) => {
   const payload = readPayload(event)
   event.waitUntil(
-    self.registration.showNotification(payload.title || 'Workday', {
+    self.registration.showNotification(payload.title || 'Workmate', {
       body: payload.body || '',
       tag: payload.tag || undefined,
       icon: '/icons/icon-192.png',

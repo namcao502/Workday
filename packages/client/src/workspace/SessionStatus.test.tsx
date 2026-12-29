@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import type { ChatView } from '@workday/core'
+import type { ChatView } from '@workmate/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, stubFetch } from '../testSupport.js'
 import { readTab, SHOW_CHANGES_EVENT } from './paneTabs.js'

@@ -1,15 +1,15 @@
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { PushSubscriptionJson } from '@workday/core'
+import type { PushSubscriptionJson } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import { DeviceStore } from './deviceStore.js'
 import { PushService, type PushMessage, type SendPush, type VapidDetails } from './pushService.js'
 
 const NOW = new Date('2026-11-10T08:00:00Z')
-const HOST = 'workday.example.com'
+const HOST = 'workmate.example.com'
 const MESSAGE: PushMessage = {
-  title: 'Workday',
+  title: 'Workmate',
   body: 'Hello',
   url: '/#/timesheet',
   tag: 'log-reminder-2026-11-10',
@@ -26,7 +26,7 @@ function subscription(endpoint: string): PushSubscriptionJson {
 }
 
 function setup(statusCode = 201, host: string | null = HOST) {
-  const dataDir = mkdtempSync(join(tmpdir(), 'workday-push-'))
+  const dataDir = mkdtempSync(join(tmpdir(), 'workmate-push-'))
   const store = new DeviceStore(join(dataDir, 'devices.json'))
   const sent: Sent[] = []
   const send: SendPush = (target, payload, vapid) => {

@@ -1,4 +1,4 @@
-import { TeamsUncertain, type TeamsDraft } from '@workday/core'
+import { TeamsUncertain, type TeamsDraft } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import { ME, NOON, teamsMessage, threadOf } from '../testing/fakeTeams.js'
 import { indexedOwnPost, serviceRig } from '../testing/teamsServiceRig.js'

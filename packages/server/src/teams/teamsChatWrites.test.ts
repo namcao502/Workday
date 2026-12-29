@@ -1,4 +1,4 @@
-import { TeamsBusy, TeamsSignedOut, TeamsUncertain, type TeamsMessageBody } from '@workday/core'
+import { TeamsBusy, TeamsSignedOut, TeamsUncertain, type TeamsMessageBody } from '@workmate/core'
 import { describe, expect, it, vi } from 'vitest'
 import { TeamsChatClient } from './teamsChatClient.js'
 import type { TeamsSession, TeamsSniffer, TeamsSniffResult } from './teamsSession.js'

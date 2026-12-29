@@ -1,4 +1,4 @@
-import type { AutoLines, BoardState } from '@workday/core'
+import type { AutoLines, BoardState } from '@workmate/core'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { PromptOutcome } from '../teams/teamsHandOff.js'
 import { boardWith, makeTicket } from '../testing/fakes.js'

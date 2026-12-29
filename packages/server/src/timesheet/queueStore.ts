@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { isTicketKey, WORK_MINUTES, type QueueEntry } from '@workday/core'
+import { isTicketKey, WORK_MINUTES, type QueueEntry } from '@workmate/core'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
 
 const QUEUE_FILE = 'queue.json'

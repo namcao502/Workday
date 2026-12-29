@@ -39,7 +39,7 @@ function deps(state: PromptOutcome, lines: string[], folder: string): HandOffDep
 
 describe('teams hand-off', () => {
   it('handoff writes the thread with the marker and sends one line to the session', async () => {
-    const folder = mkdtempSync(join(tmpdir(), 'workday-handoff-'))
+    const folder = mkdtempSync(join(tmpdir(), 'workmate-handoff-'))
     const lines: string[] = []
     const text = buildClaudeTask('MDP-1', 'Fix it', THREAD, 'm2', ME, 'Asia/Ho_Chi_Minh')
 
@@ -66,7 +66,7 @@ describe('teams hand-off', () => {
   })
 
   it('handoff refuses while the session waits for a permission', async () => {
-    const folder = mkdtempSync(join(tmpdir(), 'workday-handoff-'))
+    const folder = mkdtempSync(join(tmpdir(), 'workmate-handoff-'))
     const lines: string[] = []
 
     const waiting = await handOff(deps('waiting', lines, folder), {
@@ -86,7 +86,7 @@ describe('teams hand-off', () => {
   })
 
   it('keeps the newest task files only', async () => {
-    const folder = mkdtempSync(join(tmpdir(), 'workday-handoff-'))
+    const folder = mkdtempSync(join(tmpdir(), 'workmate-handoff-'))
     const taskFolder = join(folder, 'teams-tasks')
     mkdirSync(taskFolder, { recursive: true })
     for (let index = 0; index < KEPT_TASK_FILES + 5; index++) {

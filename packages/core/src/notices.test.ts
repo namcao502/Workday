@@ -199,10 +199,10 @@ describe('noticeText', () => {
       code: 'ABCD1234',
     } as const
     expect(noticeText(event, 'en')).toBe(
-      'Dev Tunnels signed out, so the phone cannot reach Workday. Open https://microsoft.com/devicelogin and enter ABCD1234.',
+      'Dev Tunnels signed out, so the phone cannot reach Workmate. Open https://microsoft.com/devicelogin and enter ABCD1234.',
     )
     expect(noticeText(event, 'vi')).toBe(
-      'Dev Tunnels hết phiên đăng nhập nên điện thoại không vào được Workday. Mở https://microsoft.com/devicelogin và nhập mã ABCD1234.',
+      'Dev Tunnels hết phiên đăng nhập nên điện thoại không vào được Workmate. Mở https://microsoft.com/devicelogin và nhập mã ABCD1234.',
     )
   })
 

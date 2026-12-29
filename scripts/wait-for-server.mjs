@@ -1,6 +1,6 @@
 // `npm run dev`: hold the Vite client until the dev server answers, so the proxy logs no ECONNREFUSED at startup.
 // Gives up after a minute and lets Vite start anyway; a server that never comes up shows its own error.
-const port = process.env.WORKDAY_PORT ?? '4870'
+const port = process.env.WORKMATE_PORT ?? '4870'
 const url = `http://127.0.0.1:${port}/api/health`
 const deadline = Date.now() + 60_000
 

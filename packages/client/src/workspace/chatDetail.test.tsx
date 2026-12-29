@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import type { ChatMessage } from '@workday/core'
+import type { ChatMessage } from '@workmate/core'
 import { afterEach, expect, it } from 'vitest'
 import { isChatDetailKey, setChatDetail, toggleChatDetail } from './chatDetail.js'
 import { ChatTasks } from './ChatTasks.js'

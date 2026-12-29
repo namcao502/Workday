@@ -8,7 +8,7 @@ import {
   type BugFix,
   type BugReply,
   type TeamsThread,
-} from '@workday/core'
+} from '@workmate/core'
 
 // A fix first seen as not replied: the conversation to answer in and the conversation key for the notice's place.
 export interface FixToAnnounce {

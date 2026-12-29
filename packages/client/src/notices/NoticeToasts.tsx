@@ -1,4 +1,4 @@
-import { noticeText, type Notice } from '@workday/core'
+import { noticeText, type Notice } from '@workmate/core'
 import { Card, CloseButton } from '@heroui/react'
 import { useEffect } from 'react'
 import { getLanguage, t } from '../i18n.js'

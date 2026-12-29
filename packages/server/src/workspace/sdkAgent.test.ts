@@ -6,7 +6,7 @@ import {
   type SDKMessage,
   type SDKUserMessage,
 } from '@anthropic-ai/claude-agent-sdk'
-import type { AgentDecision, AgentEvent, AgentStartOptions } from '@workday/core'
+import type { AgentDecision, AgentEvent, AgentStartOptions } from '@workmate/core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSdkAgent, toEvent } from './sdkAgent.js'
 

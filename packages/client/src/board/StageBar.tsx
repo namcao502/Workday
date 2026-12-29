@@ -1,4 +1,4 @@
-import { TICKET_STAGES, type TicketStage } from '@workday/core'
+import { TICKET_STAGES, type TicketStage } from '@workmate/core'
 import { t } from '../i18n.js'
 import { Tip } from '../ui/Tip.js'
 

@@ -5,7 +5,7 @@ import {
   type BoardState,
   type OpenOutcome,
   type StatusFlow,
-} from '@workday/core'
+} from '@workmate/core'
 import type { PromptOutcome } from '../teams/teamsHandOff.js'
 import { PROMPT_ERRORS, type FixBugOutcome } from './fixBug.js'
 

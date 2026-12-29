@@ -1,4 +1,4 @@
-import type { ChangeStatus } from '@workday/core'
+import type { ChangeStatus } from '@workmate/core'
 import {
   ArrowsExpandHorizontal,
   ArrowsRotateRight,

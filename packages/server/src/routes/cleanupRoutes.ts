@@ -1,4 +1,4 @@
-import type { CleanupOutcome, CleanupView } from '@workday/core'
+import type { CleanupOutcome, CleanupView } from '@workmate/core'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { isRecord } from '../jsonFile.js'
 import type { WorktreeCleanupService } from '../workspace/worktreeCleanup.js'

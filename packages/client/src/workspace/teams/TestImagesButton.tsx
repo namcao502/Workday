@@ -1,6 +1,6 @@
 import { Magnifier, Picture } from '@gravity-ui/icons'
 import { Button, Checkbox, CheckboxGroup, Label, Popover } from '@heroui/react'
-import type { FilesGroupView } from '@workday/core'
+import type { FilesGroupView } from '@workmate/core'
 import { useState } from 'react'
 import { rawFileUrl } from '../../api/workspaceApi.js'
 import { useFiles } from '../../api/useWorkspace.js'

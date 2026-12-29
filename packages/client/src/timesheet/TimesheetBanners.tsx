@@ -1,5 +1,5 @@
 import { Alert, Button } from '@heroui/react'
-import type { TimesheetView } from '@workday/core'
+import type { TimesheetView } from '@workmate/core'
 import { t } from '../i18n.js'
 import { navigateToSettings } from '../settings/settingsNav.js'
 

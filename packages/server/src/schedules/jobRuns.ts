@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { AppJobName, JobRun } from '@workday/core'
+import type { AppJobName, JobRun } from '@workmate/core'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
 
 export const MAX_RUNS_PER_JOB = 10

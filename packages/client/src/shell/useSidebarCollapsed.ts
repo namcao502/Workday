@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-export const SIDEBAR_STORAGE_KEY = 'workday.sidebarCollapsed'
+export const SIDEBAR_STORAGE_KEY = 'workmate.sidebarCollapsed'
 
 function readCollapsed(): boolean {
   return localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1'

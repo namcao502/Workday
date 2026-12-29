@@ -1,4 +1,4 @@
-import type { ServerEvent } from '@workday/core'
+import type { ServerEvent } from '@workmate/core'
 
 const SOCKET_OPEN = 1
 const POLICY_VIOLATION = 1008

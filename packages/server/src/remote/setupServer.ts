@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
-import { coreText, isInRanges, type CoreTextKey, type WorkdayConfig } from '@workday/core'
+import { coreText, isInRanges, type CoreTextKey, type WorkmateConfig } from '@workmate/core'
 import type { LanTls } from './lanCertificates.js'
 
 const CSP = "default-src 'none'; style-src 'unsafe-inline'"
@@ -10,7 +10,7 @@ export interface SetupServerOptions {
   readonly httpsUrl: string
   readonly allowedRanges: readonly string[]
   readonly tls: () => Promise<LanTls> // the CA to serve
-  readonly language: () => WorkdayConfig['language']
+  readonly language: () => WorkmateConfig['language']
 }
 
 // The setup page's steps, in order; the text of each language is in core's i18n files.
@@ -31,7 +31,7 @@ function escapeHtml(value: string): string {
 }
 
 function renderPage(
-  language: WorkdayConfig['language'],
+  language: WorkmateConfig['language'],
   httpsUrl: string,
   fingerprint: string,
 ): string {

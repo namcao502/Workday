@@ -1,4 +1,4 @@
-import { DEFAULT_AUTOPILOT_CONFIG } from '@workday/core'
+import { DEFAULT_AUTOPILOT_CONFIG } from '@workmate/core'
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_WORKSPACE, NO_SECRETS, saveConfig, saveSecrets } from '../config.js'
@@ -7,8 +7,8 @@ import { buildTestApp, LOOPBACK_HEADERS, newDataDir, type TestApp } from '../tes
 const openApps: FastifyInstance[] = []
 
 beforeEach(() => {
-  vi.stubEnv('WORKDAY_JIRA_API_TOKEN', '')
-  vi.stubEnv('WORKDAY_HRM_API_KEY', '')
+  vi.stubEnv('WORKMATE_JIRA_API_TOKEN', '')
+  vi.stubEnv('WORKMATE_HRM_API_KEY', '')
 })
 
 afterEach(async () => {

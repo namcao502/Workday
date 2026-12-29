@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import type { FileChange } from '@workday/core'
+import type { FileChange } from '@workmate/core'
 import { listChanges, readDiff, type ChangeSet } from './gitChanges.js'
 
 const KEY = 'MDP-1'
@@ -16,7 +16,7 @@ class Repo {
   readonly path: string
 
   constructor() {
-    const root = mkdtempSync(join(tmpdir(), 'workday-chg-'))
+    const root = mkdtempSync(join(tmpdir(), 'workmate-chg-'))
     const origin = join(root, 'origin.git')
     this.path = join(root, 'repo')
     git(root, 'init', '--bare', '-b', 'main', origin)

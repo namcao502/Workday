@@ -1,5 +1,5 @@
 import { basename } from 'node:path'
-import type { WorkspaceConfig, WorkspaceTab } from '@workday/core'
+import type { WorkspaceConfig, WorkspaceTab } from '@workmate/core'
 import { docsPath, findWorktrees } from './ticketWorktrees.js'
 
 export interface FileGroup {

@@ -1,4 +1,4 @@
-import type { AzureDevOpsConfig } from '@workday/core'
+import type { AzureDevOpsConfig } from '@workmate/core'
 
 export interface AdoForm {
   readonly organization: string

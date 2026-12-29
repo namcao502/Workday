@@ -1,4 +1,4 @@
-import type { ActivityEntry } from '@workday/core'
+import type { ActivityEntry } from '@workmate/core'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
 
 export const MAX_ACTIVITY_ENTRIES = 300

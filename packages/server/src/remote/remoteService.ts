@@ -10,7 +10,7 @@ import {
   type RemoteVia,
   type VpnConfig,
   type VpnStatusView,
-} from '@workday/core'
+} from '@workmate/core'
 import type { EventHub } from '../events.js'
 import { ActivityLog } from './activityLog.js'
 import { DeviceStore, type StoredDevice } from './deviceStore.js'

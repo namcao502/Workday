@@ -1,4 +1,4 @@
-Workday gom ticket Jira, pull request, Claude và thread Teams của bạn vào một cửa sổ, và tự log giờ làm lên **HRM** và
+Workmate gom ticket Jira, pull request, Claude và thread Teams của bạn vào một cửa sổ, và tự log giờ làm lên **HRM** và
 **TSC** mỗi ngày.
 
 ## Đi lại trong app
@@ -126,7 +126,7 @@ Giữ file và mật khẩu ở hai nơi riêng: ai có cả hai đều đọc �
 
 ## Dùng cho dự án hoặc công ty khác
 
-Bắt đầu với `%AppData%\Workday` trống. Đừng copy của người khác, vì app sẽ đăng nhập vào hệ thống của họ. Sau đó điền:
+Bắt đầu với `%AppData%\Workmate` trống. Đừng copy của người khác, vì app sẽ đăng nhập vào hệ thống của họ. Sau đó điền:
 
 - **Jira**: site, email, token, tiền tố mã ticket; tên trạng thái trong **Nâng cao**.
 - **Azure DevOps** và **Teams**: để trống nếu không dùng.

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
-import type { CleanupError, CleanupOutcome, CleanupView } from '@workday/core'
+import type { CleanupError, CleanupOutcome, CleanupView } from '@workmate/core'
 import { isRecord } from '../json.js'
 import { ApiError, hasOkFlag, queryKeys, send } from './client.js'
 

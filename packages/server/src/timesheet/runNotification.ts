@@ -3,18 +3,18 @@ import {
   zonedClock,
   type RunSummary,
   type WeekReviewItem,
-  type WorkdayConfig,
-} from '@workday/core'
+  type WorkmateConfig,
+} from '@workmate/core'
 import type { NoticeInput } from '../notices/noticeService.js'
 import type { PushMessage } from '../remote/pushService.js'
 
-const TITLE = 'Workday'
+const TITLE = 'Workmate'
 const TIMESHEET_URL = '/#/timesheet'
 
 // Null when the run is not worth a push: only the reminder and a drain that kept days are.
 export function runPushMessage(
   summary: RunSummary,
-  language: WorkdayConfig['language'],
+  language: WorkmateConfig['language'],
   timeZone: string,
 ): PushMessage | null {
   const date = zonedClock(timeZone, new Date(summary.at)).date
@@ -41,7 +41,7 @@ export function runPushMessage(
   return null
 }
 
-export function testPushMessage(language: WorkdayConfig['language']): PushMessage {
+export function testPushMessage(language: WorkmateConfig['language']): PushMessage {
   return { title: TITLE, body: coreText(language, 'push.test'), url: '/', tag: 'test-push' }
 }
 

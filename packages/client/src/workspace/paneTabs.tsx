@@ -6,7 +6,7 @@ export type LeftTab = 'changes' | 'files' | 'teams'
 // A phone shows one pane at a time: the chat, or one tab of the left pane.
 export type PhonePane = 'chat' | LeftTab
 
-const TAB_STORAGE_PREFIX = 'workday.leftTab.'
+const TAB_STORAGE_PREFIX = 'workmate.leftTab.'
 const DEFAULT_TAB: LeftTab = 'files'
 
 // The pane tab each workspace tab was left on; Teams only counts for a ticket.
@@ -27,7 +27,7 @@ export function writeTab(tabId: string, tab: LeftTab): void {
   }
 }
 
-export const SHOW_CHANGES_EVENT = 'workday:show-changes'
+export const SHOW_CHANGES_EVENT = 'workmate:show-changes'
 
 // Opens the tab's Changes. Stored first: a hidden pane is not mounted, and reads it as it comes back.
 export function showChanges(tabId: string): void {

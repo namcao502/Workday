@@ -1,5 +1,5 @@
 {
-  "name": "@workday/e2e",
+  "name": "@workmate/e2e",
   "version": "0.1.1",
   "private": true,
   "type": "module",

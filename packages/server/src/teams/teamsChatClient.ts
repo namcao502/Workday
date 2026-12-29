@@ -19,7 +19,7 @@ import {
   type TeamsMessagePage,
   type TeamsThread,
   type TeamsUploadedFile,
-} from '@workday/core'
+} from '@workmate/core'
 import { isRecord } from '../jsonFile.js'
 import { retryTransient } from '../retry.js'
 import { isChatListLink, parseArrivalTime } from './parseTeams.js'

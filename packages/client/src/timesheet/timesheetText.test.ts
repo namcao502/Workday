@@ -1,4 +1,4 @@
-import type { WeekReviewItem } from '@workday/core'
+import type { WeekReviewItem } from '@workmate/core'
 import { afterEach, expect, it } from 'vitest'
 import { setLanguage } from '../i18n.js'
 import { dayHeader, formatMinutes, issueText, queueStatusText } from './timesheetText.js'

@@ -1,5 +1,5 @@
 import { Button, Chip, Input, Modal } from '@heroui/react'
-import { AGENT_EFFORTS, type AgentEffort, type AgentModel, type ChatView } from '@workday/core'
+import { AGENT_EFFORTS, type AgentEffort, type AgentModel, type ChatView } from '@workmate/core'
 import { useState } from 'react'
 import { useSettings } from '../api/useSettings.js'
 import { usePastChats } from '../api/useWorkspace.js'

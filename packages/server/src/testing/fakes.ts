@@ -19,7 +19,7 @@ import type {
   Ticket,
   TicketTracker,
   TrackerValidation,
-} from '@workday/core'
+} from '@workmate/core'
 
 export function makeTicket(key: string, overrides: Partial<Ticket> = {}): Ticket {
   return {

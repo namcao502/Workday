@@ -1,4 +1,4 @@
-import type { SheetError, SheetWrite, TscConfig } from '@workday/core'
+import type { SheetError, SheetWrite, TscConfig } from '@workmate/core'
 import type { BrowserContext, Page } from 'playwright-core'
 import { BROWSER_CHANNEL } from '../browserChannel.js'
 import { logBrowserLaunch } from '../browserLaunchLog.js'

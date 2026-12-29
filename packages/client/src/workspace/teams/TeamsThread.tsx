@@ -1,4 +1,4 @@
-import type { TeamsMessage, TeamsThread as TeamsThreadData } from '@workday/core'
+import type { TeamsMessage, TeamsThread as TeamsThreadData } from '@workmate/core'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ImageViewer, type ViewerImage } from '../../ui/ImageViewer.js'
 import { fullImageSrc } from './teamsContent.js'

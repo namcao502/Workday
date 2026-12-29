@@ -1,7 +1,7 @@
 import { guardHtmlLinks } from '../../ui/ctrlLink.js'
 import { Ellipsis } from '@gravity-ui/icons'
 import { Button, Card } from '@heroui/react'
-import { canReact, isEditable, QUICK_REACTION_KEYS, type TeamsMessage } from '@workday/core'
+import { canReact, isEditable, QUICK_REACTION_KEYS, type TeamsMessage } from '@workmate/core'
 import { useMemo, useState } from 'react'
 import { formatShortDate, getLanguage, t } from '../../i18n.js'
 import { useTouch } from '../../shell/useNarrow.js'

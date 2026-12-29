@@ -1,4 +1,4 @@
-import type { BoardRow, WorkspaceTab } from '@workday/core'
+import type { BoardRow, WorkspaceTab } from '@workmate/core'
 import { expect, it } from 'vitest'
 import { buildCommands, type CommandInput } from './commands.js'
 

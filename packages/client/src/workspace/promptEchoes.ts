@@ -1,4 +1,4 @@
-import type { ChatMessage } from '@workday/core'
+import type { ChatMessage } from '@workmate/core'
 import { useSyncExternalStore } from 'react'
 
 // Prompts sent to a session that the transcript does not hold yet. The chat shows them at once; Claude writes the

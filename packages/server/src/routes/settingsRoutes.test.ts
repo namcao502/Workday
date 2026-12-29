@@ -1,7 +1,7 @@
-import { DEFAULT_AUTOPILOT_CONFIG } from '@workday/core'
+import { DEFAULT_AUTOPILOT_CONFIG } from '@workmate/core'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { JiraConfig } from '@workday/core'
+import type { JiraConfig } from '@workmate/core'
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -43,8 +43,8 @@ const TIMESHEET = {
 const openApps: FastifyInstance[] = []
 
 beforeEach(() => {
-  vi.stubEnv('WORKDAY_JIRA_API_TOKEN', '')
-  vi.stubEnv('WORKDAY_HRM_API_KEY', '')
+  vi.stubEnv('WORKMATE_JIRA_API_TOKEN', '')
+  vi.stubEnv('WORKMATE_HRM_API_KEY', '')
 })
 
 afterEach(async () => {
@@ -345,7 +345,7 @@ describe('settings routes', () => {
   })
 
   it('saving an HRM key keeps the Jira token saved in the file while the env overrides it', async () => {
-    vi.stubEnv('WORKDAY_JIRA_API_TOKEN', 'env-token')
+    vi.stubEnv('WORKMATE_JIRA_API_TOKEN', 'env-token')
     const testApp = await connectedApp()
 
     const response = await putSettings(testApp, { timesheet: TIMESHEET, hrmApiKey: 'new-key' })

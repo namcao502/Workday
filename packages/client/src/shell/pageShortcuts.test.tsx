@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
-import type { WorkspaceView } from '@workday/core'
+import type { WorkspaceView } from '@workmate/core'
 import { nextWaitingSession, pageForShortcut, usePageShortcuts } from './pageShortcuts.js'
 
 afterEach(() => {

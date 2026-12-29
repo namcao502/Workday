@@ -1,7 +1,7 @@
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { AgentStats, HrmTask } from '@workday/core'
+import type { AgentStats, HrmTask } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import { loadConfig } from '../config.js'
 import { boardWith, makeTicket } from '../testing/fakes.js'
@@ -45,7 +45,7 @@ const TASKS: readonly HrmTask[] = [
 ]
 
 function deps(overrides: Partial<ReportReaderDeps> = {}): ReportReaderDeps {
-  const config = loadConfig(mkdtempSync(join(tmpdir(), 'workday-cfg-')))
+  const config = loadConfig(mkdtempSync(join(tmpdir(), 'workmate-cfg-')))
   return {
     board: () =>
       boardWith({

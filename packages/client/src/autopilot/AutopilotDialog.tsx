@@ -1,5 +1,5 @@
 import { Button, Modal } from '@heroui/react'
-import type { AutopilotProposal, AutopilotRequest } from '@workday/core'
+import type { AutopilotProposal, AutopilotRequest } from '@workmate/core'
 import { useAutopilot, type AutopilotChoice } from '../api/autopilotApi.js'
 import { useAccess } from '../api/useMe.js'
 import { useSettings } from '../api/useSettings.js'

@@ -10,16 +10,16 @@ export const en = {
     deny: 'Deny',
   },
   setup: {
-    title: 'Workday on this iPhone',
-    intro: 'Install the certificate once so Safari trusts Workday on this network.',
+    title: 'Workmate on this iPhone',
+    intro: 'Install the certificate once so Safari trusts Workmate on this network.',
     download: 'Download the profile',
     fingerprint: 'SHA-256 fingerprint',
-    addressLabel: 'Workday address',
+    addressLabel: 'Workmate address',
     stepDownload: 'Tap "Download the profile" and allow it.',
     stepInstall: 'Settings > General > VPN & Device Management > install the profile.',
     stepTrust:
-      'Settings > General > About > Certificate Trust Settings > turn on Workday Remote CA.',
-    stepOpen: 'Open the Workday address below.',
+      'Settings > General > About > Certificate Trust Settings > turn on Workmate Remote CA.',
+    stepOpen: 'Open the Workmate address below.',
   },
   autopilotActions: {
     refreshBehind: 'pr-refresh (a PR is behind its target)',
@@ -77,7 +77,7 @@ export const en = {
     logDone: 'Auto-log: {logged} logged.',
     logReminder: 'Reminder: nothing is queued for today - log your work before you leave.',
     devTunnelSignIn:
-      'Dev Tunnels signed out, so the phone cannot reach Workday. Open {url} and enter {code}.',
+      'Dev Tunnels signed out, so the phone cannot reach Workmate. Open {url} and enter {code}.',
     autopilotRan: '{key}: the agent ran {action}.',
     autopilotAsked: '{key}: the agent wants to run {action}. Approve or skip it.',
     autopilotRanMany: 'The agent ran {count} things: {keys}.',

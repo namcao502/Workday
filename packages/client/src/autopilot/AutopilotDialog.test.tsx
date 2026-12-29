@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import type { AutopilotView } from '@workday/core'
+import type { AutopilotView } from '@workmate/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, settingsView, stubFetch } from '../testSupport.js'
 import { AutopilotDialog } from './AutopilotDialog.js'

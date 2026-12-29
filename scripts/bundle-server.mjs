@@ -28,7 +28,7 @@ await build({
   platform: 'node',
   format: 'esm',
   target: 'node22',
-  conditions: ['development'], // @workday/core from its source
+  conditions: ['development'], // @workmate/core from its source
   external: EXTERNAL,
   banner: { js: REQUIRE },
   logLevel: 'warning',

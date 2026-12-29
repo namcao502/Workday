@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronUp } from '@gravity-ui/icons'
 import { Button, Drawer, Input } from '@heroui/react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import type { TeamsAnalysis, TeamsAnalysisView, TeamsIssueStatus } from '@workday/core'
+import type { TeamsAnalysis, TeamsAnalysisView, TeamsIssueStatus } from '@workmate/core'
 import { useEffect, useRef, useState } from 'react'
 import { actionErrorText } from '../../api/useWork.js'
 import { analysisKey, getAnalysis, startAnalysis } from '../../api/teamsApi.js'
@@ -10,7 +10,7 @@ import { t } from '../../i18n.js'
 import { useNarrow } from '../../shell/useNarrow.js'
 
 const POLL_MS = 3_000
-const OPEN_STORAGE_PREFIX = 'workday.teamsAnalysisOpen.'
+const OPEN_STORAGE_PREFIX = 'workmate.teamsAnalysisOpen.'
 
 // Collapsed by default, so the thread keeps the height; a ticket remembers being opened.
 function readOpen(ticket: string): boolean {

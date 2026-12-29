@@ -1,4 +1,4 @@
-import type { TeamsPostIndex } from '@workday/core'
+import type { TeamsPostIndex } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import { FakeTeams, ME, NOON, pageOf, teamsMessage } from '../testing/fakeTeams.js'
 import { DEEP_SCAN_PAGE_LIMIT, MAX_PAGES_PER_READ, TeamsPostSync } from './teamsPosts.js'

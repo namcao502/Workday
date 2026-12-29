@@ -1,5 +1,5 @@
 import { Label, Meter } from '@heroui/react'
-import type { UsageWindow } from '@workday/core'
+import type { UsageWindow } from '@workmate/core'
 import { dateFormatter, getLanguage, t } from '../i18n.js'
 
 const TOKENS_PER_K = 1000

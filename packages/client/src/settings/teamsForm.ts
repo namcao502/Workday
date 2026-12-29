@@ -1,4 +1,4 @@
-import type { TeamsConfig } from '@workday/core'
+import type { TeamsConfig } from '@workmate/core'
 
 export interface TeamsForm {
   readonly watchedChannels: string // one "Team > Channel" per line, the first is the default post channel

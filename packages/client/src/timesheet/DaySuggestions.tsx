@@ -1,5 +1,5 @@
 import { Button, Chip } from '@heroui/react'
-import type { DaySuggestion } from '@workday/core'
+import type { DaySuggestion } from '@workmate/core'
 import { t } from '../i18n.js'
 import { formatMinutes } from './timesheetText.js'
 

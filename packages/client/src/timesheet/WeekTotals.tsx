@@ -1,4 +1,4 @@
-import { weekTicketTotals, type HrmTask, type QueueEntry } from '@workday/core'
+import { weekTicketTotals, type HrmTask, type QueueEntry } from '@workmate/core'
 import { Button, Card } from '@heroui/react'
 import { Plus } from '@gravity-ui/icons'
 import { KeyPill } from '../board/KeyPill.js'

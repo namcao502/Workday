@@ -1,4 +1,4 @@
-import { todayIn, type AppError, type BackupImportResult } from '@workday/core'
+import { todayIn, type AppError, type BackupImportResult } from '@workmate/core'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { BackupError, createBackup, openBackup } from '../backup/backupFile.js'
 import { stageImport } from '../backup/pendingImport.js'
@@ -37,7 +37,7 @@ export function registerBackupRoutes(
     const text = await createBackup(dataDir, password, now)
     return reply
       .header('Content-Type', 'application/octet-stream')
-      .header('Content-Disposition', `attachment; filename="workday-backup-${day}.wdbackup"`)
+      .header('Content-Disposition', `attachment; filename="workmate-backup-${day}.wdbackup"`)
       .send(text)
   })
 

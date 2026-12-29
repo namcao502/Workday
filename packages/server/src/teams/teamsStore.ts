@@ -4,7 +4,7 @@ import type {
   TeamsIndexedPost,
   TeamsPerson,
   TeamsPostIndex,
-} from '@workday/core'
+} from '@workmate/core'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
 
 const POSTS_FILE = 'teams-posts.json'

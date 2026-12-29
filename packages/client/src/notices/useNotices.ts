@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
-import { noticeChannels, noticeText, type Notice, type NoticesView } from '@workday/core'
+import { noticeChannels, noticeText, type Notice, type NoticesView } from '@workmate/core'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { queryKeys } from '../api/client.js'
 import { getNotices, markAllNoticesRead, markNoticeRead, markPlaceRead } from '../api/noticeApi.js'

@@ -1,6 +1,6 @@
 import { Alert, Card } from '@heroui/react'
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import type { MeView } from '@workday/core'
+import type { MeView } from '@workmate/core'
 import { useLayoutEffect, useState } from 'react'
 import { ApiError, queryKeys } from './api/client.js'
 import { AccessContext, accessFor, useMe } from './api/useMe.js'
@@ -20,7 +20,7 @@ import { useSoftRefresh } from './shell/softRefresh.js'
 import { UpdateBanner } from './shell/UpdateBanner.js'
 
 // Same key as the inline script in index.html.
-const THEME_STORAGE_KEY = 'workday.theme'
+const THEME_STORAGE_KEY = 'workmate.theme'
 
 function useHashPage(): PageId {
   const [page, setPage] = useState(() => pageFromHash(currentHash()))
@@ -57,7 +57,7 @@ function AppContent({ socketFactory }: AppProps): React.JSX.Element | null {
 
   if (settings.data === undefined) {
     return settings.isError ? (
-      <CenteredAlert message={t('app.cannotReachTheWorkdayServer')} />
+      <CenteredAlert message={t('app.cannotReachTheWorkmateServer')} />
     ) : null
   }
   setLanguage(settings.data.config.language)
@@ -90,7 +90,7 @@ function BootError({ error }: { readonly error: unknown }): React.JSX.Element {
       message={
         refusal === 'remoteDisabled'
           ? errorText({ code: refusal })
-          : t('app.cannotReachTheWorkdayServer')
+          : t('app.cannotReachTheWorkmateServer')
       }
     />
   )

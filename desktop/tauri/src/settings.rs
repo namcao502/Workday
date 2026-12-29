@@ -87,7 +87,7 @@ mod tests {
     fn settings_round_trip() {
         let dir = tempdir().unwrap();
         let settings = DesktopSettings {
-            server_dir: Some(r"C:\Project\Workday".to_string()),
+            server_dir: Some(r"C:\Project\Workmate".to_string()),
             window: Some(WindowBounds {
                 x: 10,
                 y: 20,
@@ -125,13 +125,13 @@ mod tests {
     fn settings_read_a_file_written_by_the_dotnet_shell() {
         let dir = tempdir().unwrap();
         let json = r#"{
-  "serverDir": "C:\\Project\\Workday",
+  "serverDir": "C:\\Project\\Workmate",
   "window": { "x": 5, "y": 6, "width": 1000, "height": 700, "maximized": false },
   "isServerAutoRestartEnabled": false
 }"#;
         fs::write(dir.path().join("desktop.json"), json).unwrap();
         let loaded = DesktopSettings::load(dir.path());
-        assert_eq!(loaded.server_dir.as_deref(), Some(r"C:\Project\Workday"));
+        assert_eq!(loaded.server_dir.as_deref(), Some(r"C:\Project\Workmate"));
         assert_eq!(
             loaded.window,
             Some(WindowBounds {

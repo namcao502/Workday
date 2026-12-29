@@ -186,7 +186,7 @@ describe('createTunnel', () => {
 
 describe('defaultDevTunnelPath', () => {
   it('takes the newest WinGet install, else the bare name', () => {
-    const local = mkdtempSync(join(tmpdir(), 'workday-localappdata-'))
+    const local = mkdtempSync(join(tmpdir(), 'workmate-localappdata-'))
     const env = { LOCALAPPDATA: local }
     expect(defaultDevTunnelPath(env)).toBe('devtunnel')
 

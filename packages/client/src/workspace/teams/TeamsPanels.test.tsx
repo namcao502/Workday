@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import type { TeamsOption } from '@workday/core'
+import type { TeamsOption } from '@workmate/core'
 import { afterEach, expect, it } from 'vitest'
 import { ConversationSelect } from './TeamsPanels.js'
 

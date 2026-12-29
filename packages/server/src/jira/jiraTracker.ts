@@ -7,7 +7,7 @@ import {
   type Ticket,
   type TicketTracker,
   type TrackerValidation,
-} from '@workday/core'
+} from '@workmate/core'
 import { isRecord } from '../jsonFile.js'
 import { retryTransient } from '../retry.js'
 import {

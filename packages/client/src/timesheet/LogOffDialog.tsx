@@ -1,4 +1,4 @@
-import { workdaysBetween, type Holiday } from '@workday/core'
+import { workdaysBetween, type Holiday } from '@workmate/core'
 import { useState } from 'react'
 import { t, type Language } from '../i18n.js'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'

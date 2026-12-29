@@ -12,7 +12,7 @@ it('the device page offers Add to Home Screen when push is not available', async
   stubFetch(() => jsonResponse({ mode: 'remote', device: remoteDevice() }))
   renderWithQuery(<ThisDeviceSection />)
   expect(
-    await screen.findByText('Add Workday to the Home Screen first to get notifications'),
+    await screen.findByText('Add Workmate to the Home Screen first to get notifications'),
   ).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Turn on notifications' })).not.toBeInTheDocument()
   expect(screen.getByText('iPhone')).toBeInTheDocument()

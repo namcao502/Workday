@@ -27,7 +27,7 @@ interface Fixture {
 }
 
 function fixture(): Fixture {
-  const root = mkdtempSync(join(tmpdir(), 'workday-wt-'))
+  const root = mkdtempSync(join(tmpdir(), 'workmate-wt-'))
   const origin = join(root, 'origin.git')
   const repo = join(root, 'repo')
   const other = join(root, 'other')

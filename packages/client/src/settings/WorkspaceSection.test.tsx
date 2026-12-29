@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import type { SettingsView } from '@workday/core'
+import type { SettingsView } from '@workmate/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { WorkspaceSection } from './WorkspaceSection.js'
 import { jsonResponse, renderWithQuery, sentJson, settingsView, stubFetch } from '../testSupport.js'

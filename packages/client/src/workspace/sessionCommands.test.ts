@@ -1,4 +1,4 @@
-import type { AgentCommand, AgentModel } from '@workday/core'
+import type { AgentCommand, AgentModel } from '@workmate/core'
 import { expect, it } from 'vitest'
 import { commandGroups, currentModel } from './sessionCommands.js'
 

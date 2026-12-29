@@ -1,6 +1,6 @@
 // Colours a sent code block the way Teams' own composer does: highlight.js spans inside the message itself.
 import { createRequire } from 'node:module'
-import type { CodeHighlighter } from '@workday/core'
+import type { CodeHighlighter } from '@workmate/core'
 
 // The two calls used. highlight.js's own types pull the DOM lib into the server's program, which breaks Node's
 // fetch and crypto types, so they are not imported.

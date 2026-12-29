@@ -10,9 +10,9 @@ import type {
   SheetLog,
   TicketTracker,
   TscConfig,
-  WorkdayConfig,
-} from '@workday/core'
-import { autoCleanupKeys, isWorkTime, zonedClock, type AutopilotAction } from '@workday/core'
+  WorkmateConfig,
+} from '@workmate/core'
+import { autoCleanupKeys, isWorkTime, zonedClock, type AutopilotAction } from '@workmate/core'
 import { AzureDevOpsClient } from './azureDevOps/adoClient.js'
 import { BoardService } from './board/boardService.js'
 import { PollReactions } from './board/pollReactions.js'
@@ -89,7 +89,7 @@ const TEAMS_FIRST_CHECK_MINUTES = 1
 export interface ServicesOptions {
   readonly localOrigin?: string | undefined // where this PC's browser opens the app
   readonly dataDir: string
-  readonly config: WorkdayConfig
+  readonly config: WorkmateConfig
   readonly createTracker: (jira: JiraConfig, token: string) => TicketTracker
   readonly createHoursLog: (hrm: HrmConfig, apiKey: string) => HoursLog
   // Tests pass their own; by default a real Azure DevOps client.

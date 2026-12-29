@@ -1,5 +1,5 @@
 import { Card } from '@heroui/react'
-import type { BoardAction, BoardRow, TicketPr, TicketStage } from '@workday/core'
+import type { BoardAction, BoardRow, TicketPr, TicketStage } from '@workmate/core'
 import { formatDateOnly, t, type Language } from '../i18n.js'
 import { dueUrgencyOf, etaUrgencyOf, type RowViewId } from './boardView.js'
 import { DueDate } from './DueDate.js'

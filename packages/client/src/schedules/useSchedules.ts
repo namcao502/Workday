@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
-import type { SchedulesView } from '@workday/core'
+import type { SchedulesView } from '@workmate/core'
 import { useEffect, useRef, useState } from 'react'
 import { queryKeys } from '../api/client.js'
 import { getScanLog, getSchedules, markScansSeen } from '../api/schedulesApi.js'

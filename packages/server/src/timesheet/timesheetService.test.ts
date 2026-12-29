@@ -1,4 +1,4 @@
-import type { QueueEntry, ServerEvent, SheetRead, WeekReviewItem } from '@workday/core'
+import type { QueueEntry, ServerEvent, SheetRead, WeekReviewItem } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import { deferred, FakeHoursLog, FakeSheetLog, FakeTracker, makeTicket } from '../testing/fakes.js'
 import { TimesheetService, type TimesheetSettings } from './timesheetService.js'

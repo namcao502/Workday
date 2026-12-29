@@ -23,7 +23,7 @@ import {
   type ChatRequest,
   type ClaudeAgent,
   type WaitingPrompt,
-} from '@workday/core'
+} from '@workmate/core'
 import { WorkspaceStartError } from './workspaceStartError.js'
 
 export interface SessionDirectory {

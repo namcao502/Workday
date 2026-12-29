@@ -4,7 +4,7 @@ import {
   type OpenOutcome,
   type StartOutcome,
   type WorkspaceConfig,
-} from '@workday/core'
+} from '@workmate/core'
 import { isDirectory } from './agentSession.js'
 import { worktreePathOf } from './ticketWorktrees.js'
 import type { WorktreeOptions, WorktreeResult } from './worktreeService.js'

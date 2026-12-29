@@ -1,5 +1,5 @@
-import type { Notice, NoticePrefs, NoticeRouting, ServerEvent } from '@workday/core'
-import { DEFAULT_NOTICE_ROUTING, NOTICE_CAP } from '@workday/core'
+import type { Notice, NoticePrefs, NoticeRouting, ServerEvent } from '@workmate/core'
+import { DEFAULT_NOTICE_ROUTING, NOTICE_CAP } from '@workmate/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PushMessage } from '../remote/pushService.js'
 import { NoticeService, type NoticeInput } from './noticeService.js'
@@ -170,7 +170,7 @@ describe('NoticeService', () => {
 
     expect(pushes).toHaveLength(2)
     expect(pushes[0]?.message).toEqual({
-      title: 'Workday',
+      title: 'Workmate',
       body: 'MDP-1 was not found in Jira.',
       url: '/#/tickets',
       tag: 'notice-1',
@@ -263,7 +263,7 @@ describe('NoticeService', () => {
 
     const path = '/api/workspace/sessions/MDP-1~2/requests/toolu%201'
     expect(pushes[0]?.message).toEqual({
-      title: 'Workday',
+      title: 'Workmate',
       body: 'MDP-1: Claude asks to use Bash: git push',
       url: '/#/workspace/MDP-1/MDP-1~2',
       tag: 'notice-session:MDP-1~2',
@@ -317,7 +317,7 @@ describe('NoticeService', () => {
 
     expect(localPushes).toEqual([
       {
-        title: 'Workday',
+        title: 'Workmate',
         body: expect.stringContaining('MDP-1') as string,
         url: '/#/workspace/MDP-1/MDP-1~2',
         tag: `notice-${String(notice.id)}`,

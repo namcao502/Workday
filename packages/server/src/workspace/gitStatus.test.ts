@@ -21,7 +21,7 @@ it('sums insertions and deletions from a shortstat line', () => {
 })
 
 it('the cached status is read once inside the window and again after it', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'workday-status-'))
+  const dir = mkdtempSync(join(tmpdir(), 'workmate-status-'))
   let clock = 1_000_000
   const first = readGitStatusCached(dir, () => clock)
   expect(readGitStatusCached(dir, () => clock)).toBe(first)
@@ -43,7 +43,7 @@ async function git(cwd: string, ...args: string[]): Promise<void> {
 }
 
 it('counts the commits to push, and the ones to pull after a fetch', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'workday-sync-'))
+  const root = mkdtempSync(join(tmpdir(), 'workmate-sync-'))
   const origin = join(root, 'origin.git')
   const mine = join(root, 'mine')
   const theirs = join(root, 'theirs')

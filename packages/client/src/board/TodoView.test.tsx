@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import type { TodoGroup } from '@workday/core'
+import type { TodoGroup } from '@workmate/core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import {
   jsonResponse,

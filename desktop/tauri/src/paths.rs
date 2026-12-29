@@ -18,12 +18,19 @@ pub enum Theme {
 }
 
 pub fn data_dir(env: &dyn Fn(&str) -> Option<String>) -> PathBuf {
-    if let Some(data_dir) = env("WORKDAY_DATA_DIR") {
+    if let Some(data_dir) = env("WORKMATE_DATA_DIR") {
         if !data_dir.is_empty() {
             return PathBuf::from(data_dir);
         }
     }
-    PathBuf::from(env("APPDATA").unwrap_or_default()).join("Workday")
+    let app_data = PathBuf::from(env("APPDATA").unwrap_or_default());
+    let folder = app_data.join("Workmate");
+    // The app was called Workday until 2026-12: its folder is used until it is renamed (as in dataDir.ts).
+    let old = app_data.join("Workday");
+    if !folder.exists() && old.exists() {
+        return old;
+    }
+    folder
 }
 
 fn valid_port(candidate: u64) -> Option<u16> {
@@ -31,7 +38,7 @@ fn valid_port(candidate: u64) -> Option<u16> {
 }
 
 pub fn port(data_dir: &Path, env: &dyn Fn(&str) -> Option<String>) -> u16 {
-    if let Some(port) = env("WORKDAY_PORT")
+    if let Some(port) = env("WORKMATE_PORT")
         .and_then(|text| text.parse::<u64>().ok())
         .and_then(valid_port)
     {
@@ -105,27 +112,47 @@ mod tests {
     }
 
     #[test]
-    fn data_dir_uses_workday_data_dir_when_set() {
-        let env = env_of(&[("WORKDAY_DATA_DIR", r"D:\data"), ("APPDATA", r"C:\Roaming")]);
+    fn data_dir_uses_workmate_data_dir_when_set() {
+        let env = env_of(&[
+            ("WORKMATE_DATA_DIR", r"D:\data"),
+            ("APPDATA", r"C:\Roaming"),
+        ]);
         assert_eq!(data_dir(&env), PathBuf::from(r"D:\data"));
     }
 
     #[test]
-    fn data_dir_falls_back_to_appdata_workday() {
+    fn data_dir_falls_back_to_appdata_workmate() {
         let env = env_of(&[("APPDATA", r"C:\Roaming")]);
-        assert_eq!(data_dir(&env), PathBuf::from(r"C:\Roaming").join("Workday"));
-        let empty = env_of(&[("WORKDAY_DATA_DIR", ""), ("APPDATA", r"C:\Roaming")]);
+        assert_eq!(
+            data_dir(&env),
+            PathBuf::from(r"C:\Roaming").join("Workmate")
+        );
+        let empty = env_of(&[("WORKMATE_DATA_DIR", ""), ("APPDATA", r"C:\Roaming")]);
         assert_eq!(
             data_dir(&empty),
-            PathBuf::from(r"C:\Roaming").join("Workday")
+            PathBuf::from(r"C:\Roaming").join("Workmate")
         );
+    }
+
+    #[test]
+    fn data_dir_keeps_the_old_folder_until_the_new_one_is_there() {
+        let app_data = tempfile::tempdir().unwrap();
+        let root = app_data.path().to_str().unwrap().to_string();
+        let env = |name: &str| (name == "APPDATA").then(|| root.clone());
+        fs::create_dir(app_data.path().join("Workday")).unwrap();
+        assert_eq!(data_dir(&env), app_data.path().join("Workday"));
+        fs::create_dir(app_data.path().join("Workmate")).unwrap();
+        assert_eq!(data_dir(&env), app_data.path().join("Workmate"));
     }
 
     #[test]
     fn port_prefers_valid_environment_port() {
         let dir = tempdir().unwrap();
         write_config(dir.path(), r#"{"port":5000}"#);
-        assert_eq!(port(dir.path(), &env_of(&[("WORKDAY_PORT", "4999")])), 4999);
+        assert_eq!(
+            port(dir.path(), &env_of(&[("WORKMATE_PORT", "4999")])),
+            4999
+        );
     }
 
     #[test]
@@ -134,7 +161,7 @@ mod tests {
         write_config(dir.path(), r#"{"port":5000}"#);
         for invalid in ["abc", "0", "70000", ""] {
             assert_eq!(
-                port(dir.path(), &env_of(&[("WORKDAY_PORT", invalid)])),
+                port(dir.path(), &env_of(&[("WORKMATE_PORT", invalid)])),
                 5000
             );
         }

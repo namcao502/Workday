@@ -4,7 +4,7 @@ import {
   type Holiday,
   type HolidayPresetId,
   type PlannedHoliday,
-} from '@workday/core'
+} from '@workmate/core'
 import { t } from '../i18n.js'
 import { holidayName } from '../timesheet/holidayName.js'
 

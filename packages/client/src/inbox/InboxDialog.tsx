@@ -1,6 +1,6 @@
 import { Button, Modal } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { ChatAnswer, ChatMessage } from '@workday/core'
+import type { ChatAnswer, ChatMessage } from '@workmate/core'
 import { useState } from 'react'
 import { queryKeys } from '../api/client.js'
 import { useAccess } from '../api/useMe.js'

@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { ChangeGroupView, FileContentView, FilesGroupView } from '@workday/core'
+import type { ChangeGroupView, FileContentView, FilesGroupView } from '@workmate/core'
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify'
 import { afterEach, describe, expect, it } from 'vitest'
 import { buildRemoteApp, pairDevice, devTunnelHeaders } from '../testing/remoteTestApp.js'
@@ -23,7 +23,7 @@ interface Setup {
 async function setup(): Promise<Setup> {
   const testApp = await buildTestApp()
   openApps.push(testApp.app)
-  const devRepoPath = mkdtempSync(join(tmpdir(), 'workday-repo-'))
+  const devRepoPath = mkdtempSync(join(tmpdir(), 'workmate-repo-'))
   mkdirSync(join(devRepoPath, 'docs', 'MDP-1'), { recursive: true })
   writeFileSync(join(devRepoPath, 'docs', 'MDP-1', 'plan.md'), '# plan')
   const worktree = join(devRepoPath, '.claude', 'worktrees', 'MDP-1')
@@ -149,7 +149,7 @@ describe('workspace files routes', () => {
     expect((await post({ tabId: 'MDP-1', path: '../x' })).statusCode).toBe(400)
     expect((await post({ tabId: 'MDP-9' })).statusCode).toBe(404)
     const targets = testApp.editorCommands.map((command) =>
-      process.platform === 'win32' ? command.env['WORKDAY_VSCODE_TARGET'] : command.args[0],
+      process.platform === 'win32' ? command.env['WORKMATE_VSCODE_TARGET'] : command.args[0],
     )
     expect(targets).toEqual([worktree, join(worktree, 'a.txt')])
   })
@@ -171,7 +171,7 @@ describe('workspace files routes', () => {
     }
     const opened = testApp.editorCommands.map((command) =>
       process.platform === 'win32'
-        ? [command.env['WORKDAY_VSCODE_TARGET'], command.env['WORKDAY_VSCODE_TARGET_1']]
+        ? [command.env['WORKMATE_VSCODE_TARGET'], command.env['WORKMATE_VSCODE_TARGET_1']]
         : [command.args[0], command.args[1]],
     )
     expect(opened).toEqual([

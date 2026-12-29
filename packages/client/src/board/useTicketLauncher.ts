@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import type { AppError } from '@workday/core'
+import type { AppError } from '@workmate/core'
 import { useState } from 'react'
 import { actionErrorText } from '../api/useWork.js'
 import { queryKeys } from '../api/client.js'

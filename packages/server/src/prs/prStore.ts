@@ -6,7 +6,7 @@ import type {
   PrReviewRequest,
   PrTracking,
   TrackedPr,
-} from '@workday/core'
+} from '@workmate/core'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
 import type { PrState } from './prService.js'
 

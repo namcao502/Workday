@@ -20,10 +20,10 @@ it('a Jira ticket-update notice asks for the comparison instead of leaving the p
       opened.push(event.detail)
     }
   }
-  window.addEventListener('workday:ticket-update', listen)
+  window.addEventListener('workmate:ticket-update', listen)
   window.location.hash = '#/timesheet'
   openNoticeTarget({ kind: 'ticketUpdate', key: 'MDP-7' }, false)
-  window.removeEventListener('workday:ticket-update', listen)
+  window.removeEventListener('workmate:ticket-update', listen)
   expect(opened).toEqual(['MDP-7'])
   expect(window.location.hash).toBe('#/timesheet')
 })
@@ -33,11 +33,11 @@ it('an agent notice opens its requests over the page, on a phone too', () => {
   const listen = (): void => {
     opened += 1
   }
-  window.addEventListener('workday:autopilot', listen)
+  window.addEventListener('workmate:autopilot', listen)
   window.location.hash = '#/timesheet'
   openNoticeTarget({ kind: 'autopilot' }, false)
   openNoticeTarget({ kind: 'autopilot' }, true)
-  window.removeEventListener('workday:autopilot', listen)
+  window.removeEventListener('workmate:autopilot', listen)
   expect(opened).toBe(2)
   expect(window.location.hash).toBe('#/timesheet')
 })

@@ -1,4 +1,4 @@
-import type { JiraConfig, PrTracking, TrackedPr } from '@workday/core'
+import type { JiraConfig, PrTracking, TrackedPr } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import { EMPTY_PR_STATE } from '../prs/prStore.js'
 import { boardWith, makeTicket } from '../testing/fakes.js'

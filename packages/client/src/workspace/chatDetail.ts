@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 export type ChatDetail = 'short' | 'full'
 
-const STORAGE_KEY = 'workday.chat.detail'
+const STORAGE_KEY = 'workmate.chat.detail'
 const listeners = new Set<() => void>()
 
 export function readChatDetail(): ChatDetail {

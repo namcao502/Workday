@@ -1,5 +1,5 @@
 import { Alert, Button, Chip, Disclosure, Spinner } from '@heroui/react'
-import type { ChatMessage, ChatTodo, ToolEdit } from '@workday/core'
+import type { ChatMessage, ChatTodo, ToolEdit } from '@workmate/core'
 import { createContext, memo, useContext, useState } from 'react'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'

@@ -1,4 +1,4 @@
-import { isTicketKey, pendingFields, type BoardAction } from '@workday/core'
+import { isTicketKey, pendingFields, type BoardAction } from '@workmate/core'
 import type { FastifyInstance } from 'fastify'
 import type { BoardService } from '../board/boardService.js'
 import { isTicketContent, type TicketUpdateService } from '../jira/ticketUpdates.js'

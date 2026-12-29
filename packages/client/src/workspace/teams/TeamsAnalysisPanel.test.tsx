@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import type { TeamsAnalysis, TeamsAnalysisView } from '@workday/core'
+import type { TeamsAnalysis, TeamsAnalysisView } from '@workmate/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, stubFetch } from '../../testSupport.js'
 import { TeamsAnalysisPanel } from './TeamsAnalysisPanel.js'

@@ -6,7 +6,7 @@ import type {
   PrReviewRequest,
   PrStatus,
   PrVote,
-} from '@workday/core'
+} from '@workmate/core'
 import { isRecord } from '../jsonFile.js'
 
 // The policy type of the "Build" branch policy.

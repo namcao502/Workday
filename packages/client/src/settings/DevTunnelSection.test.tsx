@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import type { DevTunnelConfig, DevTunnelStatusView, RemoteStatusView } from '@workday/core'
+import type { DevTunnelConfig, DevTunnelStatusView, RemoteStatusView } from '@workmate/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { errorText } from '../errors.js'
 import {

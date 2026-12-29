@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import type { TeamsReadView } from '@workday/core'
+import type { TeamsReadView } from '@workmate/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, stubFetch } from '../../testSupport.js'
 import { TeamsPostCard } from './TeamsPostCard.js'

@@ -6,7 +6,7 @@ import type {
   TicketPr,
   TrackedPr,
   WorkView,
-} from '@workday/core'
+} from '@workmate/core'
 
 export function workView(overrides: Partial<WorkView> = {}): WorkView {
   return {

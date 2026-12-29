@@ -13,7 +13,7 @@ const RS = '\u001e'
 
 describe('readCommits', () => {
   it('commitReader sums the repos and skips a repo whose git fails', async () => {
-    const base = mkdtempSync(join(tmpdir(), 'workday-commits-'))
+    const base = mkdtempSync(join(tmpdir(), 'workmate-commits-'))
     const dev = join(base, 'Backend')
     const web = join(base, 'Web-Angular')
     const broken = join(base, 'Old-Angular')

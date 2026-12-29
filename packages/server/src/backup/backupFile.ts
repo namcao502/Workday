@@ -5,7 +5,8 @@ import { promisify } from 'node:util'
 import { isRecord } from '../jsonFile.js'
 import { findMasterKey, loadMasterKey } from '../security/secretBox.js'
 
-const FORMAT = 'workday-backup'
+const FORMAT = 'workmate-backup'
+const OLD_FORMAT = 'workday-backup' // the app's name until 2026-12
 const VERSION = 1
 const DEFAULT_N = 32768
 const SCRYPT_R = 8
@@ -126,7 +127,10 @@ function parseEnvelope(text: string): {
   } catch {
     return invalid()
   }
-  if (!isRecord(raw) || raw['format'] !== FORMAT || raw['version'] !== VERSION) {
+  if (!isRecord(raw) || (raw['format'] !== FORMAT && raw['format'] !== OLD_FORMAT)) {
+    return invalid()
+  }
+  if (raw['version'] !== VERSION) {
     return invalid()
   }
   const kdf = raw['kdf']

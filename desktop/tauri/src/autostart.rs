@@ -4,7 +4,7 @@ use std::path::Path;
 use winreg::enums::{HKEY_CURRENT_USER, KEY_READ, KEY_SET_VALUE};
 use winreg::RegKey;
 
-pub const AUTOSTART_VALUE_NAME: &str = "Workday";
+pub const AUTOSTART_VALUE_NAME: &str = "Workmate";
 
 pub fn autostart_command_line(exe: &Path) -> String {
     format!("\"{}\" --minimized", exe.display())
@@ -68,24 +68,24 @@ mod tests {
     #[test]
     fn autostart_command_line_quotes_exe_and_adds_minimized() {
         let command_line =
-            autostart_command_line(Path::new(r"C:\Program Files\Workday\Workday.exe"));
+            autostart_command_line(Path::new(r"C:\Program Files\Workmate\Workmate.exe"));
         assert_eq!(
             command_line,
-            r#""C:\Program Files\Workday\Workday.exe" --minimized"#
+            r#""C:\Program Files\Workmate\Workmate.exe" --minimized"#
         );
     }
 
     #[test]
     fn autostart_value_needs_repair_when_it_names_another_exe() {
-        let exe = Path::new(r"C:\Users\me\AppData\Local\Workday\Workday.exe");
-        let old = r#""C:\old\WorkdayDesktop.exe" --minimized"#;
+        let exe = Path::new(r"C:\Users\me\AppData\Local\Workmate\Workmate.exe");
+        let old = r#""C:\old\WorkmateDesktop.exe" --minimized"#;
         assert!(autostart_value_needs_repair(old, exe));
     }
 
     #[test]
     fn autostart_value_is_kept_when_it_names_this_exe_in_any_case() {
-        let exe = Path::new(r"C:\Users\me\AppData\Local\Workday\Workday.exe");
-        let same = r#""c:\users\ME\appdata\local\workday\WORKDAY.EXE" --minimized"#;
+        let exe = Path::new(r"C:\Users\me\AppData\Local\Workmate\Workmate.exe");
+        let same = r#""c:\users\ME\appdata\local\workmate\WORKMATE.EXE" --minimized"#;
         assert!(!autostart_value_needs_repair(same, exe));
     }
 }

@@ -14,7 +14,7 @@ function parseCount(raw: unknown): number | null {
 let directory = ''
 
 beforeEach(() => {
-  directory = mkdtempSync(join(tmpdir(), 'workday-json-'))
+  directory = mkdtempSync(join(tmpdir(), 'workmate-json-'))
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 })
 

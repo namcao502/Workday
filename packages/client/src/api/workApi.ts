@@ -1,4 +1,4 @@
-import type { AppError, ReadyToTestOutcome, TakeOutcome, WorkView } from '@workday/core'
+import type { AppError, ReadyToTestOutcome, TakeOutcome, WorkView } from '@workmate/core'
 import { isRecord } from '../json.js'
 import { ApiError, isPlainCode, readError, send, type RawResponse } from './client.js'
 

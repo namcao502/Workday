@@ -15,7 +15,7 @@ import {
   type TeamsImageUpload,
   type TeamsMessageBody,
   type TeamsUploadedFile,
-} from '@workday/core'
+} from '@workmate/core'
 import type { TeamsGateway } from './teamsChatClient.js'
 import { highlightCode } from './codeHighlight.js'
 

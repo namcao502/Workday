@@ -1,5 +1,5 @@
 import { Button, Checkbox, CheckboxGroup, Label, Modal } from '@heroui/react'
-import { buildNudgeText, type ReviewWait } from '@workday/core'
+import { buildNudgeText, type ReviewWait } from '@workmate/core'
 import { useState } from 'react'
 import { actionErrorText, useRepoLabels } from '../api/useWork.js'
 import { t } from '../i18n.js'

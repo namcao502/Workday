@@ -11,7 +11,7 @@ import {
   type QueueEntry,
   type SettingsView,
   type TimesheetView,
-} from '@workday/core'
+} from '@workmate/core'
 import { useEffect, useRef, useState } from 'react'
 import { queryKeys, readWeek, type LogTarget } from '../api/client.js'
 import { useAccess } from '../api/useMe.js'

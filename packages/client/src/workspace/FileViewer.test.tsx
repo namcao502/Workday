@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import type { FileContentView } from '@workday/core'
+import type { FileContentView } from '@workmate/core'
 import { expect, it, vi } from 'vitest'
 import { FileViewer } from './FileViewer.js'
 

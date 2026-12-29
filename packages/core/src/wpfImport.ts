@@ -1,4 +1,4 @@
-// Maps NOIS Workday (WPF) data onto Workday state. Added = taken from WPF, kept = Workday already had it.
+// Maps NOIS Workday (WPF) data onto Workmate state. Added = taken from WPF, kept = Workmate already had it.
 // Malformed input is skipped, never thrown.
 import type { BoardSection, BoardState, DismissedTicket } from './board.js'
 import { postedKey } from './teams/teamsPost.js'
@@ -79,7 +79,7 @@ export function parseWpfJson(text: string): unknown {
   }
 }
 
-/** queue.json: days Workday lacks come in as an even split; a day Workday has is kept. */
+/** queue.json: days Workmate lacks come in as an even split; a day Workmate has is kept. */
 export function mergeQueue(
   existing: readonly QueueEntry[],
   raw: unknown,
@@ -135,7 +135,7 @@ function channelOf(raw: unknown): TeamsChannelIndex | null {
   }
 }
 
-/** teams-posts.json: a channel Workday lacks comes whole; in a shared one Workday wins per ticket key (counts are posts). */
+/** teams-posts.json: a channel Workmate lacks comes whole; in a shared one Workmate wins per ticket key (counts are posts). */
 export function mergePostIndex(existing: TeamsPostIndex, raw: unknown): Merged<TeamsPostIndex> {
   const value: Record<string, TeamsChannelIndex> = { ...existing }
   let added = 0
@@ -184,7 +184,7 @@ function mergeLater(
   return { value, count: count(added, kept) }
 }
 
-// Only a plain ticket key counts: the WPF app also stores "<key>|db-review" marks Workday has no use for.
+// Only a plain ticket key counts: the WPF app also stores "<key>|db-review" marks Workmate has no use for.
 function mergePostedAt(
   existing: Readonly<Record<string, string>>,
   raw: unknown,
@@ -379,7 +379,7 @@ function mergeRecentFolders(existing: readonly string[], raw: unknown): Merged<r
   }
 }
 
-/** Tabs come only into an empty workspace; session ids union (Workday wins); recent folders append up to the cap. */
+/** Tabs come only into an empty workspace; session ids union (Workmate wins); recent folders append up to the cap. */
 export function mergeWorkspace<T extends WpfWorkspaceState>(
   existing: T,
   settings: unknown,
@@ -464,7 +464,7 @@ function isOnBoard(board: BoardState, key: string): boolean {
   )
 }
 
-/** Port of the old import script: a ticket already on the Workday board stays; seen keys union. */
+/** Port of the old import script: a ticket already on the Workmate board stays; seen keys union. */
 export function mergeBoard(
   existing: BoardState,
   files: WpfBoardFiles,

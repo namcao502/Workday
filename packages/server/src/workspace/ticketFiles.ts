@@ -1,6 +1,6 @@
 import { readdir, readFile, realpath, stat } from 'node:fs/promises'
 import { extname, isAbsolute, join, relative as relativePath, resolve, sep } from 'node:path'
-import { MAX_DIFF_CHARS, type FileContentView } from '@workday/core'
+import { MAX_DIFF_CHARS, type FileContentView } from '@workmate/core'
 import { runGit } from './git.js'
 
 const GIT_TIMEOUT_MS = 30_000

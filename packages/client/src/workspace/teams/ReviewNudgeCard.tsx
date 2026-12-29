@@ -3,7 +3,7 @@ import {
   resolvePostLead,
   type ReviewNudge,
   type TeamsPerson,
-} from '@workday/core'
+} from '@workmate/core'
 import { useSettings } from '../../api/useSettings.js'
 import { actionErrorText, useRepoLabels, useWork } from '../../api/useWork.js'
 import { useNudged } from '../../board/useNudged.js'

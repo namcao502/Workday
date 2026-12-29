@@ -5,14 +5,14 @@ import { brotliCompressSync, brotliDecompressSync } from 'node:zlib'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { buildTestApp, LOOPBACK_HEADERS, TEST_PORT as PORT } from './testing/testApp.js'
-const INDEX_HTML = '<!doctype html><title>Workday</title>'
+const INDEX_HTML = '<!doctype html><title>Workmate</title>'
 
 const openApps: FastifyInstance[] = []
 
 async function buildApp(withClient: boolean): Promise<FastifyInstance> {
   let clientDist: string | undefined
   if (withClient) {
-    clientDist = mkdtempSync(join(tmpdir(), 'workday-client-'))
+    clientDist = mkdtempSync(join(tmpdir(), 'workmate-client-'))
     writeFileSync(join(clientDist, 'index.html'), INDEX_HTML)
   }
   const { app } = await buildTestApp(clientDist === undefined ? {} : { clientDist })
@@ -41,7 +41,7 @@ describe('createApp', () => {
   })
 
   it('sw.js and offline.html are served, not index.html', async () => {
-    const clientDist = mkdtempSync(join(tmpdir(), 'workday-client-'))
+    const clientDist = mkdtempSync(join(tmpdir(), 'workmate-client-'))
     writeFileSync(join(clientDist, 'index.html'), INDEX_HTML)
     writeFileSync(join(clientDist, 'sw.js'), '// sw')
     writeFileSync(join(clientDist, 'offline.html'), '<title>Offline</title>')
@@ -56,8 +56,8 @@ describe('createApp', () => {
   })
 
   it('hashed assets are cached for good and sent compressed when the browser accepts it', async () => {
-    const script = 'console.log("workday")'
-    const clientDist = mkdtempSync(join(tmpdir(), 'workday-client-'))
+    const script = 'console.log("workmate")'
+    const clientDist = mkdtempSync(join(tmpdir(), 'workmate-client-'))
     writeFileSync(join(clientDist, 'index.html'), INDEX_HTML)
     mkdirSync(join(clientDist, 'assets'))
     writeFileSync(join(clientDist, 'assets', 'index-abc.js'), script)

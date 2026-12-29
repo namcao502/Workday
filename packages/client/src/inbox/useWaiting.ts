@@ -1,4 +1,4 @@
-import { sessionLabel, type AutopilotRequest, type WorkspaceView } from '@workday/core'
+import { sessionLabel, type AutopilotRequest, type WorkspaceView } from '@workmate/core'
 import { useAutopilot } from '../api/autopilotApi.js'
 import { useAccess } from '../api/useMe.js'
 import { useWorkspace } from '../api/useWorkspace.js'

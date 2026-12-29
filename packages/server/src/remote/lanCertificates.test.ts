@@ -9,12 +9,12 @@ const DAY_MS = 86_400_000
 const NOW = new Date('2026-11-18T08:00:00Z')
 
 function newDataDir(): string {
-  return mkdtempSync(join(tmpdir(), 'workday-lan-tls-'))
+  return mkdtempSync(join(tmpdir(), 'workmate-lan-tls-'))
 }
 
 describe('lanCertificates', () => {
   beforeEach(() => {
-    vi.stubEnv('WORKDAY_MASTER_KEY', '')
+    vi.stubEnv('WORKMATE_MASTER_KEY', '')
   })
   afterEach(() => {
     vi.unstubAllEnvs()

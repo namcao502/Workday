@@ -1,4 +1,4 @@
-import type { DevDeploy, Ticket } from '@workday/core'
+import type { DevDeploy, Ticket } from '@workmate/core'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { NoticeInput } from '../notices/noticeService.js'
 import { deferred, FakeTracker, makeTicket } from '../testing/fakes.js'

@@ -1,7 +1,7 @@
 import { CircleInfo } from '@gravity-ui/icons'
 import { Button } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
-import type { BoardRow, StatusFlow } from '@workday/core'
+import type { BoardRow, StatusFlow } from '@workmate/core'
 import { getBoard, queryKeys } from '../api/client.js'
 import { useRepoLabels, useWork } from '../api/useWork.js'
 import { KeyPill } from '../board/KeyPill.js'

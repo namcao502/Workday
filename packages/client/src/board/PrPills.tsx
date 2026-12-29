@@ -1,6 +1,6 @@
 import { Comment } from '@gravity-ui/icons'
 import { Button, Popover } from '@heroui/react'
-import { repoLabel, type TicketPr } from '@workday/core'
+import { repoLabel, type TicketPr } from '@workmate/core'
 import { t } from '../i18n.js'
 import type { TodoTone } from './todoText.js'
 import { Tip } from '../ui/Tip.js'

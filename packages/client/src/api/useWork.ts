@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
-import type { ReadyToTestOutcome, TakeOutcome, TicketContent, WorkView } from '@workday/core'
+import type { ReadyToTestOutcome, TakeOutcome, TicketContent, WorkView } from '@workmate/core'
 import { useMemo } from 'react'
 import { ApiError, isPlainCode, queryKeys } from './client.js'
 import { useAccess } from './useMe.js'
@@ -48,7 +48,7 @@ export function actionErrorText(error: unknown): string {
       ? t('api.serverFailedSeeLog', { status })
       : t('api.serverHitAnError', { status })
   }
-  return t('api.couldNotReachTheWorkdayServer')
+  return t('api.couldNotReachTheWorkmateServer')
 }
 
 async function dbReviewDoneChecked(conversationKey: string): Promise<void> {

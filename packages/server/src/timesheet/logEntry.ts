@@ -9,7 +9,7 @@ import {
   type SheetLog,
   type SheetWrite,
   type StepOutcome,
-} from '@workday/core'
+} from '@workmate/core'
 
 export type LogTarget = 'both' | 'tsc' | 'hrm'
 

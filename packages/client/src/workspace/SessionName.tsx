@@ -1,6 +1,6 @@
 import { Button, Input } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
-import { MAX_SESSION_NAME_LENGTH } from '@workday/core'
+import { MAX_SESSION_NAME_LENGTH } from '@workmate/core'
 import { useState } from 'react'
 import { queryKeys } from '../api/client.js'
 import { useWorkspace } from '../api/useWorkspace.js'

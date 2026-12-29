@@ -1,4 +1,4 @@
-import type { AgentImage } from '@workday/core'
+import type { AgentImage } from '@workmate/core'
 import { createDraftStore } from '../draftStore.js'
 
 export interface PastedImage extends AgentImage {
@@ -12,7 +12,7 @@ export interface ChatDraft {
 
 // The prompt being written in each Claude session, by session name.
 export const chatDrafts = createDraftStore<ChatDraft>({
-  prefix: 'workday.chatDraft.',
+  prefix: 'workmate.chatDraft.',
   toStored: ({ text }) => (text === '' ? null : text),
   fromStored: (value) => (typeof value === 'string' ? { text: value, images: [] } : null),
 })

@@ -1,5 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
-import type { ActivityEntry } from '@workday/core'
+import type { ActivityEntry } from '@workmate/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { stubMatchMedia } from '../testSupport.js'
 import { RemoteActivity } from './RemoteActivity.js'

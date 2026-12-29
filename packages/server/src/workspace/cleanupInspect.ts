@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
-import { areAllPrsClosed, bugBranchOf, type PrTracking, type WorktreeFacts } from '@workday/core'
+import { areAllPrsClosed, bugBranchOf, type PrTracking, type WorktreeFacts } from '@workmate/core'
 import { GIT_TIMEOUT_MS, gitText, isRegistered, type LogLine } from './cleanupGit.js'
 import { runGit } from './git.js'
 import { entriesOf, listFiles } from './slimTargets.js'

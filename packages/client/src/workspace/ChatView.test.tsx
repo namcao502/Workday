@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import type { ChatMessage, ChatView as ChatData } from '@workday/core'
+import type { ChatMessage, ChatView as ChatData } from '@workmate/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, stubFetch, type FetchMock } from '../testSupport.js'
 import { chatDrafts } from './chatDrafts.js'
@@ -178,7 +178,7 @@ it('a failed answer to a request says why on its card', async () => {
   renderWithQuery(<ChatView session="claude" tabId="claude" />)
   fireEvent.click(await screen.findByRole('button', { name: 'Allow' }))
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'The Workday server hit an error (500)',
+    'The Workmate server hit an error (500)',
   )
 })
 

@@ -11,7 +11,7 @@ import {
   type TeamsConfig,
   type TeamsPerson,
   type TicketPr,
-} from '@workday/core'
+} from '@workmate/core'
 import { marked } from 'marked'
 import { worktreePathOf } from '../workspace/ticketWorktrees.js'
 

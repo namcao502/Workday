@@ -1,4 +1,4 @@
-import type { SheetError, SheetWrite, TscConfig } from '@workday/core'
+import type { SheetError, SheetWrite, TscConfig } from '@workmate/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { GraphTokenStore, StoredGraphToken } from './graphTokenStore.js'
 import { GraphSheetLog, type TokenSource } from './graphSheetLog.js'

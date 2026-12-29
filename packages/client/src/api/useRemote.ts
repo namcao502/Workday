@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
-import type { RemoteStatusView } from '@workday/core'
+import type { RemoteStatusView } from '@workmate/core'
 import { queryKeys } from './client.js'
 import {
   createDevTunnel,

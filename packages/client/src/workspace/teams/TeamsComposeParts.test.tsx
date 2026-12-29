@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, stubFetch } from '../../testSupport.js'
-import type { TeamsMessage } from '@workday/core'
+import type { TeamsMessage } from '@workmate/core'
 import { TeamsEditBox, TeamsReplyBox } from './TeamsComposeParts.js'
 import { outcomeOf, type SendAction } from './teamsSend.js'
 

@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { claudeProjectDirName, type ServerEvent, type WaitReason } from '@workday/core'
+import { claudeProjectDirName, type ServerEvent, type WaitReason } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_WORKSPACE } from '../config.js'
 import { FakeClaudeAgent } from '../testing/fakeAgent.js'
@@ -43,7 +43,7 @@ type StateFactory = (paths: {
 }) => WorkspaceState
 
 function build(state: WorkspaceState | StateFactory = EMPTY_WORKSPACE): Built {
-  const root = mkdtempSync(join(tmpdir(), 'workday-service-'))
+  const root = mkdtempSync(join(tmpdir(), 'workmate-service-'))
   const devRepo = join(root, 'repo')
   const homeDir = join(root, 'home')
   mkdirSync(devRepo)

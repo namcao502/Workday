@@ -11,7 +11,7 @@ function rig(
   options: { prompt?: PromptOutcome; worktree?: boolean; bugInNew?: boolean; hold?: boolean } = {},
 ) {
   const { prompt = 'sent', worktree = true, bugInNew = true, hold = false } = options
-  const dev = mkdtempSync(join(tmpdir(), 'workday-fix-'))
+  const dev = mkdtempSync(join(tmpdir(), 'workmate-fix-'))
   if (worktree) {
     mkdirSync(worktreePathOf(dev, 'MDP-1'), { recursive: true })
   }

@@ -10,7 +10,7 @@ import {
   type SuggestionsConfig,
   type TakeOutcome,
   type TicketTracker,
-} from '@workday/core'
+} from '@workmate/core'
 import type { EventSink } from '../events.js'
 import type { NoticeInput } from '../notices/noticeService.js'
 

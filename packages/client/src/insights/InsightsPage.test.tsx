@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import type { AgentStats, InsightsView, TicketReportRow } from '@workday/core'
+import type { AgentStats, InsightsView, TicketReportRow } from '@workmate/core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, settingsView, stubFetch } from '../testSupport.js'
 import { InsightsPage } from './InsightsPage.js'
@@ -214,7 +214,7 @@ it('a failed first read shows the reason with Retry, like the other pages', asyn
   renderWithQuery(<InsightsPage />)
   expect(
     await screen.findByText(
-      /^Could not load this page: The Workday server hit an error \(500\)\..*server\.log/,
+      /^Could not load this page: The Workmate server hit an error \(500\)\..*server\.log/,
     ),
   ).toBeInTheDocument()
   ok = true

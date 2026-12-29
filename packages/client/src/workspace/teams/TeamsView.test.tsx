@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import type { TeamsMessage, TeamsReadView } from '@workday/core'
+import type { TeamsMessage, TeamsReadView } from '@workmate/core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, stubFetch, type FetchMock } from '../../testSupport.js'
 import { TeamsMessageRow } from './TeamsMessageRow.js'

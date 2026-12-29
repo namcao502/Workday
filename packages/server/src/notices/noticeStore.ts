@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { Notice, NoticeEvent, NoticeTarget, NoticeTone, NoticeTopic } from '@workday/core'
+import type { Notice, NoticeEvent, NoticeTarget, NoticeTone, NoticeTopic } from '@workmate/core'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
 
 const NOTICES_FILE = 'notices.json'

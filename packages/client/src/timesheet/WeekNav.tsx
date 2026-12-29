@@ -5,7 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from '@gravity-ui/icons'
-import { addDays, type WeekState, type WeekStep, type WeekStepId } from '@workday/core'
+import { addDays, type WeekState, type WeekStep, type WeekStepId } from '@workmate/core'
 import { formatClock, formatDateOnly, t, type Language } from '../i18n.js'
 import { DONE_MARK } from './timesheetText.js'
 import { Tip } from '../ui/Tip.js'

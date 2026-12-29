@@ -67,7 +67,7 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
   },
 ]
 
-const OPEN_EVENT = 'workday:shortcuts'
+const OPEN_EVENT = 'workmate:shortcuts'
 
 // For a button elsewhere (the Guide) to open the list the host owns.
 export function openShortcuts(): void {

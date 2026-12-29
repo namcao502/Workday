@@ -1,4 +1,4 @@
-import { isTicketKey, weekdayOf } from '@workday/core'
+import { isTicketKey, weekdayOf } from '@workmate/core'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { logBrowserNote } from '../browserLaunchLog.js'
 import { resolveDataDir } from '../dataDir.js'

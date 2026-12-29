@@ -1,4 +1,4 @@
-import type { JiraConfig, SuggestionsConfig } from '@workday/core'
+import type { JiraConfig, SuggestionsConfig } from '@workmate/core'
 
 export interface JiraForm {
   readonly baseUrl: string

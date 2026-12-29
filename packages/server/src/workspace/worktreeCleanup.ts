@@ -9,7 +9,7 @@ import {
   type PrTracking,
   type WorktreeFacts,
   type WorkspaceConfig,
-} from '@workday/core'
+} from '@workmate/core'
 import { mergedKeys, siblingRepos, type LogLine } from './cleanupGit.js'
 import { SCAN_FILE_PREFIX, inspectTicket } from './cleanupInspect.js'
 import { removeWorktrees } from './cleanupRemove.js'

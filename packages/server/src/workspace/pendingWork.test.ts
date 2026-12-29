@@ -7,7 +7,7 @@ import { PendingWork } from './pendingWork.js'
 const noLog = (): void => undefined
 
 it('what was waiting is there again after a restart', async () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'workday-pending-'))
+  const dataDir = mkdtempSync(join(tmpdir(), 'workmate-pending-'))
   const before = new PendingWork(dataDir, noLog)
   expect([before.lines, before.starts]).toEqual([{}, []])
   before.setLines({ 'MDP-1': ['pr-comments MDP-1'] })
@@ -20,7 +20,7 @@ it('what was waiting is there again after a restart', async () => {
 })
 
 it('a file of another shape is set aside, not half read', () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'workday-pending-'))
+  const dataDir = mkdtempSync(join(tmpdir(), 'workmate-pending-'))
   writeFileSync(join(dataDir, 'pending-work.json'), '{"lines":{"MDP-1":[1]},"starts":[]}')
   expect(new PendingWork(dataDir, noLog).lines).toEqual({})
 })

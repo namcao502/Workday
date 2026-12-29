@@ -5,7 +5,7 @@ import { expect, it } from 'vitest'
 import { fileGraphTokenStore } from './graphTokenStore.js'
 
 it('a saved token comes back from a new store, is encrypted on disk, and clear removes it', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'workday-token-'))
+  const dir = mkdtempSync(join(tmpdir(), 'workmate-token-'))
   const stored = { token: 'secret-token-value', expiresAtMilliseconds: 1234 }
   fileGraphTokenStore(dir).save(stored)
 
@@ -17,5 +17,5 @@ it('a saved token comes back from a new store, is encrypted on disk, and clear r
 })
 
 it('a missing or unreadable file loads as no token', () => {
-  expect(fileGraphTokenStore(mkdtempSync(join(tmpdir(), 'workday-token-'))).load()).toBeNull()
+  expect(fileGraphTokenStore(mkdtempSync(join(tmpdir(), 'workmate-token-'))).load()).toBeNull()
 })

@@ -1,4 +1,4 @@
-import type { ReadyToTestOutcome } from '@workday/core'
+import type { ReadyToTestOutcome } from '@workmate/core'
 import { useState } from 'react'
 import { actionErrorText, useWorkActions } from '../api/useWork.js'
 import { t } from '../i18n.js'

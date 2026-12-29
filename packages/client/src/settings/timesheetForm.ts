@@ -1,4 +1,4 @@
-import type { TimesheetConfig, TscConfig } from '@workday/core'
+import type { TimesheetConfig, TscConfig } from '@workmate/core'
 
 export interface TimesheetForm {
   readonly logTime: string

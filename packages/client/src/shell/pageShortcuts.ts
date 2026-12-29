@@ -1,4 +1,4 @@
-import type { WorkspaceView } from '@workday/core'
+import type { WorkspaceView } from '@workmate/core'
 import { useEffect } from 'react'
 import { currentHash } from './appHash.js'
 import {

@@ -5,7 +5,7 @@ import {
   type ReviewWait,
   type TodoGroup,
   type TodoItem,
-} from '@workday/core'
+} from '@workmate/core'
 import { useState } from 'react'
 import { useAccess } from '../api/useMe.js'
 import { useSettings } from '../api/useSettings.js'

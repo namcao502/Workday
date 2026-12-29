@@ -8,7 +8,7 @@ import {
   type AutopilotLogEntry,
   type AutopilotRequest,
   type AutopilotState,
-} from '@workday/core'
+} from '@workmate/core'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
 
 const AUTOPILOT_FILE = 'autopilot.json'

@@ -1,7 +1,7 @@
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { PushSubscriptionJson } from '@workday/core'
+import type { PushSubscriptionJson } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import { LOCAL_PUSH_LIMIT, LocalPushStore } from './localPushStore.js'
 
@@ -10,7 +10,7 @@ function subscription(endpoint: string, auth = 'a'): PushSubscriptionJson {
 }
 
 function newStore(): { store: LocalPushStore; path: string } {
-  const path = join(mkdtempSync(join(tmpdir(), 'workday-localpush-')), 'local-push.json')
+  const path = join(mkdtempSync(join(tmpdir(), 'workmate-localpush-')), 'local-push.json')
   return { store: new LocalPushStore(path), path }
 }
 

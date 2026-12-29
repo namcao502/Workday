@@ -7,7 +7,7 @@ import {
   type TeamsMessage,
   type TeamsMessagePage,
   type TeamsPostIndex,
-} from '@workday/core'
+} from '@workmate/core'
 import { TeamsHttpError } from './teamsHttp.js'
 
 export const MAX_PAGES_PER_READ = 15

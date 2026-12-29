@@ -5,7 +5,7 @@ import {
   type EpicTicket,
   type Ticket,
   type TicketContent,
-} from '@workday/core'
+} from '@workmate/core'
 import { isRecord } from '../jsonFile.js'
 
 export interface JiraFieldIds {

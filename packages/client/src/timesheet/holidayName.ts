@@ -1,4 +1,4 @@
-import type { Holiday } from '@workday/core'
+import type { Holiday } from '@workmate/core'
 import { t } from '../i18n.js'
 
 // The built-in yearly holidays carry no name of their own, so they read in the app language.

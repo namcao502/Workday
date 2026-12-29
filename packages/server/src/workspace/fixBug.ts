@@ -1,5 +1,5 @@
 // The Fix action of a QC bug (port of TrayApp.FixQcBugAsync): hand the bug to the parent ticket's Claude session.
-import type { AppError, BoardState } from '@workday/core'
+import type { AppError, BoardState } from '@workmate/core'
 import type { PromptOutcome } from '../teams/teamsHandOff.js'
 import { isDirectory } from './agentSession.js'
 import { qcBugsOf } from './bugFixes.js'

@@ -1,7 +1,7 @@
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { VpnConfig, VpnStatusView } from '@workday/core'
+import type { VpnConfig, VpnStatusView } from '@workmate/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EventHub } from '../events.js'
 import type { LanListener } from './lanServer.js'
@@ -116,7 +116,7 @@ describe('RemoteService vpn', () => {
     const events = new EventHub()
     const sent: string[] = []
     const service = new RemoteService({
-      dataDir: mkdtempSync(join(tmpdir(), 'workday-remote-')),
+      dataDir: mkdtempSync(join(tmpdir(), 'workmate-remote-')),
       events,
       now: () => clock.now,
       sendPush: (_subscription, _payload, vapid) => {
@@ -214,7 +214,7 @@ describe('RemoteService dev tunnel', () => {
     const logins: LoginProcess[] = []
     const codes: { url: string; code: string }[] = []
     const service = new RemoteService({
-      dataDir: mkdtempSync(join(tmpdir(), 'workday-remote-')),
+      dataDir: mkdtempSync(join(tmpdir(), 'workmate-remote-')),
       events,
       now: () => new Date(),
       sendPush: (_subscription, _payload, vapid) => {

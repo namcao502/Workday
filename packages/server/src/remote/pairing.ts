@@ -1,5 +1,5 @@
 import { randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
-import type { PairingView, RemoteVia } from '@workday/core'
+import type { PairingView, RemoteVia } from '@workmate/core'
 import { normalizeDeviceName, type AddedDevice, type DeviceStore } from './deviceStore.js'
 
 export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'

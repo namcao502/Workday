@@ -55,7 +55,7 @@ describe('in the installed app window', () => {
 
   it('a fresh launch follows the URL it was opened with (a shortcut or a notice)', () => {
     inAppWindow(true)
-    window.sessionStorage.setItem('workday.hash', '#/settings')
+    window.sessionStorage.setItem('workmate.hash', '#/settings')
     window.history.replaceState(null, '', '#/workspace')
     navigationType('navigate')
     startAppHash()

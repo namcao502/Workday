@@ -17,7 +17,7 @@ const notes = new Map<string, readonly ChatNote[]>()
 const listeners = new Set<() => void>()
 
 function storageKey(session: string): string {
-  return `workday.chatNotes.${session}`
+  return `workmate.chatNotes.${session}`
 }
 
 function readNote(value: unknown): readonly ChatNote[] {

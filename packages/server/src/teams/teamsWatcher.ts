@@ -19,7 +19,7 @@ import {
   type TeamsAttentionItem,
   type TeamsThread,
   type WorkspaceTab,
-} from '@workday/core'
+} from '@workmate/core'
 import type { Scheduler } from '../settings/settingsService.js'
 import type { EventSink } from '../events.js'
 import type { RecordJob } from '../schedules/jobRuns.js'

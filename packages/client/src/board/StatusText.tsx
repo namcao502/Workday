@@ -1,4 +1,4 @@
-import type { StatusFlow } from '@workday/core'
+import type { StatusFlow } from '@workmate/core'
 import { useSettings } from '../api/useSettings.js'
 
 interface StatusTextProps {

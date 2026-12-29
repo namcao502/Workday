@@ -1,4 +1,4 @@
-import { DEFAULT_AUTOPILOT_CONFIG } from '@workday/core'
+import { DEFAULT_AUTOPILOT_CONFIG } from '@workmate/core'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, sentJson, settingsView, stubFetch } from '../testSupport.js'

@@ -4,7 +4,7 @@ import {
   type Holiday,
   type HolidayPreset,
   type HolidayPresetId,
-} from '@workday/core'
+} from '@workmate/core'
 import { Button, Input, ListBox, Select, Switch } from '@heroui/react'
 import { useState } from 'react'
 import { t } from '../i18n.js'

@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { claudeProjectDirName } from '@workday/core'
+import { claudeProjectDirName } from '@workmate/core'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AgentStatsReader } from './agentStatsReader.js'
 import { AgentStatsStore } from './agentStatsStore.js'
@@ -30,7 +30,7 @@ let projectDirectory: string
 let store: AgentStatsStore
 
 beforeEach(() => {
-  const base = mkdtempSync(join(tmpdir(), 'workday-reader-'))
+  const base = mkdtempSync(join(tmpdir(), 'workmate-reader-'))
   root = join(base, 'projects')
   worktree = join(base, 'repo', '.claude', 'worktrees', 'MDP-1')
   projectDirectory = join(root, claudeProjectDirName(worktree))

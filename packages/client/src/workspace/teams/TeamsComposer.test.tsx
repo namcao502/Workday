@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import type { TeamsDraft, TeamsPerson } from '@workday/core'
+import type { TeamsDraft, TeamsPerson } from '@workmate/core'
 import { expect, it, vi } from 'vitest'
 import { TeamsComposer, type ComposeMode, type TeamsComposerProps } from './TeamsComposer.js'
 

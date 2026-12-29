@@ -1,5 +1,5 @@
 import { CircleCheckFill } from '@gravity-ui/icons'
-import type { SessionView, WorkspaceTab } from '@workday/core'
+import type { SessionView, WorkspaceTab } from '@workmate/core'
 import { t } from '../i18n.js'
 
 // What a session is up to, as its tab shows it: stopped on a question or permission, done and not read yet, or working.

@@ -1,4 +1,4 @@
-import type { DayCoverage, QueueEntry, SettingsView, TimesheetView } from '@workday/core'
+import type { DayCoverage, QueueEntry, SettingsView, TimesheetView } from '@workmate/core'
 import { jsonResponse, settingsView, stubFetch, type FetchMock } from '../testSupport.js'
 
 export function coverage(date: string, overrides: Partial<DayCoverage> = {}): DayCoverage {

@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { ChatAnswer, PushSubscriptionJson } from '@workday/core'
+import type { ChatAnswer, PushSubscriptionJson } from '@workmate/core'
 import { generateVAPIDKeys, sendNotification, WebPushError } from 'web-push'
 import { readFileSecrets, saveSecrets } from '../config.js'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
@@ -94,7 +94,7 @@ export class PushService {
   private publicKeyValue: string | null
   private keysReady: Promise<string> | null = null
   private readonly send: SendPush
-  // This PC's own browser subscriptions, for desktop notices when the Workday window is closed.
+  // This PC's own browser subscriptions, for desktop notices when the Workmate window is closed.
   readonly local: LocalPushStore
 
   constructor(private readonly deps: PushServiceDeps) {

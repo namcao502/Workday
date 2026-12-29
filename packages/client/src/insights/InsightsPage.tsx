@@ -1,4 +1,4 @@
-import { reportCsv, reportMarkdown, type TicketReport } from '@workday/core'
+import { reportCsv, reportMarkdown, type TicketReport } from '@workmate/core'
 import { useState } from 'react'
 import { actionErrorText } from '../api/useWork.js'
 import { Page } from '../ui/Page.js'
@@ -18,7 +18,7 @@ function downloadCsv(report: TicketReport): void {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `workday-report-${report.range.from}-${report.range.to}.csv`
+  link.download = `workmate-report-${report.range.from}-${report.range.to}.csv`
   link.click()
   URL.revokeObjectURL(url)
 }

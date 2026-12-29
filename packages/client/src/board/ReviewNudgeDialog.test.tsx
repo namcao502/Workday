@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import type { ReviewWait } from '@workday/core'
+import type { ReviewWait } from '@workmate/core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import {
   jsonResponse,

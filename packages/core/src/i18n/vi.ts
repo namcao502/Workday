@@ -12,16 +12,16 @@ export const vi: CoreMessages = {
     deny: 'Từ chối',
   },
   setup: {
-    title: 'Workday trên iPhone này',
-    intro: 'Cài chứng nhận một lần để Safari tin cậy Workday trong mạng này.',
+    title: 'Workmate trên iPhone này',
+    intro: 'Cài chứng nhận một lần để Safari tin cậy Workmate trong mạng này.',
     download: 'Tải hồ sơ',
     fingerprint: 'Dấu vân tay SHA-256',
-    addressLabel: 'Địa chỉ Workday',
+    addressLabel: 'Địa chỉ Workmate',
     stepDownload: 'Chạm "Tải hồ sơ" và cho phép.',
     stepInstall: 'Cài đặt > Cài đặt chung > VPN & Quản lý thiết bị > cài đặt hồ sơ.',
     stepTrust:
-      'Cài đặt > Cài đặt chung > Giới thiệu > Cài đặt tin cậy chứng nhận > bật Workday Remote CA.',
-    stepOpen: 'Mở địa chỉ Workday bên dưới.',
+      'Cài đặt > Cài đặt chung > Giới thiệu > Cài đặt tin cậy chứng nhận > bật Workmate Remote CA.',
+    stepOpen: 'Mở địa chỉ Workmate bên dưới.',
   },
   autopilotActions: {
     refreshBehind: 'pr-refresh (PR chậm hơn nhánh đích)',
@@ -79,7 +79,7 @@ export const vi: CoreMessages = {
     logDone: 'Tự log: đã log {logged}.',
     logReminder: 'Nhắc nhở: hôm nay chưa có gì trong hàng đợi - hãy log công việc trước khi về.',
     devTunnelSignIn:
-      'Dev Tunnels hết phiên đăng nhập nên điện thoại không vào được Workday. Mở {url} và nhập mã {code}.',
+      'Dev Tunnels hết phiên đăng nhập nên điện thoại không vào được Workmate. Mở {url} và nhập mã {code}.',
     autopilotRan: '{key}: agent đã chạy {action}.',
     autopilotAsked: '{key}: agent muốn chạy {action}. Hãy duyệt hoặc bỏ qua.',
     autopilotRanMany: 'Agent đã chạy {count} việc: {keys}.',

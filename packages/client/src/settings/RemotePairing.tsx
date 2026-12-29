@@ -4,7 +4,7 @@ import type {
   PairingView,
   RemoteVia,
   VpnStatusView,
-} from '@workday/core'
+} from '@workmate/core'
 import { Button } from '@heroui/react'
 import { useEffect, useState } from 'react'
 import type { RemoteActions } from '../api/useRemote.js'

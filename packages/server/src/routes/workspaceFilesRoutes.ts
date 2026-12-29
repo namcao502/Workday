@@ -7,7 +7,7 @@ import {
   type DiffView,
   type FileContentView,
   type FilesGroupView,
-} from '@workday/core'
+} from '@workmate/core'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { isRecord } from '../jsonFile.js'
 import { LOCAL_ONLY } from '../remote/remoteGate.js'

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const SEEN_STORAGE_KEY = 'workday.seenUrgentSuggestions'
+const SEEN_STORAGE_KEY = 'workmate.seenUrgentSuggestions'
 
 function loadSeen(): readonly string[] {
   try {

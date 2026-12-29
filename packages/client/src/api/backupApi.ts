@@ -1,4 +1,4 @@
-import type { BackupImportResult } from '@workday/core'
+import type { BackupImportResult } from '@workmate/core'
 import { isRecord } from '../json.js'
 import {
   ApiError,
@@ -45,7 +45,7 @@ export async function exportBackup(password: string): Promise<BackupDownload> {
     throw await failureOf(response, EXPORT_PATH)
   }
   const disposition = response.headers.get('Content-Disposition') ?? ''
-  const filename = FILENAME_PATTERN.exec(disposition)?.[1] ?? 'workday-backup.wdbackup'
+  const filename = FILENAME_PATTERN.exec(disposition)?.[1] ?? 'workmate-backup.wdbackup'
   return { blob: await response.blob(), filename }
 }
 

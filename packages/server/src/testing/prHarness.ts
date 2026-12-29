@@ -8,7 +8,7 @@ import type {
   ServerEvent,
   StatusFlow,
   TrackedPr,
-} from '@workday/core'
+} from '@workmate/core'
 import type { NoticeInput } from '../notices/noticeService.js'
 import { boardWith, FakePullRequests, FakeTracker, makeTicket } from './fakes.js'
 import {

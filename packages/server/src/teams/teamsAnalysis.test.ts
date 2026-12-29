@@ -1,7 +1,7 @@
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { TeamsMessage, TeamsThread } from '@workday/core'
+import type { TeamsMessage, TeamsThread } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import { analysisFromReply, buildAnalysisPrompt, parseAnalysis } from './teamsAnalysis.js'
 import { TeamsAnalysisRunner } from './teamsAnalysisRunner.js'

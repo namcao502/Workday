@@ -7,7 +7,7 @@ import type {
   SettingsUpdate,
   TimesheetConfig,
   VpnConfig,
-} from '@workday/core'
+} from '@workmate/core'
 import {
   isLogTime,
   parseAzureDevOps,

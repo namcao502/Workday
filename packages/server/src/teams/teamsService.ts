@@ -16,7 +16,7 @@ import {
   type TeamsOption,
   type TeamsStatusView,
   type TeamsThread,
-} from '@workday/core'
+} from '@workmate/core'
 import type { TeamsGateway } from './teamsChatClient.js'
 import { TeamsAnalysisRunner } from './teamsAnalysisRunner.js'
 import type { NewTeamsMessage } from './teamsWatcher.js'

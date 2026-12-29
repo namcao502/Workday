@@ -1,4 +1,4 @@
-import type { AgentCommand, AgentModel } from '@workday/core'
+import type { AgentCommand, AgentModel } from '@workmate/core'
 
 export type CommandGroupId = 'yours' | 'plugins' | 'claude'
 

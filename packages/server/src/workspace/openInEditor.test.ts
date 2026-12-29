@@ -7,8 +7,8 @@ describe('vsCodeCommand', () => {
   it('on Windows passes the target through a variable to cmd.exe', () => {
     const command = vsCodeCommand(['C:\\a b\\c'], true, SOURCE)
     expect(command.file).toBe('cmd.exe')
-    expect(command.args).toEqual(['/c', 'code', '"%WORKDAY_VSCODE_TARGET%"'])
-    expect(command.env['WORKDAY_VSCODE_TARGET']).toBe('C:\\a b\\c')
+    expect(command.args).toEqual(['/c', 'code', '"%WORKMATE_VSCODE_TARGET%"'])
+    expect(command.env['WORKMATE_VSCODE_TARGET']).toBe('C:\\a b\\c')
   })
 
   it('passes a folder and a file of it as two quoted arguments', () => {
@@ -16,10 +16,10 @@ describe('vsCodeCommand', () => {
     expect(command.args).toEqual([
       '/c',
       'code',
-      '"%WORKDAY_VSCODE_TARGET%"',
-      '"%WORKDAY_VSCODE_TARGET_1%"',
+      '"%WORKMATE_VSCODE_TARGET%"',
+      '"%WORKMATE_VSCODE_TARGET_1%"',
     ])
-    expect(command.env['WORKDAY_VSCODE_TARGET_1']).toBe('C:\\a b\\c.ts')
+    expect(command.env['WORKMATE_VSCODE_TARGET_1']).toBe('C:\\a b\\c.ts')
   })
 
   it('elsewhere runs code with the target as one argument, no shell', () => {

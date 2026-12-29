@@ -1,4 +1,4 @@
-import type { AppError, BoardState, PollChanges, Ticket } from '@workday/core'
+import type { AppError, BoardState, PollChanges, Ticket } from '@workmate/core'
 import type { NoticeInput } from '../notices/noticeService.js'
 import { qcBugsOf } from '../workspace/bugFixes.js'
 

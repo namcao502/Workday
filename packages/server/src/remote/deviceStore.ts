@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
-import type { PushSubscriptionJson, RemoteDevice, RemoteVia } from '@workday/core'
+import type { PushSubscriptionJson, RemoteDevice, RemoteVia } from '@workmate/core'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
 
 export const NAME_MAX_LENGTH = 40

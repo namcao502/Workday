@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import type { WorkspaceTab } from '@workday/core'
+import type { WorkspaceTab } from '@workmate/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { stubMatchMedia } from '../testSupport.js'
 import { QueryClient } from '@tanstack/react-query'

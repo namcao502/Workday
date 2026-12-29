@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import type { SettingsView } from '@workday/core'
+import type { SettingsView } from '@workmate/core'
 import { Button } from '@heroui/react'
 import { useState } from 'react'
 import { actionErrorText } from '../api/useWork.js'

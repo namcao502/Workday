@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { isClaudeSessionVariable } from '@workday/core'
+import { isClaudeSessionVariable } from '@workmate/core'
 
 export interface EditorCommand {
   readonly file: string
@@ -11,7 +11,7 @@ export interface EditorCommand {
 
 export type SpawnEditor = (command: EditorCommand) => Promise<void>
 
-const TARGET_VARIABLE = 'WORKDAY_VSCODE_TARGET'
+const TARGET_VARIABLE = 'WORKMATE_VSCODE_TARGET'
 
 function targetVariable(index: number): string {
   return index === 0 ? TARGET_VARIABLE : `${TARGET_VARIABLE}_${String(index)}`

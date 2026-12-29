@@ -1,4 +1,4 @@
-import type { WorkspaceTab } from '@workday/core'
+import type { WorkspaceTab } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import { claudeWaitNotice } from './claudeWaitNotice.js'
 

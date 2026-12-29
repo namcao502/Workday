@@ -5,7 +5,7 @@ import type {
   RemoteStatusView,
   VpnConfig,
   VpnStatusView,
-} from '@workday/core'
+} from '@workmate/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   jsonResponse,

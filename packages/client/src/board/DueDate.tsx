@@ -1,4 +1,4 @@
-import type { DueUrgency } from '@workday/core'
+import type { DueUrgency } from '@workmate/core'
 
 interface DueDateProps {
   readonly urgency: DueUrgency

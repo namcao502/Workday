@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { AgentStats } from '@workday/core'
+import type { AgentStats } from '@workmate/core'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
 
 const STATS_FILE = 'agent-stats.json'

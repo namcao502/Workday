@@ -1,4 +1,4 @@
-import type { AppError, ChangeStatus } from '@workday/core'
+import type { AppError, ChangeStatus } from '@workmate/core'
 import { ChevronDown, ChevronRight } from '@gravity-ui/icons'
 import { useMemo } from 'react'
 import { errorText } from '../errors.js'

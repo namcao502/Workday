@@ -1,6 +1,6 @@
 import { Button, Input } from '@heroui/react'
 import { Plus } from '@gravity-ui/icons'
-import type { TicketCheck } from '@workday/core'
+import type { TicketCheck } from '@workmate/core'
 import { t } from '../i18n.js'
 import { DateInput } from '../ui/DateInput.js'
 import { ActionMenu } from '../ui/ActionMenu.js'

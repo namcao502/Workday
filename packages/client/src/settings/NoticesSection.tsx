@@ -4,7 +4,7 @@ import {
   type NoticePrefs,
   type NoticeTopic,
   type SettingsView,
-} from '@workday/core'
+} from '@workmate/core'
 import { Button, Switch } from '@heroui/react'
 import { useEffect, useState } from 'react'
 import { useAccess } from '../api/useMe.js'
@@ -103,7 +103,7 @@ function channelsFromPrefs(prefs: NoticePrefs): Record<NoticeTopic, NoticeChanne
 
 type ClosedWindowState = 'off' | 'on' | 'denied' | 'failed'
 
-// Desktop notices through the browser's push service: shown even when the Workday window is closed.
+// Desktop notices through the browser's push service: shown even when the Workmate window is closed.
 function ClosedWindowToggle(): React.JSX.Element {
   const [state, setState] = useState<ClosedWindowState>('off')
 
@@ -137,8 +137,8 @@ function ClosedWindowToggle(): React.JSX.Element {
         }}
       >
         {state === 'on'
-          ? t('settings.stopNotifyingWhenWorkdayIsClosed')
-          : t('settings.notifyEvenWhenWorkdayIsClosed')}
+          ? t('settings.stopNotifyingWhenWorkmateIsClosed')
+          : t('settings.notifyEvenWhenWorkmateIsClosed')}
       </Button>
       {state === 'denied' ? (
         <p className="text-sm text-danger" role="status">

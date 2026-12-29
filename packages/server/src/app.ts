@@ -136,7 +136,7 @@ export async function createApp(deps: AppDeps): Promise<FastifyInstance> {
     if (
       isApi &&
       !request.isRemote &&
-      request.headers['x-workday-client'] === 'web' &&
+      request.headers['x-workmate-client'] === 'web' &&
       deps.events.hasLocalApp()
     ) {
       return reply.code(409).send({ ok: false, error: { code: 'sessionInApp' } })

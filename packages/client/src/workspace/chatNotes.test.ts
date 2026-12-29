@@ -36,7 +36,7 @@ it('keeps the notes of each session through a page refresh', async () => {
 })
 
 it('starts without notes when the stored value is not ours', async () => {
-  sessionStorage.setItem('workday.chatNotes.MDP-1', '{broken')
+  sessionStorage.setItem('workmate.chatNotes.MDP-1', '{broken')
   const { notesOf } = await import('./chatNotes.js')
   expect(notesOf('MDP-1')).toEqual([])
 })

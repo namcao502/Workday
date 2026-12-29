@@ -9,13 +9,13 @@ interface WebViewHost {
 declare global {
   interface Window {
     // Injected by the desktop shell before any page script runs.
-    __workdayDesktop?: boolean
+    __workmateDesktop?: boolean
     chrome?: { webview?: WebViewHost }
   }
 }
 
 export function isDesktopShell(): boolean {
-  return window.__workdayDesktop === true
+  return window.__workmateDesktop === true
 }
 
 // Asks the shell to restart the Node server without a build, then reload the page.
@@ -34,7 +34,7 @@ export function allowExplorerForeground(): void {
   window.chrome?.webview?.postMessage({ type: 'explorer', action: 'allowForeground' })
 }
 
-// Sent as ?client= on the event socket and X-Workday-Client on every request.
+// Sent as ?client= on the event socket and X-Workmate-Client on every request.
 export function clientKind(): 'app' | 'web' {
   return isDesktopShell() ? 'app' : 'web'
 }

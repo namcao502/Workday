@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import type { TicketContent } from '@workday/core'
+import type { TicketContent } from '@workmate/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithQuery, sentJson, stubFetch } from '../testSupport.js'
 import { connectedSettings } from '../timesheet/timesheetTestSupport.js'

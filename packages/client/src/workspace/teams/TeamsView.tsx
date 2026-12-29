@@ -1,7 +1,7 @@
 import { ArrowsRotateRight, ArrowUpRightFromSquare } from '@gravity-ui/icons'
 import { Button, Spinner } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
-import { paragraphsFromText, type ChatView as ChatData, type TeamsMessage } from '@workday/core'
+import { paragraphsFromText, type ChatView as ChatData, type TeamsMessage } from '@workmate/core'
 import { useEffect, useState } from 'react'
 import {
   deleteMessage,

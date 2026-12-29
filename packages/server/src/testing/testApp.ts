@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { AzureDevOpsConfig, HrmConfig, JiraConfig } from '@workday/core'
+import type { AzureDevOpsConfig, HrmConfig, JiraConfig } from '@workmate/core'
 import type { FastifyInstance } from 'fastify'
 import { createApp } from '../app.js'
 import { loadConfig } from '../config.js'
@@ -91,7 +91,7 @@ function missingDevTunnelCli(path: string): DevTunnelCli {
 }
 
 export function newDataDir(): string {
-  return mkdtempSync(join(tmpdir(), 'workday-app-'))
+  return mkdtempSync(join(tmpdir(), 'workmate-app-'))
 }
 
 // Every tracker the app builds is the same FakeTracker; trackerCalls records what it was built with.
@@ -122,7 +122,7 @@ export async function buildTestApp(
   const agent = new FakeClaudeAgent()
   const worktrees: WorktreeOptions[] = []
   const editorCommands: EditorCommand[] = []
-  const homeDir = mkdtempSync(join(tmpdir(), 'workday-home-'))
+  const homeDir = mkdtempSync(join(tmpdir(), 'workmate-home-'))
   const teamsChat = new FakeTeams()
   const scans: FakeScanProcess[] = []
   const services = createServices({

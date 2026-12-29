@@ -8,7 +8,7 @@ const line = (text: string): string =>
   `${JSON.stringify({ type: 'user', uuid: text, message: { content: text } })}\n`
 
 it('a transcript that grew shows the new message, and an unchanged one is served again', () => {
-  const path = join(mkdtempSync(join(tmpdir(), 'workday-chat-')), 's.jsonl')
+  const path = join(mkdtempSync(join(tmpdir(), 'workmate-chat-')), 's.jsonl')
   writeFileSync(path, line('one'))
   const first = readChat(path, null, false)
   expect(readChat(path, null, false).messages).toEqual(first.messages)

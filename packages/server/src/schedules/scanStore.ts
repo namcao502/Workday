@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { ScanOutcome, ScanRun } from '@workday/core'
+import type { ScanOutcome, ScanRun } from '@workmate/core'
 import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
 
 const SCAN_STATE_FILE = 'scan-runs.json'

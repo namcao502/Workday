@@ -1,4 +1,4 @@
-import type { AppError } from '@workday/core'
+import type { AppError } from '@workmate/core'
 
 export type WorkspaceStartCode = Extract<
   AppError['code'],

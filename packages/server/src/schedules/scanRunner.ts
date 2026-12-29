@@ -10,7 +10,7 @@ import {
   type ScanLogChunk,
   type ScanRun,
   type StartScanResult,
-} from '@workday/core'
+} from '@workmate/core'
 import type { EventSink } from '../events.js'
 import type { NoticeInput } from '../notices/noticeService.js'
 import { WatchedLog } from './watchedLog.js'
@@ -243,8 +243,8 @@ export class ScanRunner {
       try {
         child = this.deps.spawn(config.command, config.args, {
           cwd: scriptFolder(config.args),
-          // WORKDAY_SCAN: the app tells a bad run itself, so the script shows no toast of its own.
-          env: { ...sessionEnvironment(this.deps.environment), WORKDAY_SCAN: '1' },
+          // WORKMATE_SCAN: the app tells a bad run itself, so the script shows no toast of its own.
+          env: { ...sessionEnvironment(this.deps.environment), WORKMATE_SCAN: '1' },
         })
       } catch (error: unknown) {
         write(`Could not start: ${String(error)}\n`)

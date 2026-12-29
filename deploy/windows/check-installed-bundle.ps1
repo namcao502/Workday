@@ -1,7 +1,7 @@
 <#
 CI only: installs the built NSIS setup into a temp dir, starts the bundled server from it, waits for /api/health,
 then uninstalls and checks the server folder is gone. Throws on any failure.
-Never run it on a dev machine with Workday installed: the setup has the same identifier (com.workday.desktop), so it
+Never run it on a dev machine with Workmate installed: the setup has the same identifier (com.workmate.desktop), so it
 would replace that install. Windows PowerShell 5.1 compatible.
 #>
 param(
@@ -11,7 +11,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $Setup = (Resolve-Path $Setup).Path
-$work = Join-Path ([IO.Path]::GetTempPath()) ('workday-bundle-check-' + [Guid]::NewGuid().ToString('N'))
+$work = Join-Path ([IO.Path]::GetTempPath()) ('workmate-bundle-check-' + [Guid]::NewGuid().ToString('N'))
 $installDir = Join-Path $work 'install'
 $dataDir = Join-Path $work 'data'
 New-Item -ItemType Directory -Force $work, $dataDir | Out-Null
@@ -39,8 +39,8 @@ try {
     }
 
     Set-Content -Path (Join-Path $dataDir 'config.json') -Value "{`"port`":$port}" -Encoding ASCII
-    $env:WORKDAY_DATA_DIR = $dataDir
-    $env:WORKDAY_PORT = "$port"
+    $env:WORKMATE_DATA_DIR = $dataDir
+    $env:WORKMATE_PORT = "$port"
     $server = Start-Process -FilePath $nodeExe -ArgumentList "`"$mainJs`"" -WorkingDirectory $appDir -WindowStyle Hidden -PassThru
 
     $healthy = $false

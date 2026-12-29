@@ -4,7 +4,7 @@ import {
   type BoardState,
   type BugFix,
   type TeamsThread,
-} from '@workday/core'
+} from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import type { NoticeInput } from '../notices/noticeService.js'
 import { ME, NOON, teamsMessage, threadOf } from '../testing/fakeTeams.js'

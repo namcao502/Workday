@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, waitFor } from '@testing-library/react'
 import { expect } from 'vitest'
-import type { Notice, NoticePrefs, NoticesView, WorkView } from '@workday/core'
+import type { Notice, NoticePrefs, NoticesView, WorkView } from '@workmate/core'
 import type { ReactElement } from 'react'
 import { queryKeys } from '../api/client.js'
 import { jsonResponse, stubFetch, type FetchMock } from '../testSupport.js'

@@ -1,4 +1,4 @@
-import type { KnowledgeScanConfig, SchedulesView } from '@workday/core'
+import type { KnowledgeScanConfig, SchedulesView } from '@workmate/core'
 import type { FastifyInstance } from 'fastify'
 import { afterEach, describe, expect, it } from 'vitest'
 import { buildRemoteApp, pairDevice, devTunnelHeaders } from '../testing/remoteTestApp.js'

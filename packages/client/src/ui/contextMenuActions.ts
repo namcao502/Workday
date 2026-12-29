@@ -14,10 +14,10 @@ import { navigateToWorkspace } from '../shell/pages.js'
 import type { EditableTarget, MenuItemId, MenuTarget, TabTarget } from './contextMenu.js'
 
 // Sent on a workspace tab (it bubbles to the tab bar), detail 'close' or 'closeOthers'.
-export const TAB_MENU_EVENT = 'workday:tab-menu'
+export const TAB_MENU_EVENT = 'workmate:tab-menu'
 export type TabMenuAction = 'close' | 'closeOthers'
 // Sent on a chat message (it bubbles to its chat), detail the text to quote into the input.
-export const QUOTE_EVENT = 'workday:quote-message'
+export const QUOTE_EVENT = 'workmate:quote-message'
 
 // Puts focus and the selection back where they were when the menu opened; the menu took both.
 function restoreSelection(editable: EditableTarget): void {

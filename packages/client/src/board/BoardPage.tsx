@@ -1,7 +1,7 @@
 import { ArrowsRotateRight, FaceSmile, ListCheck, PlugConnection } from '@gravity-ui/icons'
 import { Button, SearchField, Spinner } from '@heroui/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { parseTicketKey, type BoardAction, type BoardView } from '@workday/core'
+import { parseTicketKey, type BoardAction, type BoardView } from '@workmate/core'
 import { useCallback, useEffect, useState } from 'react'
 import { addTicket, boardAction, checkBoard, getBoard, queryKeys } from '../api/client.js'
 import { useAccess } from '../api/useMe.js'

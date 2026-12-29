@@ -1,5 +1,5 @@
 import { Button, Chip, Modal } from '@heroui/react'
-import type { CleanupError, CleanupRow } from '@workday/core'
+import type { CleanupError, CleanupRow } from '@workmate/core'
 import { useState } from 'react'
 import { useCleanup, useCleanupRun, type CleanupRun } from '../api/cleanupApi.js'
 import { t } from '../i18n.js'

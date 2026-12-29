@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-export const CHECK_VERSION_EVENT = 'workday:check-version'
+export const CHECK_VERSION_EVENT = 'workmate:check-version'
 const CHECK_MS = 5 * 60_000
 const ENTRY_SCRIPT = /<script[^>]*type="module"[^>]*src="([^"]+)"/
 

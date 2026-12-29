@@ -1,7 +1,7 @@
 import { ArrowDown, Sliders } from '@gravity-ui/icons'
 import { Button, CloseButton } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { ChatAnswer, ChatMessage, WaitingPrompt } from '@workday/core'
+import type { ChatAnswer, ChatMessage, WaitingPrompt } from '@workmate/core'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { chatKey, useChat, useRefreshFilesAfterTurn } from '../api/useWorkspace.js'
 import { actionErrorText } from '../api/useWork.js'

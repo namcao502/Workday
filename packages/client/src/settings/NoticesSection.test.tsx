@@ -43,14 +43,18 @@ it('the closed-window button subscribes, and reports a denied permission', async
   pushMocks.subscribeLocalPush.mockResolvedValueOnce('subscribed').mockResolvedValueOnce('denied')
   renderWithQuery(<NoticesSection settings={settingsView()} />)
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Notify even when Workday is closed' }))
   fireEvent.click(
-    await screen.findByRole('button', { name: 'Stop notifying when Workday is closed' }),
+    await screen.findByRole('button', { name: 'Notify even when Workmate is closed' }),
+  )
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Stop notifying when Workmate is closed' }),
   )
   await waitFor(() => {
     expect(pushMocks.unsubscribeLocalPush).toHaveBeenCalled()
   })
-  fireEvent.click(await screen.findByRole('button', { name: 'Notify even when Workday is closed' }))
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Notify even when Workmate is closed' }),
+  )
 
   expect(await screen.findByText(/blocked notifications/)).toBeInTheDocument()
 })

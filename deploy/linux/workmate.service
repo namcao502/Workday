@@ -1,10 +1,10 @@
 [Unit]
-Description=Workday local web app
+Description=Workmate local web app
 After=network-online.target
 
 [Service]
 # install.sh rewrites WorkingDirectory to the real repo path.
-WorkingDirectory=%h/workday
+WorkingDirectory=%h/workmate
 ExecStart=/usr/bin/env node --env-file-if-exists=.env packages/server/dist/main.js
 Restart=on-failure
 RestartSec=5

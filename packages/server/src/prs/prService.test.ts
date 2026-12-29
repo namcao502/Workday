@@ -1,4 +1,4 @@
-import { NetworkFailure } from '@workday/core'
+import { NetworkFailure } from '@workmate/core'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { boardWith, makeTicket } from '../testing/fakes.js'
 import { inProgress, NOW, pr, PrHarness, tracked } from '../testing/prHarness.js'

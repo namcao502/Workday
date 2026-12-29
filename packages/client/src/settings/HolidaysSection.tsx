@@ -1,4 +1,4 @@
-import { normalizeHolidays, type Holiday, type SettingsView } from '@workday/core'
+import { normalizeHolidays, type Holiday, type SettingsView } from '@workmate/core'
 import { useRef, useState } from 'react'
 import { Plus } from '@gravity-ui/icons'
 import { Button, Modal } from '@heroui/react'

@@ -3,7 +3,7 @@ import {
   type AutopilotConfig,
   type AutopilotMode,
   type SettingsView,
-} from '@workday/core'
+} from '@workmate/core'
 import { Button, Description, Label, Switch } from '@heroui/react'
 import { useState } from 'react'
 import { useSaveSettings } from '../api/useSettings.js'

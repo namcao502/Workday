@@ -1,4 +1,4 @@
-import type { AppError, MeView } from '@workday/core'
+import type { AppError, MeView } from '@workmate/core'
 import { isRecord } from '../json.js'
 import { ApiError, hasOkFlag, isPlainCode, send, type PlainCode } from './client.js'
 

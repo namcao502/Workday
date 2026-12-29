@@ -1,4 +1,4 @@
-# Workday
+# Workmate
 
 A local web app that keeps a developer's day in one window: the Jira tickets, their pull requests, a Claude Code
 session per ticket, the Teams threads about them, and the daily work log to HRM and the TSC sheet. It runs on your
@@ -57,26 +57,26 @@ To build from source, also:
 In PowerShell (Windows 10 or 11, no admin needed):
 
 ```powershell
-irm https://github.com/namcao502/Workday/releases/latest/download/install.ps1 | iex
+irm https://github.com/namcao502/Workmate/releases/latest/download/install.ps1 | iex
 ```
 
 This downloads the latest release's setup, checks it against the SHA-256 digest GitHub reports for it, installs it per
-user to `%LOCALAPPDATA%\Workday` (the app carries its own Node and server) and starts it. Run the same command again to
-update. Your settings and data stay in `%AppData%\Workday`.
+user to `%LOCALAPPDATA%\Workmate` (the app carries its own Node and server) and starts it. Run the same command again to
+update. Your settings and data stay in `%AppData%\Workmate`.
 
-Uninstall in Settings > Apps > Workday.
+Uninstall in Settings > Apps > Workmate.
 
 For the Workspace, **Claude Code** (signed in) and **git** must be installed on the machine. The release is not
 code-signed: its integrity rests on GitHub's SHA-256 digest, so a compromised GitHub account could ship a bad build.
 
-To also clone the source and run the server from it (to change Workday yourself), pass a folder:
+To also clone the source and run the server from it (to change Workmate yourself), pass a folder:
 
 ```powershell
-& ([scriptblock]::Create((irm https://github.com/namcao502/Workday/releases/latest/download/install.ps1))) -Source "$HOME\Workday"
+& ([scriptblock]::Create((irm https://github.com/namcao502/Workmate/releases/latest/download/install.ps1))) -Source "$HOME\Workmate"
 ```
 
 This installs the app as above, installs git and Node 22 with winget if they are missing, clones (or pulls) the
-repository into the folder, runs `npm ci` and `npm run build`, and sets `serverDir` in `%AppData%\Workday\desktop.json`
+repository into the folder, runs `npm ci` and `npm run build`, and sets `serverDir` in `%AppData%\Workmate\desktop.json`
 so the app runs that server. Run it again to pull and rebuild. The tray's "Update desktop app" then rebuilds the shell
 from the source too, which needs Rust (MSVC); without it, run the command above again.
 
@@ -102,9 +102,9 @@ For day-to-day use, install the [desktop app](#windows-desktop-app) instead of r
 
 Everything the server writes lives in one folder:
 
-- Windows: `%AppData%\Workday`
-- Linux and others: `$XDG_DATA_HOME/workday`, default `~/.local/share/workday`
-- `WORKDAY_DATA_DIR` overrides both.
+- Windows: `%AppData%\Workmate`
+- Linux and others: `$XDG_DATA_HOME/workmate`, default `~/.local/share/workmate`
+- `WORKMATE_DATA_DIR` overrides both.
 
 It holds `config.json` (the settings), `secrets.json` (tokens, encrypted with `master.key` beside it), `board.json`
 and the other state files, the browser profiles for TSC and Teams, and the logs. Each JSON file is validated when
@@ -120,15 +120,15 @@ Most settings are edited in the app. `config.json` also holds a few that have no
 `npm start` and `npm run dev` read a `.env` file at the repo root when there is one (gitignored; never commit it).
 All of these are optional overrides; secrets normally live in `secrets.json`, saved from Settings.
 
-| Variable                 | Effect                                                                            |
-| ------------------------ | --------------------------------------------------------------------------------- |
-| `WORKDAY_JIRA_API_TOKEN` | Jira API token; wins over the saved one and locks its box in Settings             |
-| `WORKDAY_HRM_API_KEY`    | HRM API key, the same way                                                         |
-| `WORKDAY_ADO_PAT`        | Azure DevOps personal access token                                                |
-| `WORKDAY_MASTER_KEY`     | base64 key for `secrets.json`; wins over `master.key` in the data dir             |
-| `WORKDAY_MS_GRAPH_TOKEN` | a Microsoft Graph token that replaces the TSC sign-in (a machine with no display) |
-| `WORKDAY_PORT`           | the port, over `config.json`                                                      |
-| `WORKDAY_DATA_DIR`       | the data directory                                                                |
+| Variable                  | Effect                                                                            |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| `WORKMATE_JIRA_API_TOKEN` | Jira API token; wins over the saved one and locks its box in Settings             |
+| `WORKMATE_HRM_API_KEY`    | HRM API key, the same way                                                         |
+| `WORKMATE_ADO_PAT`        | Azure DevOps personal access token                                                |
+| `WORKMATE_MASTER_KEY`     | base64 key for `secrets.json`; wins over `master.key` in the data dir             |
+| `WORKMATE_MS_GRAPH_TOKEN` | a Microsoft Graph token that replaces the TSC sign-in (a machine with no display) |
+| `WORKMATE_PORT`           | the port, over `config.json`                                                      |
+| `WORKMATE_DATA_DIR`       | the data directory                                                                |
 
 ## Windows desktop app
 
@@ -137,9 +137,9 @@ powershell -File deploy/windows/install-desktop.ps1
 ```
 
 This builds the Tauri shell (`desktop/tauri`, Rust + WebView2) from this clone as an NSIS setup
-(`npm run desktop:build:shell`, under a minute after a change) and installs it per user to `%LOCALAPPDATA%\Workday`,
-with a **Workday** Start Menu shortcut and an entry in Settings > Apps; `-Remove` uninstalls it. When
-`%AppData%\Workday\desktop.json` has no `serverDir` yet, it sets it to this clone, whose server the app then runs. The
+(`npm run desktop:build:shell`, under a minute after a change) and installs it per user to `%LOCALAPPDATA%\Workmate`,
+with a **Workmate** Start Menu shortcut and an entry in Settings > Apps; `-Remove` uninstalls it. When
+`%AppData%\Workmate\desktop.json` has no `serverDir` yet, it sets it to this clone, whose server the app then runs. The
 shell alone is enough for that; `-Bundled` builds the full release installer with the bundled server instead
 (`npm run desktop:build`, several minutes, mostly packing its 13,000 files).
 
@@ -158,7 +158,7 @@ Either way the app looks for an update two minutes after it starts and every six
 finds one (once per update); clicking it starts **Update desktop app**. A failed check only goes to
 `desktop/update.log` in the data dir.
 
-The tray menu also has: open Workday, start with Windows, restart the server if it stops, the server log, and quit.
+The tray menu also has: open Workmate, start with Windows, restart the server if it stops, the server log, and quit.
 Toasts show the notice itself as their title. The tray icon is a plain "W" drawn at run time, black or white to match
 the taskbar theme; the app icon (`desktop/tauri/icons/icon.ico`) is generated by `desktop/tauri/scripts/make-icon.py`
 (Pillow), and the generated file is committed.
@@ -171,7 +171,7 @@ Tests do not reach the taskbar, the window manager or WebView2, so check these b
 1. The taskbar button and the Start Menu shortcut show the W icon (a blank one: quit from the tray and reopen).
 2. Minimize, then restore: the window comes back at its normal size, not filling the screen. Maximize and restore too.
 3. Hover a ticket row and the top bar: hints and hover colors follow the pointer, and the app keeps responding.
-4. A notice arrives as a toast titled with the notice itself, not just "Workday".
+4. A notice arrives as a toast titled with the notice itself, not just "Workmate".
 5. The tray menu opens; close the window, reopen it from the tray, and the page is where you left it.
 6. `desktop\server.log` in the data dir shows no new error since the restart.
 
@@ -256,7 +256,7 @@ on port 4870, which restarts on every change (`node --watch`). The dev server ad
 One workspace, file or test:
 
 ```sh
-npm test -w @workday/server
+npm test -w @workmate/server
 npx vitest run packages/server/src/app.test.ts
 npx vitest run -t "health returns ok" --root packages/server
 cd desktop/tauri && cargo test   # desktop shell tests
@@ -267,7 +267,7 @@ cd desktop/tauri && cargo test   # desktop shell tests
 `claude.exe`; the app uses the installed Claude Code) to `desktop/tauri/bundle-server/`, and starts that copy on a free
 port with an empty data dir until `/api/health` answers. Then `tauri build --config tauri.bundle.conf.json` packs it
 into the setup as `server\`; plain `cargo build` and `cargo test` do not need it. Never run the built setup on a machine
-where Workday is installed to try it: it replaces that install.
+where Workmate is installed to try it: it replaces that install.
 
 Run the client tests from `packages/client` (or with `--root packages/client`): from the repo root they miss the
 jsdom setup. All UI text lives in `packages/client/src/i18n/en.ts` and `vi.ts`; add every new key to both (`vi` is
@@ -280,7 +280,7 @@ commits since the last tag, as the next patch after the higher of that tag and `
 in that build, nothing is committed. To release a chosen version, bump `version` in the root `package.json`, commit,
 then push the tag `v<version>` (`git tag v0.2.0 && git push origin v0.2.0`). Either way the workflow runs the checks
 and tests, builds the installer, installs it once to run the bundled server, and publishes
-`Workday_<version>_x64-setup.exe` and `install.ps1` as a GitHub release.
+`Workmate_<version>_x64-setup.exe` and `install.ps1` as a GitHub release.
 
 ## Testing and CI
 
@@ -298,10 +298,10 @@ and tests, builds the installer, installs it once to run the bundled server, and
 
 ```
 packages/
-  core/      domain logic and the port interfaces, no I/O (@workday/core)
-  server/    Fastify app, REST + WebSocket, the adapters for the ports (@workday/server)
-  client/    React UI on HeroUI + Tailwind (@workday/client)
-  e2e/       end-to-end tests (@workday/e2e)
+  core/      domain logic and the port interfaces, no I/O (@workmate/core)
+  server/    Fastify app, REST + WebSocket, the adapters for the ports (@workmate/server)
+  client/    React UI on HeroUI + Tailwind (@workmate/client)
+  e2e/       end-to-end tests (@workmate/e2e)
 desktop/
   tauri/     Tauri (Rust + WebView2) shell: tray, notifications, starts the server
 deploy/

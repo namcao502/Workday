@@ -1,4 +1,4 @@
-import { MAX_FILE_BYTES, MAX_FILES, MAX_TOTAL_FILE_BYTES } from '@workday/core'
+import { MAX_FILE_BYTES, MAX_FILES, MAX_TOTAL_FILE_BYTES } from '@workmate/core'
 import { t } from '../../i18n.js'
 import { readDataUrl } from './teamsComposerImages.js'
 

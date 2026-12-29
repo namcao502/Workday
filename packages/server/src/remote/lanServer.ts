@@ -1,4 +1,4 @@
-import type { VpnConfig, VpnStatusView, WorkdayConfig } from '@workday/core'
+import type { VpnConfig, VpnStatusView, WorkmateConfig } from '@workmate/core'
 import type { FastifyInstance } from 'fastify'
 import { loadOrCreateLanTls, readCaFingerprint } from './lanCertificates.js'
 import { localIpv4Addresses } from './lanNetwork.js'
@@ -6,7 +6,7 @@ import type { VpnSurface } from './remoteGate.js'
 import { SetupServer } from './setupServer.js'
 
 const RENEW_CHECK_MS = 86_400_000
-// The VPN address may come up after Workday starts (autostart at logon), so a failed listen retries.
+// The VPN address may come up after Workmate starts (autostart at logon), so a failed listen retries.
 const RETRY_MS = 30_000
 
 export interface LanListener {
@@ -21,7 +21,7 @@ export interface LanServerDeps {
   readonly now: () => Date
   readonly createApp: (surface: VpnSurface) => Promise<FastifyInstance>
   readonly setup?: Pick<SetupServer, 'open' | 'close'> // tests pass a fake
-  readonly language: () => WorkdayConfig['language']
+  readonly language: () => WorkmateConfig['language']
   readonly onChange: () => void // broadcasts remote.changed
   readonly logError: (message: string, error: unknown) => void
 }

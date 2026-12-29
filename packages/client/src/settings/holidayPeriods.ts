@@ -1,4 +1,4 @@
-import { addDays, type Holiday } from '@workday/core'
+import { addDays, type Holiday } from '@workmate/core'
 import { t } from '../i18n.js'
 
 // One holiday as the settings show it: consecutive days under one name, such as the five days of Tet.

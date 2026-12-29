@@ -1,5 +1,5 @@
 {
-  "name": "@workday/server",
+  "name": "@workmate/server",
   "version": "0.1.1",
   "private": true,
   "type": "module",
@@ -15,7 +15,7 @@
     "@fastify/websocket": "^11.3.8",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@peculiar/x509": "^3.1.0",
-    "@workday/core": "*",
+    "@workmate/core": "*",
     "fastify": "^5.12.10",
     "highlight.js": "^11.13.0",
     "marked": "^18.4.2",

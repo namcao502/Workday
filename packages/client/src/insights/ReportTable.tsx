@@ -1,5 +1,5 @@
 import { Card } from '@heroui/react'
-import { totalTokens, type TicketReport, type TicketReportRow } from '@workday/core'
+import { totalTokens, type TicketReport, type TicketReportRow } from '@workmate/core'
 import { ChevronDown, ChevronRight } from '@gravity-ui/icons'
 import { Fragment } from 'react'
 import { KeyPill } from '../board/KeyPill.js'

@@ -1,4 +1,4 @@
-Workday puts your Jira tickets, pull requests, Claude and Teams threads in one window, and logs your hours to **HRM** and
+Workmate puts your Jira tickets, pull requests, Claude and Teams threads in one window, and logs your hours to **HRM** and
 **TSC** every day.
 
 ## Getting around
@@ -128,7 +128,7 @@ token) and Timesheet; leave the rest at the defaults.
 
 ## Another project or company
 
-Start with an empty `%AppData%\Workday`. Do not copy someone else's, or the app signs in to their accounts. Then fill in:
+Start with an empty `%AppData%\Workmate`. Do not copy someone else's, or the app signs in to their accounts. Then fill in:
 
 - **Jira**: site, email, token, ticket key prefix; status names under **Advanced**.
 - **Azure DevOps** and **Teams**: leave empty if you do not use them.

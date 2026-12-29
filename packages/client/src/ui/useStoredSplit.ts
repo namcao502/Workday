@@ -9,7 +9,7 @@ export interface StoredSplit {
 
 export const MIN_SHARE = 0.1
 export const MAX_SHARE = 0.9
-const STORAGE_PREFIX = 'workday.split.'
+const STORAGE_PREFIX = 'workmate.split.'
 const DEFAULT_SPLIT: StoredSplit = { share: null, hidden: 'none' }
 
 // A share outside [0.1, 0.9] (a hand-edited value) falls back to the default, as the WPF app does.

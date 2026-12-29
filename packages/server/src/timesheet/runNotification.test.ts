@@ -1,4 +1,4 @@
-import type { EntryOutcome, RunSummary } from '@workday/core'
+import type { EntryOutcome, RunSummary } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import { runNotice, weekReviewNotice } from './runNotification.js'
 

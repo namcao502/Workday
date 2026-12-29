@@ -14,7 +14,7 @@ import {
   type WeekReviewItem,
   type WeekStep,
   type WeekStepId,
-} from '@workday/core'
+} from '@workmate/core'
 import { lookUp, type BoardKeys, type MineCache } from './ticketCheck.js'
 
 const WORKDAYS = 5

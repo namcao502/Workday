@@ -22,7 +22,7 @@ import {
   type TodoWait,
   type WorkspaceTab,
   type WorkView,
-} from '@workday/core'
+} from '@workmate/core'
 import type { PrState } from '../prs/prService.js'
 import type { QcBug } from '../workspace/bugFixes.js'
 

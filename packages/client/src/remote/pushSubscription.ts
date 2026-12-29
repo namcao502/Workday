@@ -59,7 +59,7 @@ export async function unsubscribePush(): Promise<void> {
 }
 
 // Tells useNotices to re-read localPushActive after this browser's subscription changes (PC or phone).
-export const LOCAL_PUSH_CHANGED_EVENT = 'workday:local-push-changed'
+export const LOCAL_PUSH_CHANGED_EVENT = 'workmate:local-push-changed'
 
 async function currentSubscription(): Promise<PushSubscription | null> {
   if (!pushSupported() || !('serviceWorker' in navigator)) {
@@ -78,7 +78,7 @@ export async function localPushActive(): Promise<boolean> {
   }
 }
 
-// The PC's own subscription: Windows shows the notice even when the Workday window is closed.
+// The PC's own subscription: Windows shows the notice even when the Workmate window is closed.
 export async function subscribeLocalPush(): Promise<SubscribeResult> {
   const subscription = await browserSubscription()
   if (subscription === 'denied') {

@@ -2,7 +2,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 
 const CALL_TIMEOUT_MILLISECONDS = 30_000
-const CLIENT_NAME = 'workday'
+const CLIENT_NAME = 'workmate'
 const CLIENT_VERSION = '0.1.0'
 
 export interface McpToolResult {

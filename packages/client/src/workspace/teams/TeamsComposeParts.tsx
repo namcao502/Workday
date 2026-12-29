@@ -1,4 +1,4 @@
-import type { TeamsMention, TeamsMessage, TeamsPerson } from '@workday/core'
+import type { TeamsMention, TeamsMessage, TeamsPerson } from '@workmate/core'
 import { editMessage, replyToThread } from '../../api/teamsApi.js'
 import { t } from '../../i18n.js'
 import { TeamsComposer } from './TeamsComposer.js'

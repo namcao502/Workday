@@ -14,7 +14,7 @@ import {
   type PrReviewRequest,
   type PrTracking,
   type PullRequests,
-} from '@workday/core'
+} from '@workmate/core'
 import type { NoticeInput } from '../notices/noticeService.js'
 import { changeNotices, devMergedNotice, reviewNotice } from './prNotices.js'
 import type { AutoLineRequest, PrState } from './prService.js'

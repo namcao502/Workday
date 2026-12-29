@@ -132,7 +132,7 @@ export interface KnowledgeScanConfig {
   readonly logFile: string | null // the script's own log; its new lines join the run log
 }
 
-export interface WorkdayConfig {
+export interface WorkmateConfig {
   readonly host: string
   readonly port: number
   readonly timeZone: string
@@ -223,7 +223,7 @@ export type AppError =
 export type JiraTokenSource = 'env' | 'file' | null
 
 export interface SettingsView {
-  readonly config: Omit<WorkdayConfig, 'host'>
+  readonly config: Omit<WorkmateConfig, 'host'>
   readonly jiraTokenSource: JiraTokenSource // never the token itself
   readonly hrmKeySource: 'env' | 'file' | null // never the key itself
   readonly adoPatSource: 'env' | 'file' | null // never the PAT itself

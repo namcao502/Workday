@@ -1,4 +1,4 @@
-import { MAX_ASIDE_TURNS, type AsideTurn } from '@workday/core'
+import { MAX_ASIDE_TURNS, type AsideTurn } from '@workmate/core'
 import { useSyncExternalStore } from 'react'
 import { askAside } from '../api/workspaceApi.js'
 import { actionErrorText } from '../api/useWork.js'

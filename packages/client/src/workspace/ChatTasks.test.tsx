@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import type { ChatMessage } from '@workday/core'
+import type { ChatMessage } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import { ChatTasks } from './ChatTasks.js'
 
@@ -56,7 +56,7 @@ it('keeps any other error as a plain red line', () => {
 
 it('folds an automatic Teams analysis turn into one line that opens on demand', () => {
   const prompt =
-    'Read C:\\Users\\me\\AppData\\Roaming\\Workday\\tmp\\teams-tasks\\MDP-1-analysis-20261126-071032-980.md and do the analysis it asks for.'
+    'Read C:\\Users\\me\\AppData\\Roaming\\Workmate\\tmp\\teams-tasks\\MDP-1-analysis-20261126-071032-980.md and do the analysis it asks for.'
   const answer = [
     '```json',
     '{"request": "r1", "issues": [{"text": "A", "status": "open"}, {"text": "B", "status": "fixed"}], "diagnosis": "d", "nextStep": "n", "replies": []}',

@@ -1,5 +1,5 @@
 import { Button, Input } from '@heroui/react'
-import type { ReportRangeKind } from '@workday/core'
+import type { ReportRangeKind } from '@workmate/core'
 import { ActionMenu } from '../ui/ActionMenu.js'
 import { Segmented } from '../ui/Segmented.js'
 import { t } from '../i18n.js'

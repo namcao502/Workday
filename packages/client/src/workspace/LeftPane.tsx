@@ -1,4 +1,4 @@
-import type { WorkspaceTab } from '@workday/core'
+import type { WorkspaceTab } from '@workmate/core'
 import { useEffect, useState } from 'react'
 import { useKeptState } from '../useKeptState.js'
 import { ChangesView } from './ChangesView.js'

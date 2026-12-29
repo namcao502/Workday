@@ -11,7 +11,7 @@ import {
   type TeamsMessageBody,
   type TeamsThread,
   type TeamsWriteResult,
-} from '@workday/core'
+} from '@workmate/core'
 import type { TeamsGateway } from './teamsChatClient.js'
 import { bodyWithImages } from './teamsImages.js'
 import type { TeamsLookup } from './teamsLookup.js'

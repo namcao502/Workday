@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { WorkspaceView } from '@workday/core'
+import type { WorkspaceView } from '@workmate/core'
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify'
 import { afterEach, describe, expect, it } from 'vitest'
 import { buildRemoteApp, pairDevice, devTunnelHeaders } from '../testing/remoteTestApp.js'
@@ -47,7 +47,7 @@ describe('workspace routes', () => {
 
   it('POST terminals adds a tab and remembers the folder; a bad folder is 400', async () => {
     const { app } = await localApp()
-    const folder = mkdtempSync(join(tmpdir(), 'workday-folder-'))
+    const folder = mkdtempSync(join(tmpdir(), 'workmate-folder-'))
     const added = await postTerminal(app, folder)
     expect(added.status).toBe(200)
     const view = added.body as WorkspaceView
@@ -60,8 +60,8 @@ describe('workspace routes', () => {
 
   it('DELETE recent-folders forgets a folder, ignoring case; a bad body is 400', async () => {
     const { app } = await localApp()
-    const first = mkdtempSync(join(tmpdir(), 'workday-folder-'))
-    const second = mkdtempSync(join(tmpdir(), 'workday-folder-'))
+    const first = mkdtempSync(join(tmpdir(), 'workmate-folder-'))
+    const second = mkdtempSync(join(tmpdir(), 'workmate-folder-'))
     await postTerminal(app, first)
     await postTerminal(app, second)
     const removed = await app.inject({
@@ -83,9 +83,9 @@ describe('workspace routes', () => {
 
   it('POST recent-folders puts a forgotten folder back where it was; a bad body is 400', async () => {
     const { app } = await localApp()
-    const first = mkdtempSync(join(tmpdir(), 'workday-folder-'))
-    const second = mkdtempSync(join(tmpdir(), 'workday-folder-'))
-    const third = mkdtempSync(join(tmpdir(), 'workday-folder-'))
+    const first = mkdtempSync(join(tmpdir(), 'workmate-folder-'))
+    const second = mkdtempSync(join(tmpdir(), 'workmate-folder-'))
+    const third = mkdtempSync(join(tmpdir(), 'workmate-folder-'))
     await postTerminal(app, first)
     await postTerminal(app, second)
     await postTerminal(app, third)
@@ -179,7 +179,7 @@ describe('workspace routes', () => {
 
   it('a settings save with a dev repo makes the workspace configured', async () => {
     const { app } = await localApp()
-    const devRepoPath = mkdtempSync(join(tmpdir(), 'workday-repo-'))
+    const devRepoPath = mkdtempSync(join(tmpdir(), 'workmate-repo-'))
     const saved = await app.inject({
       method: 'PUT',
       url: '/api/settings',
@@ -193,7 +193,7 @@ describe('workspace routes', () => {
 
   it('start and open: a bad key is 400, and the worktree comes from the fake service', async () => {
     const { app, worktrees } = await localApp()
-    const devRepoPath = mkdtempSync(join(tmpdir(), 'workday-repo-'))
+    const devRepoPath = mkdtempSync(join(tmpdir(), 'workmate-repo-'))
     const post = (url: string, payload: Record<string, unknown>) =>
       app.inject({ method: 'POST', url, headers: LOOPBACK_HEADERS, payload })
     const bad = await post('/api/workspace/start/nope', {})

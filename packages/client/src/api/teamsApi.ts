@@ -4,7 +4,7 @@ import type {
   TeamsDraft,
   TeamsReadView,
   TeamsStatusView,
-} from '@workday/core'
+} from '@workmate/core'
 import { isRecord } from '../json.js'
 import { ApiError, hasOkFlag, isPlainCode, send } from './client.js'
 

@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import type { SettingsView, TimesheetConfig } from '@workday/core'
+import type { SettingsView, TimesheetConfig } from '@workmate/core'
 import { afterEach, expect, it, vi } from 'vitest'
 import { TimesheetSection } from './TimesheetSection.js'
 import {
@@ -87,7 +87,7 @@ it('Save shows the key message when the server answers 400', async () => {
 it('an env HRM key locks the key box', () => {
   renderWithQuery(<TimesheetSection settings={connected('env')} />)
   expect(screen.getByLabelText('HRM API key')).toBeDisabled()
-  expect(screen.getByText('Set by WORKDAY_HRM_API_KEY')).toBeInTheDocument()
+  expect(screen.getByText('Set by WORKMATE_HRM_API_KEY')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Replace' })).not.toBeInTheDocument()
 })
 

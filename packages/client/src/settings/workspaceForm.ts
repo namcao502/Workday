@@ -1,4 +1,4 @@
-import type { WorkspaceConfig } from '@workday/core'
+import type { WorkspaceConfig } from '@workmate/core'
 
 const DEFAULT_AUTO_CLEANUP_DAYS = 3
 

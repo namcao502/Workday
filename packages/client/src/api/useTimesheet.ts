@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
-import type { DaySuggestion, TicketCheck, TimesheetView } from '@workday/core'
+import type { DaySuggestion, TicketCheck, TimesheetView } from '@workmate/core'
 import { useCallback, useEffect, useState } from 'react'
 import { checkTickets, getDaySuggestions, getTimesheet, queryKeys } from './client.js'
 

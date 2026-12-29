@@ -1,4 +1,4 @@
-import type { ChatMessage } from '@workday/core'
+import type { ChatMessage } from '@workmate/core'
 import { memo, useMemo } from 'react'
 import { ChatSessionContext, groupRows, RowList } from './ChatRows.js'
 import { chatItems } from './taskModel.js'

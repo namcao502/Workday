@@ -6,7 +6,7 @@ import { isRecord, readJson, writeJsonAtomic } from '../jsonFile.js'
 import { loadMasterKey, openSecret, sealSecret } from '../security/secretBox.js'
 
 const FILE_NAME = 'lan-tls.json'
-const CA_COMMON_NAME = 'Workday Remote CA'
+const CA_COMMON_NAME = 'Workmate Remote CA'
 const DAY_MS = 86_400_000
 const HOUR_MS = 3_600_000
 const CA_VALID_DAYS = 3650

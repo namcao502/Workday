@@ -104,7 +104,7 @@ export function PairPage({
     } catch {
       setPhase({
         kind: 'form',
-        notice: t('remote.cannotReachTheWorkdayServer'),
+        notice: t('remote.cannotReachTheWorkmateServer'),
       })
     } finally {
       setSending(false)

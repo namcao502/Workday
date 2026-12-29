@@ -8,7 +8,7 @@ import {
   type PrReviewRequest,
   type PullRequests,
   type PullRequestsValidation,
-} from '@workday/core'
+} from '@workmate/core'
 import { isRecord } from '../jsonFile.js'
 import {
   classifyValidation,
