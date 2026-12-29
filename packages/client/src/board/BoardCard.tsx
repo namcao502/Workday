@@ -61,7 +61,11 @@ export function BoardCards({
             workspace={workspace}
             oneLine={false}
           />
-          <PrPills prs={prsOf(work, view, row.ticket.key)} repoLabels={work?.repoLabels ?? {}} />
+          <PrPills
+            prs={prsOf(work, view, row.ticket.key)}
+            repoLabels={work?.repoLabels ?? {}}
+            className="self-start"
+          />
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
             {row.ticket.status === null || sharedStatus ? null : (
               <StatusText status={row.ticket.status} statusCategory={row.ticket.statusCategory} />
@@ -108,7 +112,7 @@ export function BoardCards({
     <div className="flex flex-col gap-4">
       {groups.map((group) => (
         <section key={group.id} className="flex flex-col gap-2">
-          <h2 className="m-0 font-sans">
+          <h2 className="heading-sub m-0">
             <GroupHeading group={group} />
           </h2>
           <ul className={LIST}>
