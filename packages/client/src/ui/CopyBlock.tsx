@@ -11,8 +11,9 @@ interface CopyBlockProps {
   readonly fullSize?: boolean
 }
 
+// Its own ground, since it lies over the text.
 const BUTTON_REVEAL =
-  'opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100'
+  'bg-surface shadow-surface opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100'
 
 // A block of code or quoted text with a copy button in its corner, shown on hover or focus. The button sticks to
 // the top of the scrolled view, so a long block can be copied without scrolling back to its start; the layer

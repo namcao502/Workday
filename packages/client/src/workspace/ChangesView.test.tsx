@@ -1,8 +1,13 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { jsonResponse, renderWithQuery, stubFetch } from '../testSupport.js'
+import { jsonResponse, renderWithQuery, stubFetch, stubMatchMedia } from '../testSupport.js'
 import { ChangesView } from './ChangesView.js'
 import { notesOf } from './chatNotes.js'
+
+async function choose(name: string | RegExp): Promise<void> {
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name }))
+}
 
 it('Refresh rereads the open diff too, not only the list of changed files', async () => {
   const fetchMock = stubFetch((url) =>
@@ -24,7 +29,7 @@ it('Refresh rereads the open diff too, not only the list of changed files', asyn
   await waitFor(() => {
     expect(diffReads()).toBe(1)
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+  await choose('Refresh')
   await waitFor(() => {
     expect(diffReads()).toBe(2)
   })
@@ -103,18 +108,15 @@ it('Wide diff hides the chat and the file list, and a second press brings both b
   )
   const onWide = vi.fn()
   const { unmount } = renderWithQuery(<ChangesView tabId="MDP-7" onWide={onWide} />)
-  const button = await screen.findByRole('button', { name: /^Wide diff/ })
-  expect(button).toHaveAttribute('aria-pressed', 'false')
-  fireEvent.click(button)
+  await screen.findByRole('button', { name: /src\/app\.ts/ })
+  await choose(/^Wide diff/)
   expect(onWide).toHaveBeenLastCalledWith(true)
   unmount()
 
   renderWithQuery(<ChangesView tabId="MDP-7" chatHidden onWide={onWide} />)
-  const pressed = await screen.findByRole('button', { name: /^Wide diff/ })
-  expect(pressed).toHaveAttribute('aria-pressed', 'true')
-  fireEvent.click(pressed)
+  await screen.findByRole('button', { name: /src\/app\.ts/ })
+  await choose('Bring back the chat and the file list')
   expect(onWide).toHaveBeenLastCalledWith(false)
-  expect(pressed).toHaveAttribute('aria-pressed', 'false')
 })
 
 it('Only the changed parts folds the rest, opens a fold on a click, and is remembered', async () => {
@@ -133,7 +135,7 @@ it('Only the changed parts folds the rest, opens a fold on a click, and is remem
   )
   const { unmount } = renderWithQuery(<ChangesView tabId="MDP-8" />)
   expect(await screen.findByText('line 1')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Show only the changed parts' }))
+  await choose('Show only the changed parts')
   expect(screen.queryByText('line 1')).toBeNull()
   expect(screen.getByText('edited')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Show 11 unchanged lines' }))
@@ -147,16 +149,19 @@ it('Only the changed parts folds the rest, opens a fold on a click, and is remem
   localStorage.removeItem('workmate.diff.changesOnly')
 })
 
-it('the file list button says in its tooltip what a press does', async () => {
+it('the menu hides the file list, and a button with its name brings it back', async () => {
+  stubMatchMedia(false)
   stubFetch(() => jsonResponse([]))
   renderWithQuery(<ChangesView tabId="MDP-9" />)
-  const hide = await screen.findByRole('button', { name: 'Hide the file list' })
+  expect(screen.queryByRole('button', { name: 'Show the file list' })).toBeNull()
+  await choose('Hide the file list')
+  const show = await screen.findByRole('button', { name: 'Show the file list' })
   fireEvent.pointerMove(document.body, { pointerType: 'mouse' })
-  fireEvent.pointerEnter(hide.parentElement ?? hide, { pointerType: 'mouse' })
-  expect(await screen.findByRole('tooltip')).toHaveTextContent('Hide the file list')
-  fireEvent.click(hide)
-  expect(screen.getByRole('button', { name: 'Show the file list' })).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Show the file list' }))
+  fireEvent.pointerEnter(show.parentElement ?? show, { pointerType: 'mouse' })
+  expect(await screen.findByRole('tooltip')).toHaveTextContent('Show the file list')
+  fireEvent.click(show)
+  expect(screen.queryByRole('button', { name: 'Show the file list' })).toBeNull()
+  vi.unstubAllGlobals()
 })
 
 it('steps through the changed files, opens each at its first change, and is where it was left', async () => {

@@ -100,7 +100,7 @@ it('copies the whole source of a text file and of a markdown file', () => {
 
 it('a markdown file in source mode shows a single copy button', () => {
   renderViewer({ kind: 'markdown', text: '# Title' })
-  fireEvent.click(screen.getByRole('radio', { name: 'Source' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Source' }))
   expect(screen.getAllByRole('button', { name: 'Copy' })).toHaveLength(1)
 })
 
@@ -130,5 +130,5 @@ it('the copy button of a text file and the bar of a markdown file stay at the to
   expect(screen.getByRole('button', { name: 'Copy' }).closest('.sticky')).not.toBeNull()
   cleanup()
   renderViewer({ kind: 'markdown', text: '# Title' })
-  expect(screen.getByRole('radio', { name: 'Source' }).closest('.sticky')).not.toBeNull()
+  expect(screen.getByRole('button', { name: 'Source' }).closest('.sticky')).not.toBeNull()
 })

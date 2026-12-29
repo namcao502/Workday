@@ -1,3 +1,5 @@
+import { Code } from '@gravity-ui/icons'
+import { Button } from '@heroui/react'
 import type { FileContentView } from '@workmate/core'
 import { useMemo, useState } from 'react'
 import Markdown, { type Components } from 'react-markdown'
@@ -13,7 +15,6 @@ import { remarkBreaks } from '../ui/remarkBreaks.js'
 import { COPY_BLOCKS } from '../ui/markdownBlocks.js'
 import { highlightLines, languageOf } from '../ui/highlight.js'
 import { ImageViewer } from '../ui/ImageViewer.js'
-import { Segmented } from '../ui/Segmented.js'
 import { Tip } from '../ui/Tip.js'
 
 interface FileViewerProps {
@@ -111,7 +112,8 @@ function MarkdownView(props: FileViewerProps & { readonly text: string }): React
     },
   }
   return (
-    <div className="markdown-view" onCopy={copyWithListMarkers}>
+    // The first line leaves room for the buttons over the corner.
+    <div className="markdown-view [&>:first-child]:pr-20" onCopy={copyWithListMarkers}>
       <Markdown remarkPlugins={[remarkGfm, remarkBreaks]} components={components}>
         {text}
       </Markdown>
@@ -126,23 +128,33 @@ function MarkdownWithSource(props: FileViewerProps & { readonly text: string }):
   )
   return (
     <>
-      {/* Stays at the top while the file scrolls, so Copy and the mode switch are always at hand. */}
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-surface pb-1">
-        <Segmented
-          label={t('workspace.viewMode')}
-          value={source ? 'source' : 'rendered'}
-          options={[
-            { value: 'source', label: t('workspace.source') },
-            { value: 'rendered', label: t('workspace.rendered') },
-          ]}
-          onChange={(value) => {
-            setSource(value === 'source')
-          }}
-        />
-        <CopyButton text={props.text} />
+      {/* Over the corner of the file, and there as it scrolls; no row of its own. */}
+      <div className="sticky top-0 z-10 flex h-0 justify-end">
+        <div className="flex h-fit gap-0.5 rounded-lg bg-surface">
+          <Tip
+            className="flex"
+            content={source ? t('workspace.showRendered') : t('workspace.showSource')}
+          >
+            <Button
+              isIconOnly
+              size="sm"
+              variant={source ? 'primary' : 'secondary'}
+              aria-label={t('workspace.source')}
+              aria-pressed={source}
+              onPress={() => {
+                setSource(!source)
+              }}
+            >
+              <Code />
+            </Button>
+          </Tip>
+          <CopyButton text={props.text} />
+        </div>
       </div>
       {source ? (
-        <SourceView text={props.text} path={props.path} withCopy={false} />
+        <div className="pt-9">
+          <SourceView text={props.text} path={props.path} withCopy={false} />
+        </div>
       ) : (
         <MarkdownView {...props} />
       )}

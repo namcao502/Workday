@@ -127,6 +127,9 @@ export const ChatView = memo(function ChatView({
   // History is shown from the session's transcript even before Claude is started; the first prompt resumes it.
   const resumable = chat.data !== undefined && !running && (messages?.length ?? 0) !== 0
 
+  const longChatShown =
+    !working && rewind === null && !longChatHidden && tokens !== null && tokens >= LONG_CHAT_TOKENS
+
   // An icon, not the model name, so the composer keeps its width; the dialog holds the rest.
   const settingsButton =
     chat.data === undefined ? null : (
@@ -393,11 +396,8 @@ export const ChatView = memo(function ChatView({
                   {text}
                 </div>
               ))}
-              {resumable ? (
-                <p
-                  className="rounded-2xl bg-surface-secondary px-3 py-2 text-center text-xs text-muted"
-                  role="status"
-                >
+              {resumable && !longChatShown ? (
+                <p className="px-3 text-center text-xs text-muted" role="status">
                   {t('workspace.thisIsTheHistoryOfAn')}
                 </p>
               ) : null}
@@ -517,15 +517,8 @@ export const ChatView = memo(function ChatView({
             {commandError}
           </p>
         )}
-        {working ||
-        rewind !== null ||
-        longChatHidden ||
-        tokens === null ||
-        tokens < LONG_CHAT_TOKENS ? null : (
-          <div
-            role="status"
-            className="mx-2 flex items-center gap-2 rounded-2xl bg-warning-soft px-3 py-1.5 text-xs"
-          >
+        {!longChatShown ? null : (
+          <div role="status" className="mx-2 flex items-center gap-2 px-1 text-xs text-warning">
             <span className="min-w-0 flex-1">
               {t('workspace.chatIsLong', { tokens: String(Math.round(tokens / 1000)) })}
             </span>

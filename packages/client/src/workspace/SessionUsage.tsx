@@ -39,6 +39,11 @@ export function toneOf(percent: number): MeterTone {
   return percent >= WARNING_PERCENT ? 'warning' : 'default'
 }
 
+// Worth a place on screen: the meter is no longer plain.
+export function needsLook(percent: number): boolean {
+  return toneOf(percent) !== 'default'
+}
+
 export const TONE_TEXT: Readonly<Record<MeterTone, string>> = {
   default: '',
   warning: 'text-warning',

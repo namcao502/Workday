@@ -640,35 +640,31 @@ async function openFolderFile(
   return fetchMock
 }
 
-it('one VS Code button opens the project with the file being viewed', async () => {
+it('VS Code opens the project with the file being viewed', async () => {
   const fetchMock = await openFolderFile(renderWithQuery)
-  fireEvent.click(screen.getByRole('button', { name: 'VS Code' }))
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: /README\.md in VS Code/ }))
   await waitFor(() => {
     const call = fetchMock.mock.calls.find(([url]) => url === '/api/workspace/vscode')
     expect(call?.[1]?.body).toBe(
       JSON.stringify({ tabId: 'claude', group: 'repo', path: 'README.md', withProject: true }),
     )
   })
-  expect(screen.getAllByRole('button', { name: /VS Code/ })).toHaveLength(1)
 })
 
 it('the Files buttons sit in the row of the pane tabs, saving a row', async () => {
   await openFolderFile(renderWithQuery)
   const row = screen.getByRole('tab', { name: 'Files' }).closest('[data-pane-header]')
 
-  expect(row?.contains(screen.getByRole('button', { name: 'Refresh' }))).toBe(true)
-  expect(row?.contains(screen.getByRole('button', { name: 'VS Code' }))).toBe(true)
+  expect(row?.contains(screen.getByRole('button', { name: 'More actions' }))).toBe(true)
   expect(row?.contains(screen.getByRole('button', { name: 'Hide panel' }))).toBe(true)
 })
 
-it('Refresh is an icon with its name, so the row fits a narrow pane', async () => {
-  await openFolderFile(renderWithQuery)
-  expect(screen.getByRole('button', { name: 'Refresh' })).toHaveTextContent('')
-})
-
-it('a phone gets no VS Code button: it would open on the PC', async () => {
+it('a phone is not offered VS Code: it would open on the PC', async () => {
   await openFolderFile(renderRemote)
-  expect(screen.queryByRole('button', { name: 'VS Code' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  expect(await screen.findByRole('menuitem', { name: 'Refresh' })).toBeInTheDocument()
+  expect(screen.queryByRole('menuitem', { name: /VS Code/ })).toBeNull()
 })
 
 function onPhone(): void {

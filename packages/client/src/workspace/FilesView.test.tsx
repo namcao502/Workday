@@ -36,7 +36,7 @@ it('notes a line of the source, and words of the rendered page, for the Claude s
   fireEvent.click(screen.getByRole('button', { name: 'Note' }))
   comment('ask me first')
 
-  fireEvent.click(screen.getByRole('radio', { name: 'Source' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Source' }))
   fireEvent.click(screen.getByText('3'))
   comment('which branch?')
 
@@ -56,12 +56,12 @@ it('comes back to the file, the filter and the view mode it was left with', asyn
   )
   const { unmount } = renderWithQuery(<FilesView tabId="MDP-1" />)
   fireEvent.click(await screen.findByRole('button', { name: 'b.md' }))
-  fireEvent.click(await screen.findByRole('radio', { name: 'Source' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Source' }))
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'b' } })
   unmount()
 
   renderWithQuery(<FilesView tabId="MDP-1" />)
-  expect(await screen.findByRole('radio', { name: 'Source' })).toBeChecked()
+  expect(await screen.findByRole('button', { name: 'Source', pressed: true })).toBeInTheDocument()
   expect(screen.getByRole('searchbox')).toHaveValue('b')
   expect(screen.queryByRole('button', { name: 'a.md' })).toBeNull()
 })

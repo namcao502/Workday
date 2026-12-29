@@ -1,11 +1,5 @@
 import type { ChangeStatus } from '@workmate/core'
-import {
-  ArrowsExpandHorizontal,
-  ArrowsRotateRight,
-  ChevronDown,
-  ChevronsCollapseVertical,
-  ChevronUp,
-} from '@gravity-ui/icons'
+import { ChevronDown, ChevronUp } from '@gravity-ui/icons'
 import { Button } from '@heroui/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useChanges, useRefreshTabFiles } from '../api/useWorkspace.js'
@@ -22,8 +16,8 @@ import { placeOf } from './passage.js'
 import { NoteCount } from './PassageNotes.js'
 import { PaneToolbar } from './paneToolbar.js'
 import { useChangesOnly } from './useChangesOnly.js'
-import { ListToggleButton } from './ListToggleButton.js'
-import { useReportFile } from './useReportFile.js'
+import { ListToggleButton, useListMenuItem } from './ListToggleButton.js'
+import { PaneMenu } from './PaneMenu.js'
 import { useListPane } from './useListPane.js'
 import { buildTree, treeOrder } from './buildTree.js'
 import { DiffView } from './DiffView.js'
@@ -36,7 +30,6 @@ interface ChangesViewProps {
   readonly tabId: string
   readonly session?: string | null // the Claude session of the tab a note on a diff goes to
   readonly chatHidden?: boolean
-  readonly onFile?: ((file: FileRef | null) => void) | undefined // the file shown, for the VS Code button
   readonly onWide?: ((wide: boolean) => void) | undefined // absent where one pane shows at a time
 }
 
@@ -80,7 +73,6 @@ export function ChangesView({
   session = null,
   chatHidden = false,
   onWide,
-  onFile,
 }: ChangesViewProps): React.JSX.Element {
   const { data } = useChanges(tabId)
   const { refresh, refreshing } = useRefreshTabFiles(tabId)
@@ -110,8 +102,8 @@ export function ChangesView({
   )
   // A selection that left the change list falls back to the first file.
   const selected = order.find((ref) => sameRef(chosen, ref)) ?? order[0] ?? null
-  useReportFile(selected, onFile)
   const pane = useListPane(split, selected !== null)
+  const listItem = useListMenuItem(pane)
   const scrollKey =
     selected === null ? undefined : `changes:${tabId}:${selected.group}:${selected.path}`
   const at = order.findIndex((ref) => sameRef(selected, ref))
@@ -138,19 +130,6 @@ export function ChangesView({
     <div className="flex h-full min-h-0 flex-col gap-2">
       <PaneToolbar>
         <ListToggleButton pane={pane} />
-        <Tip className="shrink-0" content={t('workspace.refresh')}>
-          <Button
-            isIconOnly
-            variant="secondary"
-            aria-label={t('workspace.refresh')}
-            isDisabled={refreshing}
-            onPress={() => {
-              void refresh()
-            }}
-          >
-            <ArrowsRotateRight />
-          </Button>
-        </Tip>
         {selected === null ? null : <CopyPath text={selected.path} />}
         {order.length < 2 ? null : (
           <span className="flex shrink-0 items-center">
@@ -172,44 +151,45 @@ export function ChangesView({
           </span>
         )}
         {session === null ? null : <NoteCount session={session} />}
-        {selected === null ? null : (
-          <Tip
-            className="shrink-0"
-            content={changesOnly ? t('workspace.wholeFile') : t('workspace.changesOnly')}
-          >
-            <Button
-              isIconOnly
-              variant={changesOnly ? 'primary' : 'secondary'}
-              aria-label={t('workspace.changesOnly')}
-              aria-pressed={changesOnly}
-              onPress={() => {
-                setChangesOnly(!changesOnly)
-              }}
-            >
-              <ChevronsCollapseVertical />
-            </Button>
-          </Tip>
-        )}
-        {selected === null || onWide === undefined ? null : (
-          <Tip
-            className="shrink-0"
-            content={wide ? t('workspace.narrowDiff') : t('workspace.wideDiff')}
-          >
-            <Button
-              isIconOnly
-              variant={wide ? 'primary' : 'secondary'}
-              aria-label={t('workspace.wideDiff')}
-              aria-pressed={wide}
-              onPress={() => {
-                // The file list goes with the chat, and comes back with it.
-                split.setHidden(wide ? 'none' : 'left')
-                onWide(!wide)
-              }}
-            >
-              <ArrowsExpandHorizontal />
-            </Button>
-          </Tip>
-        )}
+        <PaneMenu
+          tabId={tabId}
+          file={selected}
+          items={[
+            ...(selected === null
+              ? []
+              : [
+                  {
+                    id: 'changesOnly',
+                    label: changesOnly ? t('workspace.wholeFile') : t('workspace.changesOnly'),
+                    onPress: () => {
+                      setChangesOnly(!changesOnly)
+                    },
+                  },
+                ]),
+            ...(selected === null || onWide === undefined
+              ? []
+              : [
+                  {
+                    id: 'wide',
+                    label: wide ? t('workspace.narrowDiff') : t('workspace.wideDiff'),
+                    onPress: () => {
+                      // The file list goes with the chat, and comes back with it.
+                      split.setHidden(wide ? 'none' : 'left')
+                      onWide(!wide)
+                    },
+                  },
+                ]),
+            ...listItem,
+            {
+              id: 'refresh',
+              label: t('workspace.refresh'),
+              disabled: refreshing,
+              onPress: () => {
+                void refresh()
+              },
+            },
+          ]}
+        />
       </PaneToolbar>
       <SplitView
         className="flex-1"

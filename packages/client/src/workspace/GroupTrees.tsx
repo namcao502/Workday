@@ -1,10 +1,14 @@
 import type { AppError, ChangeStatus } from '@workmate/core'
 import { ChevronDown, ChevronRight } from '@gravity-ui/icons'
-import { useMemo } from 'react'
+import { SearchField } from '@heroui/react'
+import { useEffect, useMemo, useState } from 'react'
 import { errorText } from '../errors.js'
+import { t } from '../i18n.js'
 import { useKeptState } from '../useKeptState.js'
-import { FileTree } from './FileTree.js'
+import { FileTree, matchingPaths } from './FileTree.js'
 import { Tip } from '../ui/Tip.js'
+
+const FILTER_DELAY_MS = 150
 
 export interface TreeGroup {
   readonly id: string
@@ -35,7 +39,11 @@ function GroupSection({
   selected,
   onSelect,
   defaultOpen,
-}: Omit<GroupTreesProps, 'groups'> & { readonly group: TreeGroup }): React.JSX.Element {
+  needle,
+}: Omit<GroupTreesProps, 'groups'> & {
+  readonly group: TreeGroup
+  readonly needle: string
+}): React.JSX.Element {
   const stateKey = `${view}:${tabId}:${group.id}`
   const selectedPath = selected?.group === group.id ? selected.path : null
   const select = useMemo(
@@ -44,7 +52,8 @@ function GroupSection({
     },
     [group.id, onSelect],
   )
-  const [collapsed, setCollapsed] = useKeptState(`${stateKey}:collapsed`, false)
+  const [folded, setCollapsed] = useKeptState(`${stateKey}:collapsed`, false)
+  const collapsed = folded && needle === '' // a match is never hidden in a folded group
   const Chevron = collapsed ? ChevronRight : ChevronDown
   return (
     <section data-file-tab={tabId} data-file-group={group.id}>
@@ -75,6 +84,7 @@ function GroupSection({
             onSelect={select}
             defaultOpen={defaultOpen}
             statuses={group.statuses}
+            needle={needle}
           />
         </>
       )}
@@ -82,11 +92,53 @@ function GroupSection({
   )
 }
 
+function useDebounced(value: string): string {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebounced(value)
+    }, FILTER_DELAY_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [value])
+  return debounced
+}
+
+// One filter over every group: while it is used, only the groups with a match show.
 export function GroupTrees({ groups, ...rest }: GroupTreesProps): React.JSX.Element {
+  const { view, tabId, onSelect } = rest
+  const [filter, setFilter] = useKeptState(`${view}:${tabId}:filter`, '')
+  const needle = useDebounced(filter.trim().toLowerCase())
+  const shown =
+    needle === ''
+      ? groups
+      : groups.filter((group) => matchingPaths(group.paths, needle).length !== 0)
   return (
     <div>
-      {groups.map((group) => (
-        <GroupSection key={group.id} group={group} {...rest} />
+      {groups.every((group) => group.paths.length === 0) ? null : (
+        <SearchField
+          fullWidth
+          aria-label={t('workspace.filterFiles')}
+          value={filter}
+          onChange={setFilter}
+          onSubmit={() => {
+            const [first] = shown
+            const path = first === undefined ? undefined : matchingPaths(first.paths, needle)[0]
+            if (first !== undefined && path !== undefined) {
+              onSelect({ group: first.id, path })
+            }
+          }}
+        >
+          <SearchField.Group>
+            <SearchField.SearchIcon />
+            <SearchField.Input placeholder={t('workspace.filterFiles')} />
+            <SearchField.ClearButton />
+          </SearchField.Group>
+        </SearchField>
+      )}
+      {shown.map((group) => (
+        <GroupSection key={group.id} group={group} needle={needle} {...rest} />
       ))}
     </div>
   )

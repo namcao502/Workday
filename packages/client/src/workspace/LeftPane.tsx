@@ -8,14 +8,13 @@ import { PaneTabs, readTab, SHOW_CHANGES_EVENT, writeTab, type LeftTab } from '.
 import { PaneToggleButton } from './PaneToggleButton.js'
 import { PaneToolbarSlot } from './paneToolbar.js'
 import type { PaneToggle } from './paneToggle.js'
-import type { FileRef } from './GroupTrees.js'
-import { VsCodeButton } from './VsCodeButton.js'
+import { PaneMenu } from './PaneMenu.js'
 import { TeamsView } from './teams/TeamsView.js'
 
 const SLOT_ROOM: Record<LeftTab, string> = {
   files: 'flex-[1_1_12rem]',
   teams: 'flex-[1_1_18rem]',
-  changes: 'flex-[1_1_23rem]',
+  changes: 'flex-[1_1_14rem]',
 }
 
 interface LeftPaneProps {
@@ -43,7 +42,6 @@ export function LeftPane({
 }: LeftPaneProps): React.JSX.Element {
   const tabId = workspaceTab.id
   const isTicket = workspaceTab.kind === 'ticket'
-  const [shownFile, setShownFile] = useState<FileRef | null>(null)
   const [tab, setShownTab] = useState<LeftTab>(() =>
     teamsConversation !== null && isTicket ? 'teams' : readTab(tabId, isTicket),
   )
@@ -100,9 +98,10 @@ export function LeftPane({
         />
         {/* Right after the tabs, so it stays on their line when the view's buttons wrap below. */}
         {headerEnd}
-        <VsCodeButton tabId={tabId} file={shownFile} />
         {/* Stays on the tab line while its view's buttons and name fit there, else takes a line of its own. */}
         <div ref={setToolbarSlot} className={`flex min-w-0 items-center gap-1 ${SLOT_ROOM[tab]}`} />
+        {/* Changes and Files put it in their own menu. */}
+        {tab === 'teams' ? <PaneMenu tabId={tabId} file={null} items={[]} /> : null}
         {onPhoneChat === undefined ? <PaneToggleButton toggle={toggle} /> : null}
       </div>
       <div
@@ -110,21 +109,10 @@ export function LeftPane({
       >
         <PaneToolbarSlot.Provider value={toolbarSlot}>
           {tab === 'changes' ? (
-            <ChangesView
-              tabId={tabId}
-              session={session}
-              chatHidden={chatHidden}
-              onWide={onWide}
-              onFile={setShownFile}
-            />
+            <ChangesView tabId={tabId} session={session} chatHidden={chatHidden} onWide={onWide} />
           ) : null}
           {tab === 'files' ? (
-            <FilesView
-              tabId={tabId}
-              session={session}
-              request={fileRequest}
-              onFile={setShownFile}
-            />
+            <FilesView tabId={tabId} session={session} request={fileRequest} />
           ) : null}
           {tab === 'teams' ? (
             <TeamsView

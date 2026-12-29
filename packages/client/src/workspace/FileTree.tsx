@@ -1,14 +1,11 @@
 import type { ChangeStatus } from '@workmate/core'
-import { SearchField } from '@heroui/react'
 import { ChevronDown, ChevronRight } from '@gravity-ui/icons'
-import { useEffect, useMemo, useState } from 'react'
-import { t } from '../i18n.js'
+import { useMemo } from 'react'
 import { useKeptState } from '../useKeptState.js'
 import { splitPath } from '../ui/splitPath.js'
 import { buildTree, type TreeFolder } from './buildTree.js'
 import { Tip } from '../ui/Tip.js'
 
-const FILTER_DELAY_MS = 150
 const FILTER_LIMIT = 500
 const NONE: ReadonlySet<string> = new Set()
 const ROW_CLASS =
@@ -20,25 +17,19 @@ const STATUS_COLOR: Record<ChangeStatus, string> = {
 }
 
 interface FileTreeProps {
-  readonly stateKey: string // what is typed and unfolded is kept under this while the view is away
+  readonly stateKey: string // what is unfolded is kept under this while the view is away
   readonly paths: readonly string[]
   readonly selectedPath: string | null
   readonly onSelect: (path: string) => void
   readonly defaultOpen: boolean
   readonly statuses?: ReadonlyMap<string, ChangeStatus> | undefined
+  readonly needle: string // lower case; not empty: a flat list of the paths that hold it
 }
 
-function useDebounced(value: string): string {
-  const [debounced, setDebounced] = useState(value)
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebounced(value)
-    }, FILTER_DELAY_MS)
-    return () => {
-      clearTimeout(timer)
-    }
-  }, [value])
-  return debounced
+export function matchingPaths(paths: readonly string[], needle: string): readonly string[] {
+  return needle === ''
+    ? []
+    : paths.filter((path) => path.toLowerCase().includes(needle)).slice(0, FILTER_LIMIT)
 }
 
 interface FileButtonProps {
@@ -129,18 +120,10 @@ function FolderNode(props: FolderNodeProps): React.JSX.Element {
 }
 
 export function FileTree(props: FileTreeProps): React.JSX.Element {
-  const { stateKey, paths, selectedPath, onSelect, statuses } = props
-  const [filter, setFilter] = useKeptState(`${stateKey}:filter`, '')
+  const { stateKey, paths, selectedPath, onSelect, statuses, needle } = props
   const [toggled, setToggled] = useKeptState<ReadonlySet<string>>(`${stateKey}:toggled`, NONE)
-  const needle = useDebounced(filter.trim().toLowerCase())
   const tree = useMemo(() => buildTree(paths), [paths])
-  const matches = useMemo(
-    () =>
-      needle === ''
-        ? []
-        : paths.filter((path) => path.toLowerCase().includes(needle)).slice(0, FILTER_LIMIT),
-    [paths, needle],
-  )
+  const matches = useMemo(() => matchingPaths(paths, needle), [paths, needle])
 
   function toggle(path: string): void {
     const next = new Set(toggled)
@@ -152,24 +135,6 @@ export function FileTree(props: FileTreeProps): React.JSX.Element {
 
   return (
     <div className="flex flex-col gap-1">
-      <SearchField
-        fullWidth
-        aria-label={t('workspace.filterFiles')}
-        value={filter}
-        onChange={setFilter}
-        onSubmit={() => {
-          const [first] = matches
-          if (first !== undefined) {
-            onSelect(first)
-          }
-        }}
-      >
-        <SearchField.Group>
-          <SearchField.SearchIcon />
-          <SearchField.Input placeholder={t('workspace.filterFiles')} />
-          <SearchField.ClearButton />
-        </SearchField.Group>
-      </SearchField>
       {needle === '' ? (
         <ul className="flex list-none flex-col gap-0.5 pl-0">
           {tree.folders.map((folder) => (

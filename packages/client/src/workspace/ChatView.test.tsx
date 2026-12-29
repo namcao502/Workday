@@ -803,12 +803,12 @@ it('Compact in the session popup asks what to keep and sends it along', async ()
 it('a very long chat offers to compact until the reminder is hidden', async () => {
   stubChat({ contextTokens: 312_400 })
   renderWithQuery(<ChatView session="claude" tabId="claude" />)
-  expect(await screen.findByText(/holds 312K tokens/)).toBeInTheDocument()
+  expect(await screen.findByText(/Long chat \(312K tokens\)/)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Compact...' }))
   const ask = await screen.findByRole('dialog', { name: 'Compact' })
   fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Hide the reminder' }))
-  expect(screen.queryByText(/holds 312K tokens/)).toBeNull()
+  expect(screen.queryByText(/Long chat \(312K tokens\)/)).toBeNull()
 })
 
 it('Edit and ask again puts the files back, drops the chat, and the prompt returns to the box', async () => {

@@ -1,10 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { FileTree } from './FileTree.js'
 
 const PATHS = ['README.md', 'src/app/main.ts', 'src/app/util/a.ts', 'docs/Guide.md']
 
-function renderTree(defaultOpen: boolean, onSelect = vi.fn()): void {
+function renderTree(defaultOpen: boolean, onSelect = vi.fn(), needle = ''): void {
   render(
     <FileTree
       stateKey="t"
@@ -12,6 +12,7 @@ function renderTree(defaultOpen: boolean, onSelect = vi.fn()): void {
       selectedPath={null}
       onSelect={onSelect}
       defaultOpen={defaultOpen}
+      needle={needle}
     />,
   )
 }
@@ -31,11 +32,10 @@ it('shows merged folders open by default when asked', () => {
   expect(screen.getByText('main.ts')).toBeTruthy()
 })
 
-it('filters to a flat case-insensitive list and selects', async () => {
+it('filters to a flat case-insensitive list and selects', () => {
   const onSelect = vi.fn()
-  renderTree(false, onSelect)
-  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'GUIDE' } })
-  const item = await waitFor(() => screen.getByRole('button', { name: 'docs/Guide.md' }))
+  renderTree(false, onSelect, 'guide')
+  const item = screen.getByRole('button', { name: 'docs/Guide.md' })
   expect(screen.queryByText('README.md')).toBeNull()
   expect(item).toHaveTextContent('Guide.mddocs') // the name first, its folder after
   fireEvent.click(item)

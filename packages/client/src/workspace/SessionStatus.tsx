@@ -1,16 +1,13 @@
 import { ArrowDown, ArrowUp, CodeFork } from '@gravity-ui/icons'
 import { Button, Dropdown } from '@heroui/react'
-import { AGENT_EFFORTS, isAgentEffort, type ChatView } from '@workmate/core'
-import { setSessionEffort, setSessionModel } from '../api/workspaceApi.js'
+import type { ChatView } from '@workmate/core'
+import { setSessionModel } from '../api/workspaceApi.js'
 import { t } from '../i18n.js'
 import { Tip } from '../ui/Tip.js'
 import { ChangedLines } from './BranchStatus.js'
-import { toggleAside } from './asideStore.js'
-import { toggleChatDetail, useChatDetail } from './chatDetail.js'
 import { showChanges } from './paneTabs.js'
 import { currentModel } from './sessionCommands.js'
-import { chatDetailLabel, effortLabel } from './SessionDialog.js'
-import { formatReset, formatTokens, TONE_TEXT, toneOf } from './SessionUsage.js'
+import { formatReset, needsLook, TONE_TEXT, toneOf } from './SessionUsage.js'
 import { useSessionAction } from './useSessionAction.js'
 
 const CHIP = 'h-6 min-w-0 gap-1 px-1.5 text-xs font-normal text-muted pointer-coarse:h-9'
@@ -71,7 +68,7 @@ function Picker({
 interface MeterProps {
   readonly label: string
   readonly shown: string
-  readonly percent: number | null // colors the value once it needs a look
+  readonly percent: number
   readonly hint: string
   readonly onPress: () => void
 }
@@ -87,7 +84,7 @@ function Meter({ label, shown, percent, hint, onPress }: MeterProps): React.JSX.
         onPress={onPress}
       >
         {label}
-        <span className={percent === null ? '' : TONE_TEXT[toneOf(percent)]}>{shown}</span>
+        <span className={TONE_TEXT[toneOf(percent)]}>{shown}</span>
       </Button>
     </Tip>
   )
@@ -100,7 +97,8 @@ interface SessionStatusProps {
   readonly onDetails: () => void // the session settings, which hold the rest
 }
 
-// Under the message box: the branch and its changes, the model and effort (each picked right here), the context and plan used.
+// Under the message box: the branch, its changes and the model; the context and plan used once either runs high. The
+// rest is in the session settings.
 export function SessionStatus({
   session,
   tabId,
@@ -108,20 +106,12 @@ export function SessionStatus({
   onDetails,
 }: SessionStatusProps): React.JSX.Element | null {
   const { problem, run } = useSessionAction(session)
-  const detail = useChatDetail()
-  const { branch, added, removed, ahead, behind, model, effort, contextTokens } = chat
+  const { branch, added, removed, ahead, behind, model } = chat
   const models = chat.catalog?.models ?? []
   const current = currentModel(models, model)
-  const efforts = current === null ? AGENT_EFFORTS : current.efforts
   const percent = chat.usage?.contextPercent ?? null
   const plan = chat.usage?.usage ?? null
   const reset = plan === null ? null : formatReset(plan.resetsAt)
-  const context =
-    percent !== null
-      ? `${String(Math.round(percent))}%`
-      : contextTokens !== null
-        ? formatTokens(contextTokens)
-        : null
   return (
     <div
       className="flex shrink-0 flex-wrap items-center gap-x-1 px-1"
@@ -171,29 +161,6 @@ export function SessionStatus({
         </span>
       )}
       <div className="ml-auto flex items-center gap-x-1">
-        <Tip className="flex" content={t('workspace.asideOpenHint')}>
-          <Button
-            size="sm"
-            variant="ghost"
-            className={CHIP}
-            onPress={() => {
-              toggleAside(session)
-            }}
-          >
-            {t('workspace.aside')}
-          </Button>
-        </Tip>
-        <Tip className="flex" content={t('workspace.chatDetailHint')}>
-          <Button
-            size="sm"
-            variant="ghost"
-            className={CHIP}
-            aria-label={`${t('workspace.chatDetail')}: ${chatDetailLabel(detail)}`}
-            onPress={toggleChatDetail}
-          >
-            {chatDetailLabel(detail)}
-          </Button>
-        </Tip>
         {model === null ? null : (
           <Picker
             label={t('workspace.model')}
@@ -211,34 +178,16 @@ export function SessionStatus({
             }}
           />
         )}
-        {efforts.length === 0 ? null : (
-          <Picker
-            label={t('workspace.effort')}
-            shown={effort === null ? t('workspace.effortDefault') : effortLabel(effort)}
-            hint={
-              effort === null
-                ? `${t('workspace.effort')}: ${t('workspace.effortNotPicked')}`
-                : t('workspace.effort')
-            }
-            value={effort}
-            options={efforts.map((value) => ({ value, label: effortLabel(value) }))}
-            onPick={(value) => {
-              if (isAgentEffort(value)) {
-                void run(() => setSessionEffort(session, value))
-              }
-            }}
-          />
-        )}
-        {context === null ? null : (
+        {percent === null || !needsLook(percent) ? null : (
           <Meter
             label={t('workspace.contextUsed')}
-            shown={context}
+            shown={`${String(Math.round(percent))}%`}
             percent={percent}
             hint={t('workspace.contextHint')}
             onPress={onDetails}
           />
         )}
-        {plan === null ? null : (
+        {plan === null || !needsLook(plan.percent) ? null : (
           <Meter
             label={t('workspace.usage')}
             shown={`${String(Math.round(plan.percent))}%`}

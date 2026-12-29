@@ -52,40 +52,30 @@ function show(overrides: Partial<ChatView> = {}, onDetails = vi.fn()) {
   return { fetchMock, onDetails }
 }
 
-it('names the branch, model, effort and context; the context opens the settings', () => {
+it('names the branch and the model; the branch opens the settings, which hold the rest', () => {
   const { onDetails } = show()
-  expect(screen.getByRole('button', { name: /MDP-1.*2 to push/ })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Model: Opus' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Effort: Default effort' })).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Context: 75.5K' }))
+  fireEvent.click(screen.getByRole('button', { name: /MDP-1.*2 to push/ }))
   expect(onDetails).toHaveBeenCalledOnce()
+  expect(screen.getByRole('button', { name: 'Model: Opus' })).toBeInTheDocument()
+  expect(screen.getAllByRole('button')).toHaveLength(3) // with the changed lines
 })
 
-it('shows the plan usage once Claude reported it, colored when it runs low', () => {
-  show({ usage: { contextPercent: 7.2, usage: { percent: 92, resetsAt: null } } })
-  expect(screen.getByRole('button', { name: 'Context: 7%' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /: 92%$/ })).toBeInTheDocument()
+it('shows the context and the plan usage only once they run high', () => {
+  show({ usage: { contextPercent: 69, usage: { percent: 92, resetsAt: null } } })
+  expect(screen.queryByRole('button', { name: /^Context/ })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Usage: 92%' })).toBeInTheDocument()
   expect(screen.getByText('92%')).toHaveClass('text-danger')
-  expect(screen.getByText('7%')).not.toHaveClass('text-danger')
 })
 
-it('picks a model and an effort right there', async () => {
+it('picks a model right there', async () => {
   const { fetchMock } = show()
-  const sent = (path: string, body: object) => {
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining(path),
-      expect.objectContaining({ method: 'POST', body: JSON.stringify(body) }),
-    )
-  }
   fireEvent.click(screen.getByRole('button', { name: 'Model: Opus' }))
   fireEvent.click(screen.getByRole('menuitemradio', { name: 'Sonnet' }))
   await waitFor(() => {
-    sent('/MDP-1/model', { model: 'sonnet' })
-  })
-  fireEvent.click(screen.getByRole('button', { name: /^Effort/ }))
-  fireEvent.click(screen.getByRole('menuitemradio', { name: 'High' }))
-  await waitFor(() => {
-    sent('/MDP-1/effort', { effort: 'high' })
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/MDP-1/model'),
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ model: 'sonnet' }) }),
+    )
   })
 })
 
