@@ -14,7 +14,7 @@ interface NavProps {
   readonly workspaceBadge?: number // sessions waiting for the user
   readonly boardBadge?: number // to-dos that need the user now
   readonly settingsBadge?: number // a knowledge scan ended badly and was not seen yet
-  readonly collapsed?: boolean // icon rail: labels become tooltips, a badge becomes a dot
+  readonly collapsed?: boolean // icon rail: labels become tooltips, a badge sits on the icon
   readonly onToggleCollapsed?: () => void // the button at the top of the sidebar
 }
 
@@ -243,7 +243,7 @@ function SidebarItem({
             data-testid="nav-badge"
             aria-hidden="true"
           >
-            {collapsed ? null : badgeText(count)}
+            {badgeText(count)}
           </Badge>
         )}
       </button>

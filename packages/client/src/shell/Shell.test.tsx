@@ -28,7 +28,7 @@ it('the sidebar shows the six pages and marks the current one', () => {
   stubFetch(() => jsonResponse({}, 500))
   renderWithQuery(<Shell page="timesheet" />)
   const sidebar = screen.getByRole('navigation', { name: 'Pages' })
-  const names = pageButtons(sidebar).map((button) => button.textContent)
+  const names = pageButtons(sidebar).map((button) => button.getAttribute('aria-label'))
   expect(names).toEqual(['Tickets', 'Workspace', 'Timesheet', 'Insights', 'Settings'])
   expect(within(sidebar).getByRole('button', { name: 'Timesheet' })).toHaveAttribute(
     'aria-current',
@@ -70,7 +70,7 @@ it('the sidebar indicator sits on the active page', () => {
   vi.restoreAllMocks()
 })
 
-it('the button at the top of the sidebar folds it to icons and remembers it', () => {
+it('the button at the top of the sidebar opens it from icons, and that is remembered', () => {
   localStorage.clear()
   stubMatchMedia(false)
   stubFetch(() => jsonResponse({}, 500))
@@ -82,11 +82,14 @@ it('the button at the top of the sidebar folds it to icons and remembers it', ()
       name: 'Collapse or expand the menu',
     }),
   ).toBeNull()
-  fireEvent.click(within(sidebar).getByRole('button', { name: 'Collapse or expand the menu' }))
-  expect(within(sidebar).getByRole('button', { name: 'Timesheet' }).textContent).toBe('')
-  expect(localStorage.getItem('workmate.sidebarCollapsed')).toBe('1')
-  fireEvent.click(screen.getByRole('button', { name: 'Collapse or expand the menu' }))
-  expect(within(sidebar).getByRole('button', { name: 'Timesheet' }).textContent).toBe('Timesheet')
+  const item = within(sidebar).getByRole('button', { name: 'Timesheet' })
+  const toggle = within(sidebar).getByRole('button', { name: 'Collapse or expand the menu' })
+  expect(item.textContent).toBe('')
+  fireEvent.click(toggle)
+  expect(item.textContent).toBe('Timesheet')
+  expect(localStorage.getItem('workmate.sidebarCollapsed')).toBe('0')
+  fireEvent.click(toggle)
+  expect(item.textContent).toBe('')
   localStorage.clear()
 })
 

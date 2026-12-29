@@ -159,14 +159,15 @@ it('hours cells show a dash when HRM was not read', async () => {
   expect(screen.getByText('HRM hours could not be read (see log)')).toBeInTheDocument()
 })
 
-it('the Claude detail of the first ticket shows from the start, a click hides or shows it', async () => {
+it('the Claude detail of a ticket opens and closes on a click', async () => {
   stubFetch((url) =>
     jsonResponse(
       url.startsWith('/api/insights') ? view([row('MDP-1'), row('MDP-2')]) : settingsView(),
     ),
   )
   renderWithQuery(<InsightsPage />)
-  expect(await screen.findByRole('heading', { name: 'MDP-1' })).toBeInTheDocument()
+  fireEvent.click(await screen.findByText('Summary of MDP-1'))
+  expect(screen.getByRole('heading', { name: 'MDP-1' })).toBeInTheDocument()
   expect(screen.getAllByText('plan-write')).toHaveLength(1)
   expect(screen.getByText('Bash')).toBeInTheDocument()
   expect(screen.getByText('150k → 20k')).toBeInTheDocument()
@@ -184,7 +185,7 @@ it('detail times follow the configured time zone', async () => {
   const utc = settingsView({ config: { ...settingsView().config, timeZone: 'UTC' } })
   stubFetch((url) => jsonResponse(url.startsWith('/api/insights') ? view([row('MDP-1')]) : utc))
   renderWithQuery(<InsightsPage />)
-  await screen.findByText('Summary of MDP-1')
+  fireEvent.click(await screen.findByText('Summary of MDP-1'))
   // 03:00Z is 3:00 AM in UTC, 10:00 AM in Ho Chi Minh.
   expect(await screen.findAllByText(/Nov 10, 3:00\sAM/)).not.toHaveLength(0)
   expect(screen.queryByText(/10:00\sAM/)).not.toBeInTheDocument()
@@ -220,4 +221,31 @@ it('a failed first read shows the reason with Retry, like the other pages', asyn
   ok = true
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
   expect(await screen.findByText('Summary of MDP-1')).toBeInTheDocument()
+})
+
+it('leaves out the columns and totals that hold nothing for any ticket', async () => {
+  const commits = { commits: 2, files: 4, added: 10, deleted: 3 }
+  let rows = [row('MDP-1', { turns: 0 })]
+  stubFetch((url) => jsonResponse(url.startsWith('/api/insights') ? view(rows) : settingsView()))
+  renderWithQuery(<InsightsPage />)
+  await screen.findByText('Summary of MDP-1')
+  const headers = (): (string | null)[] =>
+    screen.getAllByRole('columnheader').map((header) => header.textContent)
+  expect(headers()).toEqual([
+    'TICKET',
+    'SUMMARY',
+    'STATUS',
+    'HOURS',
+    'SESSIONS',
+    'CLAUDE TIME',
+    'TOKENS',
+  ])
+  expect(screen.queryByText('COMMITS')).toBeNull()
+  cleanup()
+
+  rows = [row('MDP-1', { commits }), row('MDP-2')]
+  renderWithQuery(<InsightsPage />)
+  await screen.findByText('Summary of MDP-2')
+  expect(headers().slice(-3)).toEqual(['COMMITS', 'FILES', 'LINES'])
+  expect(screen.getByText('+10 -3')).toBeInTheDocument()
 })

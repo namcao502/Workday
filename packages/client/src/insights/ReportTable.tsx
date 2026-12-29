@@ -56,20 +56,30 @@ function linesCell(row: TicketReportRow): string {
     : `+${String(commits.added)} -${String(commits.deleted)}`
 }
 
-function headers(): readonly string[] {
-  return [
-    t('insights.ticket'),
-    t('insights.summary'),
-    t('insights.status'),
-    t('insights.hours'),
-    t('insights.sessions'),
-    t('insights.turns'),
-    t('insights.claudeTime'),
-    'TOKENS',
-    'COMMITS',
-    t('insights.files'),
-    t('insights.lines'),
-  ]
+interface NumberColumn {
+  readonly header: string
+  readonly text: (row: TicketReportRow) => string
+}
+
+// The plain counts, each only when some ticket has one: a column of dashes says nothing.
+function numberColumns(rows: readonly TicketReportRow[]): {
+  readonly work: readonly NumberColumn[] // before the tokens
+  readonly code: readonly NumberColumn[] // after them
+} {
+  const used = (columns: readonly NumberColumn[]): readonly NumberColumn[] =>
+    columns.filter((column) => rows.some((row) => column.text(row) !== EMPTY_CELL))
+  return {
+    work: used([
+      { header: t('insights.sessions'), text: (row) => numberCell(row.sessions) },
+      { header: t('insights.turns'), text: (row) => numberCell(row.turns) },
+      { header: t('insights.claudeTime'), text: (row) => formatClaudeTime(row.claudeSeconds) },
+    ]),
+    code: used([
+      { header: 'COMMITS', text: (row) => numberCell(row.commits?.commits ?? 0) },
+      { header: t('insights.files'), text: (row) => numberCell(row.commits?.files ?? 0) },
+      { header: t('insights.lines'), text: linesCell },
+    ]),
+  }
 }
 
 // The key and status columns hold pills or short labels, so they are centered.
@@ -83,16 +93,26 @@ export function ReportTable({
 }: ReportTableProps): React.JSX.Element {
   const maxHours = Math.max(0, ...report.rows.map((row) => row.hours ?? 0))
   const maxTokens = Math.max(0, ...report.rows.map((row) => totalTokens(row.tokens)))
+  const { work, code } = numberColumns(report.rows)
+  const headers = [
+    t('insights.ticket'),
+    t('insights.summary'),
+    t('insights.status'),
+    t('insights.hours'),
+    ...work.map((column) => column.header),
+    'TOKENS',
+    ...code.map((column) => column.header),
+  ]
   const th = 'whitespace-nowrap px-3 py-2 text-left text-xs font-medium text-muted'
   const td = 'px-3 py-2 align-top'
   const num = `${td} whitespace-nowrap text-right`
   const centered = `${td} text-center`
   return (
     <Card className="@container overflow-x-auto p-0">
-      <table className="w-full min-w-[1100px] text-sm">
+      <table className="w-full min-w-[900px] text-sm">
         <thead>
           <tr>
-            {headers().map((header, index) => (
+            {headers.map((header, index) => (
               <th
                 key={header}
                 scope="col"
@@ -163,9 +183,11 @@ export function ReportTable({
                       <span className="block w-14 text-right">{EMPTY_CELL}</span>
                     )}
                   </td>
-                  <td className={num}>{numberCell(row.sessions)}</td>
-                  <td className={num}>{numberCell(row.turns)}</td>
-                  <td className={num}>{formatClaudeTime(row.claudeSeconds)}</td>
+                  {work.map((column) => (
+                    <td key={column.header} className={num}>
+                      {column.text(row)}
+                    </td>
+                  ))}
                   <td className={td}>
                     <BarCell
                       text={formatTokens(totalTokens(row.tokens))}
@@ -174,13 +196,15 @@ export function ReportTable({
                       fill="bg-chart-2"
                     />
                   </td>
-                  <td className={num}>{numberCell(row.commits?.commits ?? 0)}</td>
-                  <td className={num}>{numberCell(row.commits?.files ?? 0)}</td>
-                  <td className={num}>{linesCell(row)}</td>
+                  {code.map((column) => (
+                    <td key={column.header} className={num}>
+                      {column.text(row)}
+                    </td>
+                  ))}
                 </tr>
                 {open ? (
                   <tr>
-                    <td colSpan={headers().length} className="p-0">
+                    <td colSpan={headers.length} className="p-0">
                       {/* As wide as the card, not as the table: a phone scrolls the columns, not the detail. */}
                       <section
                         className="sticky left-0 flex max-h-[28rem] w-[100cqw] flex-col gap-3 overflow-y-auto px-4 py-3"
