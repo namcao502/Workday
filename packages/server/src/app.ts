@@ -58,6 +58,7 @@ export interface AppDeps {
   dev: boolean
   dataDir: string
   version: string
+  isOutdated: () => boolean // built again since this process started
   // Built client folder; the SPA fallback is active only when it exists.
   clientDist?: string | undefined
   board: BoardService
@@ -153,6 +154,7 @@ export async function createApp(deps: AppDeps): Promise<FastifyInstance> {
   app.get('/api/health', { config: { access: { area: 'unpaired' } } }, () => ({
     ok: true,
     version: deps.version,
+    outdated: deps.isOutdated(),
   }))
 
   registerEventsRoute(app, deps.events, allowedHosts, vpn === undefined ? 'loopback' : 'vpn')

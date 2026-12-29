@@ -58,6 +58,22 @@ it('the info bar shows the key, summary and facts of the ticket tab', async () =
   expect(await screen.findByRole('button', { name: 'Ready to Test' })).toBeInTheDocument()
 })
 
+it('opens on a server from before the dev deploys, which sends none', async () => {
+  // JSON leaves an undefined field out
+  const oldWork = { ...workView({ prs: { 'MDP-1': [ticketPr('main')] } }), deploys: undefined }
+  stubFetch((url) =>
+    jsonResponse(
+      url === '/api/board'
+        ? boardOf([boardRow('MDP-1', 'Fix the thing')])
+        : url === '/api/work'
+          ? oldWork
+          : {},
+    ),
+  )
+  renderWithQuery(<TicketInfoBar ticketKey="MDP-1" />)
+  expect(await screen.findByText('PR 1')).toBeInTheDocument()
+})
+
 function showDelivery(work: Parameters<typeof workView>[0]) {
   stubFetch((url) =>
     jsonResponse(

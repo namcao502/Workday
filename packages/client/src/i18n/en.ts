@@ -67,6 +67,10 @@ export const en = {
     useHere: 'Use here',
     appCrashedTitle: 'Something went wrong',
     appCrashedHint: 'This screen hit an unexpected error.',
+    serverOutdatedTitle: 'The server is still on the old version',
+    serverOutdatedHint:
+      'Workday was built again, but its server has not restarted, so this screen misses data. Restart the server to fix it; Claude sessions at work will be interrupted.',
+    restartServer: 'Restart server',
     tryAgain: 'Try again',
     reload: 'Reload',
     aGitCommandFailed: 'A git command failed',

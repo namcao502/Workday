@@ -213,6 +213,7 @@ export async function buildTestApp(
     dev: false,
     dataDir,
     version: '9.9.9',
+    isOutdated: () => false,
     clientDist: options.clientDist,
     vpn: options.vpn,
     openFirewall: options.openFirewall,

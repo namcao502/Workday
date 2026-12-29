@@ -11,7 +11,24 @@ export async function getWork(): Promise<WorkView> {
   if (!raw.ok || !isWorkView(raw.body)) {
     throw new ApiError(raw.status, '/api/work')
   }
-  return raw.body
+  return withDefaults(raw.body)
+}
+
+// A server from before the dev deploys and session names sends neither: filled in, so the ticket tab still opens.
+function withDefaults(work: WorkView): WorkView {
+  const { deploys } = work as { readonly deploys?: WorkView['deploys'] }
+  return {
+    ...work,
+    deploys: deploys ?? {},
+    groups: work.groups.map((group) => ({
+      ...group,
+      items: group.items.map((item) =>
+        item.kind === 'claudeWaiting'
+          ? { ...item, title: (item as { readonly title?: string | null }).title ?? null }
+          : item,
+      ),
+    })),
+  }
 }
 
 // A refusal carries `{ ok: false, error: { code } }`; a named code is kept on the ApiError for errorText.

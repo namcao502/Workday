@@ -14,6 +14,7 @@ import { fileGraphTokenStore } from './tsc/graphTokenStore.js'
 import { GraphSheetLog } from './tsc/graphSheetLog.js'
 import { PlaywrightTokenSource } from './tsc/tokenSniffer.js'
 import { survivePipeErrors } from './brokenPipe.js'
+import { watchBuild } from './buildWatch.js'
 import { dpapiProtector } from './security/dpapi.js'
 import { setKeyProtector } from './security/secretBox.js'
 import { logServerLife } from './serverLifeLog.js'
@@ -47,6 +48,7 @@ function watchServerLife(dataDir: string): void {
 }
 
 async function main(): Promise<void> {
+  const isOutdated = watchBuild(import.meta.filename)
   const dataDir = resolveDataDir()
   watchServerLife(dataDir)
   // Before anything reads secrets: master.key is wrapped for this Windows account (an older raw one on first load).
@@ -87,6 +89,7 @@ async function main(): Promise<void> {
     dev,
     dataDir,
     version: readVersion(),
+    isOutdated,
     clientDist: join(import.meta.dirname, '..', '..', 'client', 'dist'),
     ...services,
   }

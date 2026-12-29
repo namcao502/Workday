@@ -69,6 +69,10 @@ export const vi: Messages = {
     useHere: 'Dùng ở tab này',
     appCrashedTitle: 'Đã xảy ra lỗi',
     appCrashedHint: 'Màn hình này gặp lỗi ngoài dự kiến.',
+    serverOutdatedTitle: 'Server vẫn đang chạy bản cũ',
+    serverOutdatedHint:
+      'Workday đã được build lại nhưng server chưa khởi động lại, nên màn hình này thiếu dữ liệu. Hãy khởi động lại server để sửa; các phiên Claude đang chạy sẽ bị ngắt.',
+    restartServer: 'Khởi động lại server',
     tryAgain: 'Thử lại',
     reload: 'Tải lại',
     aGitCommandFailed: 'Lệnh git thất bại',

@@ -29,7 +29,7 @@ describe('createApp', () => {
     const app = await buildApp(false)
     const response = await app.inject({ url: '/api/health', headers: LOOPBACK_HEADERS })
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toEqual({ ok: true, version: '9.9.9' })
+    expect(response.json()).toEqual({ ok: true, version: '9.9.9', outdated: false })
   })
 
   it('an unknown non-api route returns index.html when the client build exists', async () => {

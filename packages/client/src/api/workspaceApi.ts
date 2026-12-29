@@ -14,6 +14,7 @@ import type {
   FilesGroupView,
   OpenOutcome,
   PastChat,
+  SessionView,
   StartOutcome,
   WorkspaceView,
 } from '@workday/core'
@@ -35,7 +36,14 @@ export async function getWorkspace(): Promise<WorkspaceView> {
   if (!raw.ok || !isWorkspaceView(raw.body)) {
     throw new ApiError(raw.status, '/api/workspace')
   }
-  return raw.body
+  // A server from before the session names sends none.
+  return {
+    ...raw.body,
+    sessions: raw.body.sessions.map((session) => {
+      const { title, named } = session as Partial<SessionView>
+      return { ...session, title: title ?? null, named: named ?? false }
+    }),
+  }
 }
 
 async function expectOk(method: string, path: string, payload?: unknown): Promise<void> {

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { jsonResponse, stubFetch } from '../testSupport.js'
 import { ErrorBoundary } from './ErrorBoundary.js'
 
 function Boom({ crash }: { readonly crash: boolean }): React.JSX.Element {
@@ -12,9 +13,11 @@ function Boom({ crash }: { readonly crash: boolean }): React.JSX.Element {
 // React logs a caught render error; silence it so the run stays readable.
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  stubFetch(() => jsonResponse({ ok: true, outdated: false }))
 })
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 it('renders children while they do not throw', () => {
