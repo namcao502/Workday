@@ -1,4 +1,10 @@
-import { useIsFetching, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
+import {
+  useIsFetching,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query'
 import type {
   ChangeGroupView,
   ChatView,
@@ -39,12 +45,18 @@ export function useWorkspace(): UseQueryResult<WorkspaceView> {
   })
 }
 
+// Only the tabs and sessions: the chats share the key root, and waiting for a long one to load again held back the tab
+// just opened. The workspace.changed event refetches those.
+export function refreshWorkspace(queryClient: QueryClient): Promise<void> {
+  return queryClient.invalidateQueries({ queryKey: queryKeys.workspace, exact: true })
+}
+
 export interface WorkspaceActions {
-  readonly addTerminal: (folder: string | null) => Promise<void>
+  readonly addTerminal: (folder: string | null) => Promise<string | null> // the new tab's id
   readonly forgetRecentFolder: (folder: string) => Promise<void>
   readonly rememberRecentFolder: (folder: string, index: number) => Promise<void>
   readonly closeTab: (id: string) => Promise<void>
-  readonly addSession: (tabId: string) => Promise<void>
+  readonly addSession: (tabId: string) => Promise<string | null> // the new session's name
   readonly closeSession: (name: string) => Promise<void>
   readonly markSeen: (name: string) => Promise<void>
 }
@@ -58,15 +70,37 @@ export function useWorkspaceActions(): WorkspaceActions {
     ): (...args: Args) => Promise<void> {
       return async (...args) => {
         await action(...args)
-        await queryClient.invalidateQueries({ queryKey: queryKeys.workspace })
+        await refreshWorkspace(queryClient)
       }
     }
+    // Runs an action that adds one thing, and tells which: what the view lists now and did not before.
+    async function added(
+      list: (view: WorkspaceView) => readonly string[],
+      action: () => Promise<void>,
+    ): Promise<string | null> {
+      const read = (): readonly string[] => {
+        const view = queryClient.getQueryData<WorkspaceView>(queryKeys.workspace)
+        return view === undefined ? [] : list(view)
+      }
+      const before = new Set(read())
+      await action()
+      await refreshWorkspace(queryClient)
+      return read().findLast((item) => !before.has(item)) ?? null
+    }
     return {
-      addTerminal: then(addTerminal),
+      addTerminal: (folder) =>
+        added(
+          (view) => view.tabs.map((tab) => tab.id),
+          () => addTerminal(folder),
+        ),
       forgetRecentFolder: then(forgetRecentFolder),
       rememberRecentFolder: then(rememberRecentFolder),
       closeTab: then(closeTab),
-      addSession: then(addSession),
+      addSession: (tabId) =>
+        added(
+          (view) => view.tabs.find((tab) => tab.id === tabId)?.sessions ?? [],
+          () => addSession(tabId),
+        ),
       closeSession: then(closeSession),
       markSeen: then(markSeen),
     }

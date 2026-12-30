@@ -174,6 +174,49 @@ it('a middle click on any tab in the menu asks, then closes it', async () => {
   })
 })
 
+// A server whose tabs change with what is posted; the chats never load, as a very long one seems not to.
+function stubGrowing(): FetchMock {
+  let current = view()
+  return stubFetch((url, init) => {
+    if (init?.method === 'POST' && url === '/api/workspace/terminals') {
+      const tab: WorkspaceTab = { id: 'claude7', kind: 'terminal', folder: null, sessions: ['c7'] }
+      current = { ...current, tabs: [...current.tabs, tab] }
+    } else if (init?.method === 'POST' && url === '/api/workspace/open/MDP-7') {
+      current = { ...current, tabs: [...current.tabs, ticketTab('MDP-7')] }
+      return jsonResponse({ ok: true, warning: null })
+    } else if (init?.method === 'POST' && url.endsWith('/tabs/MDP-1/sessions')) {
+      current = {
+        ...current,
+        tabs: [ticketTab('MDP-1', ['MDP-1~2']), ...current.tabs.slice(1)],
+      }
+    } else if (url.endsWith('/chat')) {
+      return new Promise<Response>(() => undefined) as unknown as Response
+    } else if (url === '/api/board') {
+      return jsonResponse(boardOf([boardRow('MDP-7', 'Closed yesterday')]))
+    }
+    return jsonResponse(current)
+  })
+}
+
+it('a folder, a ticket or a session just opened is shown at once, not after the chats loaded', async () => {
+  stubGrowing()
+  renderWithQuery(<WorkspacePage />)
+  await openMore()
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Dev repo' }))
+  await waitFor(() => {
+    expect(window.location.hash).toBe('#/workspace/claude7')
+  })
+  await openMore()
+  fireEvent.click(await screen.findByRole('menuitem', { name: /MDP-7/ }))
+  expect(await findOpenTab('MDP-7')).toBeInTheDocument()
+  await pickTab('MDP-1')
+  fireEvent.click(screen.getByRole('button', { name: 'Tab actions' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'New Claude session' }))
+  await waitFor(() => {
+    expect(window.location.hash).toBe(`#/workspace/MDP-1/${encodeURIComponent('MDP-1~2')}`)
+  })
+})
+
 it('the open-more menu adds a terminal for the dev repo', async () => {
   const fetchMock = stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)

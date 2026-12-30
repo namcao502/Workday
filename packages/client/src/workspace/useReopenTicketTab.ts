@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { isTicketKey, type WorkspaceView } from '@workmate/core'
 import { useEffect, useRef } from 'react'
-import { queryKeys } from '../api/client.js'
 import { actionErrorText } from '../api/useWork.js'
+import { refreshWorkspace } from '../api/useWorkspace.js'
 import { openTicket } from '../api/workspaceApi.js'
 import { errorText } from '../errors.js'
 import { t } from '../i18n.js'
@@ -44,7 +44,7 @@ export function useReopenTicketTab(
           return
         }
         onProblem(outcome.warning === null ? null : errorText(outcome.warning))
-        await queryClient.invalidateQueries({ queryKey: queryKeys.workspace })
+        await refreshWorkspace(queryClient)
       })
       .catch((error: unknown) => {
         onProblem(actionErrorText(error))

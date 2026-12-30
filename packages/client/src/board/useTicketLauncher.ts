@@ -2,8 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { AppError } from '@workmate/core'
 import { useState } from 'react'
 import { actionErrorText } from '../api/useWork.js'
-import { queryKeys } from '../api/client.js'
-import { useStartWarning } from '../api/useWorkspace.js'
+import { refreshWorkspace, useStartWarning } from '../api/useWorkspace.js'
 import { openTicket, startTicket } from '../api/workspaceApi.js'
 import { errorText } from '../errors.js'
 import { navigateToWorkspace } from '../shell/pages.js'
@@ -39,7 +38,7 @@ export function useTicketLauncher(): TicketLauncher {
       }
       const warning: AppError | null = outcome.warning
       setWarning(warning === null ? null : errorText(warning))
-      await queryClient.invalidateQueries({ queryKey: queryKeys.workspace })
+      await refreshWorkspace(queryClient)
       navigateToWorkspace(key)
     } catch (error: unknown) {
       setError(actionErrorText(error))

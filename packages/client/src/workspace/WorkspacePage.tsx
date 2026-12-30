@@ -264,6 +264,14 @@ export function WorkspacePage(): React.JSX.Element {
     })
   }
 
+  function openNewSession(paneTabId: string): void {
+    void actions.addSession(paneTabId).then((name) => {
+      if (name !== null) {
+        navigateToWorkspace(paneTabId, name)
+      }
+    })
+  }
+
   // As in the WPF app a session that is still running asks first; an idle one closes at once.
   function closeSessionOf(paneTab: WorkspaceTab, name: string): void {
     if (view?.sessions.some((candidate) => candidate.name === name && candidate.running) === true) {
@@ -323,7 +331,11 @@ export function WorkspacePage(): React.JSX.Element {
       onClose={closeTab}
       onCloseOthers={setKeeping}
       onAddTerminal={(folder) => {
-        void actions.addTerminal(folder)
+        void actions.addTerminal(folder).then((id) => {
+          if (id !== null) {
+            navigateToWorkspace(id)
+          }
+        })
       }}
       onForgetFolder={(folder) => {
         const index = view.recentFolders.indexOf(folder)
@@ -360,7 +372,7 @@ export function WorkspacePage(): React.JSX.Element {
                 label: t('workspace.newClaudeSession'),
                 disabled: false,
                 onSelect: () => {
-                  void actions.addSession(tab.id)
+                  openNewSession(tab.id)
                 },
               },
               ...(hidden === 'none'
@@ -508,7 +520,7 @@ export function WorkspacePage(): React.JSX.Element {
                   navigateToWorkspace(paneTab.id, name)
                 }}
                 onAdd={() => {
-                  void actions.addSession(paneTab.id)
+                  openNewSession(paneTab.id)
                 }}
                 onClose={(name) => {
                   closeSessionOf(paneTab, name)
