@@ -268,15 +268,17 @@ it('pressing anywhere on a day card picks that day', async () => {
   backend(timesheetView({ queue: [queued('2026-11-11')] }))
   renderWithQuery(<TimesheetPage />)
   await screen.findByRole('group', { name: /MON 9/ })
-  // The picker keeps its value in a hidden input named after the field.
-  const dateBox = document.querySelector('input[name="log-date"]')
-  expect(dateBox).toHaveValue('2026-11-12')
+  // The entry sits in the picked day's card, and moves with the pick.
+  const entryIn = (day: HTMLElement): HTMLElement | null =>
+    within(day).queryByRole('textbox', { name: 'Tickets' })
+  expect(entryIn(card(/THU 12/))).not.toBeNull()
   const monday = await screen.findByRole('group', { name: /MON 9/ })
   fireEvent.click(within(monday).getByText(/MDP-1, MDP-2/))
-  expect(dateBox).toHaveValue('2026-11-09')
+  expect(entryIn(monday)).not.toBeNull()
+  expect(entryIn(card(/THU 12/))).toBeNull()
   const wednesday = card(/WED 11/)
   fireEvent.click(within(wednesday).getByText(/Past the auto-log time/))
-  expect(dateBox).toHaveValue('2026-11-11')
+  expect(entryIn(wednesday)).not.toBeNull()
 })
 
 it('a ticket that is not mine shows Use KEY and the button swaps the key in the box', async () => {
@@ -453,7 +455,8 @@ it('Read again reads with the background browser, and a day with no token says h
   const fetchMock = backend(noToken)
   renderWithQuery(<TimesheetPage />)
   expect(await screen.findByText(/TSC not read yet: Read again reads it/)).toBeInTheDocument()
-  fireEvent.click(await screen.findByRole('button', { name: 'Read again' }))
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Read again' }))
   await waitFor(() => {
     expect(bodyOf(fetchMock, '/api/timesheet/week', 1)).toEqual({
       monday: '2026-11-09',
@@ -478,25 +481,36 @@ it('the week reads as one column per day in week order, each with its HRM, the t
   expect(totals).toHaveTextContent('1 / 3')
   expect(screen.getByText('Still missing: WED 11 (HRM, TSC)')).toBeInTheDocument()
   expect(
-    screen.getByText('Today still needs HRM 8h, TSC - add the tickets above, they log at 6:00 PM'),
+    screen.getByText(
+      'Today still needs HRM 8h, TSC - add tickets to its card, they log at 6:00 PM',
+    ),
   ).toBeInTheDocument()
 })
 
-it('the week switcher, the read time and Read again share one row', async () => {
+it('the menu says when the week was read, and offers another day to log', async () => {
   const base = timesheetView()
   const week = base.week === null ? null : { ...base.week, readAt: '2026-11-12T02:31:00Z' }
   backend({ ...base, week })
   renderWithQuery(<TimesheetPage />)
-  const previous = await screen.findByRole('button', { name: 'Previous week' })
-  const row = previous.closest('[data-testid="week-nav"]')
-  expect(row).not.toBeNull()
-  // Centered under the log row in the top bar.
-  expect(row).toHaveClass('justify-center')
-  expect(within(row as HTMLElement).getByRole('button', { name: 'Read again' })).toBeInTheDocument()
-  expect(within(row as HTMLElement).getByText('Read at 9:31 AM')).toBeInTheDocument()
+  await screen.findByRole('group', { name: /THU 12/ })
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  expect(await screen.findByRole('menuitem', { name: /Read again \(9:31\sAM\)/ })).toBeVisible()
+  expect(document.querySelector('input[name="log-date"]')).toBeNull()
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Another day...' }))
+  expect(document.querySelector('input[name="log-date"]')).toHaveValue('2026-11-12')
 })
 
-it('on a PC the log row sits in the top bar, the typed tickets stay on the page', async () => {
+it('another week moves the entry to its Monday', async () => {
+  backend(timesheetView())
+  renderWithQuery(<TimesheetPage />)
+  await screen.findByRole('group', { name: /THU 12/ })
+  fireEvent.click(screen.getByRole('button', { name: 'Next week' }))
+  expect(
+    within(await screen.findByRole('group', { name: /MON 16/ })).getByRole('textbox'),
+  ).toBeInTheDocument()
+})
+
+it('the top bar holds the view switch and the week; the typed tickets show on the page', async () => {
   backend(timesheetView())
   const slot = document.createElement('div')
   document.body.appendChild(slot)
@@ -506,9 +520,10 @@ it('on a PC the log row sits in the top bar, the typed tickets stay on the page'
     </HeaderSlotContext.Provider>,
   )
   const input = await typeTickets('MDP-1')
-  expect(slot).toContainElement(input)
+  expect(slot).not.toContainElement(input)
+  expect(slot).toContainElement(screen.getByTestId('week-nav'))
+  expect(slot).toContainElement(screen.getByRole('radio', { name: 'Report' }))
   expect(await screen.findByText('not added yet')).toBeInTheDocument()
-  expect(slot).not.toContainElement(screen.getByText('not added yet'))
   slot.remove()
 })
 
@@ -590,15 +605,13 @@ it('TSC and HRM both missing make one banner, not two, on a PC as on a phone', a
   expect(screen.getAllByRole('button', { name: 'Open Settings' })).toHaveLength(1)
 })
 
-it('a phone shows an empty day as one line, and the log input behind a Log button', async () => {
+it('a phone shows an empty day as one line, and the entry in the card of today', async () => {
   stubMatchMedia(true)
   backend(timesheetView())
   renderWithQuery(<TimesheetPage />)
   const wednesday = await screen.findByRole('group', { name: /WED 11/ })
   expect(within(wednesday).getByText('Nothing logged')).toBeInTheDocument()
-  expect(screen.queryByRole('textbox', { name: 'Tickets' })).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Log hours' }))
-  expect(await screen.findByRole('textbox', { name: 'Tickets' })).toBeInTheDocument()
+  expect(within(card(/THU 12/)).getByRole('textbox', { name: 'Tickets' })).toBeInTheDocument()
 })
 
 function dragData(): DataTransfer {
@@ -694,7 +707,7 @@ it('a day that already holds the ticket does not take it again', async () => {
   expect(card(/THU 12/)).toHaveAttribute('data-drop', 'false')
 })
 
-it('the week row links to the TSC sheet and the HRM site once their addresses are set', async () => {
+it('the menu opens the TSC sheet and the HRM site once their addresses are set', async () => {
   const base = connectedSettings()
   const timesheet: TimesheetConfig = {
     logTime: '18:00',
@@ -721,19 +734,26 @@ it('the week row links to the TSC sheet and the HRM site once their addresses ar
       : jsonResponse(url === '/api/timesheet' ? timesheetView() : []),
   )
   renderWithQuery(<TimesheetPage />)
-  const row = within(await screen.findByTestId('week-nav'))
-  expect(row.getByRole('link', { name: 'TSC' })).toHaveAttribute(
-    'href',
-    'https://share.example.com/x',
-  )
-  expect(row.getByRole('link', { name: 'HRM' })).toHaveAttribute('href', 'https://hrm.example.com')
+  const open = vi.fn()
+  vi.stubGlobal('open', open)
+  await screen.findByRole('group', { name: /THU 12/ })
+  for (const [name, url] of [
+    ['TSC', 'https://share.example.com/x'],
+    ['HRM', 'https://hrm.example.com'],
+  ] as const) {
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: `Open ${name} in the browser` }))
+    expect(open).toHaveBeenLastCalledWith(url, '_blank', 'noopener,noreferrer')
+  }
 })
 
-it('the week row has no links while the addresses are not set', async () => {
+it('the menu has no links while the addresses are not set', async () => {
   backend(timesheetView())
   renderWithQuery(<TimesheetPage />)
-  const row = within(await screen.findByTestId('week-nav'))
-  expect(row.queryByRole('link')).toBeNull()
+  await screen.findByRole('group', { name: /THU 12/ })
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  await screen.findByRole('menuitem', { name: 'Read again' })
+  expect(screen.queryByRole('menuitem', { name: /in the browser/ })).toBeNull()
 })
 
 it('a day on leave does not take a dragged ticket', async () => {

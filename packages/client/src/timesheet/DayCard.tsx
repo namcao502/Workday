@@ -224,7 +224,7 @@ function EmptyBody({ props }: { readonly props: DayCardProps }): React.JSX.Eleme
   const past = props.day.date < props.clock.date
   return (
     <p className={past ? 'text-sm text-warning' : 'text-sm text-muted'}>
-      {t('timesheet.nothingLoggedTypeATicketAbove')}
+      {t('timesheet.nothingLogged')}
     </p>
   )
 }

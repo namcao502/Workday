@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { Shell } from './Shell.js'
 import { badgeText } from './Sidebar.js'
@@ -16,20 +16,17 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-// The sidebar's page buttons, without the button that folds it.
 function pageButtons(sidebar: HTMLElement): HTMLElement[] {
-  return within(sidebar)
-    .getAllByRole('button')
-    .filter((button) => button.getAttribute('aria-label') !== 'Collapse or expand the menu')
+  return within(sidebar).getAllByRole('button')
 }
 
-it('the sidebar shows the six pages and marks the current one', () => {
+it('the sidebar names its pages under their icons and marks the current one', () => {
   stubMatchMedia(false)
   stubFetch(() => jsonResponse({}, 500))
   renderWithQuery(<Shell page="timesheet" />)
   const sidebar = screen.getByRole('navigation', { name: 'Pages' })
-  const names = pageButtons(sidebar).map((button) => button.getAttribute('aria-label'))
-  expect(names).toEqual(['Tickets', 'Workspace', 'Timesheet', 'Insights', 'Settings'])
+  const names = pageButtons(sidebar).map((button) => button.textContent)
+  expect(names).toEqual(['Tickets', 'Workspace', 'Timesheet', 'Settings'])
   expect(within(sidebar).getByRole('button', { name: 'Timesheet' })).toHaveAttribute(
     'aria-current',
     'page',
@@ -63,34 +60,22 @@ it('the sidebar indicator sits on the active page', () => {
   activeTop = 98
   view.rerender(
     <QueryClientProvider client={queryClient}>
-      <Shell page="insights" />
+      <Shell page="settings" />
     </QueryClientProvider>,
   )
   expect(screen.getByTestId('nav-indicator').style.top).toBe('88px')
   vi.restoreAllMocks()
 })
 
-it('the button at the top of the sidebar opens it from icons, and that is remembered', () => {
-  localStorage.clear()
+it('the report is the Timesheet page, so its item stays marked', () => {
   stubMatchMedia(false)
   stubFetch(() => jsonResponse({}, 500))
-  renderWithQuery(<Shell page="timesheet" />)
+  renderWithQuery(<Shell page="insights" />)
   const sidebar = screen.getByRole('navigation', { name: 'Pages' })
-  // On the sidebar itself, not in the top bar.
-  expect(
-    within(screen.getByRole('banner')).queryByRole('button', {
-      name: 'Collapse or expand the menu',
-    }),
-  ).toBeNull()
-  const item = within(sidebar).getByRole('button', { name: 'Timesheet' })
-  const toggle = within(sidebar).getByRole('button', { name: 'Collapse or expand the menu' })
-  expect(item.textContent).toBe('')
-  fireEvent.click(toggle)
-  expect(item.textContent).toBe('Timesheet')
-  expect(localStorage.getItem('workmate.sidebarCollapsed')).toBe('0')
-  fireEvent.click(toggle)
-  expect(item.textContent).toBe('')
-  localStorage.clear()
+  expect(within(sidebar).getByRole('button', { name: 'Timesheet' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
 })
 
 it('below 720px the tab bar replaces the sidebar', () => {
@@ -117,7 +102,7 @@ it('remote mode shows every page', () => {
   stubFetch(() => jsonResponse({}, 500))
   renderRemote(<Shell page="tickets" />)
   const sidebar = screen.getByRole('navigation', { name: 'Pages' })
-  expect(pageButtons(sidebar)).toHaveLength(5)
+  expect(pageButtons(sidebar)).toHaveLength(4)
 })
 
 it('remotely the tab bar shows every page too', () => {
@@ -125,15 +110,15 @@ it('remotely the tab bar shows every page too', () => {
   stubFetch(() => jsonResponse({}, 500))
   renderRemote(<Shell page="settings" />)
   const tabs = screen.getByRole('navigation', { name: 'Tabs' })
-  expect(within(tabs).getAllByRole('button')).toHaveLength(5)
+  expect(within(tabs).getAllByRole('button')).toHaveLength(4)
 })
 
 it('locally every page and action stays available', async () => {
   stubMatchMedia(false)
   stubFetch(() => jsonResponse({}, 500))
   renderWithQuery(<Shell page="tickets" />)
-  expect(pageButtons(screen.getByRole('navigation', { name: 'Pages' }))).toHaveLength(5)
-  expect(await screen.findByRole('button', { name: /Check now/ })).toBeInTheDocument()
+  expect(pageButtons(screen.getByRole('navigation', { name: 'Pages' }))).toHaveLength(4)
+  expect(await screen.findByRole('button', { name: 'More actions' })).toBeInTheDocument()
 })
 
 it('the settings page is not wrapped in .legacy-page', async () => {
@@ -195,41 +180,4 @@ it('the badge text caps at 99+', () => {
   expect(badgeText(7)).toBe('7')
   expect(badgeText(99)).toBe('99')
   expect(badgeText(100)).toBe('99+')
-})
-
-it('from 720 to 1023px the sidebar starts as icons, and the menu button opens it without remembering', () => {
-  localStorage.clear()
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn((query: string) => ({
-      matches: query === '(max-width: 1023px)',
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    })),
-  )
-  stubFetch(() => jsonResponse({}, 500))
-  renderWithQuery(<Shell page="timesheet" />)
-  const sidebar = screen.getByRole('navigation', { name: 'Pages' })
-  expect(within(sidebar).getByRole('button', { name: 'Timesheet' }).textContent).toBe('')
-  fireEvent.click(screen.getByRole('button', { name: 'Collapse or expand the menu' }))
-  expect(within(sidebar).getByRole('button', { name: 'Timesheet' }).textContent).toBe('Timesheet')
-  expect(localStorage.getItem('workmate.sidebarCollapsed')).toBeNull()
-})
-
-it('from 1024 to 1279px the sidebar also starts as icons, so the pages keep the width', () => {
-  localStorage.clear()
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn((query: string) => ({
-      matches: query === '(max-width: 1279px)',
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    })),
-  )
-  stubFetch(() => jsonResponse({}, 500))
-  renderWithQuery(<Shell page="timesheet" />)
-  const sidebar = screen.getByRole('navigation', { name: 'Pages' })
-  expect(within(sidebar).getByRole('button', { name: 'Timesheet' }).textContent).toBe('')
 })

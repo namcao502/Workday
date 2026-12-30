@@ -16,7 +16,7 @@ import {
   type SettingsEntry,
   type SettingsGroup,
 } from './settingsGroups.js'
-import { SettingsMenu } from './SettingsMenu.js'
+import { EntryTabs, SettingsMenu } from './SettingsMenu.js'
 import { SkeletonSections } from '../ui/SkeletonLayouts.js'
 
 function subscribeToHash(onChange: () => void): () => void {
@@ -30,7 +30,7 @@ function groupLabelOf(groups: readonly SettingsGroup[], entry: SettingsEntry): s
   return groups.find((group) => group.entries.includes(entry))?.label ?? ''
 }
 
-// One entry per page beside a two-level menu. A phone shows the menu first and an entry on its own screen.
+// The groups on the left, the open one's entries as tabs over the entry shown. A phone lists the groups first.
 export function SettingsPage(): React.JSX.Element {
   const settings = useSettings()
   const hash = useSyncExternalStore(subscribeToHash, currentHash)
@@ -50,12 +50,11 @@ export function SettingsPage(): React.JSX.Element {
     <Page
       title={t('settings.settings')}
       wide
-      className="max-w-6xl"
       actions={
         <Input
           type="search"
           variant="secondary"
-          className="w-56 min-w-0"
+          className="ml-auto w-56 min-w-0"
           aria-label={t('settings.searchSettings')}
           placeholder={t('settings.searchSettings')}
           value={query}
@@ -70,8 +69,7 @@ export function SettingsPage(): React.JSX.Element {
           <div className="shrink-0 md:sticky md:top-4 md:max-h-[calc(100vh-7rem)] md:w-56 md:overflow-y-auto">
             <SettingsMenu
               groups={groups}
-              settings={settings.data}
-              selectedId={searching || listOnly ? null : location.entry.id}
+              selectedId={searching || listOnly ? null : location.group.id}
               asList={listOnly}
               onPick={() => {
                 setQuery('')
@@ -95,9 +93,12 @@ export function SettingsPage(): React.JSX.Element {
               </Button>
             ) : null}
             {searching ? null : (
-              <p className="px-1 text-xs text-muted">
-                {location.group.label} / {location.entry.title}
-              </p>
+              <EntryTabs
+                group={location.group}
+                settings={settings.data}
+                selectedId={location.entry.id}
+                withWord={narrow}
+              />
             )}
             {settings.data === undefined ? (
               <SkeletonSections label={t('settings.loading')} />

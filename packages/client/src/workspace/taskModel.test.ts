@@ -1,7 +1,6 @@
 import type { ChatMessage } from '@workmate/core'
 import { describe, expect, it } from 'vitest'
 import {
-  answerLine,
   changedFiles,
   chatItems,
   latestTodos,
@@ -148,13 +147,6 @@ it('measures from the request to its last row', () => {
   })
   expect(taskMs(task('2026-12-23T10:01:30Z'))).toBe(90_000)
   expect(taskMs(task(null))).toBeNull()
-})
-
-it('takes the first line of prose of the answer as plain text', () => {
-  const line = (text: string): string | null => answerLine([row(1, 'assistant', text)])
-  expect(line('## Title\n\n- **Done**, see [`a.ts`](src/a.ts).\nmore')).toBe('Done, see a.ts.')
-  expect(line('```\ncode')).toBe('code')
-  expect(answerLine([])).toBeNull()
 })
 
 it('reads the newest checklist and counts the steps', () => {

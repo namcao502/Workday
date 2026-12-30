@@ -25,14 +25,16 @@ import {
   useTimesheetView,
 } from '../api/useTimesheet.js'
 import { errorText } from '../errors.js'
-import { t } from '../i18n.js'
-import { useCompact, useNarrow } from '../shell/useNarrow.js'
-import { Plus, Xmark } from '@gravity-ui/icons'
-import { Button, Card } from '@heroui/react'
+import { formatClock, t } from '../i18n.js'
+import { useNarrow } from '../shell/useNarrow.js'
+import { Card } from '@heroui/react'
+import { ActionMenu, type MenuAction } from '../ui/ActionMenu.js'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
+import { DateInput } from '../ui/DateInput.js'
 import { Page } from '../ui/Page.js'
 import { DayCard } from './DayCard.js'
 import { DaySuggestions } from './DaySuggestions.js'
+import { HoursSwitch } from './HoursSwitch.js'
 import { LogInput, TypedTickets, type LogAction } from './LogInput.js'
 import { LogOffDialog } from './LogOffDialog.js'
 import { TimesheetBanners } from './TimesheetBanners.js'
@@ -40,7 +42,7 @@ import { logTimeMinutes, showReminder } from './timesheetState.js'
 import { dateLabel, formatMinutes } from './timesheetText.js'
 import { useTimesheetActions } from './useTimesheetActions.js'
 import { hrmCell } from './weekCells.js'
-import { WeekNav } from './WeekNav.js'
+import { WeekNav, WeekReadStatus } from './WeekNav.js'
 import { WeekNotes, WeekSummary } from './WeekSummary.js'
 import { WeekTotals } from './WeekTotals.js'
 import { Tip } from '../ui/Tip.js'
@@ -91,12 +93,7 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
   const refresh = useRefreshTimesheet()
   const actions = useTimesheetActions(language)
   const canAct = useAccess().canAct('timesheet')
-  // A phone leads with the week; the log input waits behind a floating button.
   const narrow = useNarrow()
-  // From 1024px the log row goes up into the top bar; below it stays at the top of the page.
-  const compact = useCompact()
-  const [logOpen, setLogOpen] = useState(false)
-  const logInputShown = canAct && (!narrow || logOpen)
   // The page's own clock, not the server's today: a page left open must follow a new day and week.
   const thisMonday = mondayOf(clock.date)
   const [monday, setMonday] = useState(thisMonday)
@@ -115,6 +112,7 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
   useWeekRollover(thisMonday, monday)
   const [text, setText] = useState('')
   const [custom, setCustom] = useState<readonly number[] | null>(null)
+  const [pickingDay, setPickingDay] = useState(false) // the date field for a day outside the week
   const [confirming, setConfirming] = useState<Confirming>(null)
   const [pointed, setPointed] = useState<string | null>(null)
   const [dragged, setDragged] = useState<string | null>(null)
@@ -205,12 +203,15 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
       }}
     />
   ) : null
-  // The picked day's suggestions sit in its card; a day outside the week shown keeps them on top.
-  const suggestionsInCard = days.some((day) => day.date === date)
+  // The picked day's entry and suggestions sit in its card; a day outside the week shown has them on top.
+  const pickedInWeek = pickedDay !== undefined
 
   function shiftWeek(weeks: -1 | 1): void {
     const next = addDays(monday, weeks * 7)
     setMonday(next)
+    // The entry follows into the week shown: today in this week, else its Monday.
+    setDate(next === thisMonday ? clock.date : next)
+    setPickingDay(false)
     readWeek(next, false).catch(() => undefined)
   }
 
@@ -229,6 +230,31 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
     }
   }
 
+  // A day's own Log now or hours edit does not hold the entry.
+  const logWorking =
+    working !== null && working.action !== 'drain' && working.action !== 'save'
+      ? working.action
+      : null
+  const ready = typedKeys.length !== 0 && problem === null && logWorking === null
+  const hrmClosed = isHrmClosed(date, clock)
+  const entry = canAct ? (
+    <>
+      <LogInput
+        text={text}
+        ready={ready}
+        working={logWorking}
+        hrmClosed={hrmClosed}
+        canLog={canLog}
+        onText={(next) => {
+          setText(next)
+          setCustom(null)
+        }}
+        onAction={onAction}
+      />
+      {suggestions}
+    </>
+  ) : null
+
   function renderCard(day: ReturnType<typeof buildLogDays>[number]): React.JSX.Element {
     return (
       <DayCard
@@ -242,7 +268,7 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
         selected={day.date === date}
         hrm={canLog && day.coverage !== null ? hrmCell(day, clock.date) : null}
         summaries={summaries}
-        extra={suggestionsInCard && day.date === date ? suggestions : null}
+        extra={day.date === date ? entry : null}
         canLog={canLog}
         reading={reading}
         working={working !== null && working.action === 'drain' && working.date === day.date}
@@ -251,7 +277,10 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
         urlFor={urlFor}
         pointed={pointed}
         onPoint={setPointed}
-        onSelect={setDate}
+        onSelect={(picked) => {
+          setDate(picked)
+          setPickingDay(false)
+        }}
         onLogNow={(target) => void actions.drainDay(target)}
         onSaveMinutes={(target, tickets, minutes) =>
           void actions.saveMinutes(target, tickets, minutes)
@@ -272,7 +301,7 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
     )
   }
 
-  const typedTickets = logInputShown ? (
+  const typedTickets = (
     <TypedTickets
       typed={typedKeys.map((key, index) => ({ key, minutes: typedMinutes[index] ?? 0 }))}
       checks={checks}
@@ -285,55 +314,112 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
         setText(typedKeys.map((key) => (key === from ? to : key)).join(', '))
       }}
     />
-  ) : null
-  // A day's own Log now or hours edit does not hold the log row.
-  const logWorking =
-    working !== null && working.action !== 'drain' && working.action !== 'save'
-      ? working.action
-      : null
-  const logBar = logInputShown ? (
-    <LogInput
-      date={date}
-      text={text}
-      ready={typedKeys.length !== 0 && problem === null && logWorking === null}
-      working={logWorking}
-      hrmClosed={isHrmClosed(date, clock)}
-      tscConnected={view.tscConnected}
-      hrmConnected={view.hrmConnected}
-      queueEmpty={view.queue.length === 0}
-      onDate={setDate}
-      onText={(next) => {
-        setText(next)
-        setCustom(null)
-      }}
-      onAction={onAction}
-    />
-  ) : null
+  )
+  const closedNote = hrmClosed ? ` ${t('timesheet.after6Pm')}` : ''
+  const siteLink = (name: string, url: string | null): readonly MenuAction[] =>
+    url === null
+      ? []
+      : [
+          {
+            label: t('timesheet.openSite', { name }),
+            disabled: false,
+            onSelect: () => {
+              window.open(url, '_blank', 'noopener,noreferrer')
+            },
+          },
+        ]
+  const readClock =
+    week?.readAt == null ? '' : ` (${formatClock(new Date(week.readAt), language, timeZone)})`
+  const menuActions: readonly MenuAction[] = [
+    {
+      label: `${t('timesheet.readAgain')}${readClock}`,
+      disabled: reading,
+      onSelect: () => {
+        readWeek(monday, true)
+          .then(refresh)
+          .catch(() => undefined)
+      },
+    },
+    ...siteLink('TSC', config.timesheet.tsc?.shareUrl ?? null),
+    ...siteLink('HRM', config.timesheet.hrm?.webUrl ?? null),
+    ...(canAct
+      ? [
+          {
+            label: t('timesheet.anotherDay'),
+            disabled: false,
+            onSelect: () => {
+              setPickingDay(true)
+            },
+          },
+          {
+            label: t('timesheet.logOff'),
+            disabled: logWorking !== null || !view.tscConnected,
+            onSelect: () => {
+              onAction('off')
+            },
+          },
+          {
+            label: t('timesheet.logNowTscOnly'),
+            disabled: !ready || !view.tscConnected,
+            onSelect: () => {
+              onAction('tsc')
+            },
+          },
+          {
+            label: `${t('timesheet.logNowHrmOnly')}${closedNote}`,
+            disabled: !ready || hrmClosed || !view.hrmConnected,
+            onSelect: () => {
+              onAction('hrm')
+            },
+          },
+          {
+            label: t('timesheet.clearQueue'),
+            disabled: logWorking !== null || view.queue.length === 0,
+            onSelect: () => {
+              onAction('clear')
+            },
+          },
+        ]
+      : []),
+  ]
 
   const queuedViews = (entries: readonly QueueEntry[]): ReturnType<typeof buildLogDays> =>
     entries.map((entry) => ({ date: entry.date, state: 'queued', coverage: null, queued: entry }))
 
   return (
-    // A phone's floating Log button must not cover the last day.
     <Page
       title={t('timesheet.timesheet')}
       wide
-      className="max-w-[1300px] max-[719px]:pb-24!"
-      actions={compact ? undefined : logBar}
+      phoneActionsBelow
+      actions={
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <HoursSwitch view="timesheet" />
+          <div className="ml-auto flex items-center gap-2">
+            <WeekNav
+              monday={monday}
+              thisMonday={thisMonday}
+              language={language}
+              reading={reading}
+              onShift={shiftWeek}
+            />
+            <ActionMenu actions={menuActions} />
+          </div>
+        </div>
+      }
     >
       <TimesheetBanners view={view} reminder={showReminder(view, clock, timeZone)} />
-      {suggestionsInCard ? null : suggestions}
-      {compact && logBar !== null ? (
+      {canAct && (pickingDay || !pickedInWeek) ? (
         <Card>
-          <Card.Content className="flex flex-col gap-3">
-            {logBar}
-            {typedTickets}
+          <Card.Content className="flex flex-col items-start gap-3">
+            <DateInput
+              label={t('timesheet.date')}
+              name="log-date"
+              className="w-44"
+              value={date}
+              onChange={setDate}
+            />
+            {pickedInWeek ? null : entry}
           </Card.Content>
-        </Card>
-      ) : null}
-      {!compact && logInputShown && (typedKeys.length !== 0 || problem !== null) ? (
-        <Card>
-          <Card.Content>{typedTickets}</Card.Content>
         </Card>
       ) : null}
       {actions.status === null ? null : (
@@ -351,22 +437,7 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
           </div>
         </section>
       )}
-      <WeekNav
-        monday={monday}
-        thisMonday={thisMonday}
-        week={week}
-        language={language}
-        timeZone={timeZone}
-        reading={reading}
-        tscUrl={config.timesheet.tsc?.shareUrl ?? null}
-        hrmUrl={config.timesheet.hrm?.webUrl ?? null}
-        onShift={shiftWeek}
-        onReread={() => {
-          readWeek(monday, true)
-            .then(refresh)
-            .catch(() => undefined)
-        }}
-      />
+      <WeekReadStatus week={week} reading={reading} />
       {/* From 768px wide a column per day in week order, the week's totals last; narrower, a list. Reading dims
           each card's content, not the grid itself. */}
       <div className="@container">
@@ -380,6 +451,11 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
           ) : null}
         </div>
       </div>
+      {canAct && (typedKeys.length !== 0 || problem !== null) ? (
+        <Card>
+          <Card.Content>{typedTickets}</Card.Content>
+        </Card>
+      ) : null}
       {canLog && week?.coverage != null ? (
         <WeekNotes days={days} today={clock.date} language={language} logTime={view.logTime} />
       ) : null}
@@ -405,24 +481,6 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
             }
           : {})}
       />
-      {narrow && canAct ? (
-        <Button
-          variant="primary"
-          className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-20 shadow-overlay"
-          onPress={() => {
-            setLogOpen(!logOpen)
-            // The input sits at the top of the page; the scroll may be far below it.
-            // jsdom has no scrollTo, so the call is guarded.
-            const main = document.querySelector('main')
-            if (main !== null && typeof main.scrollTo === 'function') {
-              main.scrollTo({ top: 0, behavior: 'smooth' })
-            }
-          }}
-        >
-          {logOpen ? <Xmark aria-hidden="true" /> : <Plus aria-hidden="true" />}
-          {logOpen ? t('timesheet.closeLogInput') : t('timesheet.logHours')}
-        </Button>
-      ) : null}
       {confirming === 'off' ? (
         <LogOffDialog
           date={date}
@@ -459,7 +517,12 @@ export function TimesheetPage(): React.JSX.Element {
   const view = useTimesheetView()
   if (settings.data === undefined || view.data === undefined) {
     return (
-      <Page title={t('timesheet.timesheet')} wide className="max-w-[1300px]">
+      <Page
+        title={t('timesheet.timesheet')}
+        wide
+        phoneActionsBelow
+        actions={<HoursSwitch view="timesheet" />}
+      >
         {view.isError ? (
           <LoadError error={view.error} onRetry={() => void view.refetch()} />
         ) : settings.isError ? (

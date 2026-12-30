@@ -1,10 +1,8 @@
 import { useCallback, useSyncExternalStore } from 'react'
 
 const NARROW_QUERY = '(max-width: 719px)'
-// A tablet or a half-screen window: the sidebar starts as icons, the Workspace shows one pane at a time.
+// A tablet or a half-screen window: the Workspace shows one pane at a time.
 const COMPACT_QUERY = '(max-width: 1023px)'
-// A laptop or a window short of full HD: the sidebar starts as icons, so the pages keep the width.
-const MEDIUM_QUERY = '(max-width: 1279px)'
 
 // An environment without matchMedia (a test DOM) is never narrow.
 function mediaList(query: string): MediaQueryList | null {
@@ -38,8 +36,4 @@ export function useNarrow(): boolean {
 
 export function useCompact(): boolean {
   return useMedia(COMPACT_QUERY)
-}
-
-export function useMedium(): boolean {
-  return useMedia(MEDIUM_QUERY)
 }

@@ -170,24 +170,6 @@ export function taskMs(task: ChatTask): number | null {
   return Number.isNaN(start) || Number.isNaN(end) || end < start ? null : end - start
 }
 
-const NOT_PROSE = /^(#{1,6}\s|```|\||[-*_]{3,}$|>)/
-
-// The first line of the answer as plain text, for a folded request.
-export function answerLine(replies: readonly ChatMessage[]): string | null {
-  const answer = replies.findLast((message) => message.role === 'assistant')?.text ?? ''
-  const line = answer
-    .split('\n')
-    .map((item) => item.trim())
-    .find((item) => item !== '' && !NOT_PROSE.test(item))
-  if (line === undefined) {
-    return null
-  }
-  return line
-    .replace(/^([-*+]|\d+\.)\s+/, '')
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\*\*|__|`/g, '')
-}
-
 export function latestTodos(messages: readonly ChatMessage[]): readonly ChatTodo[] {
   return messages.findLast((message) => message.todos !== null)?.todos ?? []
 }

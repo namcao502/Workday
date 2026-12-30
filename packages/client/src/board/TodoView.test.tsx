@@ -350,7 +350,7 @@ it('TodoView prComments shows View PR and Seen, and Seen clears the alert', asyn
   })
 })
 
-it('the To do section stays in sight on every view, its items shown from the first one, never folded', async () => {
+it('the To do section stays in sight on every view, and is gone when there is nothing to do', async () => {
   stubBackend([COMMENTS_GROUP])
   const first = renderWithQuery(<BoardPage />)
   const section = await screen.findByTestId('board-todo')
@@ -362,8 +362,8 @@ it('the To do section stays in sight on every view, its items shown from the fir
   first.unmount()
   stubBackend([])
   renderWithQuery(<BoardPage />)
-  expect(await screen.findByText('Nothing to do')).toBeInTheDocument()
-  expect(within(screen.getByTestId('board-todo')).queryByRole('button')).toBeNull()
+  await screen.findByRole('button', { name: 'More actions' })
+  expect(screen.queryByTestId('board-todo')).toBeNull()
 })
 
 it('a ticket QC sent back is handed to its Claude, and a review already asked for is marked in the dialog', async () => {

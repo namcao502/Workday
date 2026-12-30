@@ -5,7 +5,7 @@ import { HeaderSlotContext } from './HeaderSlot.js'
 
 interface PageProps {
   readonly title: string
-  readonly actions?: React.ReactNode // right of the title
+  readonly actions?: React.ReactNode // right of the title; a child with ml-auto goes to the far end
   readonly wide?: boolean // Board / Insights tables use the full width
   readonly phoneActionsBelow?: boolean // actions too wide for a phone's or tablet's top bar go to a row under it
   readonly className?: string
@@ -16,19 +16,25 @@ interface PageHeadingProps {
   readonly title: string
   readonly actions?: React.ReactNode
   readonly phoneActionsBelow?: boolean
+  readonly hideTitle?: boolean // for screen readers only: the actions name the page themselves
 }
 
-// The title and actions sit in the TopBar next to the menu button when the shell provides a slot,
+// The title and actions sit in the TopBar when the shell provides a slot,
 // else on a row of the page body. phoneActionsBelow keeps only the title up there below 1024px.
 export function PageHeading({
   title,
   actions,
   phoneActionsBelow = false,
+  hideTitle = false,
 }: PageHeadingProps): React.JSX.Element {
   const slot = useContext(HeaderSlotContext)
   const compact = useCompact()
-  // For screen readers only: the highlighted sidebar item (or phone tab) already says which page this is.
-  const titleElement = <h1 className="sr-only">{title}</h1>
+  const below = phoneActionsBelow && compact
+  // A phone's bar has no room for both, and its highlighted tab already says which page this is.
+  const titleClass = hideTitle
+    ? 'sr-only'
+    : `m-0 shrink-0 text-lg${below || actions === undefined ? '' : ' max-[719px]:sr-only'}`
+  const titleElement = <h1 className={titleClass}>{title}</h1>
   if (slot === null) {
     return (
       <div className="flex items-center justify-between gap-3">
@@ -37,7 +43,7 @@ export function PageHeading({
       </div>
     )
   }
-  if (phoneActionsBelow && compact) {
+  if (below) {
     return (
       <>
         {createPortal(titleElement, slot)}
@@ -48,7 +54,9 @@ export function PageHeading({
   return createPortal(
     <>
       {titleElement}
-      {actions}
+      {actions === undefined ? null : (
+        <div className="flex min-w-0 flex-1 items-center gap-2">{actions}</div>
+      )}
     </>,
     slot,
   )

@@ -158,7 +158,7 @@ describe('the work log', () => {
     expect(screen.getByText('after')).toBeInTheDocument()
   })
 
-  it('folds all but the two newest requests to their first line, until a click', () => {
+  it('folds all but the two newest requests to what was asked, until a click', () => {
     render(
       <ChatTasks
         session="claude"
@@ -169,7 +169,8 @@ describe('the work log', () => {
         ]}
       />,
     )
-    expect(screen.getByTestId('task-result')).toHaveTextContent('First result.')
+    expect(screen.getByText('one')).toBeInTheDocument()
+    expect(screen.queryByText(/First/)).toBeNull()
     expect(screen.queryByText('The details.')).toBeNull()
     fireEvent.click(screen.getByText('one'))
     expect(screen.getByText('The details.')).toBeInTheDocument()
@@ -185,6 +186,14 @@ describe('the work log', () => {
     )
     expect(container.querySelectorAll('[data-live="true"]')).toHaveLength(1)
     expect(screen.getAllByText(/^Done/)).toHaveLength(1)
+  })
+
+  it('leaves the live steps to the line under the chat when there is one', () => {
+    const messages = [message('user', 'two', false, 900), step]
+    const { rerender } = render(<ChatTasks session="claude" live messages={messages} />)
+    expect(screen.getByText('1 steps')).toBeInTheDocument()
+    rerender(<ChatTasks session="claude" live statusBelow messages={messages} />)
+    expect(screen.queryByText('1 steps')).toBeNull()
   })
 })
 

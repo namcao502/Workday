@@ -7,6 +7,7 @@ import {
   renderRemote,
   renderWithQuery,
   stubFetch,
+  stubMatchMedia,
   type FetchMock,
 } from '../testSupport.js'
 import { openWorkspaceFile } from './fileLinks.js'
@@ -42,14 +43,28 @@ function view(overrides: Partial<WorkspaceView> = {}): WorkspaceView {
   }
 }
 
-// Workspace tabs are buttons in a labelled group: each carries its own close button, which a tablist may not hold.
-function workspaceTab(name: string): HTMLElement {
-  return within(screen.getByRole('group', { name: 'Workspace tabs' })).getByRole('button', { name })
+const PICKER = /^Workspace tabs: /
+
+async function findOpenTab(name: string): Promise<HTMLElement> {
+  return screen.findByRole('button', { name: `Workspace tabs: ${name}` })
 }
 
-async function findWorkspaceTab(name: string): Promise<HTMLElement> {
-  const group = await screen.findByRole('group', { name: 'Workspace tabs' })
-  return within(group).findByRole('button', { name })
+// The tab menu's last row holds the tickets and folders without a tab.
+async function openMore(): Promise<void> {
+  fireEvent.click(await findPicker())
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Open a ticket or folder' }))
+  await screen.findByRole('menuitem', { name: 'Choose another folder...' })
+}
+
+async function findPicker(): Promise<HTMLElement> {
+  return screen.findByRole('button', { name: PICKER })
+}
+
+// Every tab is in one menu, opened from the button at the start of the top bar.
+async function pickTab(name: string): Promise<void> {
+  fireEvent.click(await findPicker())
+  fireEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${name}`) }))
+  await screen.findByRole('button', { name: `Workspace tabs: ${name}` })
 }
 
 function stubWorkspace(workspace: WorkspaceView): FetchMock {
@@ -58,15 +73,22 @@ function stubWorkspace(workspace: WorkspaceView): FetchMock {
 
 beforeEach(() => {
   window.location.hash = '#/workspace'
+  stubMatchMedia(false)
   vi.stubGlobal('Notification', undefined)
 })
 
 afterEach(() => {
   // A test that picks a tab must not hand it to the next as the remembered one.
-  localStorage.removeItem('workmate.workspace.selection')
+  localStorage.clear()
   clearUndo()
   vi.unstubAllGlobals()
 })
+
+// The left pane starts closed; its tabs in the top bar open it.
+async function openLeftPane(): Promise<HTMLElement> {
+  fireEvent.click(await screen.findByRole('tab', { name: 'Files' }))
+  return screen.findByTestId('workspace-left')
+}
 
 it('asks to set the dev repo when the workspace is not configured', async () => {
   stubWorkspace(view({ configured: false, tabs: [], sessions: [] }))
@@ -75,26 +97,31 @@ it('asks to set the dev repo when the workspace is not configured', async () => 
   expect(screen.getByRole('button', { name: 'Open Settings' })).toBeInTheDocument()
 })
 
-it('shows both tabs and a dot only on the tab with a waiting session', async () => {
+it('the menu marks each tab, and its button what the tabs not open are up to', async () => {
   stubWorkspace(view())
+  window.location.hash = '#/workspace/MDP-2'
   renderWithQuery(<WorkspacePage />)
-  const first = await findWorkspaceTab('MDP-1')
-  const second = workspaceTab('MDP-2')
+  const picker = await findPicker()
+  expect(picker.querySelector('[data-mark="finished"]')).not.toBeNull()
+  fireEvent.click(picker)
+  const first = await screen.findByRole('menuitem', { name: /^MDP-1/ })
   expect(first.querySelector('[data-mark="finished"]')).not.toBeNull()
-  expect(second.querySelector('[data-mark]')).toBeNull()
+  expect(screen.getByRole('menuitem', { name: /^MDP-2/ }).querySelector('[data-mark]')).toBeNull()
 })
 
-it('centers each tab label; only a touch screen gets an X, on the picked tab, a mouse closes with a middle click', async () => {
-  stubWorkspace(view())
-  renderWithQuery(<WorkspacePage />)
-  const picked = await findWorkspaceTab('MDP-1')
-  expect(picked).toHaveAttribute('aria-current', 'true')
-  expect(picked).toHaveClass('justify-center')
-  expect(screen.getByRole('button', { name: 'Close MDP-1' })).toHaveClass(
-    'hidden',
-    'pointer-coarse:flex',
+it('the menu says what each ticket is about', async () => {
+  stubFetch((url) =>
+    jsonResponse(
+      url === '/api/workspace'
+        ? view()
+        : url === '/api/board'
+          ? boardOf([boardRow('MDP-2', 'Order API log')])
+          : {},
+    ),
   )
-  expect(screen.queryByRole('button', { name: 'Close MDP-2' })).toBeNull()
+  renderWithQuery(<WorkspacePage />)
+  fireEvent.click(await findPicker())
+  expect(await screen.findByRole('menuitem', { name: /MDP-2 ?Order API log/ })).toBeInTheDocument()
 })
 
 it('a dot marks which session of the tab is waiting', async () => {
@@ -129,12 +156,14 @@ it('a dot marks which session of the tab is waiting', async () => {
   expect(second.querySelector('[data-mark="finished"]')).not.toBeNull()
 })
 
-it('asks before closing a tab with a running session, then deletes it', async () => {
+it('a middle click on any tab in the menu asks, then closes it', async () => {
   const fetchMock = stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)
-  const tab = await findWorkspaceTab('MDP-2')
+  fireEvent.click(await findPicker())
+  const tab = await screen.findByRole('menuitem', { name: /^MDP-2/ })
+  expect(fireEvent.mouseDown(tab, { button: 1 })).toBe(false) // no autoscroll cursor
   fireEvent(tab, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }))
-  expect(screen.getByRole('dialog')).toBeInTheDocument()
+  expect(await screen.findByRole('dialog')).toBeInTheDocument()
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false)
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close MDP-2' }))
   await waitFor(() => {
@@ -145,35 +174,10 @@ it('asks before closing a tab with a running session, then deletes it', async ()
   })
 })
 
-it('a middle click on a tab closes it, asking first', async () => {
+it('the open-more menu adds a terminal for the dev repo', async () => {
   const fetchMock = stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)
-  const tab = await findWorkspaceTab('MDP-2')
-  const pressed = fireEvent.mouseDown(tab, { button: 1 })
-  expect(pressed).toBe(false) // no autoscroll cursor
-  fireEvent(tab, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }))
-  expect(screen.getByRole('dialog')).toBeInTheDocument()
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close MDP-2' }))
-  await waitFor(() => {
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/workspace/tabs/MDP-2',
-      expect.objectContaining({ method: 'DELETE' }),
-    )
-  })
-})
-
-it('a right click on a tab does not close it', async () => {
-  stubWorkspace(view())
-  renderWithQuery(<WorkspacePage />)
-  const tab = await findWorkspaceTab('MDP-2')
-  fireEvent(tab, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 2 }))
-  expect(screen.queryByRole('dialog')).toBeNull()
-})
-
-it('the + menu adds a terminal for the dev repo', async () => {
-  const fetchMock = stubWorkspace(view())
-  renderWithQuery(<WorkspacePage />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Open a ticket or folder' }))
+  await openMore()
   fireEvent.click(screen.getByRole('menuitem', { name: 'Dev repo' }))
   await waitFor(() => {
     expect(fetchMock).toHaveBeenCalledWith(
@@ -183,7 +187,7 @@ it('the + menu adds a terminal for the dev repo', async () => {
   })
 })
 
-it('the + menu opens a ticket being worked on that has no tab; one without a worktree asks first', async () => {
+it('the open-more menu opens a ticket being worked on that has no tab; one without a worktree asks first', async () => {
   const outcomes: Record<string, unknown> = {
     'MDP-7': { ok: true, warning: null },
     'MDP-8': { ok: false, confirmRecreate: true },
@@ -206,24 +210,24 @@ it('the + menu opens a ticket being worked on that has no tab; one without a wor
     return jsonResponse(init?.method === 'POST' ? (outcomes[key] ?? {}) : {})
   })
   renderWithQuery(<WorkspacePage />)
-  const plus = await screen.findByRole('button', { name: 'Open a ticket or folder' })
-  fireEvent.click(plus)
+  await openMore()
   fireEvent.click(await screen.findByRole('menuitem', { name: /MDP-7\s*Closed yesterday/ }))
   await waitFor(() => {
     expect(window.location.hash).toBe('#/workspace/MDP-7')
   })
-  fireEvent.click(plus)
-  expect(screen.queryByRole('menuitem', { name: /Has a tab/ })).toBeNull()
+  await openMore()
+  const more = within(screen.getByRole('menu', { name: 'Open a ticket or folder' }))
+  expect(more.queryByRole('menuitem', { name: /Has a tab/ })).toBeNull()
   expect(screen.queryByRole('menuitem', { name: /MDP-9/ })).toBeNull()
   fireEvent.click(screen.getByRole('menuitem', { name: /MDP-8/ }))
   expect(await screen.findByText(/MDP-8 has no worktree/)).toBeInTheDocument()
   expect(fetchMock.mock.calls.some(([url]) => url.endsWith('MDP-8'))).toBe(true)
 })
 
-it('the + menu forgets a recent folder without opening it; the dev repo has no remove', async () => {
+it('the open-more menu forgets a recent folder without opening it; the dev repo has no remove', async () => {
   const fetchMock = stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Open a ticket or folder' }))
+  await openMore()
   expect(screen.queryByRole('button', { name: 'Remove Dev repo from the list' })).toBeNull()
   // The whole press a real pointer makes, so the menu item would see it if the X let it through.
   const remove = screen.getByRole('button', { name: 'Remove Notes from the list' })
@@ -247,7 +251,7 @@ it('the + menu forgets a recent folder without opening it; the dev repo has no r
 it('Delete on a focused recent folder forgets it; on the dev repo it does nothing', async () => {
   const fetchMock = stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Open a ticket or folder' }))
+  await openMore()
   fireEvent.keyDown(await screen.findByRole('menuitem', { name: 'Dev repo' }), { key: 'Delete' })
   fireEvent.keyDown(screen.getByRole('menuitem', { name: /^Notes/ }), { key: 'Delete' })
   // Focus moves on before the item goes, or the menu loses it and closes.
@@ -278,10 +282,11 @@ it('a forgotten folder can be put back from the undo toast, at its old place', a
       <UndoHost />
     </>,
   )
-  fireEvent.click(await screen.findByRole('button', { name: 'Open a ticket or folder' }))
+  await openMore()
   fireEvent.click(await screen.findByRole('button', { name: 'Remove Notes from the list' }))
   expect(await screen.findByText('Notes removed from the list')).toBeInTheDocument()
-  // The menu stays open for more removals; outside it is hidden until it closes.
+  // The menu stays open for more removals; outside it is hidden until it and its parent close.
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
   fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
   fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
   await waitFor(() => {
@@ -298,7 +303,7 @@ it('a forgotten folder can be put back from the undo toast, at its old place', a
 it('the workspace page renders no terminal and no .legacy-page', async () => {
   stubWorkspace(view())
   const { container } = renderWithQuery(<WorkspacePage />)
-  await screen.findByTestId('workspace-left')
+  await openLeftPane()
   expect(container.querySelector('.legacy-page')).toBeNull()
   expect(container.querySelector('.xterm, .terminal-host')).toBeNull()
   expect(screen.getAllByTestId(/^claude-session-/).length).toBeGreaterThan(0)
@@ -319,12 +324,12 @@ it('keeps every session of the open tab mounted and hides the unselected one', a
 it('switching tabs back and forth leaves exactly one file pane', async () => {
   stubWorkspace(view({ tabs: [ticketTab('MDP-1'), ticketTab('MDP-2'), ticketTab('MDP-3')] }))
   renderWithQuery(<WorkspacePage />)
-  await screen.findByTestId('workspace-left')
+  await findOpenTab('MDP-1')
   for (const id of ['MDP-2', 'MDP-3', 'MDP-1', 'MDP-3', 'MDP-2']) {
-    fireEvent.click(workspaceTab(id))
-    await waitFor(() => {
-      expect(workspaceTab(id)).toHaveAttribute('aria-current', 'true')
-    })
+    await pickTab(id)
+    if (screen.queryByTestId('workspace-left') === null) {
+      await openLeftPane()
+    }
   }
   expect(screen.getAllByTestId('workspace-left')).toHaveLength(1)
 })
@@ -332,47 +337,53 @@ it('switching tabs back and forth leaves exactly one file pane', async () => {
 it('each ticket keeps its own pane tab when switching between tickets', async () => {
   stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)
-  await screen.findByTestId('workspace-left')
-  fireEvent.click(workspaceTab('MDP-1'))
+  await findOpenTab('MDP-1')
+  await pickTab('MDP-1')
   fireEvent.click(await screen.findByRole('tab', { name: 'Changes' }))
-  fireEvent.click(workspaceTab('MDP-2'))
+  await pickTab('MDP-2')
   fireEvent.click(await screen.findByRole('tab', { name: 'Teams' }))
-  fireEvent.click(workspaceTab('MDP-1'))
+  await pickTab('MDP-1')
   await waitFor(() => {
     expect(screen.getByRole('tab', { name: 'Changes' })).toHaveAttribute('aria-selected', 'true')
   })
-  fireEvent.click(workspaceTab('MDP-2'))
+  await pickTab('MDP-2')
   await waitFor(() => {
     expect(screen.getByRole('tab', { name: /^Teams/ })).toHaveAttribute('aria-selected', 'true')
   })
   localStorage.clear()
 })
 
-// Every ticket's Claude pane stays mounted; the other tickets' ones carry the hidden class.
-function visibleButton(name: string): HTMLElement {
-  const button = screen
-    .getAllByRole('button', { name })
-    .find((candidate) => candidate.closest('.hidden, [hidden]') === null)
-  if (button === undefined) {
-    throw new Error(`No visible ${name} button`)
-  }
-  return button
-}
-
-it('Hide panel and Hide chat hide a pane, and the other pane brings it back', async () => {
+it('opens on the chat alone; a pane tab shows it beside the chat, and either can be hidden', async () => {
   stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)
-  await screen.findByTestId('workspace-left')
-  fireEvent.click(visibleButton('Hide panel'))
+  expect(await screen.findByRole('tab', { name: 'Changes' })).toBeInTheDocument()
   expect(screen.queryByTestId('workspace-left')).toBeNull()
-  fireEvent.click(visibleButton('Show panel'))
-  expect(await screen.findByTestId('workspace-left')).toBeInTheDocument()
-  fireEvent.click(visibleButton('Hide chat'))
+  const left = await openLeftPane()
+  fireEvent.click(within(left).getByRole('button', { name: 'Hide panel' }))
+  expect(screen.queryByTestId('workspace-left')).toBeNull()
+
+  await openLeftPane()
+  fireEvent.click(screen.getByRole('button', { name: 'Tab actions' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Hide chat' }))
   fireEvent.click(
     within(screen.getByTestId('workspace-left')).getByRole('button', { name: 'Show chat' }),
   )
-  expect(visibleButton('Hide panel')).toBeInTheDocument()
-  localStorage.clear()
+  expect(screen.getByRole('button', { name: 'Hide panel' })).toBeInTheDocument()
+})
+
+it('one session needs no row to pick it; the tab menu adds another', async () => {
+  const fetchMock = stubWorkspace(view())
+  window.location.hash = '#/workspace/MDP-1'
+  renderWithQuery(<WorkspacePage />)
+  const chat = await screen.findByTestId('claude-session-MDP-1')
+  expect(
+    within(chat.parentElement ?? document.body).queryByRole('group', { name: 'Claude sessions' }),
+  ).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Tab actions' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'New Claude session' }))
+  await waitFor(() => {
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true)
+  })
 })
 
 it('switching tickets keeps each Claude session mounted instead of remounting it', async () => {
@@ -380,32 +391,11 @@ it('switching tickets keeps each Claude session mounted instead of remounting it
   renderWithQuery(<WorkspacePage />)
   const first = await screen.findByTestId('claude-session-MDP-1')
   for (const id of ['MDP-2', 'MDP-1', 'MDP-2']) {
-    fireEvent.click(workspaceTab(id))
-    await waitFor(() => {
-      expect(workspaceTab(id)).toHaveAttribute('aria-current', 'true')
-    })
+    await pickTab(id)
   }
   expect(screen.getByTestId('claude-session-MDP-1')).toBe(first)
   expect(screen.getByTestId('claude-session-MDP-1')).toHaveAttribute('hidden')
   expect(screen.getByTestId('claude-session-MDP-2')).not.toHaveAttribute('hidden')
-})
-
-it('dropping a tab onto another moves it to that place', async () => {
-  const fetchMock = stubWorkspace(view())
-  renderWithQuery(<WorkspacePage />)
-  const first = (await findWorkspaceTab('MDP-1')).parentElement as HTMLElement
-  const second = workspaceTab('MDP-2').parentElement as HTMLElement
-  const dataTransfer = { setData: vi.fn(), effectAllowed: '' }
-  fireEvent.dragStart(second, { dataTransfer })
-  fireEvent.dragOver(first, { dataTransfer })
-  fireEvent.drop(first, { dataTransfer })
-  await waitFor(() => {
-    expect(fetchMock).toHaveBeenCalledWith('/api/workspace/tabs/MDP-2/position', {
-      method: 'PUT',
-      headers: expect.objectContaining({ 'Content-Type': 'application/json' }) as unknown,
-      body: JSON.stringify({ index: 0 }),
-    })
-  })
 })
 
 it('opens on the tab the user left when the hash names none', async () => {
@@ -415,8 +405,7 @@ it('opens on the tab the user left when the hash names none', async () => {
   )
   stubWorkspace(view())
   renderWithQuery(<WorkspacePage />)
-  const second = await findWorkspaceTab('MDP-2')
-  expect(second).toHaveAttribute('aria-current', 'true')
+  expect(await findOpenTab('MDP-2')).toBeInTheDocument()
   localStorage.clear()
 })
 
@@ -434,7 +423,7 @@ it('a notice for a ticket whose tab was closed reopens the tab on its worktree',
     return jsonResponse({})
   })
   renderWithQuery(<WorkspacePage />)
-  expect(await findWorkspaceTab('MDP-9')).toHaveAttribute('aria-current', 'true')
+  expect(await findOpenTab('MDP-9')).toBeInTheDocument()
   const opens = fetchMock.mock.calls.filter(([url]) => url === '/api/workspace/open/MDP-9')
   expect(opens).toHaveLength(1)
   expect(opens[0]?.[1]?.body).toBe('{}')
@@ -469,14 +458,14 @@ it('a tab closed elsewhere while the page shows it is not reopened', async () =>
       <WorkspacePage />
     </QueryClientProvider>,
   )
-  await findWorkspaceTab('MDP-2')
+  await findOpenTab('MDP-2')
   tabs = [ticketTab('MDP-1')]
   // A refetch, as the workspace.changed event from the other device causes.
   await act(async () => {
     await queryClient.invalidateQueries()
   })
   await waitFor(() => {
-    expect(screen.queryByRole('button', { name: 'MDP-2' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Workspace tabs: MDP-2' })).toBeNull()
   })
   expect(fetchMock.mock.calls.some(([url]) => url.startsWith('/api/workspace/open/'))).toBe(false)
 })
@@ -488,7 +477,14 @@ it('asks before closing a tab even when no session is running, and a running Cla
     }),
   )
   renderWithQuery(<WorkspacePage />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Close MDP-1' }))
+  fireEvent.click(await findPicker())
+  expect(await screen.findByRole('menuitem', { name: /^MDP-1/ })).toBeInTheDocument()
+  // A mouse has the middle click, so the menu has no Close row.
+  expect(screen.queryByRole('menuitem', { name: 'Close MDP-1' })).toBeNull()
+  fireEvent(
+    screen.getByRole('menuitem', { name: /^MDP-1/ }),
+    new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }),
+  )
   expect(await screen.findByText('Close MDP-1?')).toBeInTheDocument()
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false)
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -552,9 +548,9 @@ it('a file link from the chat opens the file in the Files view of that tab', asy
   })
   window.location.hash = '#/workspace/MDP-1'
   renderWithQuery(<WorkspacePage />)
-  await screen.findByTestId('workspace-left')
   // Start on Changes, so the link has to switch the pane to Files.
-  fireEvent.click(screen.getByRole('tab', { name: 'Changes' }))
+  fireEvent.click(await screen.findByRole('tab', { name: 'Changes' }))
+  await screen.findByTestId('workspace-left')
   act(() => {
     openWorkspaceFile('MDP-1', { group: 'wt0', path: 'src/app.ts', line: 1 })
   })
@@ -589,7 +585,9 @@ it('with no tabs open the page says how to start one and links to Tickets', asyn
   stubWorkspace(view({ tabs: [], sessions: [] }))
   renderWithQuery(<WorkspacePage />)
   expect(
-    await screen.findByText('No open tabs. Start a ticket from Tickets, or open a folder with +'),
+    await screen.findByText(
+      'No open tabs. Start a ticket from Tickets, or open a folder from the ☰ menu',
+    ),
   ).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Open Tickets' }))
   expect(window.location.hash).toBe('#/tickets')
@@ -737,10 +735,4 @@ it('a phone folds the ticket bar into an info button in the pane tab row', async
       { name: 'Hide ticket details' },
     ),
   ).toHaveAttribute('aria-expanded', 'true')
-})
-
-it('the PC pane toggles are icons with their names, so the tab rows stay on one line', async () => {
-  await openFolderFile(renderWithQuery)
-  expect(screen.getByRole('button', { name: 'Hide panel' })).toHaveTextContent('')
-  expect(screen.getByRole('button', { name: 'Hide chat' })).toHaveTextContent('')
 })

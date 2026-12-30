@@ -1,28 +1,17 @@
-import { Button, buttonVariants, Spinner } from '@heroui/react'
-import {
-  ArrowRotateRight,
-  ArrowUpRightFromSquare,
-  ChevronLeft,
-  ChevronRight,
-} from '@gravity-ui/icons'
+import { Button, Spinner } from '@heroui/react'
+import { ChevronLeft, ChevronRight } from '@gravity-ui/icons'
 import { addDays, type WeekState, type WeekStep, type WeekStepId } from '@workmate/core'
-import { formatClock, formatDateOnly, t, type Language } from '../i18n.js'
+import { formatDateOnly, t, type Language } from '../i18n.js'
 import { DONE_MARK } from './timesheetText.js'
-import { Tip } from '../ui/Tip.js'
 
 const WORKDAYS = 5
 
 interface WeekNavProps {
   readonly monday: string
   readonly thisMonday: string
-  readonly week: WeekState | null
   readonly language: Language
-  readonly timeZone: string
   readonly reading: boolean
-  readonly tscUrl: string | null
-  readonly hrmUrl: string | null
   readonly onShift: (weeks: -1 | 1) => void
-  readonly onReread: () => void
 }
 
 function titleFor(monday: string, thisMonday: string): string {
@@ -35,42 +24,12 @@ function titleFor(monday: string, thisMonday: string): string {
   return monday === addDays(thisMonday, 7) ? t('timesheet.nextWeek') : t('timesheet.week')
 }
 
-// The sheet or the site itself, to check what was logged; nothing until its address is in Settings.
-function SiteLink({
-  name,
-  url,
-}: {
-  readonly name: string
-  readonly url: string | null
-}): React.JSX.Element | null {
-  if (url === null) {
-    return null
-  }
-  return (
-    <Tip content={t('timesheet.openSite', { name })}>
-      <a
-        className={`${buttonVariants({ variant: 'secondary' })} no-underline`}
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        {name}
-        <ArrowUpRightFromSquare aria-hidden="true" />
-      </a>
-    </Tip>
-  )
-}
-
-// One row above the days: the week and its arrows, then how its read went and Read again.
+// The week shown and its arrows, for the top bar.
 export function WeekNav(props: WeekNavProps): React.JSX.Element {
   const { monday, language, reading, onShift } = props
   const range = `${formatDateOnly(monday, language)} - ${formatDateOnly(addDays(monday, WORKDAYS - 1), language)}`
-  const noToken = props.week?.coverage?.some((day) => day.tscState === 'noToken') === true
   return (
-    <div
-      className="flex flex-wrap items-center justify-center gap-2 text-sm"
-      data-testid="week-nav"
-    >
+    <div className="flex shrink-0 items-center gap-1 text-sm" data-testid="week-nav">
       <Button
         isIconOnly
         variant="secondary"
@@ -97,26 +56,6 @@ export function WeekNav(props: WeekNavProps): React.JSX.Element {
       >
         <ChevronRight />
       </Button>
-      <span className="ml-2 text-muted" aria-live="polite">
-        <ReadStatus {...props} />
-      </span>
-      {noToken ? <span className="text-muted">{t('timesheet.tscNotReadYetReadAgain')}</span> : null}
-      <Tip content={t('timesheet.readsTscAgainABrowserRuns')}>
-        <Button
-          isIconOnly
-          variant="ghost"
-          isDisabled={reading}
-          onPress={props.onReread}
-          aria-label={t('timesheet.readAgain')}
-        >
-          <ArrowRotateRight />
-        </Button>
-      </Tip>
-      {/* One group, so a phone wraps them to the next line together. */}
-      <span className="inline-flex gap-2 empty:hidden">
-        <SiteLink name="TSC" url={props.tscUrl} />
-        <SiteLink name="HRM" url={props.hrmUrl} />
-      </span>
     </div>
   )
 }
@@ -161,16 +100,23 @@ function ReadSteps({ steps }: { readonly steps: readonly WeekStep[] }): React.JS
   )
 }
 
-function ReadStatus({ week, reading, language, timeZone }: WeekNavProps): React.ReactNode {
+interface WeekReadStatusProps {
+  readonly week: WeekState | null
+  readonly reading: boolean
+}
+
+// Over the days, only while the week is being read or its TSC part could not be.
+export function WeekReadStatus({ week, reading }: WeekReadStatusProps): React.JSX.Element {
   const steps = week?.steps ?? []
-  if (steps.length !== 0) {
-    return <ReadSteps steps={steps} />
-  }
-  if (reading) {
-    return t('timesheet.readingTheWeekSLogs2')
-  }
-  if (week?.readAt != null) {
-    return t('timesheet.readAt', { clock: formatClock(new Date(week.readAt), language, timeZone) })
-  }
-  return null
+  const noToken = week?.coverage?.some((day) => day.tscState === 'noToken') === true
+  return (
+    <div className="flex flex-wrap gap-x-3 text-sm text-muted empty:hidden" aria-live="polite">
+      {steps.length !== 0 ? (
+        <ReadSteps steps={steps} />
+      ) : reading ? (
+        <span>{t('timesheet.readingTheWeekSLogs2')}</span>
+      ) : null}
+      {noToken ? <span>{t('timesheet.tscNotReadYetReadAgain')}</span> : null}
+    </div>
+  )
 }

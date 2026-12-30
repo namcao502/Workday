@@ -74,7 +74,7 @@ it('label columns are centered while the summary stays left', () => {
   )
   const headers = screen.getAllByRole('columnheader')
   const cells = within(screen.getAllByRole('row')[1] as HTMLElement).getAllByRole('cell')
-  for (const index of [0, 2, 3, 4]) {
+  for (const index of [0, 2, 3]) {
     expect(headers[index]).toHaveClass('text-center')
     // A short label ("Status", "Trạng thái") stays on one line instead of breaking in two.
     expect(headers[index]).toHaveClass('whitespace-nowrap')
@@ -102,18 +102,25 @@ it('a right click on a row opens its action menu, not the page menu', async () =
   expect(await screen.findByRole('menuitem', { name: 'Done' })).toBeInTheDocument()
 })
 
-it('a smaller screen puts both dates in one column', () => {
-  screenMatches((query) => query.includes('1279'))
+it('one date per ticket: the due date, else the ETA by name', () => {
+  const both = boardRow('MDP-1', 'Has both')
+  const eta = boardRow('MDP-2', 'Has an ETA')
   renderWithQuery(
     <BoardTable
-      rows={[boardRow('MDP-1', 'A summary')]}
+      rows={[
+        { ...both, ticket: { ...both.ticket, dueDate: '2026-11-10', eta: '2026-11-08' } },
+        { ...eta, ticket: { ...eta.ticket, dueDate: null, eta: '2026-11-09' } },
+      ]}
       view="working"
       language="en"
       onAction={vi.fn()}
     />,
   )
   const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
-  expect(headers).toEqual(['Key', 'Summary', 'Status', 'Due / ETA', 'Actions'])
+  expect(headers).toEqual(['Key', 'Summary', 'Status', 'Due', 'Actions'])
+  expect(screen.getByText('Nov 10')).toBeInTheDocument()
+  expect(screen.queryByText(/Nov 8/)).toBeNull()
+  expect(screen.getByText('ETA Nov 9')).toBeInTheDocument()
 })
 
 it('groups Working tickets by who they wait for, a shared status said once on the heading', () => {

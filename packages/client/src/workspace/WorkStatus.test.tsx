@@ -58,3 +58,15 @@ it('shows no time of the request before while the new one is not in the transcri
   expect(screen.getByRole('status')).toHaveTextContent('Thinking...')
   expect(screen.queryByText('0:42')).toBeNull()
 })
+
+it('counts the steps so far and opens them', () => {
+  render(
+    <WorkStatus
+      waiting={false}
+      messages={[BASE, { ...TOOL, toolDetail: 'npm run lint' }, { ...TOOL, id: 300 }]}
+    />,
+  )
+  expect(screen.queryByText('npm run lint')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '2 steps' }))
+  expect(screen.getByText('npm run lint')).toBeInTheDocument()
+})

@@ -114,6 +114,12 @@ afterEach(() => {
   localStorage.clear()
 })
 
+// Dismissed and Check now wait in the page's menu.
+async function pickFromMenu(name: RegExp): Promise<void> {
+  fireEvent.click(await screen.findByRole('button', { name: 'More actions' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name }))
+}
+
 const TWO_VIEWS = boardView([
   row('MDP-1', 'new', 'Alpha work'),
   row('MDP-2', 'done', 'Beta finished'),
@@ -271,14 +277,15 @@ it('without Jira the saved tickets are not counted in a view switch the page doe
   renderWithQuery(<BoardPage />)
   expect(await screen.findByText('Jira is not connected yet.')).toBeInTheDocument()
   expect(screen.queryByRole('radiogroup', { name: 'Board view' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Check now' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
 })
 
 it('a board act device keeps Check now and the row menu', async () => {
   stubBackend({ board: TWO_VIEWS })
   renderRemote(<BoardPage />)
   expect(await screen.findByRole('button', { name: 'Actions for MDP-1' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /Check now/ })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  expect(await screen.findByRole('menuitem', { name: /Check now/ })).toBeInTheDocument()
 })
 
 interface WorkspaceBackend {
@@ -392,12 +399,18 @@ const WITH_SUGGESTIONS = workView({
   },
 })
 
-it('Available to take is its own view between Working and Done, not part of Working', async () => {
+it('Available to take is its own view between Working and Done; Dismissed waits in the menu', async () => {
   stubBackend({ board: TWO_VIEWS, work: WITH_SUGGESTIONS })
   renderWithQuery(<BoardPage />)
   await screen.findByText('Alpha work')
   const names = screen.getAllByRole('radio').map((radio) => radio.textContent)
-  expect(names).toEqual(['Working (1)', 'Available (2)', 'Done (1)', 'Dismissed (0)'])
+  expect(names).toEqual(['Working (1)', 'Available (2)', 'Done (1)'])
+  await pickFromMenu(/^Dismissed/)
+  expect(screen.getByRole('radio', { name: 'Dismissed (0)' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  fireEvent.click(screen.getByRole('radio', { name: /^Working/ }))
   expect(screen.queryByText('Gamma task')).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('radio', { name: /^Available/ }))
   expect(await screen.findByText('Gamma task')).toBeInTheDocument()
@@ -467,18 +480,15 @@ it('below 1024px the tickets show as cards, not a table squeezing the summary', 
   expect(screen.getAllByRole('listitem').length).toBeGreaterThan(0)
 })
 
-it('a phone keeps Check now as an icon beside the search, not a row of its own', async () => {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query.includes('max-width'),
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  }))
-  stubBackend({ board: TWO_VIEWS })
+it('the menu checks now and says when the last check was', async () => {
+  const lastPoll = { at: '2026-11-12T03:00:00Z', ok: true, error: null }
+  const fetchMock = stubBackend({ board: { ...TWO_VIEWS, lastPoll } })
   renderWithQuery(<BoardPage />)
   await screen.findByText('Alpha work')
-  const check = screen.getByRole('button', { name: 'Check now' })
-  expect(check).toHaveTextContent('')
-  expect(check.previousElementSibling?.querySelector('input[type="search"], input')).not.toBeNull()
+  await pickFromMenu(/^Check now \(/)
+  await waitFor(() => {
+    expect(postedUrls(fetchMock)).toContain('/api/board/check')
+  })
 })
 
 it('a phone shows a failed refresh on its own line, leaving the search its width', async () => {
@@ -495,6 +505,6 @@ it('a phone shows a failed refresh on its own line, leaving the search its width
   })
   renderWithQuery(<BoardPage />)
   const failed = await screen.findByText('The last refresh failed')
-  const check = screen.getByRole('button', { name: 'Check now' })
-  expect(check.parentElement?.contains(failed)).toBe(false)
+  const menu = screen.getByRole('button', { name: 'More actions' })
+  expect(menu.parentElement?.contains(failed)).toBe(false)
 })

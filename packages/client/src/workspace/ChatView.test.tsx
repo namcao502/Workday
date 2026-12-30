@@ -98,19 +98,15 @@ it('an update of Claude Code the session waits for is named under the chat', asy
   ).toBeInTheDocument()
 })
 
-it('a background task left running after the turn keeps the spinner and names the task', async () => {
+it('a background task left running after the turn is named', async () => {
   stubChat({
     messages: [tool(1)],
     running: true,
     background: ['Independent plan review: plan.md'],
   })
   renderWithQuery(<ChatView session="claude" tabId="claude" />)
-  // The line naming the task, and the composer's spinner as in a turn.
-  const [line, spinner] = await screen.findAllByRole('status', {
-    name: 'Running in the background',
-  })
+  const line = await screen.findByRole('status', { name: 'Running in the background' })
   expect(line).toHaveTextContent('Independent plan review: plan.md')
-  expect(spinner).toBeInTheDocument()
   // A prompt still sends at once: no Stop, no queue.
   expect(screen.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument()
@@ -201,8 +197,14 @@ it('Enter sends the prompt, Shift+Enter adds a line', async () => {
 it('Stop shows while working and calls interrupt', async () => {
   const fetchMock = stubChat({ working: true })
   renderWithQuery(<ChatView session="claude" tabId="claude" />)
-  expect(await screen.findByLabelText('Working...')).toBeInTheDocument()
+  await screen.findByRole('button', { name: 'Stop' })
+  // One button: Stop while there is nothing to send, Send once something is typed.
+  expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
+  const box = screen.getByRole('textbox', { name: 'Message to Claude' })
+  fireEvent.change(box, { target: { value: 'wait' } })
   expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
+  fireEvent.change(box, { target: { value: '' } })
   fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
   await waitFor(() => {
     expect(posts(fetchMock).map((post) => post.url)).toEqual([
@@ -611,11 +613,10 @@ it('shows a sent prompt at once, before the transcript has it', async () => {
   expect(await screen.findByText('hello there')).toBeInTheDocument()
 })
 
-it('the clear button empties the box, and the spinner sits inside the box while Claude works', async () => {
+it('the clear button empties the box', async () => {
   stubChat({ working: true })
   renderWithQuery(<ChatView session="claude" tabId="claude" />)
   const box = await screen.findByRole('textbox', { name: 'Message to Claude' })
-  expect(box.parentElement).toContainElement(await screen.findByLabelText('Working...'))
   expect(screen.queryByRole('button', { name: 'Clear text' })).not.toBeInTheDocument()
   fireEvent.change(box, { target: { value: 'draft' } })
   fireEvent.click(screen.getByRole('button', { name: 'Clear text' }))
@@ -800,15 +801,12 @@ it('Compact in the session popup asks what to keep and sends it along', async ()
   })
 })
 
-it('a very long chat offers to compact until the reminder is hidden', async () => {
+it('a very long chat offers to compact', async () => {
   stubChat({ contextTokens: 312_400 })
   renderWithQuery(<ChatView session="claude" tabId="claude" />)
-  expect(await screen.findByText(/Long chat \(312K tokens\)/)).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Compact...' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Long chat 312K · Compact' }))
   const ask = await screen.findByRole('dialog', { name: 'Compact' })
-  fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Hide the reminder' }))
-  expect(screen.queryByText(/Long chat \(312K tokens\)/)).toBeNull()
+  expect(ask).toBeInTheDocument()
 })
 
 it('Edit and ask again puts the files back, drops the chat, and the prompt returns to the box', async () => {

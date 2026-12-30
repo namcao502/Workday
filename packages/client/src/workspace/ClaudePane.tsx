@@ -7,19 +7,16 @@ import { Tip } from '../ui/Tip.js'
 import { ChatView } from './ChatView.js'
 import { PaneTabs, type PhonePane } from './paneTabs.js'
 import { markOf, markText, SessionMark } from './SessionMark.js'
-import { PaneToggleButton } from './PaneToggleButton.js'
-import type { PaneToggle } from './paneToggle.js'
 
 interface ClaudePaneProps {
   readonly tab: WorkspaceTab
   readonly active: boolean // false: another ticket tab is open; stay mounted but hidden
   readonly selected: string
   readonly sessions: readonly SessionView[] // their names and what each is up to
-  readonly toggle: PaneToggle // hides this pane, or brings the other one back
   readonly onSelect: (session: string) => void
   readonly onAdd: () => void
   readonly onClose: (session: string) => void
-  readonly onPhonePane?: ((pane: PhonePane) => void) | undefined // a phone: one tab row in place of the toggle
+  readonly onPhonePane?: ((pane: PhonePane) => void) | undefined // one pane at a time: the row that picks it
   readonly headerEnd?: React.ReactNode // a phone: the ticket bar's button, at the end of the tab row
 }
 
@@ -29,15 +26,14 @@ export function ClaudePane({
   active,
   selected,
   sessions,
-  toggle,
   onSelect,
   onAdd,
   onClose,
   onPhonePane,
   headerEnd = null,
 }: ClaudePaneProps): React.JSX.Element {
-  // A phone with one session: + joins the tab row, and the lone "Claude" segment, which picks nothing, is left out.
-  const phoneSingle = onPhonePane !== undefined && tab.sessions.length === 1
+  // One session: its lone segment picks nothing, so the row is left out. + is in the pane row, or the page's menu.
+  const single = tab.sessions.length === 1
   const viewOf = (name: string): SessionView | undefined =>
     sessions.find((session) => session.name === name)
   const labelOf = (name: string): string => sessionLabel(name, viewOf(name)?.title ?? null)
@@ -56,9 +52,7 @@ export function ClaudePane({
     </Tip>
   )
   return (
-    <div
-      className={`h-full min-h-0 min-w-0 flex-1 flex-col rounded-2xl bg-surface p-3 shadow-surface max-[719px]:p-2 ${active ? 'flex' : 'hidden'}`}
-    >
+    <div className={`h-full min-h-0 min-w-0 flex-1 flex-col ${active ? 'flex' : 'hidden'}`}>
       {/* Only the open tab's pane draws the row; the others stay mounted but hidden. */}
       {onPhonePane === undefined || !active ? null : (
         <div className="flex flex-wrap items-center gap-1.5 pb-2" data-pane-header>
@@ -69,14 +63,14 @@ export function ClaudePane({
             withChat
             onPick={onPhonePane}
           />
-          {phoneSingle ? addButton : null}
+          {single ? addButton : null}
           {headerEnd}
         </div>
       )}
-      {phoneSingle ? null : (
+      {single ? null : (
         <div
           className="flex flex-wrap items-center gap-1 pb-2"
-          // A group, not a tablist: it also holds the close, new-session and chat toggle buttons.
+          // A group, not a tablist: it also holds the close and new-session buttons.
           role="group"
           aria-label={t('workspace.claudeSessions')}
         >
@@ -116,9 +110,6 @@ export function ClaudePane({
             ))}
           </div>
           {addButton}
-          {onPhonePane === undefined ? (
-            <PaneToggleButton className="ml-auto" toggle={toggle} />
-          ) : null}
         </div>
       )}
       {tab.sessions.map((name) => (

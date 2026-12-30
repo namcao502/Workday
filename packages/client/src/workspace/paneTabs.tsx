@@ -1,5 +1,7 @@
+import { useChat } from '../api/useWorkspace.js'
 import { t } from '../i18n.js'
 import { SEGMENT_GROUP, segmentClass } from '../ui/segmentedStyle.js'
+import { ChangedLines } from './BranchStatus.js'
 import { useTeamsPending } from './teams/useTeams.js'
 
 export type LeftTab = 'changes' | 'files' | 'teams'
@@ -27,12 +29,14 @@ export function writeTab(tabId: string, tab: LeftTab): void {
   }
 }
 
-export const SHOW_CHANGES_EVENT = 'workmate:show-changes'
-
-// Opens the tab's Changes. Stored first: a hidden pane is not mounted, and reads it as it comes back.
-export function showChanges(tabId: string): void {
-  writeTab(tabId, 'changes')
-  window.dispatchEvent(new CustomEvent<string>(SHOW_CHANGES_EVENT, { detail: tabId }))
+// The lines the session's working tree changed, on the Changes tab itself.
+function ChangedCount({ session }: { readonly session: string }): React.JSX.Element | null {
+  const chat = useChat(session, true).data
+  return chat === undefined ? null : (
+    <span className="text-xs">
+      <ChangedLines added={chat.added} removed={chat.removed} />
+    </span>
+  )
 }
 
 export function TeamsTabButton({
@@ -69,8 +73,9 @@ export function TeamsTabButton({
 
 interface PaneTabsProps {
   readonly tabId: string
+  readonly session?: string | null // its changed lines show on Changes
   readonly isTicket: boolean
-  readonly current: PhonePane
+  readonly current: PhonePane | null // null: the left pane is closed, and a pick opens it
   readonly withChat: boolean // a phone adds the chat in front: one row picks any pane
   readonly viewPending?: boolean
   readonly onPick: (pane: PhonePane) => void
@@ -79,6 +84,7 @@ interface PaneTabsProps {
 // Changes / Files / Teams, and on a phone the chat before them.
 export function PaneTabs({
   tabId,
+  session = null,
   isTicket,
   current,
   withChat,
@@ -104,6 +110,7 @@ export function PaneTabs({
           }}
         >
           {label}
+          {pane === 'changes' && session !== null ? <ChangedCount session={session} /> : null}
         </button>
       ))}
       {isTicket ? (

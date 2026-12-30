@@ -1,11 +1,12 @@
 import { guardHtmlLinks } from '../../ui/ctrlLink.js'
-import { Ellipsis } from '@gravity-ui/icons'
+import { Ellipsis, FaceSmile } from '@gravity-ui/icons'
 import { Button, Card } from '@heroui/react'
 import { canReact, isEditable, QUICK_REACTION_KEYS, type TeamsMessage } from '@workmate/core'
 import { useMemo, useState } from 'react'
 import { formatShortDate, getLanguage, t } from '../../i18n.js'
 import { useTouch } from '../../shell/useNarrow.js'
 import { ConfirmDialog } from '../../ui/ConfirmDialog.js'
+import { Tip } from '../../ui/Tip.js'
 import { nameColor, renderTeamsHtml } from './teamsContent.js'
 import { TeamsEmoji } from './TeamsEmoji.js'
 
@@ -38,6 +39,8 @@ export function TeamsMessageRow({
   // A finger cannot hover: there a button on the message opens the same actions under it.
   const touch = useTouch()
   const [acting, setActing] = useState(false)
+  // The reactions wait behind one button: in the bar itself, a press meant for another button sent one.
+  const [reacting, setReacting] = useState(false)
   const html = useMemo(
     () => renderTeamsHtml(message.content, message.isPlainText, true),
     [message.content, message.isPlainText],
@@ -49,27 +52,45 @@ export function TeamsMessageRow({
 
   function act(action: () => void): void {
     setActing(false)
+    setReacting(false)
     action()
   }
   const actions = (
     <>
-      {QUICK_REACTION_KEYS.map((key) => (
+      {/* They open to the left of their button, so nothing under the pointer moves. */}
+      {reacting
+        ? QUICK_REACTION_KEYS.map((key) => (
+            <Button
+              key={key}
+              isIconOnly
+              variant="ghost"
+              size="sm"
+              aria-label={t('teams.react', { key })}
+              isDisabled={locked}
+              onPress={() => {
+                act(() => {
+                  onReact(key)
+                })
+              }}
+            >
+              <TeamsEmoji reaction={key} />
+            </Button>
+          ))
+        : null}
+      <Tip className="flex" content={t('teams.addReaction')}>
         <Button
-          key={key}
           isIconOnly
           variant="ghost"
           size="sm"
-          aria-label={t('teams.react', { key })}
-          isDisabled={locked}
+          aria-label={t('teams.addReaction')}
+          aria-expanded={reacting}
           onPress={() => {
-            act(() => {
-              onReact(key)
-            })
+            setReacting(!reacting)
           }}
         >
-          <TeamsEmoji reaction={key} />
+          <FaceSmile aria-hidden="true" />
         </Button>
-      ))}
+      </Tip>
       <Button
         variant="ghost"
         size="sm"
@@ -107,7 +128,13 @@ export function TeamsMessageRow({
   )
 
   return (
-    <Card className="group relative flex-row gap-2 p-3" data-message-id={message.id}>
+    <Card
+      className="group relative flex-row gap-2 p-3"
+      data-message-id={message.id}
+      onMouseLeave={() => {
+        setReacting(false)
+      }}
+    >
       <span
         className="grid size-7 flex-none place-items-center rounded-full font-semibold text-white"
         style={{ background: nameColor(message.senderName) }}

@@ -59,9 +59,15 @@ export function ticketFacts(row: BoardRow, flow?: StatusFlow): readonly TicketFa
   return facts
 }
 
-// The row under the header of a ticket tab: key, summary, facts, PR pills and the ticket's buttons.
+// A ticket tab's key, summary, facts, PR pills and buttons: in the top bar, or a card of its own where that is narrow.
 // A phone shows it only on request (TicketInfoToggle), so the chat keeps the height.
-export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): React.JSX.Element {
+export function TicketInfoBar({
+  ticketKey,
+  inTopBar = false,
+}: {
+  readonly ticketKey: string
+  readonly inTopBar?: boolean
+}): React.JSX.Element {
   const board = useQuery({ queryKey: queryKeys.board, queryFn: getBoard })
   const work = useWork().data
   const repoLabels = useRepoLabels()
@@ -73,7 +79,11 @@ export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): Re
   const facts = row === undefined ? [] : ticketFacts(row, statusFlow)
   return (
     <div
-      className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-surface px-3 py-2 shadow-surface"
+      className={
+        inTopBar
+          ? 'flex min-w-0 flex-1 items-center gap-3 overflow-hidden whitespace-nowrap'
+          : 'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-surface px-3 py-2 shadow-surface'
+      }
       data-testid="ticket-info"
     >
       {row === undefined ? (
@@ -82,9 +92,13 @@ export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): Re
         <KeyPill ticketKey={ticketKey} url={row.url} />
       )}
       {row === undefined ? null : (
-        // Two lines before the cut: the facts and buttons beside it would otherwise leave a stub.
+        // On a card two lines before the cut: the facts and buttons beside it would otherwise leave a stub.
         <Tip
-          className="min-w-48 flex-1 line-clamp-2 text-base"
+          className={
+            inTopBar
+              ? 'min-w-0 shrink-[4] truncate text-sm'
+              : 'min-w-48 flex-1 line-clamp-2 text-base'
+          }
           content={row.ticket.summary}
           whenTruncated
         >
@@ -92,7 +106,7 @@ export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): Re
         </Tip>
       )}
       {facts.length === 0 ? null : (
-        <span className="text-sm text-muted">
+        <span className={`text-sm text-muted${inTopBar ? ' min-w-0 truncate' : ''}`}>
           {facts.map((fact, index) => (
             <span key={fact.label ?? fact.value}>
               {index === 0 ? null : ' · '}
@@ -104,7 +118,7 @@ export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): Re
       )}
       <PrPills prs={prs} repoLabels={repoLabels} />
       <TicketDelivery prs={prs} deploy={work?.deploys[ticketKey]} />
-      <span className="ml-auto flex items-center gap-1">
+      <span className={`flex items-center gap-1${inTopBar ? '' : ' ml-auto'}`}>
         {steps === undefined ? null : (
           <Button
             size="sm"
@@ -119,7 +133,7 @@ export function TicketInfoBar({ ticketKey }: { readonly ticketKey: string }): Re
       </span>
       {readyToTest.dialog}
       {readyToTest.message === null ? null : (
-        <p className="w-full text-sm text-muted" role="status">
+        <p className={`m-0 text-sm text-muted ${inTopBar ? 'truncate' : 'w-full'}`} role="status">
           {readyToTest.message}
         </p>
       )}

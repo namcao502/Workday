@@ -14,9 +14,10 @@ afterEach(() => {
 const ticket = (id: string): WorkspaceTab => ({ id, kind: 'ticket', folder: null, sessions: [id] })
 
 function renderPhone(onSelect = vi.fn(), onClose = vi.fn()) {
-  stubMatchMedia(true)
   render(
     <WorkspaceTabs
+      named
+      summaries={{}}
       tabs={['MDP-1', 'MDP-2', 'MDP-3'].map(ticket)}
       sessions={[
         {
@@ -37,7 +38,6 @@ function renderPhone(onSelect = vi.fn(), onClose = vi.fn()) {
       onCloseOthers={vi.fn()}
       onAddTerminal={() => undefined}
       onForgetFolder={() => undefined}
-      onMove={() => undefined}
     />,
   )
   return { onSelect, onClose }
@@ -46,9 +46,9 @@ function renderPhone(onSelect = vi.fn(), onClose = vi.fn()) {
 it('a phone picks a tab from one list, which also closes the picked one', () => {
   const { onSelect, onClose } = renderPhone()
 
-  expect(screen.queryByRole('group', { name: 'Workspace tabs' })).toBeNull()
   const picker = screen.getByRole('button', { name: /Workspace tabs: MDP-1/ })
-  expect(picker).toHaveAttribute('data-waiting', 'true') // another tab has a session waiting
+  expect(picker).toHaveTextContent('MDP-1')
+  expect(picker.querySelector('[data-mark="finished"]')).not.toBeNull() // another tab has a session waiting
 
   fireEvent.click(picker)
   fireEvent.click(screen.getByRole('menuitem', { name: /MDP-3/ }))
@@ -59,12 +59,14 @@ it('a phone picks a tab from one list, which also closes the picked one', () => 
   expect(onClose).toHaveBeenCalledWith(expect.objectContaining({ id: 'MDP-1' }))
 })
 
-it('closes a tab or every other one from its right-click menu', async () => {
+it('closes the open tab or every other one from the right-click menu of the button', async () => {
   stubMatchMedia(false)
   const onClose = vi.fn()
   const onCloseOthers = vi.fn()
   render(
     <WorkspaceTabs
+      named={false}
+      summaries={{}}
       tabs={['MDP-1', 'MDP-2'].map(ticket)}
       sessions={[]}
       selectedId="MDP-1"
@@ -76,15 +78,14 @@ it('closes a tab or every other one from its right-click menu', async () => {
       onCloseOthers={onCloseOthers}
       onAddTerminal={() => undefined}
       onForgetFolder={() => undefined}
-      onMove={() => undefined}
     />,
   )
-  const target = menuTargetOf(screen.getByText('MDP-2'))
-  expect(target.ticket?.key).toBe('MDP-2')
+  const target = menuTargetOf(screen.getByRole('button', { name: 'Workspace tabs: MDP-1' }))
+  expect(target.ticket?.key).toBe('MDP-1')
 
   await runMenuItem('closeTab', target, new QueryClient())
   await runMenuItem('closeOtherTabs', target, new QueryClient())
 
-  expect(onClose).toHaveBeenCalledWith(expect.objectContaining({ id: 'MDP-2' }))
-  expect(onCloseOthers).toHaveBeenCalledWith(expect.objectContaining({ id: 'MDP-2' }))
+  expect(onClose).toHaveBeenCalledWith(expect.objectContaining({ id: 'MDP-1' }))
+  expect(onCloseOthers).toHaveBeenCalledWith(expect.objectContaining({ id: 'MDP-1' }))
 })

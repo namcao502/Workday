@@ -25,7 +25,6 @@ import {
   getPastChats,
   getWorkspace,
   markSeen,
-  moveTab,
 } from './workspaceApi.js'
 
 const CHAT_STALE_MS = 30_000
@@ -45,7 +44,6 @@ export interface WorkspaceActions {
   readonly forgetRecentFolder: (folder: string) => Promise<void>
   readonly rememberRecentFolder: (folder: string, index: number) => Promise<void>
   readonly closeTab: (id: string) => Promise<void>
-  readonly moveTab: (id: string, index: number) => Promise<void>
   readonly addSession: (tabId: string) => Promise<void>
   readonly closeSession: (name: string) => Promise<void>
   readonly markSeen: (name: string) => Promise<void>
@@ -68,7 +66,6 @@ export function useWorkspaceActions(): WorkspaceActions {
       forgetRecentFolder: then(forgetRecentFolder),
       rememberRecentFolder: then(rememberRecentFolder),
       closeTab: then(closeTab),
-      moveTab: then(moveTab),
       addSession: then(addSession),
       closeSession: then(closeSession),
       markSeen: then(markSeen),

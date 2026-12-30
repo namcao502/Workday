@@ -4,7 +4,7 @@ import { currentHash } from './appHash.js'
 import {
   navigateTo,
   navigateToWorkspace,
-  PAGE_IDS,
+  NAV_PAGES,
   workspaceSelectionFromHash,
   type PageId,
   type WorkspaceSelection,
@@ -16,7 +16,7 @@ function altOnly(event: KeyboardEvent): boolean {
   return event.altKey && !event.ctrlKey && !event.shiftKey && !event.metaKey
 }
 
-// Alt+1 to Alt+5 open the pages in sidebar order. The top-row digits only: Alt with the numpad types an
+// Alt+1 to Alt+4 open the pages in sidebar order. The top-row digits only: Alt with the numpad types an
 // Alt code on Windows.
 export function pageForShortcut(event: KeyboardEvent): PageId | null {
   if (!altOnly(event)) {
@@ -26,7 +26,7 @@ export function pageForShortcut(event: KeyboardEvent): PageId | null {
   if (match === null) {
     return null
   }
-  return PAGE_IDS[Number(match[1]) - 1] ?? null
+  return NAV_PAGES[Number(match[1]) - 1] ?? null
 }
 
 // The session after the open one (in tab order, wrapping) that waits on the user; null when none does.
@@ -50,7 +50,7 @@ export function nextWaitingSession(
   )
 }
 
-// Alt+1..5 switch pages; Alt+W jumps to the next Claude session waiting on the user.
+// Alt+1..4 switch pages; Alt+W jumps to the next Claude session waiting on the user.
 export function usePageShortcuts(workspace: WorkspaceView | undefined): void {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {

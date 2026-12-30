@@ -5,7 +5,7 @@ import { useNarrow } from '../shell/useNarrow.js'
 
 const CUT_FROM = 2
 
-// To do above every board view: its items whenever there is one, one line when there is none.
+// To do above every board view; the page leaves it out when there is nothing to do.
 export function TodoSection({
   count,
   children,
@@ -25,17 +25,12 @@ export function TodoSection({
       className="flex min-h-0 flex-none flex-col min-[720px]:max-h-[40vh] rounded-2xl bg-surface-secondary px-3 py-1.5"
       data-testid="board-todo"
     >
-      <p className="m-0 flex items-center gap-2 py-0.5 text-sm">
-        <span className="font-semibold">{title}</span>
-        {count === 0 ? <span className="text-muted">{t('board.nothingToDo')}</span> : null}
-      </p>
-      {count === 0 ? null : (
-        <div
-          className={`min-h-0 pt-1 pb-1.5 ${cut ? 'max-h-[40vh] overflow-hidden' : 'overflow-y-auto'}`}
-        >
-          {children}
-        </div>
-      )}
+      <p className="m-0 py-0.5 text-sm font-semibold">{title}</p>
+      <div
+        className={`min-h-0 pt-1 pb-1.5 ${cut ? 'max-h-[40vh] overflow-hidden' : 'overflow-y-auto'}`}
+      >
+        {children}
+      </div>
       {cuttable ? (
         <Button
           variant="ghost"

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { PrPills } from './PrPills.js'
 import { hoverTip } from '../testSupport.js'
@@ -71,4 +71,11 @@ it('with the state shown, the name starts with the visible state', () => {
     />,
   )
   expect(screen.getByRole('button', { name: 'Waiting 2 open comments, PR 2' })).toBeInTheDocument()
+})
+
+it('a PR that only waits is quiet: its button says PR, the state is in its name', () => {
+  render(<PrPills prs={[ticketPr('main'), ticketPr('dev')]} repoLabels={{}} showState />)
+  const button = screen.getByRole('button', { name: 'Waiting, PR 2' })
+  expect(button).toHaveTextContent('PR 2')
+  expect(within(button).queryByTestId('pr-dot')).toBeNull()
 })

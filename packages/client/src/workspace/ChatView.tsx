@@ -1,5 +1,5 @@
 import { ArrowDown, Sliders } from '@gravity-ui/icons'
-import { Button, CloseButton } from '@heroui/react'
+import { Button } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { ChatAnswer, ChatMessage, WaitingPrompt } from '@workmate/core'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -29,10 +29,11 @@ import { ChatComposer, type ChatQuoteRequest } from './ChatComposer.js'
 import { addNote } from './chatNotes.js'
 import { SelectionQuote } from './SelectionQuote.js'
 import { SessionDialog } from './SessionDialog.js'
-import { SessionStatus } from './SessionStatus.js'
+import { SessionBranch, SessionModel } from './SessionStatus.js'
 import { WaitingList, type WaitingAction } from './WaitingList.js'
 import { WorkStatus } from './WorkStatus.js'
 import { ChatRequestCard } from './ChatRequestCard.js'
+import { USER_BUBBLE } from './ChatRows.js'
 import { ChatTasks } from './ChatTasks.js'
 import { chatItems, taskOutcome } from './taskModel.js'
 import {
@@ -71,6 +72,9 @@ function userPrompts(messages: readonly ChatMessage[]): readonly string[] {
   }
   return prompts
 }
+
+// The width a line still reads well at; a wider table or code block scrolls inside it.
+const COLUMN = 'mx-auto w-full max-w-[900px]'
 
 interface ChatViewProps {
   readonly session: string
@@ -116,7 +120,6 @@ export const ChatView = memo(function ChatView({
   const [infoOpen, setInfoOpen] = useState(false)
   const [confirmingClear, setConfirmingClear] = useState(false)
   const [compacting, setCompacting] = useState(false)
-  const [longChatHidden, setLongChatHidden] = useState(false)
   const [commandError, setCommandError] = useState<string | null>(null)
   const background = chat.data?.background ?? []
   const stopHooks = chat.data?.stopHooks ?? 0
@@ -127,21 +130,25 @@ export const ChatView = memo(function ChatView({
   // History is shown from the session's transcript even before Claude is started; the first prompt resumes it.
   const resumable = chat.data !== undefined && !running && (messages?.length ?? 0) !== 0
 
-  const longChatShown =
-    !working && rewind === null && !longChatHidden && tokens !== null && tokens >= LONG_CHAT_TOKENS
+  const longChatShown = !working && rewind === null && tokens !== null && tokens >= LONG_CHAT_TOKENS
 
-  // An icon, not the model name, so the composer keeps its width; the dialog holds the rest.
+  const longTokens = String(Math.round((tokens ?? 0) / 1000))
+  // A card waiting for an answer, the hooks and an update say on their own what the turn waits for.
+  const statusShown =
+    working && stopHooks === 0 && updatingTo === null && (requests ?? []).length === 0
+
+  function openInfo(): void {
+    setInfoOpen(true)
+  }
   const settingsButton =
     chat.data === undefined ? null : (
       <Tip className="flex" content={t('workspace.sessionSettings')}>
         <Button
           isIconOnly
           size="sm"
-          variant="secondary"
+          variant="ghost"
           aria-label={t('workspace.sessionSettings')}
-          onPress={() => {
-            setInfoOpen(true)
-          }}
+          onPress={openInfo}
         >
           <Sliders width={16} height={16} aria-hidden="true" />
         </Button>
@@ -354,7 +361,7 @@ export const ChatView = memo(function ChatView({
           <div
             ref={listRef}
             data-testid="chat-list"
-            className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden p-2"
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-3 py-2 [scrollbar-gutter:stable_both-edges] max-[719px]:px-1"
             onScroll={(event) => {
               noteScroll(event.currentTarget)
             }}
@@ -366,7 +373,7 @@ export const ChatView = memo(function ChatView({
               })
             }}
           >
-            <div className="flex min-h-full shrink-0 flex-col gap-2">
+            <div className={`flex min-h-full shrink-0 flex-col gap-1 ${COLUMN}`}>
               {chat.data?.hasMore === true ? (
                 <p className="text-center text-xs text-muted">
                   {t('workspace.earlierMessagesAreNotShown')}
@@ -386,16 +393,20 @@ export const ChatView = memo(function ChatView({
                 session={session}
                 messages={messages ?? NO_MESSAGES}
                 live={(working || (requests ?? []).length !== 0) && !startingNext}
+                statusBelow={statusShown}
                 {...(running && !working ? { onRewind: startRewind } : {})}
               />
               {echoed.map((text, index) => (
                 <div
                   key={`echo-${String(index)}-${text}`}
-                  className="shrink-0 rounded-lg border border-info bg-accent-soft px-3 py-2 text-sm font-semibold whitespace-pre-wrap wrap-anywhere"
+                  className={`my-1 shrink-0 self-end ${USER_BUBBLE}`}
                 >
                   {text}
                 </div>
               ))}
+              {statusShown ? (
+                <WorkStatus messages={messages ?? NO_MESSAGES} waiting={startingNext} />
+              ) : null}
               {resumable && !longChatShown ? (
                 <p className="px-3 text-center text-xs text-muted" role="status">
                   {t('workspace.thisIsTheHistoryOfAn')}
@@ -445,208 +456,206 @@ export const ChatView = memo(function ChatView({
             )
           ) : null}
         </div>
-        {rewind === null ? null : (
-          <RewindCard
-            rewind={rewind}
-            onFilesOnly={() => void goBack(false)}
-            onAskAgain={() => void goBack(true)}
-            onCancel={() => {
-              setRewind(null)
-            }}
-          />
-        )}
-        {/* A card waiting for an answer, the hooks and an update say on their own what the turn waits for. */}
-        {working && stopHooks === 0 && updatingTo === null && (requests ?? []).length === 0 ? (
-          <WorkStatus messages={messages ?? []} waiting={startingNext} />
-        ) : null}
-        {/* The reply is done but the turn waits for the Stop hooks (typecheck, backups); say so, or the spinner looks stuck. */}
-        {working && stopHooks !== 0 ? (
-          <div
-            role="status"
-            className="flex min-w-0 items-center gap-2 px-3 pb-1 text-xs text-muted"
-          >
-            <span className="truncate">
-              {t('workspace.runningStopHooks', { count: String(stopHooks) })}
-            </span>
-          </div>
-        ) : null}
-        {updatingTo === null ? null : (
-          <div
-            role="status"
-            className="flex min-w-0 items-center gap-2 px-3 pb-1 text-xs text-muted"
-          >
-            <span className="truncate">
-              {t('workspace.updatingClaude', { version: updatingTo })}
-            </span>
-          </div>
-        )}
-        {/* The turn can end while a subagent or shell it started keeps going; name it (the composer spins for it). */}
-        {working || background.length === 0 ? null : (
-          <div
-            role="status"
-            aria-label={t('workspace.runningInTheBackground')}
-            className="flex min-w-0 items-center gap-2 px-3 pb-1 text-xs text-muted"
-          >
-            <span className="truncate">
-              {t('workspace.runningInTheBackground')}: {background.join(', ')}
-            </span>
-            {/* The turn's Stop is gone once it ended; this ends what it left running. */}
-            <Button
-              size="sm"
-              variant="danger"
-              className="h-6 shrink-0 px-2 text-xs"
-              aria-label={t('workspace.stopTheBackgroundTasks')}
-              onPress={() => {
-                setCommandError(null)
-                stopBackground(session).catch((error: unknown) => {
-                  setCommandError(actionErrorText(error))
-                })
-              }}
-            >
-              {t('workspace.stop')}
-            </Button>
-          </div>
-        )}
-        <WaitingList
-          waiting={waiting}
-          busy={changing}
-          onAction={(prompt, action) => void changeWaiting(prompt, action)}
-        />
-        {commandError === null ? null : (
-          <p role="alert" className="px-3 pb-1 text-xs text-danger">
-            {commandError}
-          </p>
-        )}
-        {!longChatShown ? null : (
-          <div role="status" className="mx-2 flex items-center gap-2 px-1 text-xs text-warning">
-            <span className="min-w-0 flex-1">
-              {t('workspace.chatIsLong', { tokens: String(Math.round(tokens / 1000)) })}
-            </span>
-            <Button
-              size="sm"
-              variant="secondary"
-              onPress={() => {
-                setCompacting(true)
-              }}
-            >
-              {t('workspace.compactNow')}
-            </Button>
-            <Tip className="flex" content={t('workspace.hideLongChat')}>
-              <CloseButton
-                aria-label={t('workspace.hideLongChat')}
-                onPress={() => {
-                  setLongChatHidden(true)
+        <div className="shrink-0 px-3 max-[719px]:px-1">
+          <div className={`flex flex-col ${COLUMN}`}>
+            {rewind === null ? null : (
+              <RewindCard
+                rewind={rewind}
+                onFilesOnly={() => void goBack(false)}
+                onAskAgain={() => void goBack(true)}
+                onCancel={() => {
+                  setRewind(null)
                 }}
               />
-            </Tip>
+            )}
+            {/* The reply is done but the turn waits for the Stop hooks (typecheck, backups); say so, or the spinner looks stuck. */}
+            {working && stopHooks !== 0 ? (
+              <div
+                role="status"
+                className="flex min-w-0 items-center gap-2 px-3 pb-1 text-xs text-muted"
+              >
+                <span className="truncate">
+                  {t('workspace.runningStopHooks', { count: String(stopHooks) })}
+                </span>
+              </div>
+            ) : null}
+            {updatingTo === null ? null : (
+              <div
+                role="status"
+                className="flex min-w-0 items-center gap-2 px-3 pb-1 text-xs text-muted"
+              >
+                <span className="truncate">
+                  {t('workspace.updatingClaude', { version: updatingTo })}
+                </span>
+              </div>
+            )}
+            {/* The turn can end while a subagent or shell it started keeps going; name it. */}
+            {working || background.length === 0 ? null : (
+              <div
+                role="status"
+                aria-label={t('workspace.runningInTheBackground')}
+                className="flex min-w-0 items-center gap-2 px-3 pb-1 text-xs text-muted"
+              >
+                <span className="truncate">
+                  {t('workspace.runningInTheBackground')}: {background.join(', ')}
+                </span>
+                {/* The turn's Stop is gone once it ended; this ends what it left running. */}
+                <Button
+                  size="sm"
+                  variant="danger"
+                  className="h-6 shrink-0 px-2 text-xs"
+                  aria-label={t('workspace.stopTheBackgroundTasks')}
+                  onPress={() => {
+                    setCommandError(null)
+                    stopBackground(session).catch((error: unknown) => {
+                      setCommandError(actionErrorText(error))
+                    })
+                  }}
+                >
+                  {t('workspace.stop')}
+                </Button>
+              </div>
+            )}
+            <WaitingList
+              waiting={waiting}
+              busy={changing}
+              onAction={(prompt, action) => void changeWaiting(prompt, action)}
+            />
+            {commandError === null ? null : (
+              <p role="alert" className="px-3 pb-1 text-xs text-danger">
+                {commandError}
+              </p>
+            )}
+            {infoOpen && chat.data !== undefined ? (
+              <SessionDialog
+                session={session}
+                chat={chat.data}
+                onClose={() => {
+                  setInfoOpen(false)
+                }}
+                // One dialog at a time: the question takes this one's place.
+                onCompact={() => {
+                  setInfoOpen(false)
+                  setCompacting(true)
+                }}
+                onClear={() => {
+                  setInfoOpen(false)
+                  setConfirmingClear(true)
+                }}
+                onAside={() => {
+                  setInfoOpen(false)
+                  setAsideOpen(session, true)
+                }}
+                onCommand={(name) => {
+                  setInfoOpen(false)
+                  setQuote((last) => ({
+                    text: `/${name} `,
+                    id: (last?.id ?? 0) + 1,
+                    command: true,
+                  }))
+                }}
+              />
+            ) : null}
+            {compacting ? (
+              <CompactDialog
+                onCompact={(command) => {
+                  setCompacting(false)
+                  sendCommand(command)
+                }}
+                onCancel={() => {
+                  setCompacting(false)
+                }}
+              />
+            ) : null}
+            {confirmingClear ? (
+              <ConfirmDialog
+                message={t('workspace.clearChatQuestion')}
+                confirmLabel={t('workspace.clearChatConfirm')}
+                onConfirm={() => {
+                  setConfirmingClear(false)
+                  sendCommand('/clear')
+                }}
+                onCancel={() => {
+                  setConfirmingClear(false)
+                }}
+              />
+            ) : null}
+            <SelectionQuote
+              scope={session}
+              list={listRef}
+              onQuote={(text) => {
+                setQuote((last) => ({ text, id: (last?.id ?? 0) + 1 }))
+              }}
+              onNote={(note) => {
+                addNote(session, note)
+              }}
+            />
+            <AsidePanel
+              session={session}
+              onUse={(text) => {
+                setQuote((last) => ({ text, id: (last?.id ?? 0) + 1 }))
+              }}
+              onClosed={() => {
+                boxHolder.current?.querySelector('textarea')?.focus()
+              }}
+            />
+            <div ref={boxHolder} className="contents">
+              <ChatComposer
+                onAside={(question) => {
+                  if (question === '') {
+                    setAsideOpen(session, true)
+                  } else {
+                    void askBeside(session, question)
+                  }
+                }}
+                quote={quote}
+                session={session}
+                tabId={tabId}
+                commands={chat.data?.catalog?.commands ?? []}
+                working={working}
+                history={prompts}
+                start={
+                  <>
+                    {settingsButton}
+                    {longChatShown ? (
+                      <Tip
+                        className="flex min-w-0"
+                        content={t('workspace.chatIsLong', { tokens: longTokens })}
+                      >
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 min-w-0 truncate bg-warning-soft px-2 text-xs font-normal text-warning"
+                          onPress={() => {
+                            setCompacting(true)
+                          }}
+                        >
+                          {t('workspace.longChatCompact', { tokens: longTokens })}
+                        </Button>
+                      </Tip>
+                    ) : null}
+                    {/* A phone keeps the row for the buttons; the settings have all of it. */}
+                    {narrow || chat.data === undefined ? null : (
+                      <SessionBranch chat={chat.data} onDetails={openInfo} />
+                    )}
+                  </>
+                }
+                end={
+                  narrow || chat.data === undefined ? null : (
+                    <SessionModel session={session} chat={chat.data} onDetails={openInfo} />
+                  )
+                }
+                onSending={(text) => {
+                  followNewest()
+                  addEcho(session, text, messages === undefined ? null : newestUserId(messages))
+                }}
+                onSendFailed={() => {
+                  dropEchoes(session)
+                }}
+              />
+            </div>
           </div>
-        )}
-        {infoOpen && chat.data !== undefined ? (
-          <SessionDialog
-            session={session}
-            chat={chat.data}
-            onClose={() => {
-              setInfoOpen(false)
-            }}
-            // One dialog at a time: the question takes this one's place.
-            onCompact={() => {
-              setInfoOpen(false)
-              setCompacting(true)
-            }}
-            onClear={() => {
-              setInfoOpen(false)
-              setConfirmingClear(true)
-            }}
-            onAside={() => {
-              setInfoOpen(false)
-              setAsideOpen(session, true)
-            }}
-            onCommand={(name) => {
-              setInfoOpen(false)
-              setQuote((last) => ({ text: `/${name} `, id: (last?.id ?? 0) + 1, command: true }))
-            }}
-          />
-        ) : null}
-        {compacting ? (
-          <CompactDialog
-            onCompact={(command) => {
-              setCompacting(false)
-              sendCommand(command)
-            }}
-            onCancel={() => {
-              setCompacting(false)
-            }}
-          />
-        ) : null}
-        {confirmingClear ? (
-          <ConfirmDialog
-            message={t('workspace.clearChatQuestion')}
-            confirmLabel={t('workspace.clearChatConfirm')}
-            onConfirm={() => {
-              setConfirmingClear(false)
-              sendCommand('/clear')
-            }}
-            onCancel={() => {
-              setConfirmingClear(false)
-            }}
-          />
-        ) : null}
-        <SelectionQuote
-          scope={session}
-          list={listRef}
-          onQuote={(text) => {
-            setQuote((last) => ({ text, id: (last?.id ?? 0) + 1 }))
-          }}
-          onNote={(note) => {
-            addNote(session, note)
-          }}
-        />
-        <AsidePanel
-          session={session}
-          onUse={(text) => {
-            setQuote((last) => ({ text, id: (last?.id ?? 0) + 1 }))
-          }}
-          onClosed={() => {
-            boxHolder.current?.querySelector('textarea')?.focus()
-          }}
-        />
-        <div ref={boxHolder} className="contents">
-          <ChatComposer
-            onAside={(question) => {
-              if (question === '') {
-                setAsideOpen(session, true)
-              } else {
-                void askBeside(session, question)
-              }
-            }}
-            quote={quote}
-            session={session}
-            tabId={tabId}
-            commands={chat.data?.catalog?.commands ?? []}
-            working={working}
-            inBackground={background.length !== 0}
-            history={prompts}
-            status={settingsButton}
-            onSending={(text) => {
-              followNewest()
-              addEcho(session, text, messages === undefined ? null : newestUserId(messages))
-            }}
-            onSendFailed={() => {
-              dropEchoes(session)
-            }}
-          />
         </div>
-        {/* A phone keeps the height for the chat; the settings button has all of it. */}
-        {narrow || chat.data === undefined ? null : (
-          <SessionStatus
-            session={session}
-            tabId={tabId}
-            chat={chat.data}
-            onDetails={() => {
-              setInfoOpen(true)
-            }}
-          />
-        )}
       </div>
     </ChatFileLinks>
   )

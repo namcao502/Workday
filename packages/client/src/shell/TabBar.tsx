@@ -1,7 +1,7 @@
 import { Badge } from '@heroui/react'
 import { t } from '../i18n.js'
 import { PageIcon } from './pageIcons.js'
-import { PAGE_IDS, tabBarLabel, type PageId } from './pages.js'
+import { NAV_PAGES, navPageOf, tabBarLabel, type PageId } from './pages.js'
 
 interface TabBarProps {
   readonly current: PageId
@@ -15,7 +15,7 @@ export function TabBar({
   current,
   onSelect,
   attention = false,
-  pages = PAGE_IDS,
+  pages = NAV_PAGES,
   workspaceBadge = 0,
 }: TabBarProps): React.JSX.Element {
   return (
@@ -24,11 +24,11 @@ export function TabBar({
       aria-label={t('shell.tabs')}
     >
       {pages.map((page) => {
-        const selected = page === current
+        const selected = page === navPageOf(current)
         const dot = attention && page === 'timesheet'
         const count = page === 'workspace' ? workspaceBadge : 0
         return (
-          // 11px, under the type scale: five labels share a phone's width, and at 12px "Workspace" in Vietnamese is cut short.
+          // 11px, under the type scale: the labels share a phone's width, and at 12px "Workspace" in Vietnamese is cut short.
           <button
             key={page}
             type="button"

@@ -191,16 +191,16 @@ it('detail times follow the configured time zone', async () => {
   expect(screen.queryByText(/10:00\sAM/)).not.toBeInTheDocument()
 })
 
-it('keeps Refresh in the bar and puts Copy markdown and Export CSV in the actions menu', async () => {
+it('puts Refresh, Copy markdown and Export CSV in the actions menu', async () => {
   stubFetch((url) =>
     jsonResponse(url.startsWith('/api/insights') ? view([row('MDP-1')]) : settingsView()),
   )
   renderWithQuery(<InsightsPage />)
   await screen.findByText('Summary of MDP-1')
-  expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Copy markdown' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Report actions' }))
-  expect(await screen.findByRole('menuitem', { name: 'Copy markdown' })).toBeInTheDocument()
+  expect(await screen.findByRole('menuitem', { name: /^Refresh \(/ })).toBeInTheDocument()
+  expect(screen.getByRole('menuitem', { name: 'Copy markdown' })).toBeInTheDocument()
   expect(screen.getByRole('menuitem', { name: 'Export CSV...' })).toBeInTheDocument()
 })
 
@@ -248,4 +248,16 @@ it('leaves out the columns and totals that hold nothing for any ticket', async (
   await screen.findByText('Summary of MDP-2')
   expect(headers().slice(-3)).toEqual(['COMMITS', 'FILES', 'LINES'])
   expect(screen.getByText('+10 -3')).toBeInTheDocument()
+})
+
+it('is the report view of the Timesheet page, and switches back to the week', async () => {
+  stubFetch((url) =>
+    jsonResponse(url.startsWith('/api/insights') ? view([row('MDP-1')]) : settingsView()),
+  )
+  renderWithQuery(<InsightsPage />)
+  expect(screen.getByRole('radio', { name: 'Report' })).toHaveAttribute('aria-checked', 'true')
+  fireEvent.click(screen.getByRole('radio', { name: 'Week' }))
+  expect(window.location.hash).toBe('#/timesheet')
+  window.location.hash = ''
+  await screen.findByText('Summary of MDP-1')
 })

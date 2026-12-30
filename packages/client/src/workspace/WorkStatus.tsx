@@ -1,10 +1,12 @@
+import { ChevronRight } from '@gravity-ui/icons'
 import type { ChatMessage } from '@workmate/core'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { t } from '../i18n.js'
-import { TodoList } from './ChatRows.js'
-import { chatItems, latestTodos } from './taskModel.js'
+import { groupRows, RowList, TodoList } from './ChatRows.js'
+import { chatItems, latestTodos, stepCount, taskParts } from './taskModel.js'
 
 const TICK_MS = 1000
+const NONE: readonly ChatMessage[] = []
 
 // "0:42", "12:05", "1:02:09"
 function clock(ms: number): string {
@@ -35,40 +37,72 @@ interface WorkStatusProps {
   readonly waiting: boolean // the sent prompt is not in the transcript yet: the rows are the request before it
 }
 
-// Above the input while Claude works: the step it is on, for how long, and its checklist.
+// Under the newest request while Claude works: the step it is on, how many it took, for how long, and its checklist.
+// A click opens the steps.
 export function WorkStatus({ messages, waiting }: WorkStatusProps): React.JSX.Element {
   const now = useNow()
   const [listOpen, setListOpen] = useState(false)
-  const last = waiting ? undefined : chatItems(messages).at(-1)
-  const replies = last === undefined ? [] : last.kind === 'task' ? last.replies : last.messages
+  const [stepsOpen, setStepsOpen] = useState(false)
+  const last = useMemo(
+    () => (waiting ? undefined : chatItems(messages).at(-1)),
+    [messages, waiting],
+  )
+  const replies = last === undefined ? NONE : last.kind === 'task' ? last.replies : last.messages
   const start = Date.parse((last?.kind === 'task' ? last.prompt[0]?.at : null) ?? '')
   const step = replies.findLast(
     (message) => message.role === 'tool' && message.status === 'running',
   )
   const todos = latestTodos(replies)
   const done = todos.filter((todo) => todo.status === 'completed').length
+  const steps = last?.kind === 'task' ? stepCount(replies) : 0
+  // Kept between the clock's ticks: a long turn has hundreds of rows.
+  const stepRows = useMemo(
+    () =>
+      stepsOpen ? (
+        <RowList rows={taskParts(replies).work.flatMap((message) => groupRows([message], false))} />
+      ) : null,
+    [replies, stepsOpen],
+  )
   return (
-    <div className="mx-2 mb-1 flex flex-col gap-1.5 rounded-lg border border-separator bg-surface px-3 py-1.5 text-xs">
+    <div className="flex shrink-0 flex-col gap-1.5 py-1 text-xs text-muted">
       <div className="flex min-w-0 items-center gap-2">
         <span className="size-2 shrink-0 animate-pulse rounded-full bg-info" aria-hidden="true" />
         <span className="min-w-0 truncate" role="status">
           {step === undefined ? (
-            <span className="text-muted">{t('workspace.claudeIsThinking')}</span>
+            t('workspace.claudeIsThinking')
           ) : (
             <>
-              <span className="font-semibold">{step.toolName}</span>{' '}
-              <span className="font-mono text-muted">{step.toolDetail}</span>
+              <span className="font-semibold text-foreground">{step.toolName}</span>{' '}
+              <span className="font-mono">{step.toolDetail}</span>
             </>
           )}
         </span>
+        {steps === 0 ? null : (
+          <button
+            type="button"
+            aria-expanded={stepsOpen}
+            className="flex shrink-0 cursor-pointer items-center gap-1 hover:text-foreground pointer-coarse:min-h-10"
+            onClick={() => {
+              setStepsOpen(!stepsOpen)
+            }}
+          >
+            {t('workspace.steps', { length: String(steps) })}
+            <ChevronRight
+              width={14}
+              height={14}
+              aria-hidden="true"
+              className={`transition-transform motion-reduce:transition-none ${stepsOpen ? 'rotate-90' : ''}`}
+            />
+          </button>
+        )}
         {Number.isNaN(start) ? null : (
-          <span className="ml-auto shrink-0 text-muted tabular-nums">{clock(now - start)}</span>
+          <span className="shrink-0 tabular-nums">{clock(now - start)}</span>
         )}
         {todos.length === 0 ? null : (
           <button
             type="button"
             aria-expanded={listOpen}
-            className="shrink-0 text-accent hover:underline pointer-coarse:min-h-10"
+            className="shrink-0 cursor-pointer text-accent hover:underline pointer-coarse:min-h-10"
             onClick={() => {
               setListOpen(!listOpen)
             }}
@@ -82,6 +116,9 @@ export function WorkStatus({ messages, waiting }: WorkStatusProps): React.JSX.El
           <TodoList todos={todos} />
         </div>
       ) : null}
+      {stepRows === null ? null : (
+        <div className="flex max-h-[32rem] flex-col gap-1 overflow-auto pl-4">{stepRows}</div>
+      )}
     </div>
   )
 }

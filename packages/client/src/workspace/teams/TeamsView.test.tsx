@@ -142,8 +142,13 @@ it('a reaction press locks the reactions until the request ends', async () => {
     ),
   )
   renderView()
-  const like = await screen.findByRole('button', { name: 'React like' })
-  fireEvent.click(like)
+  // Behind their own button, so a press meant for Ask Claude or Edit cannot send one.
+  const add = await screen.findByRole('button', { name: 'Add a reaction' })
+  expect(screen.queryByRole('button', { name: 'React like' })).toBeNull()
+  fireEvent.click(add)
+  fireEvent.click(screen.getByRole('button', { name: 'React like' }))
+  expect(screen.queryByRole('button', { name: 'React like' })).toBeNull()
+  fireEvent.click(add)
   await waitFor(() => {
     expect(screen.getByRole('button', { name: 'React heart' })).toBeDisabled()
   })

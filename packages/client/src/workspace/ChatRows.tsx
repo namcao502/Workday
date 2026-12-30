@@ -12,6 +12,10 @@ import { INTERRUPT_MARKER, isAnalysisPrompt, isCompactSummary } from './chatMark
 
 const COLLAPSE_FROM = 4
 
+// What the user said, wherever it shows: the transcript, or a prompt just sent.
+export const USER_BUBBLE =
+  'flex max-w-[80%] min-w-0 flex-col gap-2 rounded-2xl bg-accent-soft px-4 py-2 text-sm font-medium whitespace-pre-wrap wrap-anywhere'
+
 export type Row =
   | { readonly kind: 'message'; readonly message: ChatMessage }
   | { readonly kind: 'steps'; readonly tools: readonly ChatMessage[] }

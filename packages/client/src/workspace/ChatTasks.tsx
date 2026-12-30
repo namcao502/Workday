@@ -11,6 +11,7 @@ interface ChatTasksProps {
   readonly session: string
   readonly messages: readonly ChatMessage[]
   readonly live?: boolean // Claude works on the newest request
+  readonly statusBelow?: boolean // the chat's own line under the newest one tells its steps
   readonly onRewind?: (uuid: string) => void
 }
 
@@ -20,6 +21,7 @@ export const ChatTasks = memo(function ChatTasks({
   session,
   messages,
   live = false,
+  statusBelow = false,
   onRewind,
 }: ChatTasksProps): React.JSX.Element {
   const items = useMemo(() => chatItems(messages), [messages])
@@ -39,6 +41,7 @@ export const ChatTasks = memo(function ChatTasks({
             key={item.id}
             task={item}
             live={live && index === items.length - 1}
+            statusBelow={statusBelow}
             startsOpen={openIds.has(item.id)}
             onRewind={onRewind}
           />

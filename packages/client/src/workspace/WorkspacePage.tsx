@@ -18,6 +18,7 @@ import {
   workspaceSelectionFromHash,
   type WorkspaceSelection,
 } from '../shell/pages.js'
+import { ActionMenu } from '../ui/ActionMenu.js'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
 import { currentHash } from '../shell/appHash.js'
 import { useCompact, useNarrow } from '../shell/useNarrow.js'
@@ -29,7 +30,7 @@ import { chatDrafts } from './chatDrafts.js'
 import { ClaudePane } from './ClaudePane.js'
 import { isOpenFileRequest, OPEN_FILE_EVENT, type OpenFileRequest } from './fileLinks.js'
 import { LeftPane } from './LeftPane.js'
-import { SHOW_CHANGES_EVENT, writeTab, type PhonePane } from './paneTabs.js'
+import { PaneTabs, writeTab, type PhonePane } from './paneTabs.js'
 import {
   rememberedSelection,
   rememberSelection,
@@ -128,21 +129,25 @@ export function WorkspacePage(): React.JSX.Element {
     actions.markSeen,
   )
 
-  // Each tab keeps its own share and hidden pane, as in the WPF app.
-  const split = useStoredSplit(tab?.id ?? '')
+  // Each tab keeps its own share and hidden pane; a new one opens on the chat alone.
+  const split = useStoredSplit(tab?.id ?? '', 'left')
   // A phone or tablet shows one pane at a time: Claude first, the files on request (not stored, the wide
   // layout keeps its own). Two panes below 1024px squeeze the chat to a word per line.
   const onePane = useCompact()
   const [phonePane, setPhonePane] = useState<'claude' | 'files'>('claude')
   const hidden = onePane ? (phonePane === 'claude' ? 'left' : 'right') : split.hidden
-  // A phone picks any pane from one tab row: the left pane opens on the tab picked from the chat.
-  function pickPhonePane(paneTabId: string, pane: PhonePane): void {
+  // One pane at a time picks any from one row: the left pane opens on the tab picked from the chat.
+  function pickPane(paneTabId: string, pane: PhonePane): void {
     if (pane === 'chat') {
       setPhonePane('claude')
       return
     }
     writeTab(paneTabId, pane)
-    setPhonePane('files')
+    if (onePane) {
+      setPhonePane('files')
+    } else {
+      split.setHidden('none')
+    }
   }
   // A phone opens the ticket bar from a button in the pane tab row, so the chat keeps the height.
   const narrow = useNarrow()
@@ -174,19 +179,6 @@ export function WorkspacePage(): React.JSX.Element {
     window.addEventListener(OPEN_FILE_EVENT, open)
     return () => {
       window.removeEventListener(OPEN_FILE_EVENT, open)
-    }
-  }, [tabId])
-
-  // The changed lines under the chat open Changes, showing the pane if it was hidden.
-  useEffect(() => {
-    function show(event: Event): void {
-      if (event instanceof CustomEvent && event.detail === tabId) {
-        showBoth.current()
-      }
-    }
-    window.addEventListener(SHOW_CHANGES_EVENT, show)
-    return () => {
-      window.removeEventListener(SHOW_CHANGES_EVENT, show)
     }
   }, [tabId])
 
@@ -312,41 +304,106 @@ export function WorkspacePage(): React.JSX.Element {
     setClosing(null)
   }
 
+  const tabs = (
+    <WorkspaceTabs
+      // Wide, the ticket or folder is named right beside it.
+      named={onePane}
+      tabs={view.tabs}
+      summaries={Object.fromEntries(
+        (board.data?.rows ?? []).map(({ ticket }) => [ticket.key, ticket.summary]),
+      )}
+      sessions={view.sessions}
+      selectedId={tab?.id ?? null}
+      recentFolders={view.recentFolders}
+      tickets={ticketsToOpen(board.data?.rows ?? [], view)}
+      onOpenTicket={launcher.open}
+      onSelect={(id) => {
+        navigateToWorkspace(id)
+      }}
+      onClose={closeTab}
+      onCloseOthers={setKeeping}
+      onAddTerminal={(folder) => {
+        void actions.addTerminal(folder)
+      }}
+      onForgetFolder={(folder) => {
+        const index = view.recentFolders.indexOf(folder)
+        void actions.forgetRecentFolder(folder).then(() => {
+          offerUndo(t('workspace.folderRemoved', { name: folderName(folder) }), () =>
+            actions.rememberRecentFolder(folder, index),
+          )
+        })
+      }}
+    />
+  )
+  // Wide: the open tab's facts, the panes a press opens beside the chat, and the less-used actions.
+  const tabHeader =
+    onePane || tab === null ? null : (
+      <>
+        {tab.kind === 'ticket' ? <TicketInfoBar ticketKey={tab.id} inTopBar /> : null}
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {hidden === 'left' ? (
+            <PaneTabs
+              tabId={tab.id}
+              session={session}
+              isTicket={tab.kind === 'ticket'}
+              current={null}
+              withChat={false}
+              onPick={(pane) => {
+                pickPane(tab.id, pane)
+              }}
+            />
+          ) : null}
+          <ActionMenu
+            label={t('workspace.tabActions')}
+            actions={[
+              {
+                label: t('workspace.newClaudeSession'),
+                disabled: false,
+                onSelect: () => {
+                  void actions.addSession(tab.id)
+                },
+              },
+              ...(hidden === 'none'
+                ? [
+                    {
+                      label: t('workspace.hideChat'),
+                      disabled: false,
+                      onSelect: () => {
+                        split.setHidden('right')
+                      },
+                    },
+                  ]
+                : []),
+              {
+                label: t('ui.closeOtherTabs'),
+                disabled: view.tabs.length < 2,
+                onSelect: () => {
+                  setKeeping(tab)
+                },
+              },
+            ]}
+          />
+        </div>
+      </>
+    )
+
+  const heading = onePane || tab === null ? t('workspace.workspace') : tabLabel(tab)
   return (
     <section className="flex h-full min-h-0 flex-col gap-3 px-3 pb-4 max-[719px]:gap-2 max-[719px]:px-2 max-[719px]:pb-0 md:px-6">
       <PageHeading
-        title={t('workspace.workspace')}
+        title={heading}
+        // Shown by the actions instead, after the tab button.
+        hideTitle={!onePane}
         actions={
-          // Its own width, so the top bar centers it; min-w-0 still lets many tabs shrink.
-          <div className="min-w-0">
-            <WorkspaceTabs
-              tabs={view.tabs}
-              sessions={view.sessions}
-              selectedId={tab?.id ?? null}
-              recentFolders={view.recentFolders}
-              tickets={ticketsToOpen(board.data?.rows ?? [], view)}
-              onOpenTicket={launcher.open}
-              onSelect={(id) => {
-                navigateToWorkspace(id)
-              }}
-              onClose={closeTab}
-              onCloseOthers={setKeeping}
-              onAddTerminal={(folder) => {
-                void actions.addTerminal(folder)
-              }}
-              onForgetFolder={(folder) => {
-                const index = view.recentFolders.indexOf(folder)
-                void actions.forgetRecentFolder(folder).then(() => {
-                  offerUndo(t('workspace.folderRemoved', { name: folderName(folder) }), () =>
-                    actions.rememberRecentFolder(folder, index),
-                  )
-                })
-              }}
-              onMove={(id, index) => {
-                void actions.moveTab(id, index)
-              }}
-            />
-          </div>
+          <>
+            {tabs}
+            {onePane || tab?.kind === 'ticket' ? null : (
+              <span className="truncate font-serif text-lg" aria-hidden="true">
+                {heading}
+              </span>
+            )}
+            {tabHeader}
+          </>
         }
       />
       {launcher.error === null ? null : (
@@ -371,7 +428,7 @@ export function WorkspacePage(): React.JSX.Element {
           </Button>
         </Alert>
       )}
-      {tab?.kind === 'ticket' && (!narrow || infoOpen) ? (
+      {tab?.kind === 'ticket' && onePane && (!narrow || infoOpen) ? (
         <TicketInfoBar ticketKey={tab.id} />
       ) : null}
       {tab === null || session === null ? (
@@ -413,7 +470,7 @@ export function WorkspacePage(): React.JSX.Element {
                 onPhoneChat={
                   onePane
                     ? () => {
-                        pickPhonePane(tab.id, 'chat')
+                        pickPane(tab.id, 'chat')
                       }
                     : undefined
                 }
@@ -447,21 +504,6 @@ export function WorkspacePage(): React.JSX.Element {
                 selected={shown}
                 sessions={view.sessions}
                 headerEnd={active ? infoToggle : null}
-                toggle={
-                  hidden === 'left'
-                    ? {
-                        label: onePane ? t('workspace.files') : t('workspace.showPanel'),
-                        kind: 'showBoth',
-                        onPress: showBothNow,
-                      }
-                    : {
-                        label: t('workspace.hideChat'),
-                        kind: 'hideRight',
-                        onPress: () => {
-                          split.setHidden('right')
-                        },
-                      }
-                }
                 onSelect={(name) => {
                   navigateToWorkspace(paneTab.id, name)
                 }}
@@ -475,7 +517,7 @@ export function WorkspacePage(): React.JSX.Element {
                   // While the left pane shows, the chat pane is hidden and its row with it.
                   onePane && phonePane === 'claude'
                     ? (pane) => {
-                        pickPhonePane(paneTab.id, pane)
+                        pickPane(paneTab.id, pane)
                       }
                     : undefined
                 }

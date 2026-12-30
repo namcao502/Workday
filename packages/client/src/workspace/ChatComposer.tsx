@@ -1,5 +1,5 @@
-import { Clock, Picture } from '@gravity-ui/icons'
-import { Button, CloseButton, Spinner, TextArea } from '@heroui/react'
+import { ArrowUp, Clock, Picture } from '@gravity-ui/icons'
+import { Button, CloseButton, TextArea } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { AgentCommand, AgentImage, AgentImageType, PastChat } from '@workmate/core'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -14,7 +14,7 @@ import { chatDrafts, type PastedImage } from './chatDrafts.js'
 import { notesOf, setNotes, useChatNotes, withNotes } from './chatNotes.js'
 import { withQuote } from './chatQuote.js'
 import { NoteList } from './NoteList.js'
-import { useNarrow, useTouch } from '../shell/useNarrow.js'
+import { useTouch } from '../shell/useNarrow.js'
 import { Tip } from '../ui/Tip.js'
 import {
   activeToken,
@@ -28,6 +28,7 @@ import {
 
 const MAX_ROWS_PX = 160 // 8 lines of text-sm
 const MAX_IMAGES = 5
+const ROUND = 'size-9 min-w-9 shrink-0 rounded-full pointer-coarse:size-10'
 const MAX_IMAGE_BYTES = 5_000_000
 const IMAGE_TYPES: ReadonlySet<string> = new Set([
   'image/png',
@@ -60,13 +61,13 @@ interface ChatComposerProps {
   readonly tabId: string
   readonly commands: readonly AgentCommand[]
   readonly working: boolean
-  readonly inBackground?: boolean // the turn ended but a subagent or shell it started still runs: spinner, no Stop
   readonly onSending?: (text: string) => void // the prompt is on its way: the chat shows it at once
   readonly onSendFailed?: () => void
   readonly history?: readonly string[] // the user's earlier prompts, oldest first; Up recalls them
   readonly quote?: ChatQuoteRequest | null // text picked with Quote in the chat: added to the draft
   readonly onAside: (question: string) => void // /btw: a question beside the chat; empty just opens it
-  readonly status?: React.ReactNode // the model chip (its tooltip holds branch, diff and tokens), in the send row
+  readonly start?: React.ReactNode // under the text, after the image button: the settings, a long chat, the branch
+  readonly end?: React.ReactNode // before the send button: the model
 }
 
 export interface ChatQuoteRequest {
@@ -94,26 +95,24 @@ function failureText(error: unknown): string {
   return t('workspace.couldNotSend')
 }
 
-// The prompt box: Enter sends, Shift+Enter adds a line, while Claude works Stop appears: a message sent now is read at
+// The prompt box: Enter sends, Shift+Enter adds a line. While Claude works its button is Stop until something is typed
+// (Esc stops too; a touch screen has none, so there both show): a message sent now is read at
 // Claude's next step, one sent for later when the turn is over.
 export function ChatComposer({
   session,
   tabId,
   commands,
   working,
-  inBackground = false,
   history = [],
   onSending,
   onSendFailed,
   onAside,
   quote = null,
-  status,
+  start,
+  end,
 }: ChatComposerProps): React.JSX.Element {
   const queryClient = useQueryClient()
-  const narrow = useNarrow()
   const touch = useTouch()
-  // On a phone the status line above the box already says a turn is running.
-  const spinnerInBox = working ? !narrow : inBackground
   const [kept] = useState(() => chatDrafts.read(session))
   const [text, setText] = useState(kept?.text ?? '')
   const [failure, setFailure] = useState<string | null>(null)
@@ -404,7 +403,7 @@ export function ChatComposer({
 
   return (
     <div
-      className="relative flex flex-col gap-1 p-2"
+      className="relative flex flex-col gap-1 py-2"
       onDragOver={(event) => {
         if (event.dataTransfer.types.includes('Files')) {
           event.preventDefault()
@@ -417,7 +416,7 @@ export function ChatComposer({
           ref={menuRef}
           role="listbox"
           aria-label={t('workspace.suggestions')}
-          className="absolute inset-x-2 bottom-full z-10 mb-1 flex max-h-64 flex-col gap-0.5 overflow-auto rounded-2xl bg-surface p-1 shadow-surface"
+          className="absolute inset-x-0 bottom-full z-10 mb-1 flex max-h-64 flex-col gap-0.5 overflow-auto rounded-2xl bg-surface p-1 shadow-surface"
         >
           {suggestions.map((suggestion, index) => (
             <li key={suggestion.key} role="presentation">
@@ -440,7 +439,7 @@ export function ChatComposer({
       )}
       {noPastChats ? (
         <p
-          className="absolute inset-x-2 bottom-full z-10 mb-1 rounded-2xl bg-surface px-4 py-2 text-sm text-muted shadow-surface"
+          className="absolute inset-x-0 bottom-full z-10 mb-1 rounded-2xl bg-surface px-4 py-2 text-sm text-muted shadow-surface"
           role="status"
         >
           {t('workspace.noEarlierChats')}
@@ -472,19 +471,17 @@ export function ChatComposer({
           ))}
         </ul>
       )}
-      {/* The buttons keep one line's height at the bottom however tall the text grows. */}
-      <div className="flex items-end gap-2">
-        <div className="relative min-w-0 flex-1">
+      {/* One box: the text on top, its buttons under it. */}
+      <div className="flex flex-col gap-1 rounded-2xl border border-separator bg-surface p-2 focus-within:border-accent">
+        <div className="flex min-w-0 items-start gap-1">
           <TextArea
             ref={boxRef}
             fullWidth
             variant="secondary"
             rows={1}
-            className={`block resize-none overflow-y-auto placeholder:truncate ${narrow && !spinnerInBox ? 'pr-9' : 'pr-14'}`}
+            className="block min-w-0 flex-1 resize-none overflow-y-auto border-0! bg-transparent! px-2! py-1.5! shadow-none! ring-0! outline-none! placeholder:truncate"
             aria-label={t('workspace.messageToClaude')}
-            placeholder={
-              narrow ? t('workspace.messageClaude') : t('workspace.enterToSendShiftEnterFor')
-            }
+            placeholder={t('workspace.messageClaude')}
             value={text}
             onChange={(event) => {
               setText(event.target.value)
@@ -498,31 +495,19 @@ export function ChatComposer({
             onKeyDown={onKeyDown}
             onPaste={onPaste}
           />
-          <div className="absolute right-2 top-0 flex h-10 items-center gap-1">
-            {text === '' ? null : (
-              <Tip className="flex" content={t('workspace.clearText')}>
-                <CloseButton
-                  className="size-6"
-                  aria-label={t('workspace.clearText')}
-                  onPress={() => {
-                    setText('')
-                    setRecall(null)
-                    boxRef.current?.focus()
-                  }}
-                />
-              </Tip>
-            )}
-            {spinnerInBox ? (
-              <span className="flex items-center" role="status">
-                <Spinner
-                  size="sm"
-                  aria-label={
-                    working ? t('workspace.working') : t('workspace.runningInTheBackground')
-                  }
-                />
-              </span>
-            ) : null}
-          </div>
+          {text === '' ? null : (
+            <Tip className="flex pt-1" content={t('workspace.clearText')}>
+              <CloseButton
+                className="size-6 bg-transparent"
+                aria-label={t('workspace.clearText')}
+                onPress={() => {
+                  setText('')
+                  setRecall(null)
+                  boxRef.current?.focus()
+                }}
+              />
+            </Tip>
+          )}
         </div>
         <input
           ref={fileInput}
@@ -539,67 +524,70 @@ export function ChatComposer({
             }
           }}
         />
-        <Tip className="flex h-10 shrink-0 items-center" content={t('workspace.attachImages')}>
-          <Button
-            isIconOnly
-            size="sm"
-            variant="secondary"
-            aria-label={t('workspace.attachImages')}
-            onPress={() => {
-              fileInput.current?.click()
-            }}
-          >
-            <Picture width={16} height={16} aria-hidden="true" />
-          </Button>
-        </Tip>
-        {status === undefined ? null : (
-          <div className="flex h-10 shrink-0 items-center">{status}</div>
-        )}
-        {working ? (
-          <Button
-            variant="danger"
-            size="md"
-            className="h-10 shrink-0"
-            isIconOnly={narrow}
-            aria-label={t('workspace.stop')}
-            onPress={stop}
-          >
-            {narrow ? (
-              <span className="size-3 rounded-xs bg-current" aria-hidden="true" />
-            ) : (
-              t('workspace.stop')
-            )}
-          </Button>
-        ) : null}
-        {/* No room for it on a phone; there the waiting message's own row has the same button. */}
-        {working && canSend && !narrow ? (
-          <Tip className="flex shrink-0" content={t('workspace.sendAfterTurn')}>
+        <div className="flex min-w-0 items-center gap-1">
+          <Tip className="flex shrink-0" content={t('workspace.attachImages')}>
             <Button
               isIconOnly
-              variant="secondary"
-              size="md"
-              className="h-10"
-              aria-label={t('workspace.sendAfterTurn')}
+              size="sm"
+              variant="ghost"
+              aria-label={t('workspace.attachImages')}
               onPress={() => {
-                submit(true)
+                fileInput.current?.click()
               }}
             >
-              <Clock width={16} height={16} aria-hidden="true" />
+              <Picture width={16} height={16} aria-hidden="true" />
             </Button>
           </Tip>
-        ) : null}
-        <Button
-          // A disabled primary still reads as clickable; the neutral look says there is nothing to send.
-          variant={canSend ? 'primary' : 'secondary'}
-          size="md"
-          className="h-10 shrink-0"
-          isDisabled={!canSend}
-          onPress={() => {
-            submit()
-          }}
-        >
-          {t('workspace.send')}
-        </Button>
+          {start}
+          <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1">
+            {end}
+            {working && canSend ? (
+              <Tip className="flex shrink-0" content={t('workspace.sendAfterTurn')}>
+                <Button
+                  isIconOnly
+                  size="sm"
+                  variant="ghost"
+                  aria-label={t('workspace.sendAfterTurn')}
+                  onPress={() => {
+                    submit(true)
+                  }}
+                >
+                  <Clock width={16} height={16} aria-hidden="true" />
+                </Button>
+              </Tip>
+            ) : null}
+            {working && (!canSend || touch) ? (
+              <Tip className="flex shrink-0" content={`${t('workspace.stop')} (Esc)`}>
+                <Button
+                  isIconOnly
+                  variant="danger"
+                  className={ROUND}
+                  aria-label={t('workspace.stop')}
+                  onPress={stop}
+                >
+                  <span className="size-3 rounded-xs bg-current" aria-hidden="true" />
+                </Button>
+              </Tip>
+            ) : null}
+            {working && !canSend ? null : (
+              <Tip className="flex shrink-0" content={t('workspace.enterToSendShiftEnterFor')}>
+                <Button
+                  isIconOnly
+                  // A disabled primary still reads as clickable; the neutral look says there is nothing to send.
+                  variant={canSend ? 'primary' : 'secondary'}
+                  className={ROUND}
+                  aria-label={t('workspace.send')}
+                  isDisabled={!canSend}
+                  onPress={() => {
+                    submit()
+                  }}
+                >
+                  <ArrowUp width={16} height={16} aria-hidden="true" />
+                </Button>
+              </Tip>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   )

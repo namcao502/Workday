@@ -40,16 +40,20 @@ it('moves the actions under the top bar on a phone when the page asks for it', (
   expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument()
 })
 
-it.each([true, false])(
-  'keeps the title for screen readers only (phone: %s): the sidebar or tab bar already shows the page',
-  (phone) => {
-    stubMatchMedia(phone)
-    const slot = renderInShell(false)
-    const title = screen.getByRole('heading', { level: 1, name: 'Insights' })
-    expect(title).toHaveClass('sr-only')
-    expect(slot).toContainElement(title)
-  },
-)
+it('shows the title beside the actions, but on a phone only to screen readers: its tab names the page', () => {
+  stubMatchMedia(false)
+  const slot = renderInShell(false)
+  const title = screen.getByRole('heading', { level: 1, name: 'Insights' })
+  expect(slot).toContainElement(title)
+  expect(title).toHaveClass('max-[719px]:sr-only')
+  expect(title).not.toHaveClass('sr-only')
+})
+
+it('a phone shows the title once the actions are on their own row', () => {
+  stubMatchMedia(true)
+  renderInShell(true)
+  expect(screen.getByRole('heading', { level: 1 })).not.toHaveClass('max-[719px]:sr-only')
+})
 
 it('leaves the actions in the top bar on a phone by default', () => {
   stubMatchMedia(true)

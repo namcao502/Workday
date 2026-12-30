@@ -1,4 +1,4 @@
-import { Button, Input } from '@heroui/react'
+import { Input } from '@heroui/react'
 import type { ReportRangeKind } from '@workmate/core'
 import { ActionMenu } from '../ui/ActionMenu.js'
 import { Segmented } from '../ui/Segmented.js'
@@ -12,28 +12,29 @@ interface ReportHeaderProps {
 
 interface ReportActionsProps {
   readonly reading: boolean
+  readonly readAt: string | null // the clock of the last read
   readonly hasReport: boolean
   readonly onRefresh: () => void
   readonly onCopy: () => void
   readonly onExport: () => void
 }
 
-// The report's actions; the page puts them in the top bar, next to the title. Copy and export wait in a menu,
-// so the bar keeps room for the range and the status.
+// The report's actions, in one menu: the bar keeps its room for the range.
 export function ReportActions(props: ReportActionsProps): React.JSX.Element {
+  const readAt = props.readAt === null ? '' : ` (${props.readAt})`
   return (
-    <div className="flex shrink-0 items-center gap-2 max-[719px]:shrink max-[719px]:flex-wrap">
-      <Button variant="secondary" isDisabled={props.reading} onPress={props.onRefresh}>
-        {t('insights.refresh')}
-      </Button>
-      <ActionMenu
-        label={t('insights.reportActions')}
-        actions={[
-          { label: t('insights.copyMarkdown'), disabled: !props.hasReport, onSelect: props.onCopy },
-          { label: t('insights.exportCsv'), disabled: !props.hasReport, onSelect: props.onExport },
-        ]}
-      />
-    </div>
+    <ActionMenu
+      label={t('insights.reportActions')}
+      actions={[
+        {
+          label: `${t('insights.refresh')}${readAt}`,
+          disabled: props.reading,
+          onSelect: props.onRefresh,
+        },
+        { label: t('insights.copyMarkdown'), disabled: !props.hasReport, onSelect: props.onCopy },
+        { label: t('insights.exportCsv'), disabled: !props.hasReport, onSelect: props.onExport },
+      ]}
+    />
   )
 }
 
@@ -113,7 +114,7 @@ interface ReportStatusProps {
   readonly status: string
 }
 
-// "Read at ..." or a copy/export notice; the page puts it in the top bar.
+// The read under way, or a copy/export notice; the page puts it in the top bar.
 export function ReportStatus({ reading, status }: ReportStatusProps): React.JSX.Element {
   return (
     <span className="truncate whitespace-nowrap text-sm text-muted" aria-live="polite">

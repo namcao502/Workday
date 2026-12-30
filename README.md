@@ -21,18 +21,18 @@ paired phone can reach it over a VPN or a Microsoft Dev Tunnel.
 
 ## Features
 
-- **Tickets**: the Jira board in four views (Working, Available tickets to take, Done, Dismissed). A **To do**
-  section above every view gathers what waits on you: Claude waiting, Teams messages, new PR comments, QC bugs,
+- **Tickets**: the Jira board: Working, Available (tickets to take) and Done, with Dismissed in the menu. A **To do**
+  section on top, when there is something to do, gathers what waits on you: Claude waiting, Teams messages, new PR comments, QC bugs,
   tickets ready to move on. Each row shows its pull requests' state from Azure DevOps; **Start** creates the ticket's
   worktree and starts Claude on it.
-- **Workspace**: a tab per ticket. The ticket's Claude (Claude Agent SDK) sits on the right; the left shows the
+- **Workspace**: a tab per ticket, on the chat with its Claude (Claude Agent SDK). One press opens beside it the
   ticket's **Files**, its **Changes** (the branch diff with the PR comments in place) or its **Teams** post and chats,
   with suggested replies.
 - **Timesheet**: queue tickets for a day and they are logged to TSC and HRM at the auto-log time (6:00 PM by
-  default). A week table shows HRM and TSC per day, the totals and what is still missing, with a card per day below.
-- **Insights**: per ticket over a date range: HRM hours, Claude sessions, turns, time and tokens, commits, files and
+  default). A card per day shows its HRM and TSC state and takes new tickets; the week's totals and what is still missing
+  sit beside. Its **Report** view shows, per ticket over a date range: HRM hours, Claude sessions, turns, time and tokens, commits, files and
   lines, a by-day chart, and each ticket's Claude detail (skills, tools, subagents, compacts).
-- **Settings**: one entry per page beside a two-level menu, with a dot on the integrations that are set up.
+- **Settings**: six groups, each with its entries as tabs, and a dot on the integrations that are set up.
 
 Around them: a notice bell with per-topic toasts, desktop and phone notifications; English and Vietnamese; light and
 dark themes; an in-app guide (Settings > Guide).

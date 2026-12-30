@@ -6,6 +6,7 @@ import { useSettings } from '../api/useSettings.js'
 import { formatClock, getLanguage, t } from '../i18n.js'
 import { ReportBody } from './ReportBody.js'
 import { ReportActions, ReportHeader, ReportRange, ReportStatus } from './ReportHeader.js'
+import { HoursSwitch } from '../timesheet/HoursSwitch.js'
 import { useInsights } from './useInsights.js'
 import { LoadError } from '../ui/LoadError.js'
 import { SkeletonReport } from '../ui/SkeletonLayouts.js'
@@ -56,37 +57,37 @@ export function InsightsPage(): React.JSX.Element {
 
   const readAt =
     view === null
-      ? ''
-      : t('insights.readAt', {
-          formatClock: formatClock(
-            new Date(view.readAt),
-            getLanguage(),
-            settings?.timeZone ?? 'UTC',
-          ),
-        })
+      ? null
+      : formatClock(new Date(view.readAt), getLanguage(), settings?.timeZone ?? 'UTC')
 
   return (
     <Page
-      title={t('insights.insights')}
+      title={t('timesheet.timesheet')}
       wide
       phoneActionsBelow
       actions={
-        <div className="flex min-w-0 items-center gap-2 max-[1023px]:flex-wrap">
-          <ReportRange
-            range={insights.range}
-            onRange={(range) => {
-              setNotice('')
-              insights.setRange(range)
-            }}
-          />
-          <ReportActions
-            reading={insights.reading}
-            hasReport={view !== null}
-            onRefresh={insights.reread}
-            onCopy={copy}
-            onExport={exportCsv}
-          />
-          <ReportStatus reading={insights.reading} status={notice === '' ? readAt : notice} />
+        <div className="flex min-w-0 flex-1 items-center gap-2 max-[1023px]:flex-wrap">
+          <HoursSwitch view="insights" />
+          <div className="ml-auto flex min-w-0 max-[719px]:order-last max-[719px]:ml-0 max-[719px]:w-full">
+            <ReportRange
+              range={insights.range}
+              onRange={(range) => {
+                setNotice('')
+                insights.setRange(range)
+              }}
+            />
+          </div>
+          <ReportStatus reading={insights.reading} status={notice} />
+          <div className="max-[719px]:ml-auto">
+            <ReportActions
+              reading={insights.reading}
+              readAt={readAt}
+              hasReport={view !== null}
+              onRefresh={insights.reread}
+              onCopy={copy}
+              onExport={exportCsv}
+            />
+          </div>
         </div>
       }
     >

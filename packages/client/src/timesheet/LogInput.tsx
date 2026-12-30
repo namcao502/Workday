@@ -2,112 +2,70 @@ import { Button, Input } from '@heroui/react'
 import { Plus } from '@gravity-ui/icons'
 import type { TicketCheck } from '@workmate/core'
 import { t } from '../i18n.js'
-import { DateInput } from '../ui/DateInput.js'
-import { ActionMenu } from '../ui/ActionMenu.js'
 import { TicketRows, type TicketRow } from './TicketRows.js'
 
 export type LogAction = 'add' | 'now' | 'tsc' | 'hrm' | 'off' | 'clear'
 
 interface LogInputProps {
-  readonly date: string
   readonly text: string
   readonly ready: boolean // tickets typed, no problem, nothing running
   readonly working: LogAction | null
   readonly hrmClosed: boolean
-  readonly tscConnected: boolean
-  readonly hrmConnected: boolean
-  readonly queueEmpty: boolean
-  readonly onDate: (date: string) => void
+  readonly canLog: boolean // both HRM and TSC are connected
   readonly onText: (text: string) => void
   readonly onAction: (action: LogAction) => void
 }
 
-// The log row: a date, the tickets and the actions. On a PC it sits in the top bar, so it stays one line.
+// The picked day's entry, inside its card: the tickets, Add, and Log now once something is typed.
 export function LogInput(props: LogInputProps): React.JSX.Element {
-  const { ready, working, hrmClosed, tscConnected, hrmConnected } = props
-  const busy = working !== null
-  const closedNote = hrmClosed ? ` ${t('timesheet.after6Pm')}` : ''
-  const label = (action: LogAction, idle: string): string =>
-    working === action ? t('timesheet.working') : idle
-
+  const { ready, working, hrmClosed } = props
+  const logNow = `${t('timesheet.logNow')}${hrmClosed ? ` ${t('timesheet.after6Pm')}` : ''}`
   return (
-    <div className="flex w-[860px] max-w-full flex-wrap items-center gap-2">
-      <DateInput
-        label={t('timesheet.date')}
-        name="log-date"
-        className="w-44"
-        value={props.date}
-        onChange={props.onDate}
-      />
-      <Input
-        variant="secondary"
-        className="min-w-48 flex-1"
-        aria-label={t('timesheet.tickets')}
-        placeholder={t('timesheet.mdp123456')}
-        value={props.text}
-        onChange={(event) => {
-          props.onText(event.target.value)
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && ready) {
+    <div className="flex min-w-0 flex-col gap-2">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <Input
+          variant="secondary"
+          className="min-w-0 flex-1"
+          aria-label={t('timesheet.tickets')}
+          placeholder={t('timesheet.mdp123456')}
+          value={props.text}
+          onChange={(event) => {
+            props.onText(event.target.value)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && ready) {
+              props.onAction('add')
+            } else if (event.key === 'Escape') {
+              props.onText('')
+            }
+          }}
+        />
+        <Button
+          isIconOnly
+          variant="primary"
+          className="shrink-0"
+          aria-label={t('timesheet.addToQueue')}
+          isDisabled={!ready}
+          onPress={() => {
             props.onAction('add')
-          } else if (event.key === 'Escape') {
-            props.onText('')
-          }
-        }}
-      />
-      <Button
-        isIconOnly
-        variant="primary"
-        aria-label={t('timesheet.addToQueue')}
-        isDisabled={!ready}
-        onPress={() => {
-          props.onAction('add')
-        }}
-      >
-        <Plus />
-      </Button>
-      <Button
-        variant="secondary"
-        isDisabled={!ready || hrmClosed || !tscConnected || !hrmConnected}
-        onPress={() => {
-          props.onAction('now')
-        }}
-      >
-        {label('now', `${t('timesheet.logNow')}${closedNote}`)}
-      </Button>
-      <ActionMenu
-        actions={[
-          {
-            label: t('timesheet.logOff'),
-            disabled: busy || !tscConnected,
-            onSelect: () => {
-              props.onAction('off')
-            },
-          },
-          {
-            label: t('timesheet.logNowTscOnly'),
-            disabled: !ready || !tscConnected,
-            onSelect: () => {
-              props.onAction('tsc')
-            },
-          },
-          {
-            label: `${t('timesheet.logNowHrmOnly')}${closedNote}`,
-            disabled: !ready || hrmClosed || !hrmConnected,
-            onSelect: () => {
-              props.onAction('hrm')
-            },
-          },
-          {
-            label: t('timesheet.clearQueue'),
-            disabled: busy || props.queueEmpty,
-            onSelect: () => {
-              props.onAction('clear')
-            },
-          },
-        ]}
-      />
+          }}
+        >
+          <Plus />
+        </Button>
+      </div>
+      {props.text.trim() === '' ? null : (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="h-auto min-h-8 max-w-full self-start whitespace-normal py-1 text-left"
+          isDisabled={!ready || hrmClosed || !props.canLog}
+          onPress={() => {
+            props.onAction('now')
+          }}
+        >
+          {working === 'now' ? t('timesheet.working') : logNow}
+        </Button>
+      )}
     </div>
   )
 }
@@ -121,7 +79,7 @@ interface TypedTicketsProps {
   readonly onUseKey: (from: string, to: string) => void
 }
 
-// What the log row holds before it is queued: each ticket with its hours, and what is wrong with them.
+// What the entry holds before it is queued: each ticket with its hours, and what is wrong with them.
 export function TypedTickets(props: TypedTicketsProps): React.JSX.Element | null {
   const { typed, problem } = props
   if (typed.length === 0 && problem === null) {

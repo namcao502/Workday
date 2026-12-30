@@ -1,14 +1,8 @@
 import { Card } from '@heroui/react'
 import type { BoardAction, BoardRow, TicketPr, TicketStage } from '@workmate/core'
-import { formatDateOnly, t, type Language } from '../i18n.js'
-import {
-  dueUrgencyOf,
-  etaUrgencyOf,
-  groupRows,
-  type RowGroup,
-  type RowViewId,
-} from './boardView.js'
-import { DueDate } from './DueDate.js'
+import { t, type Language } from '../i18n.js'
+import { groupRows, type RowGroup, type RowViewId } from './boardView.js'
+import { RowDate } from './RowDate.js'
 import { GroupHeading } from './GroupHeading.js'
 import { KeyPill } from './KeyPill.js'
 import { PriorityText } from './PriorityText.js'
@@ -17,7 +11,6 @@ import { RowMenu, useRowMenuOpen, type RowWorkspace } from './RowMenu.js'
 import { StatusText } from './StatusText.js'
 import { WaitedDays } from './ticketStageText.js'
 import { TicketSummary } from './TicketSummary.js'
-import { useMedium } from '../shell/useNarrow.js'
 import { Tip } from '../ui/Tip.js'
 
 // What /api/work adds to a row: its PR pills and the Ready to Test menu item.
@@ -75,8 +68,6 @@ export function BoardTable({
   work,
 }: BoardListProps): React.JSX.Element {
   const menu = useRowMenuOpen()
-  // Short of full HD the two dates share a column, so the summary keeps a readable width.
-  const oneDateColumn = useMedium()
   const th = 'px-3 py-2 text-left text-xs font-normal text-muted'
   const td = 'px-3 py-2'
   // Columns holding a pill or a short label are centered; the summary stays left.
@@ -89,18 +80,9 @@ export function BoardTable({
   const hasStatus = groups === null || groups.some((group) => group.status === null)
   const hasDays =
     groups !== null && rows.some((row) => typeof work?.stages[row.ticket.key]?.days === 'number')
-  const columns =
-    3 + (hasPrs ? 1 : 0) + (hasStatus ? 1 : 0) + (hasDays ? 1 : 0) + (oneDateColumn ? 1 : 2)
+  const columns = 4 + (hasPrs ? 1 : 0) + (hasStatus ? 1 : 0) + (hasDays ? 1 : 0)
   function renderRow(row: BoardRow, sharedStatus: boolean): React.JSX.Element {
     const stage = work?.stages[row.ticket.key]
-    const due =
-      row.ticket.dueDate === null ? null : (
-        <DueDate urgency={dueUrgencyOf(row)} text={formatDateOnly(row.ticket.dueDate, language)} />
-      )
-    const eta =
-      row.ticket.eta === null ? null : (
-        <DueDate urgency={etaUrgencyOf(row)} text={formatDateOnly(row.ticket.eta, language)} />
-      )
     return (
       <tr
         key={row.ticket.key}
@@ -154,21 +136,9 @@ export function BoardTable({
         {hasDays ? (
           <td className={tdCenter}>{stage === undefined ? null : <WaitedDays stage={stage} />}</td>
         ) : null}
-        {oneDateColumn ? (
-          <td className={tdCenter}>
-            {due === null ? null : <div>{due}</div>}
-            {eta === null ? null : (
-              <div className="text-xs text-muted">
-                {t('board.eta')} {eta}
-              </div>
-            )}
-          </td>
-        ) : (
-          <>
-            <td className={tdCenter}>{due}</td>
-            <td className={tdCenter}>{eta}</td>
-          </>
-        )}
+        <td className={tdCenter}>
+          <RowDate row={row} language={language} />
+        </td>
         <td className={td}>
           <RowMenu
             ticketKey={row.ticket.key}
@@ -198,14 +168,7 @@ export function BoardTable({
             {hasPrs ? <th className={thCenter}>PR</th> : null}
             {hasStatus ? <th className={thCenter}>{t('board.status')}</th> : null}
             {hasDays ? <th className={thCenter}>{t('board.waited')}</th> : null}
-            {oneDateColumn ? (
-              <th className={thCenter}>{`${t('board.due')} / ${t('board.eta')}`}</th>
-            ) : (
-              <>
-                <th className={thCenter}>{t('board.due')}</th>
-                <th className={thCenter}>{t('board.eta')}</th>
-              </>
-            )}
+            <th className={thCenter}>{t('board.due')}</th>
             <th className={th}>
               <span className="sr-only">{t('board.actions')}</span>
             </th>

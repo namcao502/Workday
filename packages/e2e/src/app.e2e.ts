@@ -56,7 +56,7 @@ it('every page opens from the sidebar', async () => {
   // waitFor, not a 1 s poll: the first load on a cold CI runner takes longer.
   await pageTitle('Tickets').waitFor()
   const nav = page.getByRole('navigation', { name: 'Pages' })
-  for (const name of ['Workspace', 'Timesheet', 'Insights', 'Settings', 'Tickets']) {
+  for (const name of ['Workspace', 'Timesheet', 'Settings', 'Tickets']) {
     await nav.getByRole('button', { name }).click()
     await pageTitle(name).waitFor()
   }

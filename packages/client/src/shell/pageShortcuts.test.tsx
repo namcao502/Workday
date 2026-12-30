@@ -11,14 +11,14 @@ function key(code: string, init: KeyboardEventInit = {}): KeyboardEvent {
   return new KeyboardEvent('keydown', { code, altKey: true, ...init })
 }
 
-it('Alt+1 to Alt+5 name the pages in sidebar order', () => {
+it('Alt+1 to Alt+4 name the pages in sidebar order', () => {
   expect(pageForShortcut(key('Digit1'))).toBe('tickets')
   expect(pageForShortcut(key('Digit2'))).toBe('workspace')
-  expect(pageForShortcut(key('Digit5'))).toBe('settings')
+  expect(pageForShortcut(key('Digit4'))).toBe('settings')
 })
 
 it('other keys, the numpad (Alt codes) and extra modifiers are not page shortcuts', () => {
-  expect(pageForShortcut(key('Digit6'))).toBeNull()
+  expect(pageForShortcut(key('Digit5'))).toBeNull()
   expect(pageForShortcut(key('Numpad1'))).toBeNull()
   expect(pageForShortcut(key('Digit1', { altKey: false }))).toBeNull()
   expect(pageForShortcut(key('Digit1', { ctrlKey: true }))).toBeNull()

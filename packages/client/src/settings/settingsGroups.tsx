@@ -63,18 +63,6 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
           render: (settings) => <GeneralSection settings={settings} />,
         },
         {
-          id: 'notices',
-          title: t('settings.notices'),
-          keywords: 'notification toast sound topic bell alert thông báo chuông âm thanh',
-          render: (settings) => <NoticesSection settings={settings} />,
-        },
-        {
-          id: 'noticeRouting',
-          title: t('settings.phoneAndPc'),
-          keywords: 'phone away idle teams presence push mobile điện thoại rời thông báo',
-          render: (settings) => <NoticeRoutingSection settings={settings} />,
-        },
-        {
           id: 'backup',
           pcOnly: true,
           title: t('settings.backupMoveToAnotherPc'),
@@ -85,6 +73,24 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
               <BackupSection />
             </ReadOnlyArea>
           ),
+        },
+      ],
+    },
+    {
+      id: 'notices',
+      label: t('settings.notices'),
+      entries: [
+        {
+          id: 'notices',
+          title: t('settings.notices'),
+          keywords: 'notification toast sound topic bell alert thông báo chuông âm thanh',
+          render: (settings) => <NoticesSection settings={settings} />,
+        },
+        {
+          id: 'noticeRouting',
+          title: t('settings.phoneAndPc'),
+          keywords: 'phone away idle teams presence push mobile điện thoại rời thông báo',
+          render: (settings) => <NoticeRoutingSection settings={settings} />,
         },
       ],
     },
@@ -132,12 +138,6 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
           ),
           status: (settings) => onOff(settings.config.teams.watchedChannels.length > 0),
         },
-      ],
-    },
-    {
-      id: 'work',
-      label: t('settings.work'),
-      entries: [
         {
           id: 'timesheet',
           pcOnly: true,
@@ -152,12 +152,12 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
           status: (settings) =>
             onOff(settings.config.timesheet.hrm !== null || settings.config.timesheet.tsc !== null),
         },
-        {
-          id: 'holidays',
-          title: t('settings.holidays'),
-          keywords: 'holiday day off tet public ngày lễ nghỉ ngày lễ nghỉ tết',
-          render: (settings) => <HolidaysSection settings={settings} />,
-        },
+      ],
+    },
+    {
+      id: 'work',
+      label: t('settings.work'),
+      entries: [
         {
           id: 'workspace',
           pcOnly: true,
@@ -165,6 +165,12 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
           keywords:
             'dev repo folder worktree clean up slim claude terminal model không gian làm việc thư mục dọn worktree',
           render: (settings) => <WorkspaceSection settings={settings} />,
+        },
+        {
+          id: 'holidays',
+          title: t('settings.holidays'),
+          keywords: 'holiday day off tet public ngày lễ nghỉ ngày lễ nghỉ tết',
+          render: (settings) => <HolidaysSection settings={settings} />,
         },
         {
           id: 'schedules',

@@ -3,9 +3,8 @@ import { Button } from '@heroui/react'
 import { useState } from 'react'
 import { dateFormatter, getLanguage, t } from '../i18n.js'
 import { Tip } from '../ui/Tip.js'
-import { EditBlock, groupRows, PastedImage, RowList, type Row } from './ChatRows.js'
+import { EditBlock, groupRows, PastedImage, RowList, USER_BUBBLE, type Row } from './ChatRows.js'
 import {
-  answerLine,
   changedFiles,
   stepCount,
   taskMs,
@@ -111,7 +110,7 @@ function WorkLine({ task, work, files, live }: WorkLineProps): React.JSX.Element
       <button
         type="button"
         aria-expanded={open}
-        className="flex w-full flex-wrap items-center gap-x-3 gap-y-0.5 rounded-lg bg-surface-secondary px-2.5 py-1.5 text-left text-xs pointer-coarse:min-h-10"
+        className="flex w-fit max-w-full cursor-pointer flex-wrap items-center gap-x-3 gap-y-0.5 text-left text-xs text-muted hover:text-foreground pointer-coarse:min-h-10"
         onClick={() => {
           setPicked({ detail, open: !open })
         }}
@@ -141,7 +140,7 @@ function WorkLine({ task, work, files, live }: WorkLineProps): React.JSX.Element
           width={14}
           height={14}
           aria-hidden="true"
-          className={`ml-auto text-muted transition-transform motion-reduce:transition-none ${open ? 'rotate-90' : ''}`}
+          className={`text-muted transition-transform motion-reduce:transition-none ${open ? 'rotate-90' : ''}`}
         />
       </button>
       {open ? (
@@ -158,12 +157,24 @@ function WorkLine({ task, work, files, live }: WorkLineProps): React.JSX.Element
 interface TaskBlockProps {
   readonly task: ChatTask
   readonly live: boolean // Claude is working on it now
+  readonly statusBelow?: boolean // the chat's own line under it tells the live steps
   readonly startsOpen: boolean
   readonly onRewind: ((uuid: string) => void) | undefined // absent: no live session to rewind
 }
 
-// One request as a block of a work log: the request on top, what it took, the answer, the files it changed.
-export function TaskBlock({ task, live, startsOpen, onRewind }: TaskBlockProps): React.JSX.Element {
+// Beside a request only while it is pointed at or holds the focus; a finger cannot hover, so there they stay.
+const ON_HOVER =
+  'opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none'
+
+// One request and its answer: the request as the user's bubble, what it took, the answer, the files it changed. An
+// older one folds to a line, so the chat reads as a list of what was asked.
+export function TaskBlock({
+  task,
+  live,
+  statusBelow = false,
+  startsOpen,
+  onRewind,
+}: TaskBlockProps): React.JSX.Element {
   // Null until the reader clicks: the block then follows startsOpen, so an old request folds by itself.
   const [picked, setPicked] = useState<boolean | null>(null)
   const foldable = task.replies.length !== 0
@@ -176,30 +187,67 @@ export function TaskBlock({ task, live, startsOpen, onRewind }: TaskBlockProps):
   const uuid = task.prompt[0]?.uuid ?? null
   const canRewind = uuid !== null && onRewind !== undefined
   const at = formatAt(task.prompt[0]?.at ?? null)
-  const result = open ? null : answerLine(task.replies)
   // Open, the notice itself says it.
   const ending = open || live ? null : taskOutcome(task.replies)
   const { work, shown } = taskParts(task.replies)
   const files = changedFiles(task.replies)
 
-  // The tinted band means one thing, the user's words: grey is what tables, code and steps use in the answer, so a
-  // running request is told by its border and dot instead. A folded one has no band, so the old ones stay a light
-  // list. Rounded inside the block's own 1px border.
-  const headTone = !open
-    ? ''
-    : `bg-accent-soft ${foldable ? `rounded-t-[7px] border-b ${live ? 'border-info' : 'border-separator'}` : 'rounded-[7px]'}`
+  const time =
+    at === null ? null : <span className="shrink-0 text-xs text-muted tabular-nums">{at}</span>
+  const tools = (
+    <span className={`flex shrink-0 items-center gap-1 ${ON_HOVER}`}>
+      {open ? time : null}
+      {canRewind ? (
+        <Tip content={t('workspace.goBackToHere')}>
+          <Button
+            isIconOnly
+            size="sm"
+            variant="ghost"
+            className="size-6 min-w-6 pointer-coarse:size-10"
+            aria-label={t('workspace.goBackToHere')}
+            data-rewind-button
+            onPress={() => {
+              onRewind(uuid)
+            }}
+          >
+            <ArrowUturnCcwLeft width={14} height={14} aria-hidden="true" />
+          </Button>
+        </Tip>
+      ) : null}
+      {foldable ? (
+        <Tip
+          className="flex shrink-0"
+          content={open ? t('workspace.taskFold') : t('workspace.taskOpen')}
+        >
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={t('workspace.taskToggle')}
+            className="grid size-6 shrink-0 place-items-center rounded text-muted hover:text-foreground pointer-coarse:size-10"
+            onClick={() => {
+              setPicked(!open)
+            }}
+          >
+            <ChevronRight
+              width={14}
+              height={14}
+              aria-hidden="true"
+              className={`transition-transform motion-reduce:transition-none ${open ? 'rotate-90' : ''}`}
+            />
+          </button>
+        </Tip>
+      ) : null}
+    </span>
+  )
 
   return (
-    <section
-      data-live={live}
-      className={`flex shrink-0 flex-col rounded-lg border bg-surface ${live ? 'border-info' : 'border-separator'}`}
-    >
+    <section data-live={live} className="flex shrink-0 flex-col">
       {/* data-chat-*: what the right-click menu copies, quotes and rewinds (ui/contextMenu.ts). */}
       <div
         data-chat-message={text}
         data-chat-role="user"
         data-chat-rewind={String(canRewind)}
-        className={`flex items-start gap-2 px-3 py-2 ${headTone} ${foldable ? 'cursor-pointer' : ''}`}
+        className={`group flex items-center gap-2 ${open ? 'justify-end py-1' : 'rounded-lg px-2 py-1 hover:bg-surface-secondary'} ${foldable ? 'cursor-pointer' : ''}`}
         onClick={(event) => {
           // The buttons in it act on their own, and selecting the text must not fold the block.
           const onButton =
@@ -209,83 +257,45 @@ export function TaskBlock({ task, live, startsOpen, onRewind }: TaskBlockProps):
           }
         }}
       >
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          {text === '' && !open ? (
-            <span className="text-sm text-muted">{t('workspace.pastedImage')}</span>
-          ) : null}
-          {text === '' ? null : (
-            <div
-              data-chat-body
-              className={`text-sm font-semibold whitespace-pre-wrap wrap-anywhere ${open ? 'max-h-60 overflow-auto' : 'line-clamp-2'}`}
-            >
-              {text}
+        {open ? (
+          <>
+            {tools}
+            <div className={USER_BUBBLE}>
+              {text === '' ? null : (
+                <div
+                  data-chat-body
+                  className="max-h-60 overflow-auto whitespace-pre-wrap wrap-anywhere"
+                >
+                  {text}
+                </div>
+              )}
+              {images.length === 0 ? null : (
+                <div className="flex flex-wrap gap-2">
+                  {images.map((image) => (
+                    <PastedImage key={image.id} id={image.id} />
+                  ))}
+                </div>
+              )}
             </div>
-          )}
-          {open && images.length !== 0 ? (
-            <div className="flex flex-wrap gap-2">
-              {images.map((image) => (
-                <PastedImage key={image.id} id={image.id} />
-              ))}
-            </div>
-          ) : null}
-          {ending === 'failed' ? (
-            <span className="text-xs text-danger">{t('workspace.taskFailed')}</span>
-          ) : ending === 'stopped' ? (
-            <span className="text-xs text-muted">{t('workspace.taskStopped')}</span>
-          ) : null}
-          {result === null ? null : (
-            <span className="truncate text-xs text-muted" data-testid="task-result">
-              {result}
+          </>
+        ) : (
+          <>
+            <span data-chat-body className="min-w-0 flex-1 truncate text-sm text-muted">
+              {text === '' ? t('workspace.pastedImage') : text}
             </span>
-          )}
-        </div>
-        {at === null ? null : (
-          <span className="shrink-0 pt-0.5 text-xs text-muted tabular-nums">{at}</span>
+            {ending === 'failed' ? (
+              <span className="shrink-0 text-xs text-danger">{t('workspace.taskFailed')}</span>
+            ) : ending === 'stopped' ? (
+              <span className="shrink-0 text-xs text-muted">{t('workspace.taskStopped')}</span>
+            ) : null}
+            {tools}
+            {time}
+          </>
         )}
-        {canRewind ? (
-          <Tip content={t('workspace.goBackToHere')}>
-            <Button
-              isIconOnly
-              size="sm"
-              variant="ghost"
-              className="size-6 min-w-6 pointer-coarse:size-10"
-              aria-label={t('workspace.goBackToHere')}
-              data-rewind-button
-              onPress={() => {
-                onRewind(uuid)
-              }}
-            >
-              <ArrowUturnCcwLeft width={14} height={14} aria-hidden="true" />
-            </Button>
-          </Tip>
-        ) : null}
-        {foldable ? (
-          <Tip
-            className="flex shrink-0"
-            content={open ? t('workspace.taskFold') : t('workspace.taskOpen')}
-          >
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-label={t('workspace.taskToggle')}
-              className="grid size-6 shrink-0 place-items-center rounded text-muted hover:text-foreground pointer-coarse:size-10"
-              onClick={() => {
-                setPicked(!open)
-              }}
-            >
-              <ChevronRight
-                width={14}
-                height={14}
-                aria-hidden="true"
-                className={`transition-transform motion-reduce:transition-none ${open ? 'rotate-90' : ''}`}
-              />
-            </button>
-          </Tip>
-        ) : null}
       </div>
       {open && foldable ? (
-        <div className="flex min-w-0 flex-col gap-2.5 px-3 pt-2.5 pb-3">
-          {work.length === 0 ? null : (
+        <div className="flex min-w-0 flex-col gap-2.5 py-2">
+          {work.length === 0 || (live && statusBelow) ? null : (
             <WorkLine task={task} work={work} files={files} live={live} />
           )}
           <RowList rows={groupRows(shown, false)} />

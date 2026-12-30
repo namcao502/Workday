@@ -19,10 +19,9 @@ import { ShellConfirmHost } from './ShellConfirmHost.js'
 import { Sidebar } from './Sidebar.js'
 import { TabBar } from './TabBar.js'
 import { TopBar } from './TopBar.js'
-import { navigateTo, PAGE_IDS, type PageId } from './pages.js'
+import { navigateTo, type PageId } from './pages.js'
 import { usePageShortcuts } from './pageShortcuts.js'
-import { useCompact, useMedium, useNarrow } from './useNarrow.js'
-import { useSidebarCollapsed } from './useSidebarCollapsed.js'
+import { useNarrow } from './useNarrow.js'
 import { zonedClock, type WorkspaceView } from '@workmate/core'
 import { useIdlePreload } from './useIdlePreload.js'
 import { useAutoHideScrollbars } from './useAutoHideScrollbars.js'
@@ -91,10 +90,6 @@ function waitingSessions(workspace: WorkspaceView | undefined): number {
 
 export function Shell({ page }: ShellProps): React.JSX.Element {
   const narrow = useNarrow()
-  // Below 1280px the sidebar starts as icons: at 200px it squeezed the Workspace panes.
-  const compact = useCompact()
-  const medium = useMedium()
-  const [collapsed, toggleCollapsed] = useSidebarCollapsed(compact || medium)
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
   const attention = useTimesheetAttention()
   const workspace = useWorkspace().data
@@ -113,11 +108,8 @@ export function Shell({ page }: ShellProps): React.JSX.Element {
           onSelect={navigateTo}
           attention={attention}
           settingsBadge={schedulesDot ? 1 : 0}
-          pages={PAGE_IDS}
           workspaceBadge={waiting}
           boardBadge={todoAttention}
-          collapsed={collapsed}
-          onToggleCollapsed={toggleCollapsed}
         />
       )}
       {/* On a phone, room for the tab bar: its 3.5rem (h-14 in TabBar), a 0.5rem gap like its side insets,
@@ -137,7 +129,6 @@ export function Shell({ page }: ShellProps): React.JSX.Element {
           current={page}
           onSelect={navigateTo}
           attention={attention}
-          pages={PAGE_IDS}
           workspaceBadge={waiting}
         />
       ) : null}

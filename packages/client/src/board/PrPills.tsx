@@ -69,7 +69,7 @@ interface PrPillsProps {
   readonly prs: readonly TicketPr[]
   readonly repoLabels: Readonly<Record<string, string>>
   readonly className?: string // the gap after the text it follows; none in a column of its own
-  readonly showState?: boolean // under a PR column header: the worst state in words, the count on hover
+  readonly showState?: boolean // under a PR column header: the worst state in words unless it only waits
 }
 
 // The worst state first: a blocker, then work to do, then waiting, then approved, and merged last.
@@ -115,6 +115,8 @@ export function PrPills({
         ? [[worst.word, commentsLabel].filter((part) => part !== null).join(' '), label]
         : [`${label}: ${worst.word}`, commentsLabel]
   const name = shown.filter((part) => part !== null).join(', ')
+  // Most open PRs only wait, so one that waits with nothing to read stays quiet: the others stand out.
+  const quiet = showState && worst?.word === t('board.waiting') && comments === 0
   const dot = (
     <span
       aria-hidden="true"
@@ -126,11 +128,13 @@ export function PrPills({
     <Popover>
       <Button
         size="sm"
-        variant="secondary"
-        className={`${className} align-middle`.trim()}
+        variant={quiet ? 'ghost' : 'secondary'}
+        className={`${className} align-middle${quiet ? ' font-normal text-muted' : ''}`.trim()}
         aria-label={name}
       >
-        {showState ? (
+        {quiet ? (
+          <Tip content={worst.word}>{label}</Tip>
+        ) : showState ? (
           <Tip className="flex items-center gap-1.5" content={label}>
             {dot}
             {worst?.word}

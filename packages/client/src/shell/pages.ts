@@ -11,6 +11,14 @@ export const PAGE_IDS: readonly PageId[] = [
   'settings',
 ]
 
+// What the sidebar and the phone's tab bar list: the report is the Timesheet page's second view.
+export const NAV_PAGES: readonly PageId[] = ['tickets', 'workspace', 'timesheet', 'settings']
+
+// The item to highlight for a page.
+export function navPageOf(page: PageId): PageId {
+  return page === 'insights' ? 'timesheet' : page
+}
+
 export const DEFAULT_PAGE: PageId = 'tickets'
 
 export function pageLabel(page: PageId): string {

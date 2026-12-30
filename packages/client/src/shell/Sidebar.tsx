@@ -1,9 +1,8 @@
-import { ChevronsLeft, ChevronsRight } from '@gravity-ui/icons'
-import { Badge, Button, buttonVariants } from '@heroui/react'
+import { Badge, buttonVariants } from '@heroui/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { t } from '../i18n.js'
 import { PageIcon } from './pageIcons.js'
-import { PAGE_IDS, pageLabel, type PageId } from './pages.js'
+import { NAV_PAGES, navPageOf, tabBarLabel, type PageId } from './pages.js'
 import { Tip } from '../ui/Tip.js'
 
 interface NavProps {
@@ -14,8 +13,6 @@ interface NavProps {
   readonly workspaceBadge?: number // sessions waiting for the user
   readonly boardBadge?: number // to-dos that need the user now
   readonly settingsBadge?: number // a knowledge scan ended badly and was not seen yet
-  readonly collapsed?: boolean // icon rail: labels become tooltips, a badge sits on the icon
-  readonly onToggleCollapsed?: () => void // the button at the top of the sidebar
 }
 
 const PULSE_MS = 1200
@@ -73,11 +70,7 @@ function offsetWithin(nav: HTMLElement, element: HTMLElement): number {
 }
 
 // Where the sliding highlight sits: on the active item, re-measured on page change and resize.
-function useActiveSlot(
-  nav: React.RefObject<HTMLElement | null>,
-  current: PageId,
-  collapsed: boolean,
-): Slot | null {
+function useActiveSlot(nav: React.RefObject<HTMLElement | null>, current: PageId): Slot | null {
   const [slot, setSlot] = useState<Slot | null>(null)
   useLayoutEffect(() => {
     const element = nav.current
@@ -105,20 +98,19 @@ function useActiveSlot(
       window.removeEventListener('resize', measure)
       observer?.disconnect()
     }
-  }, [nav, current, collapsed])
+  }, [nav, current])
   return slot
 }
 
+// A rail of icons, each with its name under it.
 export function Sidebar({
   current,
   onSelect,
   attention = false,
-  pages = PAGE_IDS,
+  pages = NAV_PAGES,
   workspaceBadge = 0,
   boardBadge = 0,
   settingsBadge = 0,
-  collapsed = false,
-  onToggleCollapsed,
 }: NavProps): React.JSX.Element {
   const mainPages = pages.filter((page) => page !== 'settings')
   const item = (page: PageId): React.JSX.Element => (
@@ -131,17 +123,14 @@ export function Sidebar({
       workspaceBadge={page === 'workspace' ? workspaceBadge : 0}
       boardBadge={page === 'tickets' ? boardBadge : 0}
       settingsBadge={page === 'settings' ? settingsBadge : 0}
-      collapsed={collapsed}
     />
   )
   const nav = useRef<HTMLElement>(null)
-  const slot = useActiveSlot(nav, current, collapsed)
+  const slot = useActiveSlot(nav, current)
   return (
     <nav
       ref={nav}
-      className={`app-sidebar relative m-3 mr-0 flex shrink-0 flex-col rounded-2xl bg-surface p-2 shadow-surface ${
-        collapsed ? 'app-sidebar--collapsed w-14' : 'w-[200px]'
-      }`}
+      className="app-sidebar relative m-3 mr-0 flex w-20 shrink-0 flex-col rounded-2xl bg-surface p-2 shadow-surface"
       aria-label={t('shell.pages')}
     >
       <div
@@ -154,9 +143,6 @@ export function Sidebar({
           opacity: slot === null ? 0 : 1,
         }}
       />
-      {onToggleCollapsed === undefined ? null : (
-        <SidebarToggle collapsed={collapsed} onToggle={onToggleCollapsed} />
-      )}
       <div className="flex flex-col">
         {mainPages.map((page, index) => (
           <div key={page} className={index === 0 ? '' : 'mt-0.5'}>
@@ -169,29 +155,6 @@ export function Sidebar({
   )
 }
 
-// Folds the sidebar to icons and back, on the sidebar itself: it points the way the sidebar will move.
-function SidebarToggle({
-  collapsed,
-  onToggle,
-}: {
-  readonly collapsed: boolean
-  readonly onToggle: () => void
-}): React.JSX.Element {
-  const label = t('shell.collapseOrExpandTheMenu')
-  const Icon = collapsed ? ChevronsRight : ChevronsLeft
-  return (
-    <Tip
-      className={`mb-1 block ${collapsed ? 'self-center' : 'self-end'}`}
-      placement="right"
-      content={label}
-    >
-      <Button isIconOnly variant="ghost" size="sm" aria-label={label} onPress={onToggle}>
-        <Icon aria-hidden="true" />
-      </Button>
-    </Tip>
-  )
-}
-
 function SidebarItem({
   page,
   current,
@@ -200,32 +163,26 @@ function SidebarItem({
   workspaceBadge = 0,
   boardBadge = 0,
   settingsBadge = 0,
-  collapsed = false,
 }: NavProps & { readonly page: PageId }): React.JSX.Element {
   const count = workspaceBadge + boardBadge + settingsBadge
   const pulsing = usePulse(count)
-  const selected = page === current
-  const label = pageLabel(page)
+  const selected = page === navPageOf(current)
   const tip = badgeTip(page, workspaceBadge, boardBadge, settingsBadge)
-  const tooltipLines = collapsed ? [label, ...tip] : tip
-  const badgeClass = `${collapsed ? 'absolute right-1 top-1' : 'ml-auto'}${
-    pulsing ? ' animate-pulse' : ''
-  }`
+  const badgeClass = `absolute right-2 top-1${pulsing ? ' animate-pulse' : ''}`
   return (
-    <Tip className="block w-full" placement="right" content={tooltipLines.join('\n')}>
+    <Tip className="block w-full" placement="right" content={tip.join('\n')}>
       <button
         type="button"
-        className={`${buttonVariants({ variant: 'ghost' })} relative h-11 w-full gap-3 ${
-          collapsed ? 'justify-center' : 'justify-start'
-        }${selected ? ' text-accent' : ''}`}
+        className={`${buttonVariants({ variant: 'ghost' })} relative h-14 w-full flex-col justify-center gap-1 px-0! ${
+          selected ? 'text-accent' : ''
+        }`}
         aria-current={selected ? 'page' : undefined}
-        aria-label={collapsed ? label : undefined}
         onClick={() => {
           onSelect(page)
         }}
       >
         <PageIcon page={page} />
-        {collapsed ? null : <span>{label}</span>}
+        <span className="max-w-full truncate text-[11px] leading-4">{tabBarLabel(page)}</span>
         {attention ? (
           <Badge
             className={badgeClass}
