@@ -15,6 +15,7 @@ export function HoursSwitch({ view }: { readonly view: HoursView }): React.JSX.E
         { value: 'insights', label: t('timesheet.reportView') },
       ]}
       onChange={navigateTo}
+      tabs
     />
   )
 }

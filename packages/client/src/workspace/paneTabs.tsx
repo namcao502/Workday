@@ -1,6 +1,6 @@
 import { useChat } from '../api/useWorkspace.js'
 import { t } from '../i18n.js'
-import { SEGMENT_GROUP, segmentClass } from '../ui/segmentedStyle.js'
+import { TAB_GROUP, tabClass } from '../ui/segmentedStyle.js'
 import { ChangedLines } from './BranchStatus.js'
 import { useTeamsPending } from './teams/useTeams.js'
 
@@ -56,7 +56,7 @@ export function TeamsTabButton({
       type="button"
       role="tab"
       aria-selected={selected}
-      className={segmentClass(selected)}
+      className={tabClass(selected)}
       onClick={onSelect}
     >
       Teams
@@ -97,14 +97,14 @@ export function PaneTabs({
     { pane: 'files', label: t('workspace.files') },
   ]
   return (
-    <div role="tablist" className={SEGMENT_GROUP}>
+    <div role="tablist" className={TAB_GROUP}>
       {plain.map(({ pane, label }) => (
         <button
           key={pane}
           type="button"
           role="tab"
           aria-selected={current === pane}
-          className={segmentClass(current === pane)}
+          className={tabClass(current === pane)}
           onClick={() => {
             onPick(pane)
           }}

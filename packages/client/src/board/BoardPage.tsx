@@ -294,6 +294,7 @@ export function BoardPage(): React.JSX.Element {
         dot: id === 'available' && availableDot,
       }))}
       onChange={pickView}
+      tabs
     />
   )
   const addButton =

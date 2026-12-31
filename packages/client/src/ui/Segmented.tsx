@@ -1,5 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { SEGMENT_GROUP, SEGMENT_GROUP_WRAP, segmentClass } from './segmentedStyle.js'
+import {
+  SEGMENT_GROUP,
+  SEGMENT_GROUP_WRAP,
+  segmentClass,
+  TAB_GROUP,
+  TAB_GROUP_WRAP,
+  tabClass,
+} from './segmentedStyle.js'
 
 interface Overflow {
   readonly left: boolean
@@ -59,17 +66,21 @@ interface SegmentedProps<Value extends string> {
   }[]
   readonly onChange: (value: Value) => void
   readonly wrap?: boolean // wrap onto a second line rather than scroll sideways
+  readonly tabs?: boolean // switches what the page shows, rather than setting a value: drawn without the frame
 }
 
-// A single choice among a few, drawn like the Changes / Files / Teams tabs; arrow keys move the choice.
+// A single choice among a few; arrow keys move the choice.
 export function Segmented<Value extends string>({
   label,
   value,
   options,
   onChange,
   wrap = false,
+  tabs = false,
 }: SegmentedProps<Value>): React.JSX.Element {
   const group = useRef<HTMLDivElement>(null)
+  const rowClass = tabs ? TAB_GROUP : SEGMENT_GROUP
+  const wrapClass = tabs ? TAB_GROUP_WRAP : SEGMENT_GROUP_WRAP
   const overflow = useOverflow(group)
   const selectedIndex = options.findIndex((option) => option.value === value)
 
@@ -101,7 +112,7 @@ export function Segmented<Value extends string>({
       ref={group}
       role="radiogroup"
       aria-label={label}
-      className={wrap ? SEGMENT_GROUP_WRAP : `${SEGMENT_GROUP} ${fadeClass(overflow)}`}
+      className={wrap ? wrapClass : `${rowClass} ${fadeClass(overflow)}`}
       data-overflow={overflow.left || overflow.right ? 'true' : undefined}
     >
       {options.map((option, index) => {
@@ -113,7 +124,7 @@ export function Segmented<Value extends string>({
             role="radio"
             aria-checked={selected}
             tabIndex={selected || (selectedIndex === -1 && index === 0) ? 0 : -1}
-            className={segmentClass(selected)}
+            className={tabs ? tabClass(selected) : segmentClass(selected)}
             onClick={() => {
               onChange(option.value)
             }}

@@ -2,7 +2,7 @@ import type { SettingsView } from '@workmate/core'
 import { ChevronRight } from '@gravity-ui/icons'
 import { t } from '../i18n.js'
 import { useHasDraft } from './settingsDraft.js'
-import { SEGMENT_GROUP_WRAP, segmentClass } from '../ui/segmentedStyle.js'
+import { TAB_GROUP_WRAP, tabClass } from '../ui/segmentedStyle.js'
 import { Tip } from '../ui/Tip.js'
 import {
   navigateToSettings,
@@ -121,7 +121,7 @@ export function EntryTabs({
     return null
   }
   return (
-    <nav className={SEGMENT_GROUP_WRAP} aria-label={group.label}>
+    <nav className={TAB_GROUP_WRAP} aria-label={group.label}>
       {group.entries.map((entry) => {
         const selected = entry.id === selectedId
         const status = settings === undefined ? undefined : entry.status?.(settings)
@@ -129,7 +129,7 @@ export function EntryTabs({
           <button
             key={entry.id}
             type="button"
-            className={segmentClass(selected)}
+            className={tabClass(selected)}
             aria-current={selected ? 'page' : undefined}
             onClick={() => {
               navigateToSettings(entry.id)

@@ -237,7 +237,7 @@ function TabPicker(props: WorkspaceTabsProps): React.JSX.Element {
     >
       <Dropdown isOpen={open} onOpenChange={setOpen}>
         <Button
-          variant="secondary"
+          variant="ghost"
           className={`relative min-w-0 max-w-full gap-1.5${props.named ? '' : ' px-2.5'}`}
           aria-label={`${t('workspace.workspaceTabs')}: ${label}`}
           aria-description={markText(mark) ?? undefined}

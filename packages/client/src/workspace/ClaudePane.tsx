@@ -2,7 +2,7 @@ import { Button, CloseButton } from '@heroui/react'
 import { Plus } from '@gravity-ui/icons'
 import { sessionLabel, type SessionView, type WorkspaceTab } from '@workmate/core'
 import { getLanguage, t } from '../i18n.js'
-import { SEGMENT_GROUP_WRAP, segmentClass } from '../ui/segmentedStyle.js'
+import { TAB_GROUP_WRAP, tabClass } from '../ui/segmentedStyle.js'
 import { Tip } from '../ui/Tip.js'
 import { ChatView } from './ChatView.js'
 import { PaneTabs, type PhonePane } from './paneTabs.js'
@@ -74,10 +74,10 @@ export function ClaudePane({
           role="group"
           aria-label={t('workspace.claudeSessions')}
         >
-          {/* The sessions as segments of one track, so a second session reads as a choice, not a label. */}
-          <div className={SEGMENT_GROUP_WRAP}>
+          {/* The sessions as a row of tabs, so a second session reads as a choice, not a label. */}
+          <div className={TAB_GROUP_WRAP}>
             {tab.sessions.map((name, index) => (
-              <div key={name} className={segmentClass(name === selected)}>
+              <div key={name} className={tabClass(name === selected)}>
                 <Tip className="flex self-stretch" content={hintOf(name)}>
                   <button
                     type="button"

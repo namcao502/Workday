@@ -104,6 +104,7 @@ export function ReportRange({ range, onRange }: ReportRangeProps): React.JSX.Ele
         onChange={(kind) => {
           onRange({ ...range, kind })
         }}
+        tabs
       />
     </div>
   )
