@@ -87,3 +87,13 @@ it('a new transcript with no user row yet keeps every echo', () => {
   addEcho('s', '/clear', newestUserId([row(800_000_000, 'user', 'earlier')]))
   expect(pendingEchoes(readEchoes('s'), [])).toEqual(['/clear'])
 })
+
+it('a prompt with an image takes one echo, though it has two rows', () => {
+  addEcho('s', 'look', newestUserId([]))
+  addEcho('s', 'and then this', newestUserId([]))
+  const rows = [row(100, 'user', '[Image]'), row(101, 'user', 'look')]
+  expect(pendingEchoes(readEchoes('s'), rows)).toEqual(['and then this'])
+  consumeEchoes('s', rows)
+  expect(pendingEchoes(readEchoes('s'), rows)).toEqual(['and then this'])
+  expect(pendingEchoes(readEchoes('s'), [...rows, row(200, 'user', 'and then this')])).toEqual([])
+})

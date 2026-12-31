@@ -148,6 +148,26 @@ describe('parseTranscript', () => {
     expect(rows[0]).toMatchObject({ role: 'user', text: 'q' })
   })
 
+  it('takes a queued command with an image as user rows, and finds its image', () => {
+    const png = {
+      type: 'image',
+      source: { type: 'base64', media_type: 'image/png', data: 'iVBOR' },
+    }
+    const line = {
+      type: 'attachment',
+      attachment: { type: 'queued_command', prompt: [png, { type: 'text', text: 'look' }] },
+    }
+    const rows = parse([line])
+    expect(rows.map((row) => [row.id, row.role, row.text, row.isImage])).toEqual([
+      [0, 'user', '[Image]', true],
+      [1, 'user', 'look', false],
+    ])
+    expect(transcriptImage(JSON.stringify(line), 0)).toEqual({
+      mediaType: 'image/png',
+      data: 'iVBOR',
+    })
+  })
+
   it('shows a queued task notification as a step, not as a user row', () => {
     const rows = parse([
       {

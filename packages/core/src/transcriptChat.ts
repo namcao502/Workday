@@ -467,11 +467,17 @@ export function parseTranscript(
     const isSidechain = flag(root, 'isSidechain')
     const attachment = root['attachment']
     if (type === 'attachment' && !isSidechain && str(attachment, 'type') === 'queued_command') {
+      const blocks = isJson(attachment) ? attachment['prompt'] : null
       const prompt = str(attachment, 'prompt')
       const kind = str(isJson(attachment) ? attachment['origin'] : null, 'kind')
       // Only what a person typed is a user row; a finished background task becomes a step.
       if (kind === null || kind === 'human') {
-        addUserText(prompt, idStart, at)
+        // A prompt with images is a list of blocks, as in a user line.
+        if (Array.isArray(blocks)) {
+          addBlocks(blocks, false, idStart, at, null)
+        } else {
+          addUserText(prompt, idStart, at)
+        }
       } else if (kind === 'task-notification' && prompt !== null) {
         addTaskNotification(prompt, idStart, at)
       }
@@ -611,6 +617,19 @@ function isTranscriptImageType(value: string | null): value is TranscriptImage['
   return value !== null && TRANSCRIPT_IMAGE_TYPES.has(value)
 }
 
+// The blocks of a person's prompt: a user line, or one sent while Claude was working.
+function promptContent(root: Json): unknown {
+  const type = str(root, 'type')
+  if (type === 'user') {
+    const message = root['message']
+    return isJson(message) ? message['content'] : null
+  }
+  const attachment = root['attachment']
+  return type === 'attachment' && isJson(attachment) && str(attachment, 'type') === 'queued_command'
+    ? attachment['prompt']
+    : null
+}
+
 // The image a prompt carried, from its transcript line and block index (a chat id's two parts); null otherwise.
 export function transcriptImage(line: string, blockIndex: number): TranscriptImage | null {
   let root: unknown
@@ -619,10 +638,7 @@ export function transcriptImage(line: string, blockIndex: number): TranscriptIma
   } catch {
     return null
   }
-  if (!isJson(root) || str(root, 'type') !== 'user' || !isJson(root['message'])) {
-    return null
-  }
-  const content = root['message']['content']
+  const content = isJson(root) ? promptContent(root) : null
   const block: unknown = Array.isArray(content) ? content[blockIndex] : undefined
   const source = isJson(block) && str(block, 'type') === 'image' ? block['source'] : undefined
   if (!isJson(source) || str(source, 'type') !== 'base64') {

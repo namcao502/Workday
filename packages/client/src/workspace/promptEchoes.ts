@@ -26,6 +26,10 @@ function userRows(messages: readonly ChatMessage[]): readonly ChatMessage[] {
   return messages.filter((message) => message.role === 'user')
 }
 
+function lineOf(row: ChatMessage | undefined): number | null {
+  return row === undefined ? null : Math.floor(row.id / 100)
+}
+
 // The send point for a new echo: the id of the newest user row, or -1 when there is none.
 export function newestUserId(messages: readonly ChatMessage[]): number {
   return userRows(messages).at(-1)?.id ?? -1
@@ -77,12 +81,15 @@ function sendPoint(state: Echoes, messages: readonly ChatMessage[]): number | nu
   return after !== null && newest !== -1 && newest < after ? -1 : after
 }
 
+// The prompts sent since, each by its last row: one with images has a row per image and one for its text, all
+// from one transcript line (a row id is the line's offset * 100 + the block).
 function arrived(state: Echoes, messages: readonly ChatMessage[]): readonly ChatMessage[] {
   const after = sendPoint(state, messages)
   if (after === null) {
     return []
   }
-  return userRows(messages).filter((message) => message.id > after)
+  const rows = userRows(messages).filter((message) => message.id > after)
+  return rows.filter((row, index) => lineOf(row) !== lineOf(rows[index + 1]))
 }
 
 // The echoes the transcript does not show yet: the first ones are taken over by the user rows sent since.
