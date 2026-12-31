@@ -399,7 +399,7 @@ function NoticeRow({
 function StepsRow({ tools }: { readonly tools: readonly ChatMessage[] }): React.JSX.Element {
   return (
     <Disclosure>
-      {/* Level 2 under the page's h1; sans and normal weight, not the serif h2 look. */}
+      {/* Level 2 under the page's h1; normal weight, not the h2 look. */}
       <Disclosure.Heading level={2} className="font-sans font-normal">
         <Disclosure.Trigger className="flex items-center gap-1 text-xs text-muted pointer-coarse:min-h-10">
           {t('workspace.steps', { length: String(tools.length) })}

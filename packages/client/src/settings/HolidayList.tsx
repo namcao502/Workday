@@ -125,7 +125,7 @@ export function HolidayList({
                   aria-hidden="true"
                   className="flex w-14 shrink-0 flex-col items-center gap-0.5 rounded-lg bg-surface py-1 leading-none shadow-surface"
                 >
-                  <span className="text-[10px] font-semibold uppercase text-danger">
+                  <span className="text-[11px] font-semibold uppercase text-danger">
                     {format(first, { month: 'short' })}
                   </span>
                   <span className="text-lg font-semibold">{first.slice(-2)}</span>

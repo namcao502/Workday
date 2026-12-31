@@ -182,7 +182,7 @@ function SidebarItem({
         }}
       >
         <PageIcon page={page} />
-        <span className="max-w-full truncate text-[11px] leading-4">{tabBarLabel(page)}</span>
+        <span className="max-w-full truncate text-[12px] leading-4">{tabBarLabel(page)}</span>
         {attention ? (
           <Badge
             className={badgeClass}

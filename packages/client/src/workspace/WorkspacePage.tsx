@@ -410,7 +410,7 @@ export function WorkspacePage(): React.JSX.Element {
           <>
             {tabs}
             {onePane || tab?.kind === 'ticket' ? null : (
-              <span className="truncate font-serif text-lg" aria-hidden="true">
+              <span className="truncate text-lg font-semibold" aria-hidden="true">
                 {heading}
               </span>
             )}

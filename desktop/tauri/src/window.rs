@@ -115,8 +115,8 @@ pub fn create_main_window(
 ) -> tauri::Result<WebviewWindow> {
     let state = app.state::<AppState>();
     let background = match theme {
-        Theme::Dark => Color(0x1f, 0x1e, 0x1d, 0xff),
-        Theme::Light => Color(0xfa, 0xf9, 0xf5, 0xff),
+        Theme::Dark => Color(0x19, 0x19, 0x19, 0xff),
+        Theme::Light => Color(0xff, 0xff, 0xff, 0xff),
     };
     let builder = WebviewWindowBuilder::new(app, MAIN_LABEL, WebviewUrl::App("index.html".into()))
         .title("Workmate")
