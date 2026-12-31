@@ -1,5 +1,5 @@
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs'
-import { open } from 'node:fs/promises'
+import { open, type FileHandle } from 'node:fs/promises'
 
 export const MAX_WHOLE_FILE_BYTES = 20 * 1024 * 1024
 export const TAIL_BYTES = 4 * 1024 * 1024
@@ -36,20 +36,37 @@ export async function readTranscriptLinesAsync(path: string): Promise<Transcript
   const handle = await open(path, 'r')
   try {
     const { size } = await handle.stat()
-    const start = size > MAX_WHOLE_FILE_BYTES ? size - TAIL_BYTES : 0
-    const bytes = Buffer.alloc(size - start)
-    let read = 0
-    while (read < bytes.length) {
-      const result = await handle.read(bytes, read, bytes.length - read, start + read)
-      if (result.bytesRead === 0) {
-        break
-      }
-      read += result.bytesRead
-    }
-    return splitLines(bytes.subarray(0, read), start)
+    return await readRange(handle, size > MAX_WHOLE_FILE_BYTES ? size - TAIL_BYTES : 0, size)
   } finally {
     await handle.close()
   }
+}
+
+// The whole lines between two byte offsets; the first is dropped as cut unless the range starts the file.
+export async function readTranscriptRange(
+  path: string,
+  start: number,
+  end: number,
+): Promise<TranscriptLines> {
+  const handle = await open(path, 'r')
+  try {
+    return await readRange(handle, start, end)
+  } finally {
+    await handle.close()
+  }
+}
+
+async function readRange(handle: FileHandle, start: number, end: number): Promise<TranscriptLines> {
+  const bytes = Buffer.alloc(end - start)
+  let read = 0
+  while (read < bytes.length) {
+    const result = await handle.read(bytes, read, bytes.length - read, start + read)
+    if (result.bytesRead === 0) {
+      break
+    }
+    read += result.bytesRead
+  }
+  return splitLines(bytes.subarray(0, read), start)
 }
 
 function splitLines(bytes: Buffer, start: number): TranscriptLines {

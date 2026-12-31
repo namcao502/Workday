@@ -9,6 +9,7 @@ import {
   openTicket,
   firstPermission,
   waitOfRequests,
+  type ChatPage,
   type ChatRequest,
   worktreeKeyOf,
   type AgentCatalog,
@@ -36,7 +37,7 @@ import {
 import type { EventSink } from '../events.js'
 import type { PromptOutcome } from '../teams/teamsHandOff.js'
 import { AgentSession, isDirectory, type SessionDirectory } from './agentSession.js'
-import { readChat } from './chatReader.js'
+import { readChat, readEarlierChat } from './chatReader.js'
 import { buildFileGroups, type FileGroup } from './fileGroups.js'
 import {
   folderHasTranscripts,
@@ -438,6 +439,21 @@ export class WorkspaceService {
       model: model ?? view.model,
       usage,
       catalog: catalog ?? this.lastCatalog,
+    }
+  }
+
+  // The history before one of its messages; null for an unknown session or one with no transcript.
+  async earlierChat(name: string, before: number): Promise<ChatPage | null> {
+    if (this.tabOf(name) === undefined) {
+      return null
+    }
+    const cwd = this.sessions.get(name)?.state.cwd ?? this.idleDirectory(name)
+    const path = this.transcriptPath(name, cwd)
+    try {
+      return path === null ? null : await readEarlierChat(path, cwd, before)
+    } catch (error: unknown) {
+      this.deps.logError?.('Could not read the earlier chat', error)
+      return null
     }
   }
 

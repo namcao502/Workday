@@ -28,6 +28,7 @@ import { askBeside, isAsideKey, setAsideOpen, toggleAside } from './asideStore.j
 import { ChatComposer, type ChatQuoteRequest } from './ChatComposer.js'
 import { addNote } from './chatNotes.js'
 import { SelectionQuote } from './SelectionQuote.js'
+import { useEarlierMessages } from './useEarlierMessages.js'
 import { SessionDialog } from './SessionDialog.js'
 import { SessionBranch, SessionModel } from './SessionStatus.js'
 import { WaitingList, type WaitingAction } from './WaitingList.js'
@@ -104,6 +105,7 @@ export const ChatView = memo(function ChatView({
   const atBottom = useRef(true)
   const [awayFromBottom, setAwayFromBottom] = useState(false)
   const messages = chat.data?.messages
+  const earlier = useEarlierMessages(session, chat.data, listRef)
   const requests = chat.data?.requests
   const waiting = chat.data?.waiting ?? []
   const echoed = withoutWaiting(pendingEchoes(queued, messages ?? []), waiting)
@@ -374,10 +376,22 @@ export const ChatView = memo(function ChatView({
             }}
           >
             <div className={`flex min-h-full shrink-0 flex-col gap-1 ${COLUMN}`}>
-              {chat.data?.hasMore === true ? (
-                <p className="text-center text-xs text-muted">
-                  {t('workspace.earlierMessagesAreNotShown')}
-                </p>
+              {earlier.hasMore ? (
+                <div className="flex flex-col items-center gap-1 py-1">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    isPending={earlier.loading}
+                    onPress={() => void earlier.load()}
+                  >
+                    {t('workspace.showEarlierMessages')}
+                  </Button>
+                  {earlier.error === null ? null : (
+                    <p role="alert" className="text-xs text-danger">
+                      {earlier.error}
+                    </p>
+                  )}
+                </div>
               ) : null}
               {chat.data === undefined ? (
                 <SkeletonChat label={t('workspace.loadingTheConversation')} />
@@ -391,7 +405,7 @@ export const ChatView = memo(function ChatView({
               ) : null}
               <ChatTasks
                 session={session}
-                messages={messages ?? NO_MESSAGES}
+                messages={earlier.messages}
                 live={(working || (requests ?? []).length !== 0) && !startingNext}
                 statusBelow={statusShown}
                 {...(running && !working ? { onRewind: startRewind } : {})}

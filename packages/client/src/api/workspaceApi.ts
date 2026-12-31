@@ -7,6 +7,7 @@ import type {
   AsideTurn,
   ChangeGroupView,
   ChatAnswer,
+  ChatPage,
   ChatView,
   DiffView,
   FileContentView,
@@ -198,6 +199,15 @@ export async function getChat(session: string): Promise<ChatView> {
     (value) => isRecord(value) && Array.isArray(value['messages']),
   )
   return withSettings(body as ChatView)
+}
+
+// The messages before this one, for a reader who wants to go further back than the chat view reaches.
+export async function getEarlierChat(session: string, before: number): Promise<ChatPage> {
+  const body = await getJson(
+    `/api/workspace/sessions/${encodeURIComponent(session)}/chat/earlier?before=${String(before)}`,
+    (value) => isRecord(value) && Array.isArray(value['messages']),
+  )
+  return body as ChatPage
 }
 
 // A server from before the session settings sends less: filled in, so the dialog opens without them.

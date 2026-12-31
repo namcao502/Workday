@@ -20,6 +20,7 @@ const MODELS = ['opus', 'sonnet'].map((value) => ({
 function chat(overrides: Partial<ChatView> = {}): ChatView {
   return {
     messages: [],
+    transcript: 'a.jsonl',
     hasMore: false,
     working: false,
     background: [],

@@ -35,6 +35,7 @@ function tool(id: number): ChatMessage {
 function chatData(overrides: Partial<ChatData> = {}): ChatData {
   return {
     messages: [],
+    transcript: 'a.jsonl',
     hasMore: false,
     working: false,
     background: [],
@@ -1032,4 +1033,24 @@ it('/btw in the message box asks beside the chat instead of sending a prompt', a
   expect(await screen.findByText('Forty-two.')).toBeInTheDocument()
   expect(box).toHaveValue('')
   expect(posts(fetchMock).map(({ url }) => url.split('/').at(-1))).toEqual(['aside'])
+})
+
+it('shows the messages before the view on request, until there are none', async () => {
+  const view = chatData({ messages: [tool(900)], hasMore: true })
+  const fetchMock = stubFetch((url) =>
+    jsonResponse(
+      url.includes('/chat/earlier')
+        ? {
+            transcript: view.transcript,
+            messages: [{ ...tool(100), role: 'user', text: 'the very first prompt' }],
+            hasMore: false,
+          }
+        : view,
+    ),
+  )
+  renderWithQuery(<ChatView session="claude" tabId="claude" />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Show earlier messages' }))
+  expect(await screen.findByText('the very first prompt')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Show earlier messages' })).toBeNull()
+  expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/chat/earlier?before=900'))).toBe(true)
 })

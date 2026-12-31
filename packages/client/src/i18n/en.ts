@@ -1234,7 +1234,7 @@ export const en = {
     dismiss: 'Dismiss',
     worktreeGone: '{key} has no worktree any more - start it again from Tickets.',
     due: 'Due',
-    earlierMessagesAreNotShown: 'Earlier messages are not shown.',
+    showEarlierMessages: 'Show earlier messages',
     enterToSendShiftEnterFor: 'Enter to send, Shift+Enter for a new line',
     feedback: 'Feedback',
     files: 'Files',

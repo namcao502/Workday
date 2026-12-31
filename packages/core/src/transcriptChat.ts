@@ -39,9 +39,14 @@ export interface WaitingPrompt {
   readonly held: boolean // waits for the end of the turn; false: Claude reads it at its next step
 }
 
-export interface ChatView {
+// A stretch of a chat's history, oldest first.
+export interface ChatPage {
+  readonly transcript: string | null // which conversation the messages are from; ids are only comparable within one
   readonly messages: readonly ChatMessage[]
-  readonly hasMore: boolean
+  readonly hasMore: boolean // older ones exist
+}
+
+export interface ChatView extends ChatPage {
   readonly working: boolean
   readonly background: readonly string[] // background tasks still running, often after the turn ended
   readonly stopHooks: number // Stop hooks (checks, backups) still running after the reply; the turn ends after them

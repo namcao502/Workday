@@ -299,6 +299,21 @@ describe('chat routes', () => {
     const chat = (await testApp.app.inject({ url, headers: LOOPBACK_HEADERS })).json<ChatView>()
     expect(chat.messages.map((message) => message.text)).toEqual(['hi'])
     expect(chat).toMatchObject({ working: true, running: true, model: 'opus' })
+
+    const earlier = async (query: string): Promise<Response> => {
+      const reply = await testApp.app.inject({
+        url: `${url}/earlier${query}`,
+        headers: LOOPBACK_HEADERS,
+      })
+      return new Response(reply.body, { status: reply.statusCode })
+    }
+    expect(await (await earlier('?before=0')).json()).toEqual({
+      transcript: `${SESSION_ID}.jsonl`,
+      messages: [],
+      hasMore: false,
+    })
+    expect((await earlier('?before=x')).status).toBe(400)
+    expect((await earlier('')).status).toBe(400)
   })
 
   it('a pasted image is served back from the transcript by its chat id', async () => {

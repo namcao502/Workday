@@ -1231,7 +1231,7 @@ export const vi: Messages = {
     dismiss: 'Bỏ qua',
     worktreeGone: '{key} không còn worktree - hãy bắt đầu lại từ trang Ticket.',
     due: 'Hạn',
-    earlierMessagesAreNotShown: 'Tin nhắn cũ hơn không hiển thị.',
+    showEarlierMessages: 'Xem tin nhắn cũ hơn',
     enterToSendShiftEnterFor: 'Enter để gửi, Shift+Enter xuống dòng',
     feedback: 'Góp ý',
     files: 'Tệp',

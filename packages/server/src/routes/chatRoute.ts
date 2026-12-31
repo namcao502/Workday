@@ -150,6 +150,18 @@ export function registerChatRoutes(app: FastifyInstance, workspace: WorkspaceSer
     },
   )
 
+  app.get<{ Params: { name: string }; Querystring: { before?: unknown } }>(
+    '/api/workspace/sessions/:name/chat/earlier',
+    async (request, reply) => {
+      const { before } = request.query
+      if (typeof before !== 'string' || !CHAT_ID.test(before)) {
+        return reply.code(400).send({ error: 'before must be a message id' })
+      }
+      const page = await workspace.earlierChat(request.params.name, Number(before))
+      return page ?? reply.code(404).send(SESSION_NOT_FOUND)
+    },
+  )
+
   // Fetches the session's repo so the branch shows what there is to pull; the chat refetch reads the new counts.
   app.post<{ Params: { name: string } }>(
     '/api/workspace/sessions/:name/git-fetch',
