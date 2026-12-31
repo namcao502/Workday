@@ -67,7 +67,7 @@ export function LeftPane({
   }, [fileRequestId, handled])
   return (
     <div
-      className="flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl bg-surface p-3 shadow-surface max-[719px]:p-2"
+      className="flex min-h-0 min-w-0 flex-1 flex-col pr-2 max-[719px]:pr-0"
       data-testid="workspace-left"
     >
       <div className="flex flex-wrap items-center gap-1.5 pb-2" data-pane-header>

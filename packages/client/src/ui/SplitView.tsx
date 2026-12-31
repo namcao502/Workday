@@ -16,7 +16,7 @@ interface SplitViewProps {
   readonly className?: string
 }
 
-// Two panes side by side with a draggable handle between them (the WPF SplitPanes): drag or use the arrow keys
+// Two panes side by side, parted by one line that is also the handle: drag or use the arrow keys
 // to resize, double-click to go back to the default. A hidden pane gives its room to the other.
 export function SplitView({
   share,
@@ -94,7 +94,7 @@ export function SplitView({
               }
             }}
           >
-            <span className="h-10 w-1 rounded-full bg-default opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+            <span className="h-full w-px bg-separator transition-colors group-hover:bg-accent group-focus-visible:bg-accent" />
           </button>
         </Tip>
       ) : null}
