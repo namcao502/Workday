@@ -406,6 +406,9 @@ it('a command button puts the command before what was typed, and sends nothing',
   const box = await screen.findByRole('textbox', { name: 'Message to Claude' })
   fireEvent.change(box, { target: { value: 'MDP-1' } })
   const settings = await openSessionInfo()
+  expect(within(settings).queryByRole('button', { name: 'ship' })).not.toBeInTheDocument()
+  fireEvent.click(within(settings).getByRole('button', { name: 'Commands' }))
+  expect(within(settings).getByRole('button', { name: 'recap' })).toBeInTheDocument()
   // Compact has its own button above; it is not repeated among the commands.
   expect(within(settings).queryByRole('button', { name: 'compact' })).not.toBeInTheDocument()
   fireEvent.change(within(settings).getByRole('textbox', { name: 'Find a command' }), {
@@ -454,6 +457,7 @@ it('the session settings open with what an older server sends', async () => {
   const settings = await openSessionInfo()
   expect(within(settings).getByRole('radio', { name: 'Opus' })).toBeChecked()
   expect(within(settings).queryByRole('radiogroup', { name: 'Effort' })).not.toBeInTheDocument()
+  fireEvent.click(within(settings).getByRole('button', { name: 'Commands' }))
   expect(within(settings).getByRole('button', { name: 'ship' })).toBeInTheDocument()
 })
 

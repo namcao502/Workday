@@ -142,7 +142,7 @@ interface SessionDialogProps {
 }
 
 // Everything about one Claude session that would else be a slash command: its model and effort, what the chat
-// uses, compact / clear / an earlier chat, and the other commands as buttons.
+// uses, compact / clear / an earlier chat, and the other commands behind one button.
 export function SessionDialog({
   session,
   chat,
@@ -155,6 +155,7 @@ export function SessionDialog({
   const { problem, run } = useSessionAction(session)
   const detail = useChatDetail()
   const [picking, setPicking] = useState(false) // the earlier chats are listed
+  const [listing, setListing] = useState(false) // the commands are listed
   const [search, setSearch] = useState('')
   const { model, working, branch, added, removed, ahead, behind, contextTokens, usage } = chat
   const models = chat.catalog?.models ?? []
@@ -280,6 +281,18 @@ export function SessionDialog({
                 >
                   {t('workspace.openAnEarlierChat')}
                 </Button>
+                {commands.length === 0 ? null : (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    aria-expanded={listing}
+                    onPress={() => {
+                      setListing(!listing)
+                    }}
+                  >
+                    {t('workspace.commands')}
+                  </Button>
+                )}
                 <Button size="sm" variant="danger-soft" isDisabled={working} onPress={onClear}>
                   {t('workspace.clearChat')}
                 </Button>
@@ -297,10 +310,11 @@ export function SessionDialog({
                 />
               ) : null}
             </Part>
-            {commands.length === 0 ? null : (
+            {commands.length === 0 || !listing ? null : (
               <Part title={t('workspace.commands')}>
                 <p className="m-0 text-xs text-muted">{t('workspace.commandsHint')}</p>
                 <Input
+                  autoFocus // also scrolls the list into view, below the button that opened it
                   variant="secondary"
                   className="w-full"
                   aria-label={t('workspace.findACommand')}
