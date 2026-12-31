@@ -129,7 +129,11 @@ export function BoardTable({
         {hasStatus ? (
           <td className={tdCenter}>
             {row.ticket.status === null || sharedStatus ? null : (
-              <StatusText status={row.ticket.status} statusCategory={row.ticket.statusCategory} />
+              <StatusText
+                status={row.ticket.status}
+                statusCategory={row.ticket.statusCategory}
+                quietDone={view === 'done'}
+              />
             )}
           </td>
         ) : null}

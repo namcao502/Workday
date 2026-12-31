@@ -74,7 +74,7 @@ export function Page({
   const classes = [
     // pt-1 keeps a focused field's 2px outset ring off the scroll container's top edge, which clips it. A phone's
     // tab bar already leaves a gap below the page (Shell), so the page adds only a little.
-    'mx-auto flex w-full flex-col gap-5 px-6 pb-8 pt-1 max-[719px]:pb-2',
+    'mx-auto flex w-full flex-col gap-5 px-6 pb-8 pt-1 max-[719px]:px-4 max-[719px]:pb-2',
     wide === true ? '' : 'max-w-4xl',
     className ?? '',
   ]

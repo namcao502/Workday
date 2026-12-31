@@ -4,6 +4,7 @@ import { useSettings } from '../api/useSettings.js'
 interface StatusTextProps {
   readonly status: string
   readonly statusCategory: string | null
+  readonly quietDone?: boolean // in a list of finished tickets green says nothing, so it is grey
 }
 
 function has(statuses: readonly string[], status: string): boolean {
@@ -48,7 +49,14 @@ export function useStatusFlow(): StatusFlow | undefined {
   return useSettings().data?.config.jira?.statusFlow
 }
 
-export function StatusText({ status, statusCategory }: StatusTextProps): React.JSX.Element {
+export function StatusText({
+  status,
+  statusCategory,
+  quietDone = false,
+}: StatusTextProps): React.JSX.Element {
   const flow = useStatusFlow()
-  return <span className={statusColor(status, statusCategory, flow)}>{status}</span>
+  const color = statusColor(status, statusCategory, flow)
+  return (
+    <span className={quietDone && color === 'text-success' ? 'text-muted' : color}>{status}</span>
+  )
 }

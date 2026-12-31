@@ -81,7 +81,7 @@ it('the ticket key and the epic are pills that open Jira', async () => {
   ])
 })
 
-it('on a phone each suggestion is a card with its facts and the Take and Hide buttons', () => {
+it('on a phone each suggestion is a card with its facts and the Take and Hide buttons', async () => {
   stubFetch(() => jsonResponse({}, 500))
   const items = [
     {
@@ -105,7 +105,8 @@ it('on a phone each suggestion is a card with its facts and the Take and Hide bu
   expect(card).toHaveTextContent('P1')
   expect(card.querySelector('[data-overdue="true"]')).not.toBeNull()
   expect(screen.getByRole('button', { name: 'Take' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Hide' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Actions for MDP-7' }))
+  expect(await screen.findByRole('menuitem', { name: 'Hide' })).toBeInTheDocument()
 })
 
 it('on a wide screen the suggestions are a table like the other views', () => {
@@ -119,7 +120,7 @@ it('on a wide screen the suggestions are a table like the other views', () => {
     />,
   )
   const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
-  expect(headers).toEqual(['Key', 'Summary', 'Type', 'Status', 'Due', 'Priority', 'Actions'])
+  expect(headers).toEqual(['Key', 'Summary', 'Type', 'Status', 'Due', 'Actions'])
   expect(screen.getAllByRole('row')).toHaveLength(3)
 })
 

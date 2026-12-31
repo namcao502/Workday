@@ -1,4 +1,4 @@
-import { noticeText, type Notice } from '@workmate/core'
+import { noticeLines, type Notice } from '@workmate/core'
 import { Badge, Button, Popover, Spinner } from '@heroui/react'
 import { Bell } from '@gravity-ui/icons'
 import { useState } from 'react'
@@ -48,6 +48,7 @@ function NoticeItem({
   readonly onOpen: (notice: Notice) => void
 }): React.JSX.Element {
   const gone = goneKeys(notice, available)
+  const { headline, detail } = noticeLines(notice.event, getLanguage())
   return (
     <li data-notice-id={notice.id} data-notice-read={String(notice.read)}>
       <button
@@ -61,8 +62,9 @@ function NoticeItem({
           className={`mt-1.5 size-2 flex-none rounded-full ${notice.read ? '' : 'bg-accent'}`}
           aria-hidden="true"
         />
-        <span className="flex flex-col">
-          <span className="text-sm">{noticeText(notice.event, getLanguage())}</span>
+        <span className="flex min-w-0 flex-col">
+          <span className="text-sm">{headline}</span>
+          {detail === null ? null : <span className="truncate text-xs text-muted">{detail}</span>}
           {gone.length === 0 ? null : (
             <span className="text-xs text-warning">
               {t('notices.noLongerAvailable', { keys: gone.join(', ') })}

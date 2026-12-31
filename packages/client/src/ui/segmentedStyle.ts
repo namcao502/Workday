@@ -22,10 +22,10 @@ export function segmentClass(selected: boolean): string {
 
 // Tabs that change what the page shows (Changes / Files / Teams, Working / Done): no frame, only the open one is filled.
 export const TAB_GROUP = 'flex w-fit max-w-full gap-1 overflow-x-auto'
-export const TAB_GROUP_WRAP = 'flex w-fit max-w-full flex-wrap gap-1'
+export const TAB_GROUP_WRAP = 'flex w-fit max-w-full flex-wrap gap-1 max-[719px]:gap-x-0'
 
 const TAB =
-  'flex h-9 pointer-coarse:h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm transition-colors'
+  'flex h-9 pointer-coarse:h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm transition-colors max-[719px]:px-2'
 
 export function tabClass(selected: boolean): string {
   return selected

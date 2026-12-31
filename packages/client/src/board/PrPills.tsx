@@ -115,8 +115,9 @@ export function PrPills({
         ? [[worst.word, commentsLabel].filter((part) => part !== null).join(' '), label]
         : [`${label}: ${worst.word}`, commentsLabel]
   const name = shown.filter((part) => part !== null).join(', ')
-  // Most open PRs only wait, so one that waits with nothing to read stays quiet: the others stand out.
-  const quiet = showState && worst?.word === t('board.waiting') && comments === 0
+  // Most PRs only wait or are merged, so one with nothing to do or read stays quiet: the others stand out.
+  const merged = worst?.word === t('board.merged')
+  const quiet = showState && (merged || worst?.word === t('board.waiting')) && comments === 0
   const dot = (
     <span
       aria-hidden="true"
@@ -133,7 +134,7 @@ export function PrPills({
         aria-label={name}
       >
         {quiet ? (
-          <Tip content={worst.word}>{label}</Tip>
+          <Tip content={merged ? label : worst.word}>{merged ? worst.word : label}</Tip>
         ) : showState ? (
           <Tip className="flex items-center gap-1.5" content={label}>
             {dot}

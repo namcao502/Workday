@@ -30,7 +30,7 @@ Three views in the top bar, **Working**, **Available** and **Done**; **Dismissed
   Workspace).
 - **Ready to Test**: rarely needed. Once the dev PR merges, the app walks the ticket up the flow, and moves it to Ready to
   Test when the dev deploy finishes. It tells you either way.
-- **Available**: unassigned tickets in the month's epics, best first. **Take** assigns one to you, **Hide** drops it from the
+- **Available**: unassigned tickets in the month's epics, best first. **Take** assigns one to you, **⋮ > Hide** drops it from the
   list. A dot on this view means an urgent ticket you have not seen.
 
 ## Workspace

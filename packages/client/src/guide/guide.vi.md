@@ -28,7 +28,7 @@ Ba view trên thanh trên cùng, **Đang làm**, **Có thể nhận** và **Xong
   Ticket mới được giao cho bạn tự bắt đầu ở lần kiểm tra kế tiếp (tắt ở Cài đặt > Công việc > Không gian làm việc).
 - **Ready to Test**: hiếm khi phải bấm. Khi PR dev merge, app tự chuyển ticket theo luồng, và chuyển sang Ready to Test
   khi deploy dev chạy xong. Cả hai lần app đều báo bạn.
-- **Có thể nhận**: ticket chưa ai nhận trong epic của tháng, tốt nhất trước. **Nhận** gán cho bạn, **Ẩn** bỏ khỏi danh
+- **Có thể nhận**: ticket chưa ai nhận trong epic của tháng, tốt nhất trước. **Nhận** gán cho bạn, **⋮ > Ẩn** bỏ khỏi danh
   sách. Chấm trên view này nghĩa là có ticket gấp bạn chưa xem.
 
 ## Không gian làm việc

@@ -3,9 +3,11 @@ import { Card } from '@heroui/react'
 import { totalTokens, type TicketReport } from '@workmate/core'
 import { useState } from 'react'
 import { t } from '../i18n.js'
+import { useNarrow } from '../shell/useNarrow.js'
 import { EmptyState } from '../ui/EmptyState.js'
 import { DayChart, type DayValue } from './DayChart.js'
 import { EMPTY_CELL, formatHours, formatTokens } from './insightsText.js'
+import { ReportList } from './ReportList.js'
 import { ReportTable } from './ReportTable.js'
 
 interface ReportBodyProps {
@@ -31,11 +33,11 @@ function totals(report: TicketReport): readonly Fact[] {
   return [
     { label: t('insights.tickets'), value: String(rows.length) },
     { label: t('insights.hours'), value: hours },
-    { label: 'TOKENS', value: formatTokens(sumOf(rows.map((row) => totalTokens(row.tokens)))) },
+    { label: 'Tokens', value: formatTokens(sumOf(rows.map((row) => totalTokens(row.tokens)))) },
     ...(commits === 0
       ? []
       : [
-          { label: 'COMMITS', value: String(commits) },
+          { label: 'Commits', value: String(commits) },
           {
             label: t('insights.files'),
             value: String(sumOf(rows.map((row) => row.commits?.files ?? 0))),
@@ -55,6 +57,7 @@ function dayValues(report: TicketReport): readonly DayValue[] {
 }
 
 export function ReportBody({ report, urlFor }: ReportBodyProps): React.JSX.Element {
+  const Tickets = useNarrow() ? ReportList : ReportTable
   const [pickedKey, setPickedKey] = useState<string | null>(null) // the ticket whose detail is open
   if (report.rows.length === 0) {
     return (
@@ -66,11 +69,13 @@ export function ReportBody({ report, urlFor }: ReportBodyProps): React.JSX.Eleme
   }
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-3 max-[719px]:grid-cols-3 max-[719px]:gap-2">
         {totals(report).map((fact) => (
-          <Card key={fact.label} className="gap-0 px-4 py-3">
+          <Card key={fact.label} className="gap-0 px-4 py-3 max-[719px]:px-3">
             <span className="text-xs font-medium text-muted">{fact.label}</span>
-            <span className="text-2xl font-semibold tabular-nums">{fact.value}</span>
+            <span className="text-2xl font-semibold tabular-nums max-[719px]:text-xl">
+              {fact.value}
+            </span>
           </Card>
         ))}
       </div>
@@ -78,7 +83,7 @@ export function ReportBody({ report, urlFor }: ReportBodyProps): React.JSX.Eleme
       {report.hoursRead ? null : (
         <p className="text-sm text-muted">{t('insights.hrmHoursCouldNotBeRead')}</p>
       )}
-      <ReportTable
+      <Tickets
         report={report}
         selectedKey={pickedKey}
         urlFor={urlFor}

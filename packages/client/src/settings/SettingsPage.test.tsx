@@ -72,7 +72,7 @@ it('the tab of an entry shows whether it is set up', async () => {
   expect(within(holidays).queryByRole('img')).toBeNull()
 })
 
-it('a status dot explains itself: a tooltip on a PC, a word beside it on a phone', async () => {
+it('a status dot explains itself: a tooltip, and a name for a screen reader on a phone', async () => {
   stubFetch(() => jsonResponse(settingsView()))
   window.location.hash = '#/settings/jira'
   const { unmount } = renderWithQuery(<SettingsPage />)
@@ -86,7 +86,7 @@ it('a status dot explains itself: a tooltip on a PC, a word beside it on a phone
   onPhone()
   renderWithQuery(<SettingsPage />)
   const jira = await screen.findByRole('button', { name: /^Jira/ })
-  expect(await within(jira).findByText('Off')).toBeInTheDocument()
+  expect(await within(jira).findByRole('img', { name: 'Not set up or off' })).toBeInTheDocument()
 })
 
 it('the search box lists matching sections from every group', async () => {

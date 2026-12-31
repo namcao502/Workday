@@ -6,7 +6,7 @@ import { openRemoteFirewall } from '../api/remoteApi.js'
 import { errorText } from '../errors.js'
 import { t } from '../i18n.js'
 import { CopyButton } from '../ui/CopyButton.js'
-import { TextField } from '../ui/TextField.js'
+import { SIDE_FIELD, TextField } from '../ui/TextField.js'
 import type { VpnForm } from './vpnForm.js'
 
 interface VpnSettingsProps {
@@ -96,14 +96,15 @@ export function VpnSettings({
       </Switch>
       <ComboBox
         fullWidth
+        className={SIDE_FIELD.root}
         allowsCustomValue
         inputValue={form.address}
         onInputChange={(value) => {
           onChange({ address: value })
         }}
       >
-        <Label>{t('settings.pcAddressOnTheVpn')}</Label>
-        <ComboBox.InputGroup>
+        <Label className={SIDE_FIELD.label}>{t('settings.pcAddressOnTheVpn')}</Label>
+        <ComboBox.InputGroup className={SIDE_FIELD.control}>
           <Input id="vpn-address" variant="secondary" placeholder="10.20.30.40" />
           <ComboBox.Trigger />
         </ComboBox.InputGroup>

@@ -614,6 +614,19 @@ it('a phone shows an empty day as one line, and the entry in the card of today',
   expect(within(card(/THU 12/)).getByRole('textbox', { name: 'Tickets' })).toBeInTheDocument()
 })
 
+it('a phone lists today first, and a day already done as one line until it is picked', async () => {
+  stubMatchMedia(true)
+  backend(timesheetView())
+  renderWithQuery(<TimesheetPage />)
+  const monday = await screen.findByRole('group', { name: /MON 9/ })
+  const days = screen.getAllByRole('group', { name: /^(MON|TUE|WED|THU|FRI) / })
+  expect(days[0]).toHaveAccessibleName(/THU 12/)
+  expect(monday).not.toHaveTextContent('TSC')
+  expect(monday).toHaveTextContent('8h')
+  fireEvent.click(monday)
+  expect(monday).toHaveTextContent('MDP-1, MDP-2')
+})
+
 function dragData(): DataTransfer {
   const data = new Map<string, string>()
   return {

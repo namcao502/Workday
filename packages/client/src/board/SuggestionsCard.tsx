@@ -5,6 +5,7 @@ import { useAccess } from '../api/useMe.js'
 import { useSettings } from '../api/useSettings.js'
 import { actionErrorText, useWorkActions } from '../api/useWork.js'
 import { formatDateOnly, t, type Language } from '../i18n.js'
+import { ActionMenu } from '../ui/ActionMenu.js'
 import { ConfirmDialog } from '../ui/ConfirmDialog.js'
 import { Tip } from '../ui/Tip.js'
 import { DueDate } from './DueDate.js'
@@ -84,7 +85,7 @@ function DueText({ suggestion, today, language }: DueTextProps): React.JSX.Eleme
   )
 }
 
-// The dev priority as P<n>, else Jira's own priority when it is High or Highest.
+// The dev priority as P<n>, else Jira's own priority when it is High or Highest; it leads the summary.
 function PriorityCell({
   suggestion,
 }: {
@@ -129,9 +130,6 @@ function SuggestionTable({
             <th className={thCenter}>{t('board.type')}</th>
             <th className={thCenter}>{t('board.status')}</th>
             <th className={thCenter}>{t('board.due')}</th>
-            <th className={thCenter}>
-              <Tip content={t('board.devPriority')}>{t('board.priority')}</Tip>
-            </th>
             <th className={th}>
               <span className="sr-only">{t('board.actions')}</span>
             </th>
@@ -147,9 +145,12 @@ function SuggestionTable({
                 </td>
                 {/* max-w-0 lets the cell shrink, so a long summary cuts to one line. */}
                 <td className={`${td} w-full max-w-0`}>
-                  <Tip className="block truncate" content={ticket.summary} whenTruncated>
-                    <SummaryText suggestion={suggestion} />
-                  </Tip>
+                  <div className="flex items-center gap-2">
+                    <PriorityCell suggestion={suggestion} />
+                    <Tip className="block min-w-0 truncate" content={ticket.summary} whenTruncated>
+                      <SummaryText suggestion={suggestion} />
+                    </Tip>
+                  </div>
                 </td>
                 <td className={tdCenter}>{ticket.issueType}</td>
                 <td className={tdCenter}>
@@ -159,9 +160,6 @@ function SuggestionTable({
                 </td>
                 <td className={tdCenter}>
                   <DueText suggestion={suggestion} today={today} language={language} />
-                </td>
-                <td className={tdCenter}>
-                  <PriorityCell suggestion={suggestion} />
                 </td>
                 <td className={`${td} whitespace-nowrap`}>{actionsFor(ticket.key)}</td>
               </tr>
@@ -187,15 +185,17 @@ function SuggestionCards({
         const { ticket } = suggestion
         return (
           <li key={ticket.key} data-ticket-key={ticket.key}>
-            <Card className="gap-2 p-3">
-              <div className="flex items-center justify-between gap-2">
+            <Card className="gap-1 p-2.5">
+              <div className="flex items-center gap-2">
                 <SuggestionKey ticketKey={ticket.key} url={urlFor(ticket.key)} />
+                <PriorityCell suggestion={suggestion} />
+                <span className="flex-1" />
                 {actionsFor(ticket.key)}
               </div>
               <div className="[overflow-wrap:anywhere]">
                 <SummaryText suggestion={suggestion} />
               </div>
-              <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+              <div className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
                 {ticket.issueType === null ? null : <span>{ticket.issueType}</span>}
                 {ticket.status === null ? null : (
                   <StatusText status={ticket.status} statusCategory={null} />
@@ -206,7 +206,6 @@ function SuggestionCards({
                     <DueText suggestion={suggestion} today={today} language={language} />
                   </span>
                 )}
-                <PriorityCell suggestion={suggestion} />
               </div>
             </Card>
           </li>
@@ -216,7 +215,7 @@ function SuggestionCards({
   )
 }
 
-// The best tickets of the month's epic nobody has taken, each with Take and Hide.
+// The best tickets of the month's epic nobody has taken, each with Take, and Hide in its menu.
 export function SuggestionsCard({
   suggestions,
   today,
@@ -271,15 +270,19 @@ export function SuggestionsCard({
         >
           {t('board.take2')}
         </Button>
-        <Button
-          variant="secondary"
+        <ActionMenu
           size="sm"
-          onPress={() => {
-            void hide(key)
-          }}
-        >
-          {t('board.hide')}
-        </Button>
+          label={t('board.actionsFor', { ticketKey: key })}
+          actions={[
+            {
+              label: t('board.hide'),
+              disabled: false,
+              onSelect: () => {
+                void hide(key)
+              },
+            },
+          ]}
+        />
       </div>
     ) : null
 

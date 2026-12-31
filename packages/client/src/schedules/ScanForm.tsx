@@ -19,7 +19,7 @@ import { queryKeys } from '../api/client.js'
 import { useSaveSettings } from '../api/useSettings.js'
 import { t } from '../i18n.js'
 import { Segmented } from '../ui/Segmented.js'
-import { TEXTAREA_ROWS } from '../ui/TextField.js'
+import { TEXTAREA_GROWS, TEXTAREA_ROWS } from '../ui/TextField.js'
 import { dayLabel } from './scheduleFormat.js'
 
 export const DEFAULT_SCAN: KnowledgeScanConfig = {
@@ -94,7 +94,7 @@ export function ScanForm({
           id="scan-args"
           rows={TEXTAREA_ROWS}
           variant="secondary"
-          className="resize-none font-mono"
+          className={`resize-none font-mono ${TEXTAREA_GROWS}`}
         />
       </HeroTextField>
       <HeroTextField fullWidth value={logFile} onChange={setLogFile} onBlur={saveText}>

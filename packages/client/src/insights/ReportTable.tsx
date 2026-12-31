@@ -8,7 +8,7 @@ import { t } from '../i18n.js'
 import { ReportDetail } from './ReportDetail.js'
 import { EMPTY_CELL, formatClaudeTime, formatHours, formatTokens } from './insightsText.js'
 
-interface ReportTableProps {
+export interface ReportTableProps {
   readonly report: TicketReport
   readonly selectedKey: string | null
   readonly urlFor: (key: string) => string | null
@@ -45,7 +45,7 @@ function numberCell(value: number): string {
   return value === 0 ? EMPTY_CELL : String(value)
 }
 
-function hoursCell(row: TicketReportRow, hoursRead: boolean): string {
+export function hoursCell(row: TicketReportRow, hoursRead: boolean): string {
   return hoursRead && row.hours !== null ? formatHours(row.hours) : EMPTY_CELL
 }
 
@@ -75,7 +75,7 @@ function numberColumns(rows: readonly TicketReportRow[]): {
       { header: t('insights.claudeTime'), text: (row) => formatClaudeTime(row.claudeSeconds) },
     ]),
     code: used([
-      { header: 'COMMITS', text: (row) => numberCell(row.commits?.commits ?? 0) },
+      { header: 'Commits', text: (row) => numberCell(row.commits?.commits ?? 0) },
       { header: t('insights.files'), text: (row) => numberCell(row.commits?.files ?? 0) },
       { header: t('insights.lines'), text: linesCell },
     ]),
@@ -100,10 +100,10 @@ export function ReportTable({
     t('insights.status'),
     t('insights.hours'),
     ...work.map((column) => column.header),
-    'TOKENS',
+    'Tokens',
     ...code.map((column) => column.header),
   ]
-  const th = 'whitespace-nowrap px-3 py-2 text-left text-xs font-medium text-muted'
+  const th = 'whitespace-nowrap px-3 py-2 text-left text-xs font-normal text-muted'
   const td = 'px-3 py-2 align-top'
   const num = `${td} whitespace-nowrap text-right`
   const centered = `${td} text-center`

@@ -12,34 +12,17 @@ import {
   type SettingsGroupId,
 } from './settingsGroups.js'
 
-// A grey dot alone says nothing: a PC gets its meaning on hover, a phone (no hover) a word beside it.
-function StatusDot({
-  status,
-  withWord,
-}: {
-  readonly status: EntryStatus
-  readonly withWord: boolean
-}): React.JSX.Element {
+// Whether the entry's connection is on; the dot's words show on hover.
+function StatusDot({ status }: { readonly status: EntryStatus }): React.JSX.Element {
   const label = status === 'on' ? t('settings.statusOn') : t('settings.statusOff')
-  const dot = (
-    <span
-      className={`size-2 flex-none rounded-full ${status === 'on' ? 'bg-success' : 'bg-default-foreground/25'}`}
-      role="img"
-      aria-label={label}
-    />
-  )
-  if (!withWord) {
-    return (
-      <Tip className="flex flex-none" content={label}>
-        {dot}
-      </Tip>
-    )
-  }
   return (
-    <span className="flex flex-none items-center gap-1.5 text-xs text-muted">
-      {dot}
-      {status === 'on' ? t('settings.statusOnShort') : t('settings.statusOffShort')}
-    </span>
+    <Tip className="flex flex-none" content={label}>
+      <span
+        className={`size-2 flex-none rounded-full ${status === 'on' ? 'bg-success' : 'bg-default-foreground/25'}`}
+        role="img"
+        aria-label={label}
+      />
+    </Tip>
   )
 }
 
@@ -57,7 +40,7 @@ interface SettingsMenuProps {
   readonly onPick: () => void
 }
 
-// The groups, each with what it holds under its name; EntryTabs picks one entry of the open group.
+// The groups. The phone's list says what each holds under its name; on a PC the tabs beside it do. EntryTabs picks one entry of the open group.
 export function SettingsMenu({
   groups,
   selectedId,
@@ -69,7 +52,8 @@ export function SettingsMenu({
       {groups.map((group) => {
         const selected = group.id === selectedId
         const [first] = group.entries
-        const holds = group.entries.length < 2 ? null : group.entries.map((entry) => entry.title)
+        const holds =
+          !asList || group.entries.length < 2 ? null : group.entries.map((entry) => entry.title)
         return (
           <button
             key={group.id}
@@ -107,7 +91,6 @@ interface EntryTabsProps {
   readonly group: SettingsGroup
   readonly settings: SettingsView | undefined
   readonly selectedId: SettingsEntryId
-  readonly withWord: boolean // a phone has no hover, so its status dots carry a word
 }
 
 // The open group's entries side by side; one that connects to something shows whether it is on.
@@ -115,7 +98,6 @@ export function EntryTabs({
   group,
   settings,
   selectedId,
-  withWord,
 }: EntryTabsProps): React.JSX.Element | null {
   if (group.entries.length < 2) {
     return null
@@ -137,7 +119,7 @@ export function EntryTabs({
           >
             {entry.title}
             <DraftMark id={entry.id} />
-            {status === undefined ? null : <StatusDot status={status} withWord={withWord} />}
+            {status === undefined ? null : <StatusDot status={status} />}
           </button>
         )
       })}

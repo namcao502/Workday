@@ -54,7 +54,7 @@ export function SettingsPage(): React.JSX.Element {
         <Input
           type="search"
           variant="secondary"
-          className="ml-auto w-56 min-w-0"
+          className="ml-auto w-56 min-w-0 max-[719px]:w-full"
           aria-label={t('settings.searchSettings')}
           placeholder={t('settings.searchSettings')}
           value={query}
@@ -66,7 +66,8 @@ export function SettingsPage(): React.JSX.Element {
     >
       <div className="flex flex-col gap-5 md:flex-row md:items-start">
         {narrow && !listOnly ? null : (
-          <div className="shrink-0 md:sticky md:top-4 md:max-h-[calc(100vh-7rem)] md:w-56 md:overflow-y-auto">
+          // Sticks where it stands (the page's pt-1): any lower, it dropped by the difference on a tall entry only.
+          <div className="shrink-0 md:sticky md:top-1 md:max-h-[calc(100vh-7rem)] md:w-44 md:overflow-y-auto">
             <SettingsMenu
               groups={groups}
               selectedId={searching || listOnly ? null : location.group.id}
@@ -97,7 +98,6 @@ export function SettingsPage(): React.JSX.Element {
                 group={location.group}
                 settings={settings.data}
                 selectedId={location.entry.id}
-                withWord={narrow}
               />
             )}
             {settings.data === undefined ? (

@@ -8,6 +8,7 @@ import {
   parseTicketKeys,
   WORK_MINUTES,
   zonedClock,
+  type LogDayView,
   type QueueEntry,
   type SettingsView,
   type TimesheetView,
@@ -50,6 +51,12 @@ import { LoadError } from '../ui/LoadError.js'
 import { SkeletonCardGrid } from '../ui/SkeletonLayouts.js'
 
 const WORKDAYS = 5
+
+// A phone lists the days: today, the one to act on, comes before the days already done.
+function todayFirst(days: readonly LogDayView[], today: string): readonly LogDayView[] {
+  return [...days.filter((day) => day.date === today), ...days.filter((day) => day.date !== today)]
+}
+
 type Confirming = 'off' | 'clear' | null
 
 // As in the WPF app: the first view of the current week reads with a background browser (the saved sign-in), and the
@@ -444,7 +451,7 @@ function TimesheetBody({ view, config }: BodyProps): React.JSX.Element {
         <div
           className={`grid gap-3 @3xl:grid-cols-[repeat(5,minmax(0,1fr))_8rem] ${reading ? 'pointer-events-none [&>*>*]:opacity-70' : ''}`}
         >
-          {days.map(renderCard)}
+          {(narrow ? todayFirst(days, clock.date) : days).map(renderCard)}
           {/* Until both are connected every total is 0h; the banners above say what to connect. */}
           {canLog && week?.coverage != null ? (
             <WeekSummary coverage={week.coverage} today={clock.date} />

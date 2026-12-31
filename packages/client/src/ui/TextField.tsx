@@ -1,6 +1,8 @@
 import { Description, Input, Label, TextArea, TextField as HeroTextField } from '@heroui/react'
 
-export const TEXTAREA_ROWS = 10
+// Three lines at least, growing with the text. A browser without field-sizing keeps the three and scrolls.
+export const TEXTAREA_ROWS = 3
+export const TEXTAREA_GROWS = '[field-sizing:content] min-h-24 max-h-96'
 
 // Inside a wide enough @container (the Settings pane) a field reads as a row: label and hint on the left, the
 // control on the right at a readable width. Anywhere else it stays stacked.
@@ -22,7 +24,7 @@ interface TextFieldProps {
   readonly multiline?: boolean
 }
 
-// A labelled input with a one-line hint under it; multiline makes it a fixed ten-line textarea.
+// A labelled input with a one-line hint under it; multiline makes it a textarea that grows with its text.
 export function TextField({
   id,
   label,
@@ -48,7 +50,7 @@ export function TextField({
           id={id}
           rows={TEXTAREA_ROWS}
           variant="secondary"
-          className={`resize-none ${SIDE_FIELD.control}`}
+          className={`resize-none ${TEXTAREA_GROWS} ${SIDE_FIELD.control}`}
           {...placeholderProps}
         />
       ) : (

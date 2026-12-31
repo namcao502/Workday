@@ -1,7 +1,13 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { AgentStats, InsightsView, TicketReportRow } from '@workmate/core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { jsonResponse, renderWithQuery, settingsView, stubFetch } from '../testSupport.js'
+import {
+  jsonResponse,
+  renderWithQuery,
+  settingsView,
+  stubFetch,
+  stubMatchMedia,
+} from '../testSupport.js'
 import { InsightsPage } from './InsightsPage.js'
 import { RANGE_STORAGE_KEY } from './useInsights.js'
 
@@ -232,21 +238,21 @@ it('leaves out the columns and totals that hold nothing for any ticket', async (
   const headers = (): (string | null)[] =>
     screen.getAllByRole('columnheader').map((header) => header.textContent)
   expect(headers()).toEqual([
-    'TICKET',
-    'SUMMARY',
-    'STATUS',
-    'HOURS',
-    'SESSIONS',
-    'CLAUDE TIME',
-    'TOKENS',
+    'Ticket',
+    'Summary',
+    'Status',
+    'Hours',
+    'Sessions',
+    'Claude time',
+    'Tokens',
   ])
-  expect(screen.queryByText('COMMITS')).toBeNull()
+  expect(screen.queryByText('Commits')).toBeNull()
   cleanup()
 
   rows = [row('MDP-1', { commits }), row('MDP-2')]
   renderWithQuery(<InsightsPage />)
   await screen.findByText('Summary of MDP-2')
-  expect(headers().slice(-3)).toEqual(['COMMITS', 'FILES', 'LINES'])
+  expect(headers().slice(-3)).toEqual(['Commits', 'Files', 'Lines'])
   expect(screen.getByText('+10 -3')).toBeInTheDocument()
 })
 
@@ -260,4 +266,18 @@ it('is the report view of the Timesheet page, and switches back to the week', as
   expect(window.location.hash).toBe('#/timesheet')
   window.location.hash = ''
   await screen.findByText('Summary of MDP-1')
+})
+
+it('a phone lists the tickets with their hours and tokens instead of a table, a press opens the detail', async () => {
+  stubMatchMedia(true)
+  stubFetch((url) =>
+    jsonResponse(url.startsWith('/api/insights') ? view([row('MDP-1')]) : settingsView()),
+  )
+  renderWithQuery(<InsightsPage />)
+  const ticket = await screen.findByRole('button', { name: /Summary of MDP-1/ })
+  expect(ticket).toHaveTextContent('Hours 2h')
+  expect(ticket).toHaveTextContent('Tokens 1.2k')
+  expect(screen.queryByRole('columnheader', { name: 'Summary' })).toBeNull()
+  fireEvent.click(ticket)
+  expect(screen.getByRole('region', { name: 'MDP-1' })).toBeInTheDocument()
 })

@@ -1,13 +1,12 @@
 import { Card } from '@heroui/react'
 import type { BoardRow } from '@workmate/core'
-import { formatDateOnly, t } from '../i18n.js'
+import { t } from '../i18n.js'
 import { groupsOf, prsOf, readyToTestFor, type BoardListProps } from './BoardTable.js'
-import { dueUrgencyOf, etaUrgencyOf } from './boardView.js'
-import { DueDate } from './DueDate.js'
 import { GroupHeading } from './GroupHeading.js'
 import { KeyPill } from './KeyPill.js'
 import { PriorityText } from './PriorityText.js'
 import { PrPills } from './PrPills.js'
+import { RowDate } from './RowDate.js'
 import { RowMenu, useRowMenuOpen } from './RowMenu.js'
 import { StatusText } from './StatusText.js'
 import { WaitedDays } from './ticketStageText.js'
@@ -15,6 +14,7 @@ import { TicketSummary } from './TicketSummary.js'
 
 const LIST = 'm-0 flex list-none flex-col gap-2 p-0'
 
+// The phone's list. As few lines as a ticket needs: key, priority, PRs and menu; the summary; then its small print.
 export function BoardCards({
   rows,
   view,
@@ -37,9 +37,22 @@ export function BoardCards({
           menu.onContextMenu(row.ticket.key, event)
         }}
       >
-        <Card className="gap-2 p-3">
-          <div className="flex items-center justify-between gap-2">
+        <Card className="gap-1 p-2.5">
+          <div className="flex items-center gap-2">
             <KeyPill ticketKey={row.ticket.key} url={row.url} />
+            {row.ticket.devPriority === null ? null : (
+              <PriorityText
+                devPriority={row.ticket.devPriority}
+                text={`P${String(row.ticket.devPriority)}`}
+              />
+            )}
+            <span className="flex-1" />
+            <PrPills
+              prs={prsOf(work, view, row.ticket.key)}
+              repoLabels={work?.repoLabels ?? {}}
+              className=""
+              showState
+            />
             <RowMenu
               ticketKey={row.ticket.key}
               view={view}
@@ -61,43 +74,24 @@ export function BoardCards({
             workspace={workspace}
             oneLine={false}
           />
-          <PrPills
-            prs={prsOf(work, view, row.ticket.key)}
-            repoLabels={work?.repoLabels ?? {}}
-            className="self-start"
-          />
-          <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <div className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
             {row.ticket.status === null || sharedStatus ? null : (
-              <StatusText status={row.ticket.status} statusCategory={row.ticket.statusCategory} />
+              <StatusText
+                status={row.ticket.status}
+                statusCategory={row.ticket.statusCategory}
+                quietDone={view === 'done'}
+              />
             )}
             {!isGrouped || stage?.days == null ? null : (
               <span>
                 {t('board.waited')} <WaitedDays stage={stage} />
               </span>
             )}
-            {row.ticket.dueDate === null ? null : (
+            {row.ticket.dueDate === null && row.ticket.eta === null ? null : (
               <span>
-                {t('board.due')}{' '}
-                <DueDate
-                  urgency={dueUrgencyOf(row)}
-                  text={formatDateOnly(row.ticket.dueDate, language)}
-                />
+                {row.ticket.dueDate === null ? null : `${t('board.due')} `}
+                <RowDate row={row} language={language} />
               </span>
-            )}
-            {row.ticket.eta === null ? null : (
-              <span>
-                ETA{' '}
-                <DueDate
-                  urgency={etaUrgencyOf(row)}
-                  text={formatDateOnly(row.ticket.eta, language)}
-                />
-              </span>
-            )}
-            {row.ticket.devPriority === null ? null : (
-              <PriorityText
-                devPriority={row.ticket.devPriority}
-                text={`P${String(row.ticket.devPriority)}`}
-              />
             )}
           </div>
         </Card>

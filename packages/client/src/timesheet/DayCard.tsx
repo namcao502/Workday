@@ -35,7 +35,7 @@ export interface DayCardProps {
   readonly hrm?: MatrixCell | null // the day's HRM hours; absent until TSC and HRM are connected
   readonly summaries: Readonly<Record<string, string>> // ticket key -> Jira summary, for queued tickets
   readonly extra?: React.ReactNode // shown under the body: the picked day's worked-on suggestions
-  readonly compact?: boolean // a phone: an empty day is one line
+  readonly compact?: boolean // a phone: an empty day, and a done one until it is picked, is one line
   readonly canLog: boolean
   readonly working: boolean
   readonly reading: boolean // the week read is still running: an empty day may only be unread
@@ -321,15 +321,28 @@ const DROP_OVER_CARD = 'bg-accent-soft! outline-2 outline-solid outline-accent -
 // A press on a control or the hours bar does its own job; picking the day then would steal its focus.
 const OWN_PRESS = 'button, input, textarea, select, a'
 
+// Logged in full in both HRM and TSC, with nothing to check.
+function isDone(props: DayCardProps): boolean {
+  const { day, hrm = null, review } = props
+  return (
+    day.state === 'logged' &&
+    hrm?.tone === 'ok' &&
+    day.coverage?.tscState === 'read' &&
+    (day.coverage.tscText ?? '').trim() !== '' &&
+    !review.some((item) => item.date === day.date)
+  )
+}
+
 export function DayCard(props: DayCardProps): React.JSX.Element {
   const { day, clock, language, selected, hrm = null, onDropTicket } = props
   const [dragOver, setDragOver] = useState(false)
   const dropping = onDropTicket !== undefined && dragOver
   const header = dayHeader(day.date, language)
   const today = day.date === clock.date
+  const doneLine = props.compact === true && !selected && !today && isDone(props)
   // The HRM pill already says a logged day's hours.
-  const label = hrm !== null && day.state === 'logged' ? '' : stateLabel(props)
-  const pill = hrm !== null && hrm.tone !== 'none' && hrm.tone !== 'off' ? hrm : null
+  const label = !doneLine && hrm !== null && day.state === 'logged' ? '' : stateLabel(props)
+  const pill = !doneLine && hrm !== null && hrm.tone !== 'none' && hrm.tone !== 'off' ? hrm : null
   const off = day.state === 'off'
   // On a phone an empty day says so beside its name instead of under it.
   const emptyLine = props.compact === true && day.state === 'empty' && !props.reading
@@ -400,7 +413,7 @@ export function DayCard(props: DayCardProps): React.JSX.Element {
       </div>
       {pill === null ? null : <HrmPill cell={pill} />}
       <HalfLeaveLine day={day} />
-      {emptyLine ? null : <Body props={props} />}
+      {emptyLine || doneLine ? null : <Body props={props} />}
       {props.extra ?? null}
     </Card>
   )

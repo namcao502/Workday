@@ -400,6 +400,37 @@ function ticketText(event: NoticeEvent, say: Say): string | null {
 
 // One sentence per event, the same meaning as the C# app's notices; branch is a label like "FE Portal dev".
 // The text of each language lives in i18n/en.ts and vi.ts.
+type TeamsNotice = Extract<NoticeEvent, { readonly type: 'teamsMessage' }>
+
+// "Minh (Tech Leader) wrote in MDP-1": the role after a Teams name adds nothing here.
+function teamsHeadline(event: TeamsNotice, say: Say): string {
+  return say(event.mention ? 'notices.teamsMention' : 'notices.teamsMessage', {
+    sender: event.sender.replace(/\s*\([^()]*\)$/, ''),
+    key: event.key,
+  })
+}
+
+// The conversation's title often starts with the ticket key, which the headline has already.
+function teamsTitle(event: TeamsNotice): string {
+  const title = event.title.trim()
+  return title.startsWith(event.key) ? title.slice(event.key.length).replace(/^[\s:-]+/, '') : title
+}
+
+// A notice for a list, where a long title gets a line of its own.
+export function noticeLines(
+  event: NoticeEvent,
+  language: 'en' | 'vi',
+): { readonly headline: string; readonly detail: string | null } {
+  if (event.type !== 'teamsMessage') {
+    return { headline: noticeText(event, language), detail: null }
+  }
+  const title = teamsTitle(event)
+  return {
+    headline: teamsHeadline(event, (key, params) => coreText(language, key, params)),
+    detail: title === '' ? null : title,
+  }
+}
+
 export function noticeText(event: NoticeEvent, language: 'en' | 'vi'): string {
   const say: Say = (key, params) => coreText(language, key, params)
   const known =
@@ -420,12 +451,10 @@ export function noticeText(event: NoticeEvent, language: 'en' | 'vi'): string {
       return say(SCAN_KEYS[event.outcome] ?? 'notices.scanProblems')
     case 'suggestionsUrgent':
       return say('notices.suggestionsUrgent', { keys: event.keys.join(', ') })
-    case 'teamsMessage':
-      return say(event.mention ? 'notices.teamsMention' : 'notices.teamsMessage', {
-        sender: event.sender,
-        key: event.key,
-        title: event.title,
-      })
+    case 'teamsMessage': {
+      const title = teamsTitle(event)
+      return `${teamsHeadline(event, say)}${title === '' ? '' : ` (${title})`}.`
+    }
     case 'qcBugFixed':
       return say('notices.qcBugFixed', { key: event.key, parentKey: event.parentKey })
     case 'dbReviewApproved':

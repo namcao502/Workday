@@ -6,6 +6,7 @@ import {
   markRead,
   markReadAt,
   noticeChannels,
+  noticeLines,
   noticeText,
   removeExpired,
   type Notice,
@@ -353,4 +354,27 @@ it('one notice for several agent runs or asks', () => {
   expect(noticeText({ type: 'autopilotAskedMany', keys: ['MDP-1', 'MDP-2'] }, 'vi')).toBe(
     'Agent có 2 việc chờ bạn duyệt: MDP-1, MDP-2.',
   )
+})
+
+describe('noticeLines', () => {
+  const event = {
+    type: 'teamsMessage',
+    key: 'MDP-1',
+    title: 'MDP-1 Save the carrier',
+    sender: 'Minh Dinh (DU2 - Tech Leader)',
+    mention: false,
+  } as const
+
+  it('gives a Teams title its own line, without the key and role the headline need not repeat', () => {
+    expect(noticeLines(event, 'en')).toEqual({
+      headline: 'Minh Dinh wrote in MDP-1',
+      detail: 'Save the carrier',
+    })
+    expect(noticeText(event, 'en')).toBe('Minh Dinh wrote in MDP-1 (Save the carrier).')
+  })
+
+  it('leaves out a title that is only the key', () => {
+    expect(noticeLines({ ...event, title: 'MDP-1' }, 'en').detail).toBeNull()
+    expect(noticeText({ ...event, title: 'MDP-1' }, 'vi')).toBe('Minh Dinh nhắn trong MDP-1.')
+  })
 })
