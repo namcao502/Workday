@@ -148,6 +148,6 @@ notes in `<dev repo>/docs/<KEY>/`. Change the time zone with `"timeZone"` in `co
 
 ## Tips
 
-- When a new build is published, the app tells you; click to restart into it.
+- **Update ready** in the top bar means something newer is waiting. **Settings > General > Version** says what, and what to do.
 - After a restart every tab continues its Claude chat.
 - Days follow the configured time zone, so near midnight the date can differ from yours.

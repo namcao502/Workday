@@ -11,9 +11,9 @@ use crate::notify::notify;
 use crate::paths::language;
 use crate::presence;
 use crate::repo_update::{self, PullError};
-use crate::server::node_host::{append_log, npm_install, NodeServerHost};
+use crate::server::node_host::{append_log, NodeServerHost};
 use crate::server::source::{select, ServerSource};
-use crate::server::{ServerProcess, ServerStartResult};
+use crate::server::{Restart, ServerProcess, ServerStartResult};
 use crate::settings::DesktopSettings;
 use crate::text::dialog_title;
 use crate::text::ShellStrings;
@@ -65,11 +65,11 @@ impl AppState {
     }
 }
 
-pub async fn restart_server(app: &AppHandle, is_build_needed: bool) {
+pub async fn restart_server(app: &AppHandle, restart: Restart) -> ServerStartResult {
     let state = app.state::<AppState>();
     state.set_server_busy(true);
     // A bundled server has nothing to build, so it gets no "building" toast either.
-    if is_build_needed && matches!(state.server_source, Some(ServerSource::Repo { .. })) {
+    if restart != Restart::Plain && matches!(state.server_source, Some(ServerSource::Repo { .. })) {
         notify(app, &state.text.building);
     }
 
@@ -77,27 +77,61 @@ pub async fn restart_server(app: &AppHandle, is_build_needed: bool) {
         .server
         .lock()
         .await
-        .restart(
-            state.server_source.as_ref(),
-            &state.log_path,
-            is_build_needed,
-        )
-        .await;
-    let build_failed = || {
+        .restart(state.server_source.as_ref(), &state.log_path, restart)
+        .await
+        // npm or node could not be started at all; report it like a failed build instead of crashing the shell.
+        .unwrap_or(ServerStartResult::BuildFailed);
+    let notify_failure = |message: &str| {
         let log = state.log_path.display().to_string();
-        notify(app, &state.text.build_failed.replace("{path}", &log));
+        notify(app, &message.replace("{path}", &log));
     };
     match result {
-        Ok(ServerStartResult::Started) => {
+        ServerStartResult::Started => {
             navigate_app(app);
             notify(app, &state.text.server_restarted);
         }
-        Ok(ServerStartResult::BuildFailed) => build_failed(),
-        Ok(other) => show_error_page(app, other),
-        // npm or node could not be started at all; report it like a failed build instead of crashing the shell.
-        Err(_) => build_failed(),
+        ServerStartResult::BuildFailed => notify_failure(&state.text.build_failed),
+        ServerStartResult::InstallFailed => notify_failure(&state.text.update_npm_install_failed),
+        other => show_error_page(app, other),
     }
     state.set_server_busy(false);
+    result
+}
+
+pub async fn confirm_and_restart(app: &AppHandle, restart: Restart) {
+    let state = app.state::<AppState>();
+    let text = &state.text;
+    if state.is_server_busy.load(Ordering::SeqCst) {
+        return;
+    }
+    let is_confirmed = confirm(
+        app,
+        &dialog_title(&text.build_and_restart),
+        &text.build_and_restart_confirm,
+        &text.build_and_restart_action,
+        Some(&text.cancel),
+    )
+    .await;
+    if is_confirmed {
+        restart_server(app, restart).await;
+    }
+}
+
+// The page's update button: everything a clone can be behind on, in one go.
+pub async fn update_server(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    if let Some(ServerSource::Repo { dir }) = &state.server_source {
+        let check_dir = dir.clone();
+        let behind =
+            tauri::async_runtime::spawn_blocking(move || repo_update::check(&check_dir)).await;
+        if let Ok(Ok(count)) = behind {
+            if count > 0 {
+                update_repo(app, dir, count).await;
+                return;
+            }
+        }
+    }
+    confirm_and_restart(app, Restart::InstallAndBuild).await;
 }
 
 pub async fn keep_server_alive(app: &AppHandle) {
@@ -325,20 +359,14 @@ async fn update_repo(app: &AppHandle, dir: &Path, count: u32) {
         &log,
         &format!("update: pulled {} changed files", pulled.changed.len()),
     );
-    if repo_update::needs_npm_install(&pulled.changed) {
-        let (install_dir, log_path) = (dir.to_path_buf(), state.log_path.clone());
-        let installed =
-            tauri::async_runtime::spawn_blocking(move || npm_install(&install_dir, &log_path))
-                .await;
-        if !matches!(installed, Ok(Ok(true))) {
-            let path = state.log_path.display().to_string();
-            return notify(
-                app,
-                &text.update_npm_install_failed.replace("{path}", &path),
-            );
-        }
+    let restart = if repo_update::needs_npm_install(&pulled.changed) {
+        Restart::InstallAndBuild
+    } else {
+        Restart::Build
+    };
+    if restart_server(app, restart).await == ServerStartResult::InstallFailed {
+        return;
     }
-    restart_server(app, true).await;
     if !repo_update::touches_shell(&pulled.changed) {
         return;
     }

@@ -5,7 +5,7 @@ use tauri::{AppHandle, Manager};
 use crate::actions::{self, AppState};
 use crate::autostart::{is_autostart_enabled, set_autostart};
 use crate::server::source::ServerSource;
-use crate::text::dialog_title;
+use crate::server::Restart;
 use crate::window::show_window;
 
 pub const TRAY_ID: &str = "main";
@@ -118,7 +118,9 @@ fn handle_menu_event(app: &AppHandle, event: &MenuEvent) {
         ID_AUTO_RESTART => actions::toggle_auto_restart(app),
         ID_BUILD => {
             let handle = app.clone();
-            tauri::async_runtime::spawn(async move { build_and_restart(&handle).await });
+            tauri::async_runtime::spawn(async move {
+                actions::confirm_and_restart(&handle, Restart::Build).await
+            });
         }
         ID_UPDATE => {
             let handle = app.clone();
@@ -126,27 +128,5 @@ fn handle_menu_event(app: &AppHandle, event: &MenuEvent) {
         }
         ID_QUIT => actions::quit(app),
         _ => {}
-    }
-}
-
-async fn build_and_restart(app: &AppHandle) {
-    let state = app.state::<AppState>();
-    let text = &state.text;
-    if state
-        .is_server_busy
-        .load(std::sync::atomic::Ordering::SeqCst)
-    {
-        return;
-    }
-    let is_confirmed = crate::bridge::confirm(
-        app,
-        &dialog_title(&text.build_and_restart),
-        &text.build_and_restart_confirm,
-        &text.build_and_restart_action,
-        Some(&text.cancel),
-    )
-    .await;
-    if is_confirmed {
-        actions::restart_server(app, true).await;
     }
 }

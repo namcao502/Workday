@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { createApp } from './app.js'
 import { applyPendingImport } from './backup/pendingImport.js'
@@ -15,12 +15,15 @@ import { GraphSheetLog } from './tsc/graphSheetLog.js'
 import { PlaywrightTokenSource } from './tsc/tokenSniffer.js'
 import { survivePipeErrors } from './brokenPipe.js'
 import { watchBuild } from './buildWatch.js'
+import { readSourceVersion } from './sourceVersion.js'
 import { dpapiProtector } from './security/dpapi.js'
 import { setKeyProtector } from './security/secretBox.js'
 import { logServerLife } from './serverLifeLog.js'
 import { IDLE_EXIT_VARIABLE, parseIdleExitMinutes, watchIdle } from './idleExit.js'
 
 const LISTEN_HOST = '127.0.0.1'
+// From packages/server/dist; the installed app has the same depth but no .git there.
+const REPO_ROOT = join(import.meta.dirname, '..', '..', '..')
 const TSC_BROWSER_FOLDER = 'tsc-browser'
 
 function readVersion(): string {
@@ -49,6 +52,7 @@ function watchServerLife(dataDir: string): void {
 
 async function main(): Promise<void> {
   const isOutdated = watchBuild(import.meta.filename)
+  const builtAt = statSync(import.meta.filename).mtime.toISOString()
   const dataDir = resolveDataDir()
   watchServerLife(dataDir)
   // Before anything reads secrets: master.key is wrapped for this Windows account (an older raw one on first load).
@@ -90,6 +94,8 @@ async function main(): Promise<void> {
     dataDir,
     version: readVersion(),
     isOutdated,
+    builtAt: dev ? null : builtAt,
+    readSource: () => (dev ? Promise.resolve(null) : readSourceVersion(REPO_ROOT)),
     clientDist: join(import.meta.dirname, '..', '..', 'client', 'dist'),
     ...services,
   }

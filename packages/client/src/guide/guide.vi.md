@@ -146,6 +146,6 @@ App vẫn giả định: Jira và Azure DevOps, hai PR mỗi ticket (`<KEY>` và
 
 ## Mẹo
 
-- Có bản build mới, app báo; bấm để khởi động lại sang bản đó.
+- Thanh trên cùng hiện **Có bản mới** khi có bản mới hơn. **Cài đặt > Chung > Phiên bản** cho biết thiếu gì và cách cập nhật.
 - Sau khi khởi động lại, mọi tab tự tiếp tục cuộc trò chuyện Claude cũ.
 - App tính ngày theo múi giờ đã cấu hình, nên gần nửa đêm ngày có thể lệch.

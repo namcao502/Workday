@@ -34,6 +34,7 @@ export const queryKeys = {
   settings: ['settings'],
   timesheet: ['timesheet'],
   timesheetVisited: ['timesheet-visited'],
+  version: ['version'],
   work: ['work'],
   workspace: ['workspace'],
   // Under the `workspace` root, so a workspace.changed event refetches an open cleanup list too.

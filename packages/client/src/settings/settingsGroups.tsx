@@ -16,6 +16,7 @@ import { RemoteSection } from './RemoteSection.js'
 import { TeamsSection } from './TeamsSection.js'
 import { TimesheetSection } from './TimesheetSection.js'
 import { ThisDeviceSection } from './ThisDeviceSection.js'
+import { VersionSection } from './VersionSection.js'
 import { VpnSection } from './VpnSection.js'
 import { WorkspaceSection } from './WorkspaceSection.js'
 import { plainText } from '../textSearch.js'
@@ -61,6 +62,12 @@ export function settingsGroups(isRemote = false): readonly SettingsGroup[] {
           keywords:
             'theme dark light language english vietnamese giao diện tối sáng nền ngôn ngữ tiếng việt',
           render: (settings) => <GeneralSection settings={settings} />,
+        },
+        {
+          id: 'version',
+          title: t('version.title'),
+          keywords: 'version update latest build restart phiên bản cập nhật mới nhất khởi động lại',
+          render: (settings) => <VersionSection settings={settings} />,
         },
         {
           id: 'backup',

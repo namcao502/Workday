@@ -18,12 +18,12 @@ use windows::Win32::UI::WindowsAndMessaging::{
     MessageBoxW, IDYES, MB_ICONQUESTION, MB_ICONWARNING, MB_OK, MB_YESNO, SW_SHOWNORMAL,
 };
 
-use crate::actions::{restart_server, AppState};
+use crate::actions::{restart_server, update_server, AppState};
 use crate::confirms::confirm_message;
 use crate::links::is_external;
 use crate::messages::{parse_message, ShellCommand};
 use crate::notify::show_web_notification;
-use crate::server::ServerStartResult;
+use crate::server::{Restart, ServerStartResult};
 use crate::text::error_page;
 use crate::window::{post_window_state, show_window, window_action, MAIN_LABEL};
 
@@ -158,7 +158,11 @@ fn handle_message(app: &AppHandle, json: &str) {
         ShellCommand::Window(action) => window_action(app, action),
         ShellCommand::ServerRestart => {
             let app = app.clone();
-            tauri::async_runtime::spawn(async move { restart_server(&app, false).await });
+            tauri::async_runtime::spawn(async move { restart_server(&app, Restart::Plain).await });
+        }
+        ShellCommand::ServerUpdate => {
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move { update_server(&app).await });
         }
         // The grant alone is too short-lived for the server's open round-trip, so the shell raises VS Code itself.
         ShellCommand::EditorAllowForeground => {

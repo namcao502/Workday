@@ -12,6 +12,7 @@ pub enum WindowAction {
 pub enum ShellCommand {
     Window(WindowAction),
     ServerRestart,
+    ServerUpdate,
     EditorAllowForeground,
     ExplorerAllowForeground,
     ConfirmReady,
@@ -29,6 +30,7 @@ pub fn parse_message(json: &str) -> Option<ShellCommand> {
         ("window", "close") => Some(ShellCommand::Window(WindowAction::Close)),
         ("window", "queryState") => Some(ShellCommand::Window(WindowAction::QueryState)),
         ("server", "restart") => Some(ShellCommand::ServerRestart),
+        ("server", "update") => Some(ShellCommand::ServerUpdate),
         ("editor", "allowForeground") => Some(ShellCommand::EditorAllowForeground),
         ("explorer", "allowForeground") => Some(ShellCommand::ExplorerAllowForeground),
         ("confirm", "ready") => Some(ShellCommand::ConfirmReady),
@@ -67,6 +69,10 @@ mod tests {
             (
                 r#"{"type":"server","action":"restart"}"#,
                 ShellCommand::ServerRestart,
+            ),
+            (
+                r#"{"type":"server","action":"update"}"#,
+                ShellCommand::ServerUpdate,
             ),
             (
                 r#"{"type":"editor","action":"allowForeground"}"#,

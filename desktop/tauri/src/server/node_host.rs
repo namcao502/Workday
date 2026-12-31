@@ -100,6 +100,18 @@ impl ServerHost for NodeServerHost {
             .map_err(io::Error::other)?
     }
 
+    async fn install(&self, source: &ServerSource, log_path: &Path) -> io::Result<bool> {
+        // Only a repo has packages to install.
+        let ServerSource::Repo { dir } = source else {
+            return Ok(true);
+        };
+        let server_dir = dir.clone();
+        let log_path = log_path.to_path_buf();
+        tokio::task::spawn_blocking(move || npm_install(&server_dir, &log_path))
+            .await
+            .map_err(io::Error::other)?
+    }
+
     fn stop_listener(&self) {
         let output = Command::new("netstat")
             .args(["-ano", "-p", "TCP"])
@@ -121,7 +133,7 @@ fn run_build(server_dir: &Path, log_path: &Path) -> io::Result<bool> {
 }
 
 // After a pull that changed package-lock.json; its output goes to the server log like a build's.
-pub fn npm_install(server_dir: &Path, log_path: &Path) -> io::Result<bool> {
+fn npm_install(server_dir: &Path, log_path: &Path) -> io::Result<bool> {
     run_npm(server_dir, "npm install", "npm install", log_path)
 }
 

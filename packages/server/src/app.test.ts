@@ -32,6 +32,17 @@ describe('createApp', () => {
     expect(response.json()).toEqual({ ok: true, version: '9.9.9', outdated: false })
   })
 
+  it('version says which build runs and what is newer', async () => {
+    const app = await buildApp(false)
+    const response = await app.inject({ url: '/api/version', headers: LOOPBACK_HEADERS })
+    expect(response.json()).toEqual({
+      version: '9.9.9',
+      builtAt: null,
+      outdated: false,
+      source: null,
+    })
+  })
+
   it('an unknown non-api route returns index.html when the client build exists', async () => {
     const app = await buildApp(true)
     const response = await app.inject({ url: '/board/today', headers: LOOPBACK_HEADERS })

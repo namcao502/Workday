@@ -16,6 +16,15 @@ pub enum ServerStartResult {
     NoServerDir,
     TimedOut,
     BuildFailed,
+    InstallFailed,
+}
+
+// What a restart does besides stopping and starting the server; a bundled server only restarts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Restart {
+    Plain,
+    Build,
+    InstallAndBuild,
 }
 
 pub trait RunningServer: Send + Sync {
@@ -28,6 +37,7 @@ pub trait ServerHost: Send + Sync {
     async fn is_healthy(&self) -> bool;
     fn start(&self, source: &ServerSource, log_path: &Path) -> io::Result<Box<dyn RunningServer>>;
     async fn build(&self, source: &ServerSource, log_path: &Path) -> io::Result<bool>;
+    async fn install(&self, source: &ServerSource, log_path: &Path) -> io::Result<bool>;
     fn stop_listener(&self);
 }
 
@@ -80,14 +90,14 @@ impl ServerProcess {
         &mut self,
         source: Option<&ServerSource>,
         log: &Path,
-        is_build_needed: bool,
+        restart: Restart,
     ) -> io::Result<ServerStartResult> {
         let Some(source) = source else {
             return Ok(ServerStartResult::NoServerDir);
         };
         // A bundled server has nothing to build; it only restarts.
         let is_repo = matches!(source, ServerSource::Repo { .. });
-        if is_build_needed && is_repo && !self.host.build(source, log).await? {
+        if is_repo && restart == Restart::Build && !self.host.build(source, log).await? {
             return Ok(ServerStartResult::BuildFailed);
         }
 
@@ -98,12 +108,34 @@ impl ServerProcess {
             return Ok(ServerStartResult::TimedOut);
         }
 
+        // npm cannot replace files a running server holds, so this one installs while it is down, and the server
+        // comes back whatever the outcome.
+        let prepared = if is_repo && restart == Restart::InstallAndBuild {
+            self.install_and_build(source, log).await
+        } else {
+            Ok(ServerStartResult::Started)
+        };
         self.owned = Some(self.host.start(source, log)?);
         if self.wait_for_health(true).await {
-            Ok(ServerStartResult::Started)
+            prepared
         } else {
             Ok(ServerStartResult::TimedOut)
         }
+    }
+
+    // Started stands for "nothing failed".
+    async fn install_and_build(
+        &self,
+        source: &ServerSource,
+        log: &Path,
+    ) -> io::Result<ServerStartResult> {
+        if !self.host.install(source, log).await? {
+            return Ok(ServerStartResult::InstallFailed);
+        }
+        if !self.host.build(source, log).await? {
+            return Ok(ServerStartResult::BuildFailed);
+        }
+        Ok(ServerStartResult::Started)
     }
 
     // None while the server answers, or after a single miss; otherwise the result of starting it again.
@@ -231,12 +263,17 @@ mod tests {
             Ok(true)
         }
 
+        async fn install(&self, _: &ServerSource, _: &Path) -> io::Result<bool> {
+            Ok(true)
+        }
+
         fn stop_listener(&self) {}
     }
 
     struct RestartHost {
         shared: Arc<Shared>,
         is_server_up: AtomicBool,
+        is_install_successful: AtomicBool,
         is_build_successful: bool,
         is_stop_effective: bool,
         is_start_effective: bool,
@@ -252,6 +289,7 @@ mod tests {
         let host = Arc::new(RestartHost {
             shared: shared.clone(),
             is_server_up: AtomicBool::new(is_server_up),
+            is_install_successful: AtomicBool::new(true),
             is_build_successful,
             is_stop_effective,
             is_start_effective,
@@ -275,6 +313,11 @@ mod tests {
         async fn build(&self, _: &ServerSource, _: &Path) -> io::Result<bool> {
             self.shared.record("Build");
             Ok(self.is_build_successful)
+        }
+
+        async fn install(&self, _: &ServerSource, _: &Path) -> io::Result<bool> {
+            self.shared.record("Install");
+            Ok(self.is_install_successful.load(Ordering::SeqCst))
         }
 
         fn stop_listener(&self) {
@@ -315,6 +358,10 @@ mod tests {
         }
 
         async fn build(&self, _: &ServerSource, _: &Path) -> io::Result<bool> {
+            Ok(true)
+        }
+
+        async fn install(&self, _: &ServerSource, _: &Path) -> io::Result<bool> {
             Ok(true)
         }
 
@@ -419,7 +466,10 @@ mod tests {
     #[tokio::test]
     async fn restart_returns_no_server_dir_when_unknown() {
         let (host, shared) = restart_host(true, true, true, true);
-        let result = create(host).restart(None, log(), true).await.unwrap();
+        let result = create(host)
+            .restart(None, log(), Restart::Build)
+            .await
+            .unwrap();
         assert_eq!(result, ServerStartResult::NoServerDir);
         assert!(shared.calls().is_empty());
     }
@@ -428,7 +478,7 @@ mod tests {
     async fn restart_returns_build_failed_and_leaves_server_when_build_fails() {
         let (host, shared) = restart_host(true, false, true, true);
         let result = create(host)
-            .restart(dir().as_ref(), log(), true)
+            .restart(dir().as_ref(), log(), Restart::Build)
             .await
             .unwrap();
         assert_eq!(result, ServerStartResult::BuildFailed);
@@ -440,7 +490,7 @@ mod tests {
         let (host, shared) = restart_host(true, true, true, true);
         let mut server_process = create(host);
         let result = server_process
-            .restart(dir().as_ref(), log(), true)
+            .restart(dir().as_ref(), log(), Restart::Build)
             .await
             .unwrap();
         assert_eq!(result, ServerStartResult::Started);
@@ -453,7 +503,7 @@ mod tests {
     async fn restart_skips_build_when_not_needed() {
         let (host, shared) = restart_host(true, true, true, true);
         let result = create(host)
-            .restart(dir().as_ref(), log(), false)
+            .restart(dir().as_ref(), log(), Restart::Plain)
             .await
             .unwrap();
         assert_eq!(result, ServerStartResult::Started);
@@ -461,10 +511,50 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn restart_installs_and_builds_while_the_server_is_down() {
+        let (host, shared) = restart_host(true, true, true, true);
+        let result = create(host)
+            .restart(dir().as_ref(), log(), Restart::InstallAndBuild)
+            .await
+            .unwrap();
+        assert_eq!(result, ServerStartResult::Started);
+        assert_eq!(
+            shared.calls(),
+            strings(&["StopListener", "Install", "Build", "Start"])
+        );
+    }
+
+    #[tokio::test]
+    async fn restart_starts_the_server_again_when_install_or_build_fails() {
+        let (host, shared) = restart_host(true, true, true, true);
+        host.is_install_successful.store(false, Ordering::SeqCst);
+        let result = create(host)
+            .restart(dir().as_ref(), log(), Restart::InstallAndBuild)
+            .await
+            .unwrap();
+        assert_eq!(result, ServerStartResult::InstallFailed);
+        assert_eq!(
+            shared.calls(),
+            strings(&["StopListener", "Install", "Start"])
+        );
+
+        let (host, shared) = restart_host(true, false, true, true);
+        let result = create(host)
+            .restart(dir().as_ref(), log(), Restart::InstallAndBuild)
+            .await
+            .unwrap();
+        assert_eq!(result, ServerStartResult::BuildFailed);
+        assert_eq!(
+            shared.calls(),
+            strings(&["StopListener", "Install", "Build", "Start"])
+        );
+    }
+
+    #[tokio::test]
     async fn restart_of_bundled_server_skips_build_even_when_asked() {
         let (host, shared) = restart_host(true, true, true, true);
         let result = create(host)
-            .restart(bundled().as_ref(), log(), true)
+            .restart(bundled().as_ref(), log(), Restart::Build)
             .await
             .unwrap();
         assert_eq!(result, ServerStartResult::Started);
@@ -482,7 +572,7 @@ mod tests {
         shared.clear_calls();
 
         let result = server_process
-            .restart(dir().as_ref(), log(), true)
+            .restart(dir().as_ref(), log(), Restart::Build)
             .await
             .unwrap();
 
@@ -497,7 +587,7 @@ mod tests {
     async fn restart_times_out_without_starting_when_old_server_never_stops() {
         let (host, shared) = restart_host(true, true, false, true);
         let result = create(host)
-            .restart(dir().as_ref(), log(), true)
+            .restart(dir().as_ref(), log(), Restart::Build)
             .await
             .unwrap();
         assert_eq!(result, ServerStartResult::TimedOut);
@@ -508,7 +598,7 @@ mod tests {
     async fn restart_times_out_when_new_server_never_healthy() {
         let (host, shared) = restart_host(true, true, true, false);
         let result = create(host)
-            .restart(dir().as_ref(), log(), true)
+            .restart(dir().as_ref(), log(), Restart::Build)
             .await
             .unwrap();
         assert_eq!(result, ServerStartResult::TimedOut);

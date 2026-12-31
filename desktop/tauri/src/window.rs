@@ -27,6 +27,7 @@ pub struct Rect {
 // wry's own WebMessageReceived handler fails on a non-string message, and WebView2 then skips the
 // shell's handler; so the page's object messages are sent as JSON text.
 const INIT_SCRIPT: &str = "window.__workmateDesktop = true;
+window.__workmateDesktopCanUpdate = true;
 (() => {
   const webview = window.chrome && window.chrome.webview;
   if (!webview) { return; }

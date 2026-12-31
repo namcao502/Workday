@@ -10,6 +10,7 @@ declare global {
   interface Window {
     // Injected by the desktop shell before any page script runs.
     __workmateDesktop?: boolean
+    __workmateDesktopCanUpdate?: boolean // a shell from before the update message leaves it out
     chrome?: { webview?: WebViewHost }
   }
 }
@@ -21,6 +22,15 @@ export function isDesktopShell(): boolean {
 // Asks the shell to restart the Node server without a build, then reload the page.
 export function requestServerRestart(): void {
   window.chrome?.webview?.postMessage({ type: 'server', action: 'restart' })
+}
+
+export function canShellUpdate(): boolean {
+  return isDesktopShell() && window.__workmateDesktopCanUpdate === true
+}
+
+// Asks the shell to pull what is new, install packages, build and restart; it confirms with the user first.
+export function requestServerUpdate(): void {
+  window.chrome?.webview?.postMessage({ type: 'server', action: 'update' })
 }
 
 // Lets the shell (the foreground window) grant foreground rights, so a reused VS Code window the server

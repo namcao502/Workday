@@ -1,5 +1,6 @@
 import { InboxButton } from '../inbox/InboxButton.js'
 import { NoticeBell } from '../notices/NoticeBell.js'
+import { UpdatePill } from './UpdatePill.js'
 import { ConnectionStatus } from './ConnectionStatus.js'
 
 interface TopBarProps {
@@ -14,6 +15,7 @@ export function TopBar({ slotRef }: TopBarProps): React.JSX.Element {
       <div ref={slotRef} className="flex min-w-0 flex-1 items-center gap-4" />
       <div className="flex shrink-0 items-center gap-3">
         <ConnectionStatus />
+        <UpdatePill />
         <InboxButton />
         <NoticeBell />
       </div>

@@ -6,6 +6,7 @@ export type SettingsGroupId =
 
 export type SettingsEntryId =
   | 'appearance'
+  | 'version'
   | 'notices'
   | 'noticeRouting'
   | 'backup'

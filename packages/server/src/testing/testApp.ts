@@ -214,6 +214,8 @@ export async function buildTestApp(
     dataDir,
     version: '9.9.9',
     isOutdated: () => false,
+    builtAt: null,
+    readSource: () => Promise.resolve(null),
     clientDist: options.clientDist,
     vpn: options.vpn,
     openFirewall: options.openFirewall,

@@ -719,3 +719,19 @@ export type TeamsAnalysisView =
 export interface BackupImportResult {
   readonly files: readonly string[]
 }
+
+// A server run from a clone of the repo, compared with that clone and, as of its last fetch, with GitHub.
+export interface SourceVersion {
+  readonly dir: string
+  readonly unbuilt: boolean // a source file is newer than the build
+  readonly packagesBehind: number // installed packages that differ from package-lock.json
+  readonly commitsBehind: number | null // null: no upstream branch to compare with
+  readonly fetchedAt: string | null // ISO time of the last fetch
+}
+
+export interface VersionView {
+  readonly version: string
+  readonly builtAt: string | null // ISO time of the build this process runs
+  readonly outdated: boolean // built again since this process started
+  readonly source: SourceVersion | null // null: installed with the app, or the dev server
+}

@@ -1,3 +1,4 @@
+import type { SourceVersion, VersionView } from '@workmate/core'
 import { existsSync } from 'node:fs'
 import type { Server } from 'node:https'
 import { basename, dirname, join } from 'node:path'
@@ -59,6 +60,8 @@ export interface AppDeps {
   dataDir: string
   version: string
   isOutdated: () => boolean // built again since this process started
+  builtAt: string | null
+  readSource: () => Promise<SourceVersion | null>
   // Built client folder; the SPA fallback is active only when it exists.
   clientDist?: string | undefined
   board: BoardService
@@ -155,6 +158,12 @@ export async function createApp(deps: AppDeps): Promise<FastifyInstance> {
     ok: true,
     version: deps.version,
     outdated: deps.isOutdated(),
+  }))
+  app.get('/api/version', async (): Promise<VersionView> => ({
+    version: deps.version,
+    builtAt: deps.builtAt,
+    outdated: deps.isOutdated(),
+    source: await deps.readSource(),
   }))
 
   registerEventsRoute(app, deps.events, allowedHosts, vpn === undefined ? 'loopback' : 'vpn')
