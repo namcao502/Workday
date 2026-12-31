@@ -499,6 +499,7 @@ export const vi: Messages = {
   version: {
     title: 'Phiên bản',
     running: 'Đang chạy v{version}, build lúc {date}.',
+    sinceRelease: '{version} + {count} commit',
     runningPlain: 'Đang chạy v{version}.',
     latest: 'Đây là bản mới nhất.',
     latestBuild: 'Server đang chạy bản build mới nhất.',

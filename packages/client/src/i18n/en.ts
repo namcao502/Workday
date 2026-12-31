@@ -497,6 +497,7 @@ export const en = {
   version: {
     title: 'Version',
     running: 'Running v{version}, built {date}.',
+    sinceRelease: '{version} + {count} commits',
     runningPlain: 'Running v{version}.',
     latest: 'This is the latest version.',
     latestBuild: 'The server runs the latest build.',

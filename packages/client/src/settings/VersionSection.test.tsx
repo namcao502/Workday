@@ -13,6 +13,7 @@ import { VersionSection } from './VersionSection.js'
 
 const SOURCE: SourceVersion = {
   dir: 'C:\\src\\workmate',
+  release: null,
   unbuilt: false,
   packagesBehind: 0,
   commitsBehind: 0,
@@ -47,6 +48,11 @@ it('says it is the latest and shows no pill', async () => {
   expect(await screen.findByText('This is the latest version.')).toBeInTheDocument()
   expect(screen.getByText(/Running v1\.2\.3, built/)).toBeInTheDocument()
   expect(screen.queryByRole('button')).toBeNull()
+})
+
+it('names the last release and what came after it over the number in package.json', async () => {
+  show({ source: { ...SOURCE, release: { version: '1.4.0', commitsSince: 29 } } })
+  expect(await screen.findByText(/Running v1\.4\.0 \+ 29 commits, built/)).toBeInTheDocument()
 })
 
 it('claims only the latest build when nothing was compared with GitHub', async () => {

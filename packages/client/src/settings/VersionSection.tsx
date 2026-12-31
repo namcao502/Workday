@@ -78,6 +78,19 @@ function missingSteps({ outdated, source }: VersionView, remedy: Remedy): readon
   ]
 }
 
+function versionText({ version, source }: VersionView): string {
+  const release = source?.release ?? null // a server from before this field sends none
+  if (release === null) {
+    return version
+  }
+  return release.commitsSince === 0
+    ? release.version
+    : t('version.sinceRelease', {
+        version: release.version,
+        count: String(release.commitsSince),
+      })
+}
+
 function VersionDetails({
   view,
   formatDate,
@@ -85,7 +98,8 @@ function VersionDetails({
   readonly view: VersionView
   readonly formatDate: (iso: string) => string
 }): React.JSX.Element {
-  const { version, builtAt, source } = view
+  const { builtAt, source } = view
+  const version = versionText(view)
   const remedy = remedyFor(view)
   const fetchedAt = source?.fetchedAt ?? null
   // Only a clone that was compared with GitHub can be called the latest version.

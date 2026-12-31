@@ -6,6 +6,7 @@ import { isRecord } from './jsonFile.js'
 import { runGit } from './workspace/git.js'
 
 const GIT_TIMEOUT_MS = 10_000
+const RELEASE = /^v(.+)-(\d+)-g[0-9a-f]+$/ // v0.1.3-29-g5ae00e4
 const TEST_FILE = /\.test\.tsx?$/
 
 // Each build output with the packages whose sources go into it.
@@ -75,6 +76,16 @@ async function countCommitsBehind(root: string): Promise<number | null> {
   return result.ok ? Number(result.stdout.trim()) : null
 }
 
+async function lastRelease(root: string): Promise<SourceVersion['release']> {
+  const result = await runGit(
+    root,
+    ['--no-optional-locks', 'describe', '--tags', '--long', '--match', 'v[0-9]*'],
+    GIT_TIMEOUT_MS,
+  )
+  const [, version, commits] = RELEASE.exec(result.stdout.trim()) ?? []
+  return version === undefined ? null : { version, commitsSince: Number(commits) }
+}
+
 async function lastFetch(root: string): Promise<string | null> {
   try {
     const { size, mtime } = await stat(join(root, '.git', 'FETCH_HEAD'))
@@ -89,11 +100,12 @@ export async function readSourceVersion(root: string): Promise<SourceVersion | n
   if (!existsSync(join(root, '.git'))) {
     return null
   }
-  const [unbuilt, packagesBehind, commitsBehind, fetchedAt] = await Promise.all([
+  const [unbuilt, packagesBehind, commitsBehind, fetchedAt, release] = await Promise.all([
     isUnbuilt(root),
     countPackagesBehind(root),
     countCommitsBehind(root),
     lastFetch(root),
+    lastRelease(root),
   ])
-  return { dir: root, unbuilt, packagesBehind, commitsBehind, fetchedAt }
+  return { dir: root, release, unbuilt, packagesBehind, commitsBehind, fetchedAt }
 }

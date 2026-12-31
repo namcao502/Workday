@@ -48,6 +48,7 @@ it('is null outside a clone', async () => {
 it('reports nothing missing for a built clone without an upstream', async () => {
   expect(await readSourceVersion(root)).toEqual({
     dir: root,
+    release: null,
     unbuilt: false,
     packagesBehind: 0,
     commitsBehind: null,
@@ -75,6 +76,15 @@ it('counts packages of another version or missing, not workspace links or option
     }),
   )
   expect((await readSourceVersion(root))?.packagesBehind).toBe(2)
+})
+
+it('names the last release and the commits since, not another kind of tag', async () => {
+  await git('commit', '--allow-empty', '-m', 'one')
+  await git('tag', 'v0.1.3')
+  expect((await readSourceVersion(root))?.release).toEqual({ version: '0.1.3', commitsSince: 0 })
+  await git('commit', '--allow-empty', '-m', 'two')
+  await git('tag', 'backup')
+  expect((await readSourceVersion(root))?.release).toEqual({ version: '0.1.3', commitsSince: 1 })
 })
 
 it('counts the commits the upstream branch has and this clone has not', async () => {

@@ -723,6 +723,8 @@ export interface BackupImportResult {
 // A server run from a clone of the repo, compared with that clone and, as of its last fetch, with GitHub.
 export interface SourceVersion {
   readonly dir: string
+  // The last release in this clone's history; package.json does not follow the scheduled ones. Null: no release tag.
+  readonly release: { readonly version: string; readonly commitsSince: number } | null
   readonly unbuilt: boolean // a source file is newer than the build
   readonly packagesBehind: number // installed packages that differ from package-lock.json
   readonly commitsBehind: number | null // null: no upstream branch to compare with
