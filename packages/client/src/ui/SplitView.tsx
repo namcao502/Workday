@@ -62,7 +62,11 @@ export function SplitView({
         {left}
       </div>
       {split ? (
-        <Tip className="flex shrink-0" content={t('ui.dragToResizeDoubleClickBack')}>
+        <Tip
+          className="flex shrink-0"
+          placement="right"
+          content={t('ui.dragToResizeDoubleClickBack')}
+        >
           <button
             type="button"
             aria-label={t('ui.resizeThePanes')}

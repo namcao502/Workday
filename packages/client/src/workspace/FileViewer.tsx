@@ -128,9 +128,13 @@ function MarkdownWithSource(props: FileViewerProps & { readonly text: string }):
   )
   return (
     <>
-      {/* Over the corner of the file, and there as it scrolls; no row of its own. */}
+      {/* Over the corner of the file, and there as it scrolls; no row of its own. They show while
+          the pointer is in that corner (always on a touch screen, which has none), so they do not cover the text. */}
       <div className="sticky top-0 z-10 flex h-0 justify-end">
-        <div className="flex h-fit gap-0.5 rounded-lg bg-surface">
+        <div
+          className="flex h-fit gap-0.5 rounded-lg bg-surface pb-3 pl-6 opacity-0 transition-opacity focus-within:opacity-100 hover:opacity-100 pointer-coarse:opacity-100"
+          data-testid="file-buttons"
+        >
           <Tip
             className="flex"
             content={source ? t('workspace.showRendered') : t('workspace.showSource')}

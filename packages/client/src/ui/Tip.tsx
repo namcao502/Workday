@@ -69,7 +69,8 @@ export function Tip({
       <Tooltip.Content
         placement={placement}
         // A hint never takes a click: the row it covers stays clickable through it.
-        className="pointer-events-none whitespace-pre-line break-words [word-break:normal]"
+        // React Aria caps its height to the room beside the trigger, and the text then ran out of the box.
+        className="max-h-none! pointer-events-none whitespace-pre-line break-words [word-break:normal]"
       >
         {content}
       </Tooltip.Content>
