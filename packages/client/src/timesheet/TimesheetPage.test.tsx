@@ -213,7 +213,10 @@ it('the week block lists each ticket with its summary and hours, no bar to squee
   renderWithQuery(<TimesheetPage />)
   const block = await screen.findByRole('region', { name: 'This week by ticket' })
   const row = within(block).getByText('Partner Substitution SKUs')
-  expect(row).toHaveClass('flex-1')
+  // The summary's column takes the room the others leave.
+  expect(row.closest('[data-ticket]')?.parentElement).toHaveClass(
+    'grid-cols-[auto_minmax(0,1fr)_auto_auto]',
+  )
   expect(within(block).getByText('4h')).toBeInTheDocument()
   expect(block.querySelector('.h-2')).toBeNull()
 })

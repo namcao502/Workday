@@ -53,11 +53,12 @@ export function WeekTotals({
           </Card.Description>
         )}
       </Card.Header>
-      <Card.Content className="flex flex-col gap-2">
+      {/* One grid for all rows: every key is as wide as the longest, so the summaries start in line. */}
+      <Card.Content className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-2">
         {totals.map((total) => (
           <div
             key={total.key}
-            className={`flex items-center gap-2 ${add === undefined ? '' : 'cursor-grab'} ${total.key === pointed ? POINTED_ROW : ''}`}
+            className={`col-span-full grid grid-cols-subgrid items-center [&_.key-pill]:w-full [&_.key-pill]:justify-center ${add === undefined ? '' : 'cursor-grab'} ${total.key === pointed ? POINTED_ROW : ''}`}
             draggable={add !== undefined}
             onDragStart={(event) => {
               event.dataTransfer.effectAllowed = 'copy'
@@ -78,13 +79,13 @@ export function WeekTotals({
           >
             <KeyPill ticketKey={total.key} url={urlFor(total.key)} />
             <Tip
-              className="min-w-0 flex-1 truncate text-sm text-muted"
+              className="min-w-0 truncate text-sm text-muted"
               content={summaries[total.key] ?? ''}
               whenTruncated
             >
               {summaries[total.key] ?? ''}
             </Tip>
-            <span className="text-sm tabular-nums">{formatMinutes(total.minutes)}</span>
+            <span className="text-right text-sm tabular-nums">{formatMinutes(total.minutes)}</span>
             {/* The same without a drag, for a phone or a keyboard. */}
             {add === undefined ? null : add.dayKeys.has(total.key) ? (
               <span className="w-8 shrink-0" />
