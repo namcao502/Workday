@@ -39,11 +39,15 @@ it('the sidebar names its pages under their icons and marks the current one', ()
 it('the sidebar indicator sits on the active page', () => {
   stubMatchMedia(false)
   stubFetch(() => jsonResponse({}, 500))
-  // jsdom has no layout: the nav sits at 10px, the active item 44px below it.
+  // jsdom has no layout: the nav sits at 10px, the active item's icon 44px below it.
   let activeTop = 54
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const top =
-      this.tagName === 'NAV' ? 10 : this.getAttribute('aria-current') === 'page' ? activeTop : 0
+      this.tagName === 'NAV'
+        ? 10
+        : this.matches('[aria-current="page"] [data-nav-icon]')
+          ? activeTop
+          : 0
     return new DOMRect(0, top, 100, 40)
   })
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(40)

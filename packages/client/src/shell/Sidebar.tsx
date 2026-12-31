@@ -1,4 +1,4 @@
-import { Badge, buttonVariants } from '@heroui/react'
+import { Badge } from '@heroui/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { t } from '../i18n.js'
 import { PageIcon } from './pageIcons.js'
@@ -69,7 +69,7 @@ function offsetWithin(nav: HTMLElement, element: HTMLElement): number {
   return element.getBoundingClientRect().top - nav.getBoundingClientRect().top - nav.clientTop
 }
 
-// Where the sliding highlight sits: on the active item, re-measured on page change and resize.
+// Where the sliding highlight sits: behind the active item's icon, re-measured on page change and resize.
 function useActiveSlot(nav: React.RefObject<HTMLElement | null>, current: PageId): Slot | null {
   const [slot, setSlot] = useState<Slot | null>(null)
   useLayoutEffect(() => {
@@ -78,7 +78,8 @@ function useActiveSlot(nav: React.RefObject<HTMLElement | null>, current: PageId
       return undefined
     }
     function measure(): void {
-      const active = element?.querySelector<HTMLElement>('[aria-current="page"]') ?? null
+      const active =
+        element?.querySelector<HTMLElement>('[aria-current="page"] [data-nav-icon]') ?? null
       if (element === null || active === null) {
         setSlot(null)
         return
@@ -102,7 +103,8 @@ function useActiveSlot(nav: React.RefObject<HTMLElement | null>, current: PageId
   return slot
 }
 
-// A rail of icons, each with its name under it.
+// A rail of icons flush with the window's edge, each with its name under it. The highlight is a pill behind the
+// icon alone: around the name too it became a heavy block, as wide as the rail.
 export function Sidebar({
   current,
   onSelect,
@@ -130,26 +132,20 @@ export function Sidebar({
   return (
     <nav
       ref={nav}
-      className="app-sidebar relative m-3 mr-0 flex w-20 shrink-0 flex-col rounded-2xl bg-surface p-2 shadow-surface"
+      className="app-sidebar relative flex w-20 shrink-0 flex-col px-1 py-3"
       aria-label={t('shell.pages')}
     >
       <div
         aria-hidden="true"
         data-testid="nav-indicator"
-        className="nav-indicator pointer-events-none absolute inset-x-2 rounded-xl bg-accent-soft"
+        className="nav-indicator pointer-events-none absolute left-1/2 w-12 -translate-x-1/2 rounded-full bg-accent-soft"
         style={{
           top: slot?.top ?? 0,
           height: slot?.height ?? 0,
           opacity: slot === null ? 0 : 1,
         }}
       />
-      <div className="flex flex-col">
-        {mainPages.map((page, index) => (
-          <div key={page} className={index === 0 ? '' : 'mt-0.5'}>
-            {item(page)}
-          </div>
-        ))}
-      </div>
+      <div className="flex flex-col gap-2">{mainPages.map(item)}</div>
       <div className="mt-auto">{pages.includes('settings') ? item('settings') : null}</div>
     </nav>
   )
@@ -168,20 +164,27 @@ function SidebarItem({
   const pulsing = usePulse(count)
   const selected = page === navPageOf(current)
   const tip = badgeTip(page, workspaceBadge, boardBadge, settingsBadge)
-  const badgeClass = `absolute right-2 top-1${pulsing ? ' animate-pulse' : ''}`
+  const badgeClass = `absolute right-3 top-0${pulsing ? ' animate-pulse' : ''}`
   return (
     <Tip className="block w-full" placement="right" content={tip.join('\n')}>
       <button
         type="button"
-        className={`${buttonVariants({ variant: 'ghost' })} relative h-14 w-full flex-col justify-center gap-1 px-0! ${
-          selected ? 'text-accent' : ''
+        className={`group relative flex w-full cursor-pointer flex-col items-center gap-1 rounded-lg py-1 transition-colors ${
+          selected ? 'text-accent' : 'text-muted hover:text-foreground'
         }`}
         aria-current={selected ? 'page' : undefined}
         onClick={() => {
           onSelect(page)
         }}
       >
-        <PageIcon page={page} />
+        <span
+          data-nav-icon
+          className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
+            selected ? '' : 'group-hover:bg-default'
+          }`}
+        >
+          <PageIcon page={page} className="size-[18px]" />
+        </span>
         <span className="max-w-full truncate text-[12px] leading-4">{tabBarLabel(page)}</span>
         {attention ? (
           <Badge
