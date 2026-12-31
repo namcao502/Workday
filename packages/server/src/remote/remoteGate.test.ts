@@ -292,7 +292,7 @@ describe('dev tunnel surface', () => {
           id: 'old',
           name: 'iPhone',
           tokenHash: hashToken(token),
-          createdAt: '2026-12-01T00:00:00Z',
+          createdAt: new Date().toISOString(), // a device unused for 30 days is unpaired
         },
       ],
     })
