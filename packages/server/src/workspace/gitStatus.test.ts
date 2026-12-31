@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
@@ -79,3 +79,28 @@ it('counts the commits to push, and the ones to pull after a fetch', async () =>
   await git(mine, 'commit', '--allow-empty', '-m', 'ticket')
   expect(await readGitStatus(mine)).toMatchObject({ ahead: 1, behind: 0 })
 }, 30_000)
+
+it("counts a sub-task's lines from its parent's branch, not the parent's own", async () => {
+  const root = mkdtempSync(join(tmpdir(), 'workmate-subtask-'))
+  const origin = join(root, 'origin.git')
+  const mine = join(root, 'mine')
+  const commit = async (file: string, text: string): Promise<void> => {
+    writeFileSync(join(mine, file), text)
+    await git(mine, 'add', '.')
+    await git(mine, 'commit', '-m', file)
+  }
+  await git(root, 'init', '--bare', '-b', 'main', origin)
+  await git(root, 'clone', origin, mine)
+  await commit('base.txt', 'base\n')
+  await git(mine, 'push', 'origin', 'HEAD:main')
+  await git(mine, 'switch', '-c', 'MDP-100')
+  await commit('parent.txt', '1\n2\n3\n')
+  await git(mine, 'push', 'origin', 'MDP-100')
+  await git(mine, 'fetch', 'origin')
+  await git(mine, 'switch', '-c', 'MDP-101')
+  await commit('child.txt', 'one\n')
+
+  expect(await readGitStatus(mine)).toMatchObject({ branch: 'MDP-101', added: 4 })
+  await git(mine, 'config', 'branch.MDP-101.parentTicket', 'MDP-100')
+  expect(await readGitStatus(mine)).toMatchObject({ branch: 'MDP-101', added: 1 })
+})

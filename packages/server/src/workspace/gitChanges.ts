@@ -28,7 +28,11 @@ function git(root: string, ...args: string[]): Promise<GitResult> {
 
 // The later merge base of parent and main: a bug cut from main after the parent merged
 // would otherwise list all of main's new commits.
-async function parentMergeBase(root: string, tip: string, parentKey: string): Promise<GitResult> {
+export async function parentMergeBase(
+  root: string,
+  tip: string,
+  parentKey: string,
+): Promise<GitResult> {
   const mainBase = await git(root, 'merge-base', tip, 'origin/main')
   const parentBase = await git(root, 'merge-base', tip, `origin/${parentKey}`)
   if (!mainBase.ok || !parentBase.ok) {
@@ -42,6 +46,13 @@ async function parentMergeBase(root: string, tip: string, parentKey: string): Pr
     parentBase.stdout.trim(),
   )
   return parentIsLater.ok ? parentBase : mainBase
+}
+
+// The parent a sub-task's branch was cut from (worktreeService writes it); the config is unset (exit 1) for any other.
+export async function subTaskParentOf(root: string, branch: string): Promise<string | null> {
+  const config = await git(root, 'config', '--get', `branch.${branch}.parentTicket`)
+  const parentKey = config.ok ? config.stdout.trim() : ''
+  return parentKey === '' ? null : parentKey
 }
 
 function splitNul(output: string): readonly string[] {
@@ -93,15 +104,12 @@ export async function listChanges(
   const tip = hasTicketBranch ? ticketRef : 'HEAD'
   const isWorkingTree = !hasTicketBranch || currentBranch === shownKey
 
-  // A sub-task's branch was cut from its parent's; the config is unset (exit 1) for any other ticket.
-  const parentConfig =
-    bugKey === null ? await git(root, 'config', '--get', `branch.${shownKey}.parentTicket`) : null
-  const subTaskParent = parentConfig?.ok === true ? parentConfig.stdout.trim() : ''
+  const subTaskParent = bugKey === null ? await subTaskParentOf(root, shownKey) : null
   const mergeBase = !current.ok
     ? current
     : bugKey !== null
       ? await parentMergeBase(root, tip, ticketKey)
-      : subTaskParent !== ''
+      : subTaskParent !== null
         ? await parentMergeBase(root, tip, subTaskParent)
         : await git(root, 'merge-base', tip, 'origin/main')
   if (!mergeBase.ok) {

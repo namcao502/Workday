@@ -1,4 +1,5 @@
 import { runGit } from './git.js'
+import { parentMergeBase, subTaskParentOf } from './gitChanges.js'
 
 const GIT_TIMEOUT_MS = 5_000
 const FETCH_TIMEOUT_MS = 60_000
@@ -39,7 +40,7 @@ export function parseAheadBehind(text: string): Pick<GitStatus, 'ahead' | 'behin
   return match === null ? NO_UPSTREAM : { ahead: Number(match[1]), behind: Number(match[2]) }
 }
 
-// The branch and the lines changed since it left origin/main (working tree included); empty outside a repo.
+// The branch and the lines changed since it left origin/main, or a sub-task's parent (working tree included); empty outside a repo.
 export async function readGitStatus(cwd: string): Promise<GitStatus> {
   const read = (...args: string[]): ReturnType<typeof runGit> =>
     runGit(cwd, ['--no-optional-locks', ...args], GIT_TIMEOUT_MS)
@@ -47,10 +48,14 @@ export async function readGitStatus(cwd: string): Promise<GitStatus> {
   if (!branch.ok) {
     return { branch: null, added: 0, removed: 0, ...NO_UPSTREAM }
   }
-  const mergeBase = await read('merge-base', 'HEAD', 'origin/main')
+  const name = branch.stdout.trim()
+  const parentKey = name === '' ? null : await subTaskParentOf(cwd, name)
+  const mergeBase =
+    parentKey === null
+      ? await read('merge-base', 'HEAD', 'origin/main')
+      : await parentMergeBase(cwd, 'HEAD', parentKey)
   const base = mergeBase.ok ? mergeBase.stdout.trim() : 'HEAD'
   const stat = await read('diff', '--shortstat', base)
-  const name = branch.stdout.trim()
   const sync = await read('rev-list', '--left-right', '--count', syncRange(name))
   return {
     branch: name === '' ? null : name,

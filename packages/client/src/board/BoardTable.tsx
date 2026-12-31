@@ -5,6 +5,7 @@ import { groupRows, type RowGroup, type RowViewId } from './boardView.js'
 import { RowDate } from './RowDate.js'
 import { GroupHeading } from './GroupHeading.js'
 import { KeyPill } from './KeyPill.js'
+import { ParentLink } from './ParentLink.js'
 import { PriorityText } from './PriorityText.js'
 import { PrPills } from './PrPills.js'
 import { RowMenu, useRowMenuOpen, type RowWorkspace } from './RowMenu.js'
@@ -105,7 +106,7 @@ export function BoardTable({
                 />
               </Tip>
             )}
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0">
               <TicketSummary
                 ticketKey={row.ticket.key}
                 summary={row.ticket.summary}
@@ -114,6 +115,7 @@ export function BoardTable({
                 oneLine
               />
             </div>
+            <ParentLink row={row} />
           </div>
         </td>
         {hasPrs ? (

@@ -186,3 +186,23 @@ it('tickets of one group with different statuses each keep their own', () => {
   expect(screen.getByText('Merging')).toBeInTheDocument()
   expect(screen.queryByRole('columnheader', { name: 'Waited' })).toBeNull()
 })
+
+it('a sub-task names its parent, with a link to it in Jira', () => {
+  const child = boardRow('MDP-101', 'A child')
+  renderWithQuery(
+    <BoardTable
+      rows={[
+        { ...child, ticket: { ...child.ticket, parentKey: 'MDP-100' } },
+        boardRow('MDP-7', 'b'),
+      ]}
+      view="working"
+      language="en"
+      onAction={vi.fn()}
+    />,
+  )
+  expect(screen.getAllByRole('link')).toHaveLength(1)
+  expect(screen.getByRole('link', { name: 'part of MDP-100' })).toHaveAttribute(
+    'href',
+    'https://example.atlassian.net/browse/MDP-100',
+  )
+})

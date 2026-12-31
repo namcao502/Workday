@@ -194,6 +194,7 @@ export const vi: Messages = {
   board: {
     abandoned: 'Đã hủy',
     actions: 'Thao tác',
+    partOf: 'thuộc {parentKey}',
     actionsFor: 'Thao tác cho {ticketKey}',
     add: 'Thêm {addableKey}',
     after: 'Sau',

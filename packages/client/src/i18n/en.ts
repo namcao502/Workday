@@ -192,6 +192,7 @@ export const en = {
   board: {
     abandoned: 'Abandoned',
     actions: 'Actions',
+    partOf: 'part of {parentKey}',
     actionsFor: 'Actions for {ticketKey}',
     add: 'Add {addableKey}',
     after: 'After',

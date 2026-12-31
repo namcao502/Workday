@@ -49,6 +49,17 @@ it('boardView sorts Working by due date with undated tickets last', () => {
   expect(keys).toEqual(['MDP-4', 'MDP-3', 'MDP-1', 'MDP-5'])
 })
 
+it('boardView keeps the sub-tasks of one parent, and the parent, together in Working', () => {
+  const rows = [
+    row('MDP-100', 'inProgress'),
+    row('MDP-101', 'inProgress', { parentKey: 'MDP-100', dueDate: '2026-11-10' }),
+    row('MDP-7', 'inProgress', { dueDate: '2026-11-11' }),
+    row('MDP-102', 'inProgress', { parentKey: 'MDP-100', dueDate: '2026-11-20' }),
+  ]
+  const keys = rowsForView(rows, 'working', '').map((boardRow) => boardRow.ticket.key)
+  expect(keys).toEqual(['MDP-101', 'MDP-102', 'MDP-100', 'MDP-7'])
+})
+
 it('boardView sorts Done by updated descending, then key', () => {
   const rows = [
     row('MDP-1', 'done', { updated: '2026-11-01T00:00:00Z' }),

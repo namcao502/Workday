@@ -5,6 +5,7 @@ import type { BoardRow, StatusFlow } from '@workmate/core'
 import { getBoard, queryKeys } from '../api/client.js'
 import { useRepoLabels, useWork } from '../api/useWork.js'
 import { KeyPill } from '../board/KeyPill.js'
+import { ParentLink } from '../board/ParentLink.js'
 import { dueUrgencyOf, etaUrgencyOf } from '../board/boardView.js'
 import { urgencyColor } from '../board/DueDate.js'
 import { PrPills } from '../board/PrPills.js'
@@ -89,7 +90,10 @@ export function TicketInfoBar({
       {row === undefined ? (
         <span className="text-sm font-medium">{ticketKey}</span>
       ) : (
-        <KeyPill ticketKey={ticketKey} url={row.url} />
+        <>
+          <KeyPill ticketKey={ticketKey} url={row.url} />
+          <ParentLink row={row} />
+        </>
       )}
       {row === undefined ? null : (
         // On a card two lines before the cut: the facts and buttons beside it would otherwise leave a stub.

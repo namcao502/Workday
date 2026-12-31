@@ -4,6 +4,7 @@ import { t } from '../i18n.js'
 import { groupsOf, prsOf, readyToTestFor, type BoardListProps } from './BoardTable.js'
 import { GroupHeading } from './GroupHeading.js'
 import { KeyPill } from './KeyPill.js'
+import { ParentLink } from './ParentLink.js'
 import { PriorityText } from './PriorityText.js'
 import { PrPills } from './PrPills.js'
 import { RowDate } from './RowDate.js'
@@ -75,6 +76,7 @@ export function BoardCards({
             oneLine={false}
           />
           <div className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
+            <ParentLink row={row} />
             {row.ticket.status === null || sharedStatus ? null : (
               <StatusText
                 status={row.ticket.status}

@@ -96,7 +96,17 @@ export function rowsForView(
   search: string,
 ): readonly BoardRow[] {
   const inView = filterRows(rows, search).filter((row) => viewOfRow(row) === view)
-  return [...inView].sort(view === 'working' ? compareWorking : compareRecent)
+  return view === 'working'
+    ? familiesTogether([...inView].sort(compareWorking))
+    : [...inView].sort(compareRecent)
+}
+
+// Sub-tasks of one parent, and the parent itself, follow the first of them.
+function familiesTogether(rows: readonly BoardRow[]): readonly BoardRow[] {
+  const familyOf = (row: BoardRow): string => row.ticket.parentKey ?? row.ticket.key
+  return [...new Set(rows.map(familyOf))].flatMap((family) =>
+    rows.filter((row) => familyOf(row) === family),
+  )
 }
 
 // Who a Working ticket waits for, the user's own first.
